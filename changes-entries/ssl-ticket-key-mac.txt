@@ -1,0 +1,3 @@
+  *) mod_ssl: Fix session tickets not being usable across restarts or
+     between servers sharing an SSLSessionTicketKeyFile when built
+     against OpenSSL 3.0 or later.  [Yann Ylavic]
