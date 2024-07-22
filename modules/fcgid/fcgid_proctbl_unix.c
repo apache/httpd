@@ -136,18 +136,23 @@ proctable_post_config(server_rec * main_server, apr_pool_t * configpool)
     fcgid_server_conf *sconf = ap_get_module_config(main_server->module_config,
                                                     &fcgid_module);
 
-    /* Remove share memory first */
-    apr_shm_remove(sconf->shmname_path, main_server->process->pconf);
+    /* Use anonymous SHM segment by default, fall back to name-based. */
+    if ((rv = apr_shm_create(&g_sharemem, shmem_size, NULL,
+                             main_server->process->pconf)) != APR_SUCCESS) {
+        /* Remove any existing segment first, ignore errors. */
+        apr_shm_remove(sconf->shmname_path, main_server->process->pconf);
 
-    /* Create share memory */
-    if ((rv = apr_shm_create(&g_sharemem, shmem_size, sconf->shmname_path,
-                             main_server->process->pconf)) != APR_SUCCESS)
-    {
-        ap_log_error(APLOG_MARK, APLOG_EMERG, rv, main_server,
-                     "mod_fcgid: Can't create shared memory for size %" APR_SIZE_T_FMT " bytes",
-                     shmem_size);
-        exit(1);
+        rv = apr_shm_create(&g_sharemem, shmem_size, sconf->shmname_path,
+                            main_server->process->pconf);
+        if (rv) {
+            ap_log_error(APLOG_MARK, APLOG_EMERG, rv, main_server,
+                         "mod_fcgid: Can't create shared memory either "
+                         "anonymous or at %s, for size %" APR_SIZE_T_FMT " bytes",
+                         sconf->shmname_path, shmem_size);
+            return rv;
+        }
     }
+    
     _global_memory = apr_shm_baseaddr_get(g_sharemem);
 
     /* Create global mutex */
