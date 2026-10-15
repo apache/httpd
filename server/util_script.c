@@ -25,6 +25,8 @@
 #include <stdlib.h>
 #endif
 
+#include <limits.h>             /* for INT_MAX */
+
 #include "ap_config.h"
 #include "httpd.h"
 #include "http_config.h"
@@ -491,7 +493,9 @@ static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int,
                                    void *getsfunc_data, const ap_scan_script_params_t *params)
 {
     char x[MAX_STRING_LEN];
-    char *w = x, *l;
+    apr_size_t bufsize = params->max_line_len ? params->max_line_len : MAX_STRING_LEN;
+    char *w, *l;
+    int linelen;
     apr_size_t p;
     int cgi_status = HTTP_UNSET;
     apr_table_t *merge;
@@ -499,6 +503,12 @@ static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int,
     int module_index = params->module_index;
     int trace_log = APLOG_R_MODULE_IS_LEVEL(r, module_index, APLOG_TRACE1);
     int first_header = 1;
+
+    if (bufsize > INT_MAX) {
+        bufsize = INT_MAX;
+    }
+    w = (bufsize > sizeof(x)) ? apr_palloc(r->pool, bufsize) : x;
+    linelen = bufsize > 1 ? (int)bufsize - 1 : 1;
 
     *w = '\0';
     scan_script_error_line(params, w);
@@ -517,7 +527,7 @@ static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int,
 
     while (1) {
 
-        int rv = (*getsfunc) (w, MAX_STRING_LEN - 1, getsfunc_data);
+        int rv = (*getsfunc) (w, linelen, getsfunc_data);
         if (rv == 0) {
             const char *msg = "Premature end of script headers";
             if (first_header)
@@ -641,7 +651,7 @@ static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int,
 
             if (!(params->flags & AP_SCAN_SCRIPT_NO_SOAK)) {
                 /* Soak up all the script output - may save an outright kill */
-                while ((*getsfunc)(w, MAX_STRING_LEN - 1, getsfunc_data) > 0) {
+                while ((*getsfunc)(w, linelen, getsfunc_data) > 0) {
                     continue;
                 }
             }

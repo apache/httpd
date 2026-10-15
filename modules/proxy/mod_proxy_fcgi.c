@@ -628,8 +628,12 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
     char stack_iobuf[AP_IOBUFSIZE];
     apr_size_t iobuf_size = AP_IOBUFSIZE;
     char *iobuf = stack_iobuf;
+    apr_size_t header_line_size = HUGE_STRING_LEN;
 
     *err = NULL;
+    if (conn->worker->s->response_field_size_set) {
+        header_line_size = conn->worker->s->response_field_size;
+    }
     if (conn->worker->s->io_buffer_size_set) {
         iobuf_size = conn->worker->s->io_buffer_size;
         /* Allocate a buffer if the configured size is larger than the
@@ -846,9 +850,13 @@ recv_again:
                             seen_end_of_headers = 1;
 
                             /* Keep each Content-Length for ap_cgilike_setup_content_length()
+                             * to check, and limit each header line to the
+                             * worker's responsefieldsize rather than the
+                             * default MAX_STRING_LEN.
                              */
                             params.flags = AP_SCAN_SCRIPT_CGILIKE;
                             params.module_index = APLOG_MODULE_INDEX;
+                            params.max_line_len = header_line_size;
                             status = ap_scan_script_headers_brigade(r, ob, &params);
 
                             /* suck in all the rest */
