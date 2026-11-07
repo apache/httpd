@@ -62,10 +62,22 @@ void *modssl_get_app_data2(SSL *ssl)
     return (void *)SSL_get_ex_data(ssl, app_data2_idx);
 }
 
-void modssl_set_app_data2(SSL *ssl, void *arg)
+static void modssl_set_app_data2(SSL *ssl, void *arg)
 {
     SSL_set_ex_data(ssl, app_data2_idx, (char *)arg);
     return;
+}
+
+void modssl_set_request_app_data(SSL *ssl, request_rec *r)
+{
+    /* Link the SSL * back to the request so ssl_callback_SSLVerify() can
+     * reach it.  Only on the connection that owns the SSL *: on an HTTP/2
+     * secondary (stream) connection the SSL * belongs to the master
+     * connection, which another thread may be using, so leave it alone. */
+    if (r->connection->master) {
+        return;
+    }
+    modssl_set_app_data2(ssl, r);
 }
 
 /*  _________________________________________________________________
