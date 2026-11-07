@@ -63,7 +63,7 @@
  */
 void        modssl_init_app_data2_idx(void);
 void       *modssl_get_app_data2(SSL *);
-void        modssl_set_app_data2(SSL *, void *);
+void        modssl_set_request_app_data(SSL *, request_rec *);
 
 /* Read private key from filename in either PEM or raw base64(DER)
  * format, using password entry callback cb and userdata. */
