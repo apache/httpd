@@ -243,7 +243,12 @@ int ssl_hook_ReadReq(request_rec *r)
         }
     }
 #endif
-    modssl_set_app_data2(ssl, r);
+    /*
+     * Interlink SSL back to the request_rec for ssl_callback_SSLVerify().
+     * A no-op on an HTTP/2 secondary connection, whose SSL * belongs to the
+     * master connection.
+     */
+    modssl_set_request_app_data(ssl, r);
 
     /*
      * Log information about incoming HTTPS requests
@@ -262,7 +267,8 @@ int ssl_hook_ReadReq(request_rec *r)
     /* SetEnvIf ssl-*-shutdown flags can only be per-server,
      * so they won't change across keepalive requests
      */
-    if (sslconn->shutdown_type == SSL_SHUTDOWN_TYPE_UNSET) {
+    if (!r->connection->master
+        && sslconn->shutdown_type == SSL_SHUTDOWN_TYPE_UNSET) {
         ssl_configure_env(r, sslconn);
     }
 
@@ -383,6 +389,76 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
         return DECLINED;
     }
 #endif
+
+    /*
+     * On a secondary connection (e.g. an HTTP/2 request stream) the SSL *
+     * belongs to the master connection, which another thread may be using
+     * for I/O concurrently; it must not be reconfigured or renegotiated
+     * here.  Determine read-only whether this request would require a
+     * renegotiation and, if so, refuse it with the same note the cipher
+     * and verify-client cases below use on the master connection (which
+     * mod_http2 turns into an HTTP_1_1_REQUIRED stream reset).  Otherwise
+     * there is nothing to reconfigure and we leave the SSL * untouched.
+     */
+    if (r->connection->master) {
+        ncipher_suite = (dc->szCipherSuite ? dc->szCipherSuite :
+                         (r->server != handshakeserver) ?
+                         sc->server->auth.cipher_suite : NULL);
+
+        if (ncipher_suite && (!sslconn->cipher_suite
+                              || strcmp(ncipher_suite, sslconn->cipher_suite))) {
+            apr_table_setn(r->notes, "ssl-renegotiate-forbidden", "cipher-suite");
+            return HTTP_FORBIDDEN;
+        }
+
+        if ((dc->nVerifyClient != SSL_CVERIFY_UNSET) ||
+            (sc->server->auth.verify_mode != SSL_CVERIFY_UNSET)) {
+            verify_old = SSL_get_verify_mode(ssl);
+            verify = SSL_VERIFY_NONE;
+
+            if ((dc->nVerifyClient == SSL_CVERIFY_REQUIRE) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_REQUIRE)) {
+                verify |= SSL_VERIFY_PEER_STRICT;
+            }
+
+            if ((dc->nVerifyClient == SSL_CVERIFY_OPTIONAL) ||
+                (dc->nVerifyClient == SSL_CVERIFY_OPTIONAL_NO_CA) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_OPTIONAL) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_OPTIONAL_NO_CA)) {
+                verify |= SSL_VERIFY_PEER;
+            }
+
+            if (verify != verify_old) {
+                if (((verify_old == SSL_VERIFY_NONE) &&
+                     (verify     != SSL_VERIFY_NONE)) ||
+
+                    (!(verify_old & SSL_VERIFY_PEER) &&
+                      (verify     & SSL_VERIFY_PEER)) ||
+
+                    (!(verify_old & SSL_VERIFY_FAIL_IF_NO_PEER_CERT) &&
+                      (verify     & SSL_VERIFY_FAIL_IF_NO_PEER_CERT))) {
+                    apr_table_setn(r->notes, "ssl-renegotiate-forbidden",
+                                   "verify-client");
+                    return HTTP_FORBIDDEN;
+                }
+                else if (verify != SSL_VERIFY_NONE) {
+                    n = (sslconn->verify_depth != UNSET)
+                        ? sslconn->verify_depth
+                        : hssc->server->auth.verify_depth;
+                    depth = (dc->nVerifyDepth != UNSET)
+                            ? dc->nVerifyDepth
+                            : sc->server->auth.verify_depth;
+                    if (depth < n) {
+                        apr_table_setn(r->notes, "ssl-renegotiate-forbidden",
+                                       "verify-client");
+                        return HTTP_FORBIDDEN;
+                    }
+                }
+            }
+        }
+
+        return DECLINED;
+    }
 
     /*
      * Support for per-directory reconfigured SSL connection parameters.
@@ -1026,8 +1102,6 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
                 SSL_set_verify(ssl, vmode_inplace, NULL);
                 return HTTP_FORBIDDEN;
             }
-            
-            modssl_set_app_data2(ssl, r);
 
             if(SSL_do_handshake(ssl) != 1) {
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10421)
@@ -1040,8 +1114,6 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
              * See: http://marc.info/?t=145493359200002&r=1&w=2
              */
             SSL_peek(ssl, peekbuf, 0);
-
-            modssl_set_app_data2(ssl, NULL);
 
             /*
              * Finally check for acceptable renegotiation results
@@ -1210,6 +1282,7 @@ int ssl_hook_UserCheck(request_rec *r)
     SSLConnRec *sslconn;
     SSLDirConfigRec *dc = myDirConfig(r);
     const char *user, *auth_line, *username, *password;
+    const char *client_dn;
 
     /*
      * Additionally forbid access (again)
@@ -1267,11 +1340,24 @@ int ssl_hook_UserCheck(request_rec *r)
         return DECLINED;
     }
 
-    if (!sslconn->client_dn) {
+    if (r->connection->master) {
+        /* On a secondary connection the master connection's SSLConnRec is
+         * shared, so neither cache the DN there nor allocate it from this
+         * (secondary) connection's pool, which the master outlives: compute
+         * it into the request pool instead. */
         const X509_NAME *name = X509_get_subject_name(sslconn->client_cert);
         char *cp = X509_NAME_oneline(name, NULL, 0);
-        sslconn->client_dn = apr_pstrdup(r->connection->pool, cp);
+        client_dn = apr_pstrdup(r->pool, cp);
         OPENSSL_free(cp);
+    }
+    else {
+        if (!sslconn->client_dn) {
+            const X509_NAME *name = X509_get_subject_name(sslconn->client_cert);
+            char *cp = X509_NAME_oneline(name, NULL, 0);
+            sslconn->client_dn = apr_pstrdup(r->connection->pool, cp);
+            OPENSSL_free(cp);
+        }
+        client_dn = sslconn->client_dn;
     }
 
     /* use SSLUserName if defined, otherwise use the full client DN */
@@ -1285,7 +1371,7 @@ int ssl_hook_UserCheck(request_rec *r)
         }
     }
     else {
-        user = sslconn->client_dn;
+        user = client_dn;
     }
 
     if (ap_strchr_c(user, ':') != NULL) {
