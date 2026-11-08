@@ -1146,14 +1146,27 @@ static void ssl_filter_io_shutdown(ssl_filter_ctx_t *filter_ctx,
                        ssl_util_vhostid(c->pool, mySrvFromConn(c)));
     }
 
-    /* deallocate the SSL connection */
-    if (sslconn->client_cert) {
-        X509_free(sslconn->client_cert);
-        sslconn->client_cert = NULL;
-    }
-    SSL_free(ssl);
-    sslconn->ssl = NULL;
+    /* The connection is now shut down at the TLS layer.  On an incoming
+     * connection, mod_ssl request hooks running on HTTP/2 worker threads
+     * may still read this SSL * and the peer certificate, which they reach
+     * through the master connection's SSLConnRec; those threads are only
+     * guaranteed to have finished once the connection pool is destroyed.
+     * So defer freeing the SSL * and the peer certificate to the pool
+     * cleanup (ssl_io_filter_cleanup), and leave sslconn->ssl pointing at
+     * the shut-down (but still allocated) object.  Clearing filter_ctx->pssl
+     * stops the filters from using it in the meantime.  On an outgoing
+     * (proxy) connection there are no such worker threads, and connection
+     * reuse in ssl_hook_ssl_bind_outgoing() keys off sslconn->ssl, so free
+     * immediately there as before. */
     filter_ctx->pssl = NULL; /* so filters know we've been shutdown */
+    if (c->outgoing) {
+        if (sslconn->client_cert) {
+            X509_free(sslconn->client_cert);
+            sslconn->client_cert = NULL;
+        }
+        SSL_free(ssl);
+        sslconn->ssl = NULL;
+    }
 
     if (abortive) {
         /* prevent any further I/O */
@@ -1164,13 +1177,25 @@ static void ssl_filter_io_shutdown(ssl_filter_ctx_t *filter_ctx,
 static apr_status_t ssl_io_filter_cleanup(void *data)
 {
     ssl_filter_ctx_t *filter_ctx = data;
+    SSLConnRec *sslconn = filter_ctx->config;
 
     if (filter_ctx->pssl) {
-        conn_rec *c = (conn_rec *)SSL_get_app_data(filter_ctx->pssl);
-        SSLConnRec *sslconn = myConnConfig(c);
-
+        /* No shutdown happened on this connection; free the live SSL *.
+         * (sslconn->ssl == filter_ctx->pssl here.) */
         SSL_free(filter_ctx->pssl);
         sslconn->ssl = filter_ctx->pssl = NULL;
+    }
+    else if (sslconn && sslconn->ssl) {
+        /* An incoming connection was shut down with the SSL * deferred to
+         * here (see ssl_filter_io_shutdown).  Now that the connection pool,
+         * and hence any HTTP/2 worker threads using it, are gone, free the
+         * SSL * and the peer certificate. */
+        if (sslconn->client_cert) {
+            X509_free(sslconn->client_cert);
+            sslconn->client_cert = NULL;
+        }
+        SSL_free(sslconn->ssl);
+        sslconn->ssl = NULL;
     }
 
     return APR_SUCCESS;
