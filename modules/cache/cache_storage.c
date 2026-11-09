@@ -475,10 +475,18 @@ static apr_status_t cache_canonicalise_key(request_rec *r, apr_pool_t* p,
             hostname = conf->base_uri->hostname;
         }
         else {
-            /* Use _default_ as the hostname if none present, as in mod_vhost */
-            hostname = ap_get_server_name(r);
-            if (!hostname) {
-                hostname = "_default_";
+            /* Key by the Host header sent, not the vhost's canonical name:
+             * a handler behind this vhost can vary its response by the raw
+             * value, so two spellings that both match this vhost must not
+             * collapse onto the one cache entry (PR 70029). */
+            hostname = apr_table_get(r->headers_in, "Host");
+            if (!hostname || !*hostname) {
+                /* No Host header (HTTP/0.9, absolute-URI): fall back to
+                 * the vhost's canonical name, as in mod_vhost_alias. */
+                hostname = ap_get_server_name(r);
+                if (!hostname) {
+                    hostname = "_default_";
+                }
             }
         }
     }
