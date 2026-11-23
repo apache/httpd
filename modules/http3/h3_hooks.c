@@ -55,6 +55,66 @@ int h3_hook_ssl_conn_is_ssl(conn_rec* c)
     return IS_H3_CONN(c) ? OK : DECLINED;
 }
 
+/* The value of one of the SSL_ variables HTTP/3 exports, or NULL for any
+ * other name. Names are matched without case, as mod_ssl does. */
+static const char* h3_tls_value(const h3_tls_env* tls, const char* name)
+{
+    if (!ap_cstr_casecmp(name, "SSL_PROTOCOL"))
+    {
+        return tls->protocol;
+    }
+    if (!ap_cstr_casecmp(name, "SSL_CIPHER"))
+    {
+        return tls->cipher;
+    }
+    if (!ap_cstr_casecmp(name, "SSL_CIPHER_USEKEYSIZE"))
+    {
+        return tls->cipher_usekeysize;
+    }
+    if (!ap_cstr_casecmp(name, "SSL_CIPHER_ALGKEYSIZE"))
+    {
+        return tls->cipher_algkeysize;
+    }
+    if (!ap_cstr_casecmp(name, "SSL_CIPHER_EXPORT"))
+    {
+        return tls->cipher_export;
+    }
+    if (!ap_cstr_casecmp(name, "SSL_SESSION_RESUMED"))
+    {
+        return tls->session_resumed;
+    }
+    return NULL;
+}
+
+const char* h3_hook_ssl_var_lookup(apr_pool_t* p H3_UNUSED, server_rec* s H3_UNUSED, conn_rec* c, request_rec* r, const char* name)
+{
+    if (!c && r)
+    {
+        c = r->connection;
+    }
+    if (!c || !IS_H3_CONN(c))
+    {
+        return NULL;
+    }
+
+    /* mod_ssl does not manage this connection: without an answer here it
+     * reports HTTPS as "off" and no SSL_ variable. Names are matched without
+     * case, as mod_ssl does. */
+    if (!ap_cstr_casecmp(name, "HTTPS"))
+    {
+        return "on";
+    }
+
+    conn_rec* mc = c->master ? c->master : c;
+    const h3_session* session = ap_get_module_config(mc->conn_config, &http3_module);
+    const h3_tls_env* tls = session ? &session->tls_env : NULL;
+    if (!tls || !tls->protocol)
+    {
+        return NULL;
+    }
+    return h3_tls_value(tls, name);
+}
+
 int h3_hook_fixups(request_rec* r)
 {
     if (!ap_is_initial_req(r))
