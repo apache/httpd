@@ -2954,14 +2954,16 @@ LimitInternalRecursion 5
 <name>LimitRequestBody</name>
 <description>Restricts the total size of the HTTP request body sent
 from the client</description>
-<syntax>LimitRequestBody <var>bytes</var></syntax>
+<syntax>LimitRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitRequestBody 1073741824</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context>
 </contextlist>
 <override>All</override>
 <compatibility>In Apache HTTP Server 2.4.53 and earlier, the default value
-was 0 (unlimited)</compatibility>
+was 0 (unlimited).
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>This directive specifies the number of <var>bytes</var>
@@ -2992,6 +2994,12 @@ was 0 (unlimited)</compatibility>
     <highlight language="config">
 LimitRequestBody 102400
     </highlight>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
 
 </usage>
 </directivesynopsis>
@@ -3133,11 +3141,14 @@ LimitRequestLine 4094
 <directivesynopsis>
 <name>LimitXMLRequestBody</name>
 <description>Limits the size of an XML-based request body</description>
-<syntax>LimitXMLRequestBody <var>bytes</var></syntax>
+<syntax>LimitXMLRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitXMLRequestBody 1000000</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context></contextlist>
 <override>All</override>
+
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>Limit (in bytes) on the maximum size of an XML-based request
@@ -3148,6 +3159,13 @@ LimitRequestLine 4094
     elsewhere or concurrent requests, which might result in an overall
     system out-of-memory.
     </p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>1M</code> is the same
+    as <code>1048576</code>.</p>
+
     <p>Example:</p>
 
     <highlight language="config">
