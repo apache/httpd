@@ -37,10 +37,15 @@ PROXY_DECLARE(int) ap_proxy_is_word(struct dirconn_entry *This, apr_pool_t *p);
  * walk it holding that lock. The array of an ungrowable balancer never
  * changes, and is walked without it.
  */
+#if APR_HAS_THREADS
 #define PROXY_WORKERS_LOCK(b)   ((b)->ungrowable ? APR_SUCCESS : \
                                  PROXY_THREAD_LOCK(b))
 #define PROXY_WORKERS_UNLOCK(b) ((b)->ungrowable ? APR_SUCCESS : \
                                  PROXY_THREAD_UNLOCK(b))
+#else
+#define PROXY_WORKERS_LOCK(b)   PROXY_THREAD_LOCK(b)
+#define PROXY_WORKERS_UNLOCK(b) PROXY_THREAD_UNLOCK(b)
+#endif
 
 /**
  * The workers of a balancer to walk, for a walk that does not hold the
@@ -63,6 +68,15 @@ extern PROXY_DECLARE_DATA const apr_strmatch_pattern *ap_proxy_strmatch_domain;
  * Register optional functions declared within proxy_util.c.
  */
 void proxy_util_register_hooks(apr_pool_t *p);
+
+/**
+ * Post-config initialization of what proxy_util.c owns (e.g. the mutex
+ * serializing the definition, initialization and sync of the run-time
+ * workers in each process), called from mod_proxy's post_config hook with
+ * the same arguments.
+ */
+int proxy_util_post_config(apr_pool_t *pconf, apr_pool_t *plog,
+                           apr_pool_t *ptemp, server_rec *main_s);
 
 /*
  * Get the busy counter from the shared worker memory
