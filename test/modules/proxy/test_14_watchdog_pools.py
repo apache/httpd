@@ -20,6 +20,7 @@ from .env import ProxyTestEnv
 
 # One child where the MPM has threads, so that the probes reach the
 # watchdog's; a few under prefork, which must not reach MaxRequestWorkers.
+# mpm_winnt has one child already and none of these directives.
 CONFIG = [
     'Define APTEST_POOL_PROBE',
     '<IfModule mpm_prefork_module>',
@@ -29,6 +30,7 @@ CONFIG = [
     '    MaxRequestWorkers 4',
     '</IfModule>',
     '<IfModule !mpm_prefork_module>',
+    '<IfModule !mpm_winnt_module>',
     '    StartServers 1',
     '    ServerLimit 1',
     '<IfModule !mpm_motorz_module>',
@@ -36,6 +38,7 @@ CONFIG = [
     '    MaxRequestWorkers 25',
     '    MinSpareThreads 1',
     '    MaxSpareThreads 25',
+    '</IfModule>',
     '</IfModule>',
     '</IfModule>',
     '<Location "/pool-probe">',
