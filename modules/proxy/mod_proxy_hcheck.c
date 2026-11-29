@@ -1016,6 +1016,7 @@ static apr_status_t hc_watchdog_callback(int state, void *data,
             now = apr_time_now();
             balancer = (proxy_balancer *)conf->balancers->elts;
             for (i = 0; i < conf->balancers->nelts; i++, balancer++) {
+                PROXY_THREAD_LOCK(balancer);
                 workers = (proxy_worker **)balancer->workers->elts;
                 for (n = 0; n < balancer->workers->nelts; n++, workers++) {
                     worker = *workers;
@@ -1023,6 +1024,7 @@ static apr_status_t hc_watchdog_callback(int state, void *data,
                         worker->s->updated = now;
                     }
                 }
+                PROXY_THREAD_UNLOCK(balancer);
             }
 #if HC_USE_THREADS
             if (tpsize && hctp == NULL) {
@@ -1052,12 +1054,22 @@ static apr_status_t hc_watchdog_callback(int state, void *data,
             {
                 balancer = (proxy_balancer *)conf->balancers->elts;
                 for (i = 0; i < conf->balancers->nelts; i++, balancer++) {
-                    /* Have any new balancers or workers been added dynamically? */
+                    apr_array_header_t *members;
+
+                    /* Have any new balancers or workers been added dynamically?
+                     * Request threads add them too (under this lock), growing
+                     * the array and possibly moving it, so look at the list
+                     * only with the lock held and work from a copy of it; a
+                     * check can take long and must not hold the lock.
+                     */
+                    PROXY_THREAD_LOCK(balancer);
                     ap_proxy_sync_balancer(balancer, s, conf);
+                    members = apr_array_copy(pool, balancer->workers);
+                    PROXY_THREAD_UNLOCK(balancer);
 
                     now = apr_time_now();
-                    workers = (proxy_worker **)balancer->workers->elts;
-                    for (n = 0; n < balancer->workers->nelts; n++, workers++) {
+                    workers = (proxy_worker **)members->elts;
+                    for (n = 0; n < members->nelts; n++, workers++) {
                         worker = *workers;
                         if (!PROXY_WORKER_IS(worker, PROXY_WORKER_STOPPED) &&
                             (worker->s->method != NONE) &&
