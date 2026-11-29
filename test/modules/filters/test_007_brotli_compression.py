@@ -10,6 +10,9 @@ class TestBrotliCompression:
     @pytest.fixture(autouse=True, scope='class')
     @classmethod
     def _class_scope(cls, env):
+        env.require(env.has_shared_module("brotli"),
+                    "mod_brotli not available", dep="mod_brotli",
+                    detected=f"no mod_brotli.so in {env.libexec_dir}")
         conf = HttpdConf(env, extras={
             f"test1.{env.http_tld}": """
             <Location "/">
