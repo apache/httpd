@@ -27,6 +27,10 @@
 #                               on PATH)
 #   HTTPD    path to httpd     (when there is no apxs)
 #   PHP_FPM  path to php-fpm   (default: first php-fpm on PATH; PHP tests skip if none)
+#   PYHTTPD_SYSTEM_PACKAGES  space-separated python packages to use from the
+#            system python instead of installing them into the venv, e.g.
+#            "cryptography cffi pycparser pyopenssl" on AIX
+#   PYHTTPD_PYTHON  the system python those come from (default: python3)
 #
 set -eu
 
@@ -49,8 +53,22 @@ if [ ! -x "$PYTEST" ] || [ "$here/pyproject.toml" -nt "$here/.venv" ] \
         echo "  Install it from https://docs.astral.sh/uv/ and re-run." >&2
         exit 1
     fi
-    echo "runtests.sh: (re)creating $here/.venv via 'uv sync'..." >&2
-    uv sync --project "$here"
+    # Packages named in PYHTTPD_SYSTEM_PACKAGES are taken from the system
+    # python's site-packages rather than installed, for platforms where they
+    # are especially difficult to build (cryptography needs Rust) but the OS
+    # ships them (AIX Toolbox). The venv then has to be on that python and
+    # see its packages.
+    noinstall=
+    if [ -n "${PYHTTPD_SYSTEM_PACKAGES:-}" ]; then
+        for p in $PYHTTPD_SYSTEM_PACKAGES; do
+            noinstall="$noinstall --no-install-package $p"
+        done
+        uv venv --project "$here" --clear --system-site-packages \
+            --no-managed-python --python "${PYHTTPD_PYTHON:-python3}" \
+            "$here/.venv"
+    fi
+    echo "runtests.sh: (re)creating $here/.venv via 'uv sync$noinstall'..." >&2
+    uv sync --project "$here" $noinstall
     # Mark the venv as freshly built so the staleness check above won't
     # retrigger until pyproject.toml or uv.lock changes again.
     touch "$here/.venv"
