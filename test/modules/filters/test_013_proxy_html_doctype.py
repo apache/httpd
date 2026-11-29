@@ -50,7 +50,7 @@ class TestProxyHTMLDocType:
 
     # Either the form is refused, or it does what is documented.  (An
     # unpatched server fails this only if built with libxml2 >= 2.14.)
-    @not_backported("gh-1104", "ProxyHTMLDocType with libxml2 2.14")
+    @not_backported("gh-1104", "ProxyHTMLDocType with libxml2 2.14", backported_in="2.4.72")
     @pytest.mark.parametrize("doctype", ENFORCING)
     def test_filters_013_01_enforcing(self, env, doctype):
         r = env.configtest([f"ProxyHTMLDocType {doctype}"])

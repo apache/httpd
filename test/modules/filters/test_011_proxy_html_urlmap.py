@@ -66,7 +66,7 @@ class TestProxyHTMLURLMap:
         assert 'href="/X/x"' in self.get(env, "/phtml/interp/doc.html", "Z.d")
 
     # The interpolated pattern is not a regex: the rule is ignored.
-    @skip_not_backported("gh-1104", "invalid interpolated regex")
+    @skip_not_backported("gh-1104", "invalid interpolated regex", backported_in="2.4.72")
     def test_filters_011_02_interpolated_regex_invalid(self, env):
         assert 'href="/Zed/x"' in self.get(env, "/phtml/interp/doc.html", "[")
         env.httpd_error_log.ignore_recent(matches=[NO_COMPILE])
@@ -74,18 +74,18 @@ class TestProxyHTMLURLMap:
         assert 'href="/X/x"' in self.get(env, "/phtml/interp/doc.html", "Zed")
 
     # The regex flags apply to an interpolated pattern too.
-    @not_backported("gh-1104", "regex flags with interpolation")
+    @not_backported("gh-1104", "regex flags with interpolation", backported_in="2.4.72")
     def test_filters_011_03_interpolated_regex_flags(self, env):
         assert 'href="/X/x"' in self.get(env, "/phtml/icase/doc.html", "zED")
         assert 'href="/Zed/x"' in self.get(env, "/phtml/interp/doc.html", "zED")
 
     # Without ProxyHTMLInterp nothing is interpolated, and the pattern is
     # used as it was written.
-    @skip_not_backported("gh-1104", "interpolated regex without ProxyHTMLInterp")
+    @skip_not_backported("gh-1104", "interpolated regex without ProxyHTMLInterp", backported_in="2.4.72")
     def test_filters_011_04_regex_without_interp(self, env):
         assert 'href="/X/x"' in self.get(env, "/phtml/nointerp/doc.html")
 
-    @not_backported("gh-1104", "invalid regex is a configuration error")
+    @not_backported("gh-1104", "invalid regex is a configuration error", backported_in="2.4.72")
     def test_filters_011_05_invalid_regex_config(self, env):
         r = env.configtest(['ProxyHTMLURLMap "[" "X" R'])
         assert r.exit_code != 0

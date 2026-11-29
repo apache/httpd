@@ -25,7 +25,7 @@ DOCS = {
                     f'<script>{SMALL}</script></body></html>',
 }
 
-NO_DIRECTIVE = not_backported("gh-1104", "ProxyHTMLMaxBufSize")
+NO_DIRECTIVE = not_backported("gh-1104", "ProxyHTMLMaxBufSize", backported_in="2.4.72")
 
 TOO_LARGE = r'.*larger than ProxyHTMLMaxBufSize.*'
 
