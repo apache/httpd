@@ -85,16 +85,24 @@
 <div class="directive-section"><h2 id="buffersize"><span id="BufferSize">BufferSize</span> Directive <a title="Permanent link" href="#buffersize" class="permalink">&para;</a></h2>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Maximum size in bytes to buffer by the buffer filter</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>BufferSize integer</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>BufferSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>BufferSize 131072</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_buffer</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>The <code class="directive">BufferSize</code>
     directive specifies the amount of data in bytes that will be
     buffered before being read from or written to each request.
     The default is 128 kilobytes.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>128K</code> is the same
+    as <code>131072</code>.</p>
 
 </div>
 </div>
