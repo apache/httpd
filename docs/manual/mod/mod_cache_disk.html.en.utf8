@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_cache_disk.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_disk.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_cache_disk.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_cache_disk.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_cache_disk.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
@@ -149,15 +150,23 @@ cache.</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>The maximum size (in bytes) of a document to be placed in the
 cache</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheMaxFileSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheMaxFileSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>CacheMaxFileSize 1000000</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>The <code class="directive">CacheMaxFileSize</code> directive sets the
     maximum size, in bytes, for a document to be considered for storage in
     the cache.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>10M</code> is the same
+    as <code>10485760</code>.</p>
 
     <pre class="prettyprint lang-config">CacheMaxFileSize 64000</pre>
 
@@ -168,15 +177,23 @@ cache</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>The minimum size (in bytes) of a document to be placed in the
 cache</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheMinFileSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheMinFileSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>CacheMinFileSize 1</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>The <code class="directive">CacheMinFileSize</code> directive sets the
     minimum size, in bytes, for a document to be considered for storage
     in the cache.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>1K</code> is the same
+    as <code>1024</code>.</p>
 
     <pre class="prettyprint lang-config">CacheMinFileSize 64</pre>
 
@@ -187,11 +204,13 @@ cache</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>The minimum size (in bytes) of the document to read and be cached
   before sending the data downstream</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheReadSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>CacheReadSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>CacheReadSize 0</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>The <code class="directive">CacheReadSize</code> directive sets the
     minimum amount of data, in bytes, to be read from the backend before the
@@ -203,6 +222,12 @@ cache</td></tr>
 
     <p>This directive only takes effect when the data is being saved to the
     cache, as opposed to data being served from the cache.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
 
     <pre class="prettyprint lang-config">CacheReadSize 102400</pre>
 
@@ -262,6 +287,7 @@ stored</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_cache_disk.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_disk.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_cache_disk.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_cache_disk.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_cache_disk.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>

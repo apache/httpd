@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_env.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_env.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
@@ -141,12 +142,32 @@ SSI pages</td></tr>
     (<code>\</code>) is continued on the following line, just as in the main
     configuration files.</p>
 
-    <div class="example"><h3>Example</h3><pre class="prettyprint lang-config">SetEnvFromFile conf/app.env</pre>
+    <p>A value beginning with a single or double quote (after any whitespace
+    following <code>=</code>) is treated as quoted, as with
+    <code class="directive"><a href="#setenv">SetEnv</a></code>. The surrounding quotes
+    are removed, and whitespace inside them is preserved. Whitespace before
+    the opening quote or after the closing quote is ignored. Within a quoted
+    value, a backslash escapes another backslash or the matching quote
+    character; other backslashes are preserved. To include a literal quote,
+    escape it inside a quoted value or use the other quote character to
+    enclose the value. Unquoted values may contain spaces and are not
+    unescaped. An unterminated quoted value or unexpected text after the
+    closing quote causes a configuration error.</p>
+
+    <p>If the file cannot be read completely, including because a line
+    (after joining continued lines) is too long, configuration parsing
+    fails with an error identifying the file and line number.</p>
+
+    <div class="example"><h3>Example using quoted values</h3><pre class="prettyprint lang-config">SetEnvFromFile "conf/app.env"</pre>
 </div>
 
     <div class="example"><h3>Example file (<code>conf/app.env</code>)</h3><pre class="prettyprint lang-config">      # Application settings
       APP_MODE=production
-      SPECIAL_PATH=/foo/bin</pre>
+      SPECIAL_PATH=/foo/bin
+      PADDED_VALUE=" value with surrounding spaces "
+      EMPTY_VALUE=""
+      LITERAL_QUOTE="'value"
+      ESCAPED_QUOTE='\'value'</pre>
 </div>
 
     <div class="note"><p>As with <code class="directive"><a href="#setenv">SetEnv</a></code>, the
@@ -192,6 +213,7 @@ SSI pages</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_env.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_env.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |

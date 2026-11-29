@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_proxy_beacon.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_beacon.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>Dynamic Balancer membership where backends announce themselves
@@ -73,7 +74,7 @@ to the reverse proxy over unicast UDP datagrams</td></tr>
     <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> and <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>. The
     background work (listening, publishing, adding and evicting members) runs in
     a single <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> child process, so it is not available
-    under the <code>prefork</code> MPM behaviour where that singleton cannot
+    under the <code>prefork</code> MPM behavior where that singleton cannot
     run.</p>
 
 <div class="warning"><h3>Authentication</h3>
@@ -103,6 +104,7 @@ to the reverse proxy over unicast UDP datagrams</td></tr>
 <li><img alt="" src="../images/down.gif"> <a href="#ownership">Ownership and watchdog hand-off</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#operator">Administrator control of members</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#limits">Message validation and limits</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#envelope">What this module is for</a></li>
 </ul><h3 class="directives">Directives</h3>
 <ul id="toc">
 <li><img alt="" src="../images/down.gif"> <a href="#proxybeaconaddress">ProxyBeaconAddress</a></li>
@@ -167,7 +169,7 @@ ProxyBeaconInterval  10</pre>
     <div class="note">
     <p>A backend added at runtime occupies one of the balancer's growth slots
     for the lifetime of the server process; it is disabled rather than removed
-    when it stops announcing, matching the behaviour of the
+    when it stops announcing, matching the behavior of the
     <code>balancer-manager</code> (which can add, but not remove, workers at
     runtime). Size <code>growth</code> for the maximum number of backends you
     expect to register.</p>
@@ -191,10 +193,21 @@ ProxyBeaconInterval  10</pre>
       <li><strong>drops</strong> any announcement that is not an origin: one
           carrying a path (other than <code>/</code>), a query string, a
           fragment, user information, an invalid port (such as
-          <code>0</code>), or the <code>unix:</code> socket form. The drop is logged
+          <code>0</code>), the <code>unix:</code> socket form, a scheme
+          too long to be stored as part of a worker, or a host name too long
+          to be stored. The drop is logged
           (rate-limited) as <code>unacceptable url</code> and the backend is not
           added.</li>
     </ul>
+
+    <p>Mistakes that no later change in the network can cure are reported by
+    <code>httpd -t</code> as well as at startup: a missing
+    <code class="directive">ProxyBeaconSecret</code>, a
+    <code class="directive">ProxyBeaconAddress</code> that is not <code>host:port</code>,
+    a malformed <code class="directive">ProxyBeaconListen</code> address, and a
+    <code class="directive">ProxyBeaconBalancer</code> that is not defined for the
+    server. Whether an address resolves or a port can be bound is not checked
+    then; the proxy keeps retrying those.</p>
 
     <p>Paths are refused because the balancer finds a member by longest prefix
     match. Announcements for <code>http://10.0.0.5:8080/one</code> and
@@ -274,6 +287,13 @@ ProxyBeaconInterval  10</pre>
     stopped member stays stopped through any number of evictions and
     re-enablements.</p>
 
+    <p>Beacon enables members through the same code as the
+    <code>balancer-manager</code>, and like it does not wait for requests that
+    are being balanced at that moment. A member re-enabled while that happens
+    can miss the reset of the load-balancing counters that normally follows,
+    and requests may then be spread unevenly between members until the
+    counters settle.</p>
+
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
 <h2 id="limits">Message validation and limits <a title="Permanent link" href="#limits" class="permalink">&para;</a></h2>
@@ -305,12 +325,67 @@ ProxyBeaconInterval  10</pre>
 
     <p>If the UDP socket cannot be opened (an unresolvable address, a port in
     use), opening is retried with a delay that starts at 30 seconds and doubles
-    up to 10 minutes. Name lookups are synchronous and run on the single
+    up to 10 minutes. The same happens after five failed sends or receives in a
+    row. A backend looks up the address of the proxy again every five minutes,
+    keeping the one it has if that fails, so a proxy that moved is found without
+    a restart. Name lookups are synchronous and run on the single
     <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> thread that serves every beacon
     configuration of the server, so a name that fails to resolve can stall them
     for as long as the resolver takes to give up. Prefer an IP address in
     <code class="directive">ProxyBeaconAddress</code> and
     <code class="directive">ProxyBeaconListen</code>.</p>
+
+    <p>Each time the watchdog runs, the proxy reads datagrams for at most 50
+    milliseconds (and at most 1024 of them), so that a flood cannot keep it from
+    evicting members; what it does not read in time waits in the socket buffer
+    or is dropped by the operating system. At most twenty
+    <code>received:</code> lines per second are logged for each configuration;
+    the number left out is logged when the next announcement arrives after that
+    second.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="envelope">What this module is for <a title="Permanent link" href="#envelope" class="permalink">&para;</a></h2>
+
+    <p>The module provides <em>liveness-based membership</em> for a set of
+    backends that you control. Use it within these limits, which are properties
+    of the design and not defects to be worked around:</p>
+
+    <ul>
+      <li><strong>Stable origin identities.</strong> A member that stops
+          announcing is disabled, not removed, and keeps its balancer slot for
+          the life of the server (see <a href="#operator">Administrator control
+          of members</a>). A fleet whose backends change address or port over
+          time uses up <code>growth</code> with every new origin, even when the
+          old ones are gone; when it is used up, newcomers are refused. Size
+          <code>growth</code> for the number of <em>distinct origins</em> that
+          will ever announce between restarts, and watch the log for refused
+          additions. It is not suited to arbitrarily rotating addresses.</li>
+      <li><strong>One trust domain.</strong> The secret is a membership
+          credential: every holder can announce any reachable origin, including
+          in place of another backend. Do not share it among workloads that do
+          not trust each other (see
+          <code class="directive"><a href="#proxybeaconsecret">ProxyBeaconSecret</a></code>).</li>
+      <li><strong>Liveness, not readiness.</strong> A backend announces while
+          its watchdog runs. That says nothing about whether it can serve a
+          request. A new member is enabled as soon as its first announcement
+          is accepted; combine the module with
+          <code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code> or the backends' own control of
+          when they start announcing if that matters.</li>
+      <li><strong>Replay protection belongs to the owner.</strong> The record of
+          the last accepted timestamp of each member is held by the process that
+          owns the watchdog. After the owner changes, or the server restarts, a
+          captured announcement that is still inside the
+          <code class="directive">ProxyBeaconMaxSkew</code> window can be accepted once
+          more (see <a href="#ownership">Ownership and watchdog
+          hand-off</a>). Keep the receiving port on a network that untrusted
+          hosts cannot reach, as the secret is not a defence against a replay.</li>
+      <li><strong>One receiver per backend.</strong> A backend announces to a
+          single address (<code class="directive">ProxyBeaconAddress</code>). Announcing
+          to several proxies is not something the module offers.</li>
+      <li><strong>Unicast, same network.</strong> The datagrams are neither
+          encrypted nor acknowledged.</li>
+    </ul>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -458,7 +533,7 @@ beacons</td></tr>
     <a href="directive-dict.html#Syntax">time-interval</a> directive syntax and
     defaults to seconds.</p>
 
-    <p>If unset, the default is 30 seconds. Sub-second values are honoured
+    <p>If unset, the default is 30 seconds. Sub-second values are honored
     (for example <code>500ms</code>). A larger window tolerates greater
     clock skew between hosts; a smaller window bounds the freshness check. Note
     that the per-backend strictly-increasing-timestamp check (see
@@ -523,10 +598,10 @@ beacons</td></tr>
     <p>Because the secret is stored in the configuration file, restrict that
     file's permissions as you would for a private key.</p>
 
-    <div class="note"><h3>Clock synchronisation</h3>
+    <div class="note"><h3>Clock synchronization</h3>
     <p>The timestamp-based replay protection compares the announcement's time
     against the proxy's clock, so the proxy and backends must have reasonably
-    synchronised clocks (for example via NTP). See
+    synchronized clocks (for example via NTP). See
     <code class="directive">ProxyBeaconMaxSkew</code>.</p>
     </div>
 
@@ -558,6 +633,7 @@ is taken out of rotation</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_proxy_beacon.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_beacon.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>

@@ -28,6 +28,8 @@
 #                               on PATH)
 #   HTTPD    path to httpd     (when there is no apxs)
 #   PHP_FPM  path to php-fpm   (default: first php-fpm on PATH; PHP tests skip if none)
+#   PYHTTPD_NO_AIOQUIC  if set, the venv is built without the 'aioquic'
+#            package, and the HTTP/3 tests which need it skip
 #   PYHTTPD_SYSTEM_PACKAGES  space-separated python packages to use from the
 #            system python instead of installing them into the venv, e.g.
 #            "cryptography cffi pycparser pyopenssl" on AIX
@@ -54,6 +56,13 @@ if [ ! -x "$PYTEST" ] || [ "$here/pyproject.toml" -nt "$here/.venv" ] \
         echo "  Install it from https://docs.astral.sh/uv/ and re-run." >&2
         exit 1
     fi
+    # aioquic, a default dependency group, is not even attempted with
+    # PYHTTPD_NO_AIOQUIC set: it is especially difficult to build on some
+    # platforms (AIX)
+    nogroup=
+    if [ -n "${PYHTTPD_NO_AIOQUIC:-}" ]; then
+        nogroup="--no-group aioquic"
+    fi
     # Packages named in PYHTTPD_SYSTEM_PACKAGES are taken from the system
     # python's site-packages rather than installed, for platforms where they
     # are especially difficult to build (cryptography needs Rust) but the OS
@@ -68,8 +77,9 @@ if [ ! -x "$PYTEST" ] || [ "$here/pyproject.toml" -nt "$here/.venv" ] \
             --no-managed-python --python "${PYHTTPD_PYTHON:-python3}" \
             "$here/.venv"
     fi
-    echo "runtests.sh: (re)creating $here/.venv via 'uv sync$noinstall'..." >&2
-    uv sync --project "$here" $noinstall
+    
+    echo "runtests.sh: (re)creating $here/.venv via 'uv sync${nogroup:+ $nogroup}$noinstall'..." >&2
+    uv sync --project "$here" $nogroup $noinstall
     # Mark the venv as freshly built so the staleness check above won't
     # retrigger until pyproject.toml or uv.lock changes again.
     touch "$here/.venv"

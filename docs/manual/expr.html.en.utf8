@@ -662,7 +662,7 @@ DIGIT       ::= &lt;any US-ASCII digit "0".."9"&gt;</pre>
     <code>SERVER_PROTOCOL_VERSION_MAJOR</code> and
     <code>SERVER_PROTOCOL_VERSION_MINOR</code>
     <a href="#vars">variables</a>
-    are available for versions 2.5.0 and later.</p>
+    are available for versions 2.4.72 and later.</p>
 </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
 <div class="section">
 <h2 id="examples">Example expressions <a title="Permanent link" href="#examples" class="permalink">&para;</a></h2>

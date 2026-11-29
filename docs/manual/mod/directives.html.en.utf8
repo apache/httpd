@@ -88,6 +88,7 @@
 <li><a href="mod_authn_anon.html#anonymous_verifyemail">Anonymous_VerifyEmail</a></li>
 <li><a href="core.html#asyncfilter">AsyncFilter</a></li>
 <li><a href="event.html#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
+<li><a href="motorz.html#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
 <li><a href="mod_auth_basic.html#authbasicauthoritative">AuthBasicAuthoritative</a></li>
 <li><a href="mod_auth_basic.html#authbasicfake">AuthBasicFake</a></li>
 <li><a href="mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></li>
@@ -617,6 +618,7 @@
 <li><a href="mod_proxy_html.html#proxyhtmlfixups">ProxyHTMLFixups</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlinterp">ProxyHTMLInterp</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmllinks">ProxyHTMLLinks</a></li>
+<li><a href="mod_proxy_html.html#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlmeta">ProxyHTMLMeta</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlstripcomments">ProxyHTMLStripComments</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlurlmap">ProxyHTMLURLMap</a></li>

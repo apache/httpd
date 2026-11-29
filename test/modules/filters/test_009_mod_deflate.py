@@ -10,6 +10,9 @@ class TestModDeflateFilters:
 
     @pytest.fixture(autouse=True, scope='class')
     def _class_scope(self, env):
+        env.require(env.has_shared_module("deflate"),
+                    "mod_deflate not available", dep="mod_deflate",
+                    detected=f"no mod_deflate.so in {env.libexec_dir}")
         doc_dir = os.path.join(env.server_dir, "htdocs", "test1")
 
         gz_dir = os.path.join(doc_dir, "filtertest")
