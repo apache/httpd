@@ -68,7 +68,6 @@ class HttpdTestSetup:
         "dir",
         "alias",
         "rewrite",
-        "deflate",
         "proxy",
         "proxy_http",
     ]
@@ -79,7 +78,9 @@ class HttpdTestSetup:
         self.env = env
         self._source_dirs = [os.path.dirname(inspect.getfile(HttpdTestSetup))]
         self._modules = HttpdTestSetup.MODULES.copy()
-        self._optional_modules = []
+        # loaded when the build has them; tests which need one check
+        # for it with env.require(env.has_shared_module(...), ...)
+        self._optional_modules = ["deflate"]
 
     def add_source_dir(self, source_dir):
         self._source_dirs.append(source_dir)
