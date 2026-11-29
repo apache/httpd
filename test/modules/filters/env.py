@@ -14,9 +14,9 @@ class FiltersTestSetup(HttpdTestSetup):
     def __init__(self, env: 'HttpdTestEnv'):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(FiltersTestSetup)))
-        self.add_modules(["substitute", "sed", "buffer", "brotli", "ext_filter", "include", "deflate"])
+        self.add_modules(["substitute", "sed", "buffer", "ext_filter", "include"])
         self.add_cgi_module()
-        self.add_optional_modules(["xml2enc", "proxy_html"])
+        self.add_optional_modules(["xml2enc", "proxy_html", "brotli", "deflate"])
 
 
 class FiltersTestEnv(HttpdTestEnv):
@@ -24,9 +24,10 @@ class FiltersTestEnv(HttpdTestEnv):
     def __init__(self, pytestconfig=None):
         super().__init__(pytestconfig=pytestconfig)
         # A LogLevel for an unloaded module is a fatal config error.
-        log_modules = ["substitute", "sed", "buffer", "brotli", "ext_filter", "core"]
-        if self.has_shared_module("proxy_html"):
-            log_modules.append("proxy_html")
+        log_modules = ["substitute", "sed", "buffer", "ext_filter", "core"]
+        for m in ["brotli", "proxy_html"]:
+            if self.has_shared_module(m):
+                log_modules.append(m)
         self.add_httpd_log_modules(log_modules)
 
     def setup_httpd(self, setup: HttpdTestSetup = None):
