@@ -26,10 +26,6 @@
 APLOG_USE_MODULE(fcgid);
 #endif
 
-#ifdef FCGID_APXS_BUILD
-#include "fcgid_config.h"
-#endif
-
 /* FCGID_PATH_MAX
  * - includes terminating '\0'
  * - based on minimum supported path length (on Unix at least)
