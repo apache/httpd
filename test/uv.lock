@@ -270,8 +270,8 @@ wheels = [
 name = "httpd-tests"
 version = "0.1.0"
 source = { virtual = "." }
+default-groups = ["aioquic"]
 dependencies = [
-    { name = "aioquic" },
     { name = "cryptography" },
     { name = "filelock" },
     { name = "httpx" },
@@ -282,9 +282,13 @@ dependencies = [
     { name = "websockets" },
 ]
 
+[package.dev-dependencies]
+aioquic = [
+    { name = "aioquic" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "aioquic" },
     { name = "cryptography" },
     { name = "filelock" },
     { name = "httpx", specifier = ">=0.27" },
@@ -294,6 +298,9 @@ requires-dist = [
     { name = "python-multipart" },
     { name = "websockets" },
 ]
+
+[package.metadata.requires-dev]
+aioquic = [{ name = "aioquic" }]
 
 [[package]]
 name = "httpx"

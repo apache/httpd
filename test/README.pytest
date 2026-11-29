@@ -12,6 +12,23 @@ runtests.sh build the venv on first run (it invokes `uv sync` for you);
 or create it yourself, from test/:
 > uv sync
 
+'aioquic', which some HTTP/3 tests use, is especially difficult to
+build on some platforms, such as AIX. Set PYHTTPD_NO_AIOQUIC=1 and
+runtests.sh leaves it out of the venv, or run
+`uv sync --no-group aioquic` yourself; those tests then skip. To drop
+it from a venv already built, remove test/.venv first.
+
+Where 'cryptography' is especially difficult to build (it needs Rust)
+but the OS ships it, as the AIX Toolbox does, name the packages to take
+from the system python in PYHTTPD_SYSTEM_PACKAGES, and that python in
+PYHTTPD_PYTHON if it is not 'python3' on PATH. runtests.sh then builds
+the venv on that python with its site-packages visible and installs
+the rest:
+> PYHTTPD_SYSTEM_PACKAGES="cryptography cffi pycparser pyopenssl" \
+  PYHTTPD_NO_AIOQUIC=1 ./runtests.sh ...
+The system python must be 3.11 or later. Remove test/.venv first to
+rebuild one made without these.
+
 And for 'h2load':
 > apt install nghttp2-client
 

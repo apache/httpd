@@ -7,12 +7,25 @@ import pytest
 
 from .env import H3Conf
 
-from aioquic.asyncio.client import connect
-from aioquic.asyncio.protocol import QuicConnectionProtocol
-from aioquic.buffer import encode_uint_var
-from aioquic.h3.connection import H3_ALPN, H3Connection
-from aioquic.h3.events import DataReceived, HeadersReceived
-from aioquic.quic.configuration import QuicConfiguration
+from pyhttpd.depends import needs_dependency
+
+# The tests skip without aioquic (it is especially difficult to build on
+# some platforms, such as AIX), so the import must not fail collection;
+# the fallback base classes only let the module load.
+try:
+    from aioquic.asyncio.client import connect
+    from aioquic.asyncio.protocol import QuicConnectionProtocol
+    from aioquic.buffer import encode_uint_var
+    from aioquic.h3.connection import H3_ALPN, H3Connection
+    from aioquic.h3.events import DataReceived, HeadersReceived
+    from aioquic.quic.configuration import QuicConfiguration
+    HAVE_AIOQUIC = True
+except ImportError:
+    HAVE_AIOQUIC = False
+    QuicConnectionProtocol = object
+
+pytestmark = needs_dependency("aioquic", HAVE_AIOQUIC,
+                              reason="python package 'aioquic' is not installed")
 
 FRAME_TYPE_PRIORITY_UPDATE_REQUEST_STREAM = 0xF0700
 
