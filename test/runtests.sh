@@ -77,6 +77,7 @@ if [ ! -x "$PYTEST" ] || [ "$here/pyproject.toml" -nt "$here/.venv" ] \
             --no-managed-python --python "${PYHTTPD_PYTHON:-python3}" \
             "$here/.venv"
     fi
+    
     echo "runtests.sh: (re)creating $here/.venv via 'uv sync${nogroup:+ $nogroup}$noinstall'..." >&2
     uv sync --project "$here" $nogroup $noinstall
     # Mark the venv as freshly built so the staleness check above won't
