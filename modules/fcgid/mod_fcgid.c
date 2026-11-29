@@ -682,8 +682,6 @@ fcgid_init(apr_pool_t * config_pool, apr_pool_t * plog, apr_pool_t * ptemp,
     fcgid_server_conf *sconf = ap_get_module_config(main_server->module_config,
                                                     &fcgid_module);
 
-    ap_add_version_component(config_pool, MODFCGID_PRODUCT);
-
     g_php_fix_pathinfo_enable = sconf->php_fix_pathinfo_enable;
 
     /* Initialize process manager only once */
