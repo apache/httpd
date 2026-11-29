@@ -1434,7 +1434,8 @@ static const char *beacon_frame_check(const char *msg, const char **tsp,
 
     *tsp = NULL;
     if (strncmp(p, "BEACON ", 7)) {
-        return *reason = "bad frame", NULL;
+        *reason = "bad frame";
+        return NULL;
     }
     p += 7;
 
@@ -1448,17 +1449,20 @@ static const char *beacon_frame_check(const char *msg, const char **tsp,
         }
         eq = memchr(key, '=', p - key);
         if (p == key || !eq || eq == key || eq + 1 == p) {
-            return *reason = "bad frame", NULL;
+            *reason = "bad frame";
+            return NULL;
         }
         for (klen = 0; key + klen < eq; klen++) {
             if (!apr_islower(key[klen])) {
-                return *reason = "bad frame", NULL;
+                *reason = "bad frame";
+                return NULL;
             }
         }
         for (i = 0; i < sizeof(known) / sizeof(known[0]); i++) {
             if (strlen(known[i]) == klen && !strncmp(key, known[i], klen)) {
                 if (seen & (1u << i)) {
-                    return *reason = "duplicate field", NULL;
+                    *reason = "duplicate field";
+                    return NULL;
                 }
                 seen |= 1u << i;
                 if (!strcmp(known[i], "ts")) {
@@ -1470,7 +1474,8 @@ static const char *beacon_frame_check(const char *msg, const char **tsp,
         if (*p == ' ') {
             p++;
             if (!*p) {
-                return *reason = "bad frame", NULL;  /* trailing space */
+                *reason = "bad frame";  /* trailing space */
+                return NULL;
             }
         }
     }
