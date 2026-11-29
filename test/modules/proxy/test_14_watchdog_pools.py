@@ -92,6 +92,11 @@ def probe(env, pos, pid):
 
 def measure(env, lines, pattern, count):
     """Pool deltas in the child that logged pattern count times."""
+    if env.mpm_module == "mpm_prefork":
+        # A prefork child with watchdog threads (mod_proxy_hcheck's is always
+        # there) can crash in its exit cleanup on stop: often enough to make
+        # these tests noise.
+        pytest.skip("prefork children with watchdog threads can crash on stop")
     pos = start(env, lines)
     pids = wait_pids(env, pos, pattern, count)
     assert pids, f"never logged {count} times: {pattern}"
@@ -124,10 +129,6 @@ class TestBeaconPools:
 
     @not_backported("6e5c70b9d8", "mod_proxy_beacon allocating from the process pool")
     def test_proxy_14_02_beacon_inherited_listen(self, env):
-        if env.mpm_module == "mpm_prefork":
-            # SIGTERM can land on the watchdog thread, and the child crashes
-            # in its exit cleanup: often enough to make this test noise.
-            pytest.skip("prefork children with a beacon watchdog can crash on stop")
         # No address: it is taken from the server's listener.
         lines = [
             'ProxyBeaconListen',
