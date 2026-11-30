@@ -58,8 +58,7 @@ class TestRemoteIp:
         if scope == "vhost":
             conf.add(lines)
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
         log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
         open(log_path, 'w').close()
@@ -116,9 +115,8 @@ class TestRemoteIp:
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], doc_root="htdocs/test1")
         conf.add([d.format(**paths) for d in vhost])
         conf.end_vhost()
-        conf.install()
         pos = env.httpd_error_log.current_pos()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
         warned = env.httpd_error_log.wait_for(re.compile(self.WARNING), pos, timeout=1)
         assert warned == warning
         if warned:
@@ -168,8 +166,7 @@ class TestRemoteIp:
         conf.add(["RemoteIPProxyProtocol On",
                   f'CustomLog logs/{self.LOG_FILE} "%a"'])
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
     def pp_request(self, env, header, request=True):
         """Send a PROXY protocol header, then a request unless told not to;
@@ -278,11 +275,10 @@ class TestRemoteIp:
         conf.add(["RemoteIPHeader X-Forwarded-For",
                   f"RemoteIPInternalProxy {self.PEER}"] + exposed)
         conf.end_vhost()
-        conf.install()
         # drop what an earlier test logged, so that remote_port_clear_log()
         # waits for the probe of this restart and not for a stale line
         open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
     def remote_port_logged(self, env):
         log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
