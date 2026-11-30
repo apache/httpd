@@ -76,7 +76,7 @@ typedef struct {
     const char *req;    /* pre-formatted HTTP/AJP request */
     proxy_worker *w;    /* Pointer to the actual worker */
     const char *protocol; /* HTTP 1.0 or 1.1? */
-    apr_pool_t *req_pool; /* For req, cleared when it's rebuilt */
+    apr_pool_t *req_pool; /* For req once rebuilt, cleared when rebuilt again */
 } wctx_t;
 
 typedef struct {
@@ -455,17 +455,12 @@ static void set_request_connection(request_rec *r, conn_rec *conn)
     r->useragent_ip = conn->client_ip;
 }
 
-/* (Re)build the request in wctx->req_pool, cleared first: not while a check
- * of the worker runs (the watchdog starts none before the last one is done).
- */
-static void create_hcheck_req(wctx_t *wctx, proxy_worker *hc)
+static void create_hcheck_req(wctx_t *wctx, proxy_worker *hc,
+                              apr_pool_t *p)
 {
-    apr_pool_t *p = wctx->req_pool;
     char *req = NULL;
     const char *method = NULL;
     const char *protocol = NULL;
-
-    apr_pool_clear(p);
 
     /* TODO: Fold into switch/case below? This seems more obvious */
     if ( (hc->s->method == OPTIONS11) || (hc->s->method == HEAD11) || (hc->s->method == GET11) ) {
@@ -584,9 +579,7 @@ static proxy_worker *hc_get_hcworker(sctx_t *ctx, proxy_worker *worker,
             wctx->path = apr_pstrdup(ctx->p, uri.path);
         }
         wctx->w = worker;
-        apr_pool_create(&wctx->req_pool, ctx->p);
-        apr_pool_tag(wctx->req_pool, "proxy_hcheck_req");
-        create_hcheck_req(wctx, hc);
+        create_hcheck_req(wctx, hc, ctx->p);
         hc->context = wctx;
         /* apr_hash_set() keeps the key pointer as is, not a copy of the key,
          * so it must outlive the hash: not the address of our argument. */
@@ -607,7 +600,20 @@ static proxy_worker *hc_get_hcworker(sctx_t *ctx, proxy_worker *worker,
                      (int)port);
         hc->s->method = worker->s->method;
         PROXY_STRNCPY(hc->s->hcuri, worker->s->hcuri);
-        create_hcheck_req(wctx, hc);
+        /* Rebuild the request in a pool of its own, created at the first
+         * change only (a pool costs at least 8KB) and cleared at the next
+         * ones. No check of the worker can be using the old request here:
+         * the watchdog starts the next check only once the previous one is
+         * done.
+         */
+        if (!wctx->req_pool) {
+            apr_pool_create(&wctx->req_pool, ctx->p);
+            apr_pool_tag(wctx->req_pool, "proxy_hcheck_req");
+        }
+        else {
+            apr_pool_clear(wctx->req_pool);
+        }
+        create_hcheck_req(wctx, hc, wctx->req_pool);
     }
     return hc;
 }
