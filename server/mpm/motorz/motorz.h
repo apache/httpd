@@ -159,6 +159,7 @@ struct motorz_poller_t {
     int index;                   /* 0 .. num_pollers-1 */
     apr_pool_t *pool;            /* subpool of mz->pool for this poller */
     apr_thread_t *thread;        /* the poll thread running motorz_poller_main */
+    apr_pool_t *pollset_pool;    /* see motorz_poller_create */
     apr_pollset_t *pollset;
     apr_skiplist *timeout_ring;
     apr_thread_mutex_t *mtx;     /* guards this poller's timeout_ring */
