@@ -65,7 +65,10 @@ motorz_disable_listeners) and re-adds them once the backlog drains, so the work
 queue stays bounded. A child also stops accepting once it holds ThreadsPerChild
 + AsyncRequestWorkerFactor * (idle workers) connections not in lingering close
 (motorz_connections_above_limit), as in mpm_event: connections parked in the
-poller use no worker, so the worker counts alone do not limit them.
+poller use no worker, so the worker counts alone do not limit them. A task that
+ends, or a connection that closes, wakes that poller when the child could
+accept again (motorz_wake_admission), so accepting resumes at once rather than
+at the poller's next timeout (at most 500ms, which still covers other cases).
 
 Scoreboard
 ----------
