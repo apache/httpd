@@ -370,7 +370,9 @@ jobs:
           # mod_md is built but not tested: its tests need pebble, and
           # the system libcurl it uses links against OpenSSL 3.
           - name: OpenSSL 1.1.1 -Werror
-            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
               TEST_OPENSSL=1.1.1w
@@ -378,21 +380,25 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.0 LTS
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
-            config-no-output: HAVE_NGHTTP2 HAVE_CURL
+            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
+            config-no-output: HAVE_CURL
             env: |
               TEST_OPENSSL=3.0.22
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 -Werror
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
               TEST_OPENSSL=3.4.8
@@ -400,10 +406,12 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 no-engine
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             env: |
               TEST_OPENSSL=3.4.8
               OPENSSL_CONFIG=no-engine
@@ -411,10 +419,12 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.5 no-engine -Werror
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
               TEST_OPENSSL=3.5.9
@@ -423,10 +433,12 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 4.0
-            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
               TEST_OPENSSL=4.0.3
@@ -435,10 +447,12 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
           - name: OpenSSL 4.1
-            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
               TEST_OPENSSL=4.1.0
@@ -447,7 +461,7 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl
+              PYTEST_ARGS=modules/ssl modules/http2
           # -------------------------------------------------------------------------
     runs-on: ${{ matrix.os == '' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 30
