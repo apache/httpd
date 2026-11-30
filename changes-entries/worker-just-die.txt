@@ -1,0 +1,3 @@
+  *) mpm_worker: Fix a possible hang or heap corruption of a child that
+     receives SIGTERM early in its startup, as for mpm_event (PR 70267).
+     [Yann Ylavic]
