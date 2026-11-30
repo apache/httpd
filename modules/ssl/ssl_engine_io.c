@@ -516,7 +516,14 @@ static int bio_filter_in_read(BIO *bio, char *in, int inlen)
         if (block == APR_BLOCK_READ 
             && APR_STATUS_IS_TIMEUP(inctx->rc)
             && APR_BRIGADE_EMPTY(inctx->bb)) {
-            /* don't give up, just return the timeout */
+            /* don't give up, just return the timeout.  Once the
+             * handshake is complete, flag the read as retryable:
+             * OpenSSL 4.0 moves the connection into a fatal error
+             * state on any other read failure, and callers may
+             * continue to use the connection after a timeout. */
+            if (SSL_is_init_finished(inctx->filter_ctx->pssl)) {
+                BIO_set_retry_read(bio);
+            }
             return -1;
         }
         if (inctx->rc != APR_SUCCESS) {
@@ -730,6 +737,14 @@ static apr_status_t ssl_io_input_read(bio_filter_in_ctx_t *inctx,
                  * (This is usually the case when the client forces an SSL
                  * renegotiation which is handled implicitly by OpenSSL.)
                  */
+                if (APR_STATUS_IS_TIMEUP(inctx->rc)) {
+                    /* A blocking read timed out; return the timeout
+                     * unless something was read already. */
+                    if (*len > 0) {
+                        inctx->rc = APR_SUCCESS;
+                    }
+                    break;
+                }
                 inctx->rc = APR_EAGAIN;
 
                 if (*len > 0) {
