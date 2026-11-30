@@ -5,10 +5,15 @@ balancer-manager), and children crashed on the corrupted pool.
 
 mod_aptest's aptest-pool-probe tells how many bytes something else took from
 either pool in its child since child_init.
+
+Nor must mod_proxy_hcheck's own pool grow when health checks are changed
+through the balancer-manager: the probe tells about that pool too.
 """
 
+import http.client
 import re
 import time
+import urllib.parse
 
 import pytest
 
@@ -75,12 +80,12 @@ def wait_pids(env, pos, pattern, count, timeout=15):
     return None
 
 
-def probe(env, pos, pid):
-    """(pconf, process): bytes something else took from either pool in child
-    pid.  Any value but 0 means something did: a negative or very large one
-    means the pool moved to another block because of it."""
-    rx = re.compile(r'.*\[pid ' + pid + r'[:\]].*aptest-pool-probe: '
-                    r'pconf=(-?\d+) process=(-?\d+)')
+def probe_all(env, pos, pid):
+    """{pool: bytes} something else took from each pool the probe watches in
+    child pid ("pconf", "process", and "hcheck" with mod_proxy_hcheck).  Any
+    value but 0 means something did: a negative or very large one means the
+    pool moved to another block because of it."""
+    rx = re.compile(r'.*\[pid ' + pid + r'[:\]].*aptest-pool-probe: (.*)')
     for _ in range(50):
         r = env.curl_get(env.mkurl("http", "test1", "/pool-probe"))
         if r.response and r.response["status"] == 501:
@@ -89,8 +94,15 @@ def probe(env, pos, pid):
         for line in log_lines(env, pos):
             m = rx.match(line)
             if m:
-                return tuple(int(v) for v in m.groups())
+                return {k: int(v) for k, v
+                        in re.findall(r'(\w+)=(-?\d+)', m.group(1))}
     pytest.fail(f"no probe reached the watchdog's child, pid {pid}")
+
+
+def probe(env, pos, pid):
+    """(pconf, process) of probe_all()."""
+    deltas = probe_all(env, pos, pid)
+    return deltas["pconf"], deltas["process"]
 
 
 def measure(env, lines, pattern, count):
@@ -124,6 +136,79 @@ class TestHcheckPools:
                                  HCHECK_MEMBERS)
         assert (pconf, process) == (0, 0), \
             f"pconf {pconf}, process pool {process} bytes taken by the health checks"
+
+    def _manager(self, env, body=None):
+        conn = http.client.HTTPConnection("127.0.0.1", env.http_port, timeout=10)
+        try:
+            headers = {"Host": f"127.0.0.1:{env.http_port}",
+                       "Referer": f"http://127.0.0.1:{env.http_port}/balancer-manager"}
+            if body is not None:
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+            conn.request("GET" if body is None else "POST", "/balancer-manager",
+                         body=body, headers=headers)
+            r = conn.getresponse()
+            return r.status, r.read().decode(errors="replace")
+        finally:
+            conn.close()
+
+    @not_backported("gh-1133", "mod_proxy_hcheck growing its pool at each health check change")
+    def test_proxy_14_03_hcheck_changes(self, env):
+        # mod_proxy_hcheck's pool does not grow when the health check method
+        # or URI of a worker changes through the balancer-manager: the
+        # request rebuilt for each change goes to a pool of the worker's own.
+        if env.mpm_module == "mpm_prefork":
+            pytest.skip("prefork children with watchdog threads can crash on stop")
+        members = 4
+        changes = 2 * members  # the first change of a worker, then the next
+        checking = r'Checking balancer://hcchange worker'
+        worker = f"http://127.0.0.1:{env.http_port}/c%d/"
+        lines = ['LogLevel proxy_hcheck:trace3', '<Proxy "balancer://hcchange">']
+        lines += [f'    BalancerMember "{worker % i}" '
+                  'hcmethod=GET hcuri=/hcc hcinterval=100ms'
+                  for i in range(members)]
+        lines += [
+            '</Proxy>',
+            '<Location /balancer-manager>',
+            '    SetHandler balancer-manager',
+            '    Require all granted',
+            '</Location>',
+        ]
+        pos = start(env, lines)
+        pids = wait_pids(env, pos, r'AH03248: Creating hc worker', members)
+        assert pids, "the hc workers were not all created"
+        assert len(set(pids)) == 1, pids
+        pid = pids[0]
+        # The watchdog logs the next check once the last hc worker is done.
+        assert wait_pids(env, env.httpd_error_log.current_pos(), checking, 1)
+        pos = env.httpd_error_log.current_pos()
+        if "hcheck" not in probe_all(env, pos, pid):
+            pytest.fail("mod_aptest's probe found no mod_proxy_hcheck pool")
+
+        # Checks alone take nothing.
+        assert wait_pids(env, env.httpd_error_log.current_pos(), checking,
+                         2 * members)
+        hcheck = probe_all(env, env.httpd_error_log.current_pos(), pid)["hcheck"]
+        assert hcheck == 0, f"{hcheck} bytes taken by the health checks"
+
+        for i in range(changes):
+            status, page = self._manager(env)
+            assert status == 200
+            m = re.search(r"b=hcchange&[^\"]*?nonce=([0-9a-fA-F-]+)", page)
+            assert m, "no nonce for balancer://hcchange"
+            w = urllib.parse.quote(worker % (i % members), safe='')
+            body = (f"b=hcchange&w={w}&nonce={m.group(1)}&w_hu=/hcc-{i}"
+                    f"&w_hm={'HEAD' if i % 2 else 'GET'}")
+            pos = env.httpd_error_log.current_pos()
+            status, _ = self._manager(env, body)
+            assert status == 200
+            # Each change rebuilt on its own, not along with the next one.
+            assert wait_pids(env, pos, r'AH03311: Updating hc worker', 1), \
+                f"change {i} of the health check not applied"
+        # The watchdog logs the next check once the last rebuild is done.
+        assert wait_pids(env, env.httpd_error_log.current_pos(), checking, 1)
+        hcheck = probe_all(env, env.httpd_error_log.current_pos(), pid)["hcheck"]
+        assert hcheck == 0, \
+            f"{hcheck} bytes taken by {changes} changes of the health checks"
 
 
 @needs_dependency("mod_proxy_beacon", ProxyTestEnv.has_shared_module("proxy_beacon"),

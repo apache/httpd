@@ -62,7 +62,7 @@ typedef struct {
 } hc_condition_t;
 
 typedef struct {
-    apr_pool_t *p;
+    apr_pool_t *p;    /* Stays first: mod_aptest's pool probe reads it */
     apr_array_header_t *templates;
     apr_table_t *conditions;
     apr_hash_t *hcworkers;
