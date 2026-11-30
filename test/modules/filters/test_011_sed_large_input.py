@@ -66,5 +66,3 @@ class TestSedLargeInput:
             f"unexpected status {r.response['status']}"
         # The server must still be running after processing the large input.
         assert env.is_live(), "httpd is not running after large input"
-        env.httpd_error_log.ignore_recent(
-            matches=[r".*exit signal Segmentation fault.*"])
