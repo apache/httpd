@@ -508,8 +508,9 @@ static apr_status_t motorz_conn_pool_cleanup(void *baton)
 }
 
 /* c->pool's: a module can end a suspended connection by destroying that pool
- * instead of handing it back, and then it never reaches motorz_conn_done().
- * Pre-cleanup, so that the resume hooks still see the request. */
+ * instead of handing it back. It then never reaches motorz_conn_done(), so its
+ * ptrans stays until the child exits (as in event). Pre-cleanup, so that the
+ * resume hooks still see the request. */
 static apr_status_t motorz_conn_pool_pre_cleanup(void *baton)
 {
     motorz_conn_t *scon = (motorz_conn_t *)baton;
