@@ -52,7 +52,7 @@ typedef struct {
 } hc_condition_t;
 
 typedef struct {
-    apr_pool_t *p;
+    apr_pool_t *p;    /* Stays first: mod_aptest's pool probe reads it */
     apr_array_header_t *templates;
     apr_table_t *conditions;
     apr_hash_t *hcworkers;
@@ -66,6 +66,7 @@ typedef struct {
     const char *req;    /* pre-formatted HTTP/AJP request */
     proxy_worker *w;    /* Pointer to the actual worker */
     const char *protocol; /* HTTP 1.0 or 1.1? */
+    apr_pool_t *req_pool; /* For req once rebuilt, cleared when rebuilt again */
 } wctx_t;
 
 typedef struct {
@@ -549,7 +550,20 @@ static proxy_worker *hc_get_hcworker(sctx_t *ctx, proxy_worker *worker,
                      worker, worker->s->scheme, worker->s->hostname_ex,
                      (int)port);
         hc->s->method = worker->s->method;
-        create_hcheck_req(wctx, hc, ctx->p);
+        /* Rebuild the request in a pool of its own, created at the first
+         * change only (a pool costs at least 8KB) and cleared at the next
+         * ones. No check of the worker can be using the old request here:
+         * the watchdog starts the next check only once the previous one is
+         * done.
+         */
+        if (!wctx->req_pool) {
+            apr_pool_create(&wctx->req_pool, ctx->p);
+            apr_pool_tag(wctx->req_pool, "proxy_hcheck_req");
+        }
+        else {
+            apr_pool_clear(wctx->req_pool);
+        }
+        create_hcheck_req(wctx, hc, wctx->req_pool);
     }
     return hc;
 }

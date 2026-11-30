@@ -141,14 +141,31 @@ static int aptest_getline_echo(request_rec *r)
  *
  * A mark is a zero-size allocation, which takes nothing (but under valgrind):
  * a real one moves the pool on to another block when its block is full.
+ *
+ * With mod_proxy_hcheck loaded, it also tells how many bytes were taken from
+ * the main server's own pool of mod_proxy_hcheck (where its watchdog creates
+ * the health check workers) since mod_watchdog started its threads, or since
+ * the last probe.
  */
 #if !APR_POOL_DEBUG
-static char *pconf_mark, *process_mark;
+static char *pconf_mark, *process_mark, *hcheck_mark;
+static apr_pool_t *hcheck_pool;
 
 static void aptest_child_init_process(apr_pool_t *pchild, server_rec *s)
 {
     if (ap_exists_config_define("APTEST_POOL_PROBE")) {
+        module *m = ap_find_linked_module("mod_proxy_hcheck.c");
+
         process_mark = apr_palloc(s->process->pool, 0);
+        if (m) {
+            /* The pool is the first member of mod_proxy_hcheck's server
+             * config.
+             */
+            void *ctx = ap_get_module_config(s->module_config, m);
+
+            hcheck_pool = *(apr_pool_t **)ctx;
+            hcheck_mark = apr_palloc(hcheck_pool, 0);
+        }
     }
 }
 
@@ -174,6 +191,7 @@ static int aptest_pool_probe(request_rec *r)
 {
 #if !APR_POOL_DEBUG
     apr_int64_t pconf, process;
+    char hcheck[32] = "";
 #endif
 
     if (strcmp(r->handler, "aptest-pool-probe")) {
@@ -190,12 +208,16 @@ static int aptest_pool_probe(request_rec *r)
     }
     pconf = aptest_pool_delta(r->server->process->pconf, &pconf_mark);
     process = aptest_pool_delta(r->server->process->pool, &process_mark);
+    if (hcheck_pool) {
+        apr_snprintf(hcheck, sizeof hcheck, " hcheck=%" APR_INT64_T_FMT,
+                     aptest_pool_delta(hcheck_pool, &hcheck_mark));
+    }
     ap_log_rerror(APLOG_MARK, APLOG_NOTICE, 0, r,
                   "aptest-pool-probe: pconf=%" APR_INT64_T_FMT
-                  " process=%" APR_INT64_T_FMT, pconf, process);
+                  " process=%" APR_INT64_T_FMT "%s", pconf, process, hcheck);
     ap_set_content_type(r, "text/plain");
-    ap_rprintf(r, "pconf=%" APR_INT64_T_FMT " process=%" APR_INT64_T_FMT "\n",
-               pconf, process);
+    ap_rprintf(r, "pconf=%" APR_INT64_T_FMT " process=%" APR_INT64_T_FMT
+               "%s\n", pconf, process, hcheck);
     return OK;
 #endif
 }
