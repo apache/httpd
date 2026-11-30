@@ -1564,7 +1564,7 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
     for (i = 0; i < sizeof(good_methods) / sizeof(good_methods[0]); i++) {
         rv = apr_pollset_create_ex(&poller->pollset,
                                   512,
-                                  poller->pool,
+                                  poller->pollset_pool,
                                   APR_POLLSET_NODEFAULT | APR_POLLSET_THREADSAFE,
                                   good_methods[i]);
         if (rv == APR_SUCCESS) {
@@ -1579,7 +1579,7 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
                      "motorz_setup_pollset: apr_pollset_create_ex failed for all possible backends!");
         rv = apr_pollset_create(&poller->pollset,
                                     512,
-                                    poller->pool,
+                                    poller->pollset_pool,
                                     APR_POLLSET_THREADSAFE);
     }
     if (rv != APR_SUCCESS) {
@@ -1970,6 +1970,11 @@ static motorz_poller_t *motorz_poller_create(motorz_core_t *mz, int index)
 
     apr_skiplist_init(&poller->timeout_ring, poller->pool);
     apr_skiplist_set_compare(poller->timeout_ring, timer_comp, timer_comp);
+
+    /* Not poller->pool: the pollset allocates under its own lock, the timer
+     * ring under poller->mtx, and listener re-enable adds without that. */
+    apr_pool_create(&poller->pollset_pool, poller->pool);
+    apr_pool_tag(poller->pollset_pool, "motorz-pollset");
 
     rv = motorz_setup_pollset(poller);
     if (rv != APR_SUCCESS) {
