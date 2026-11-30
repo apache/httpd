@@ -1035,8 +1035,9 @@ class HttpdTestEnv:
         port = self.https_port if scheme == 'https' else self.http_port
         return f"{scheme}://{hostname}.{self.http_tld}:{port}{path}"
 
-    def install_test_conf(self, lines: List[str]):
-        self.apache_stop()
+    def install_test_conf(self, lines: List[str], stop: bool = True):
+        if stop:
+            self.apache_stop()
         with open(self._test_conf, 'w') as fd:
             fd.write('\n'.join(self._httpd_base_conf))
             fd.write('\n')
@@ -1182,6 +1183,26 @@ class HttpdTestEnv:
     def apache_restart(self):
         self.apache_stop()
         return self._start_instance()
+
+    def apache_restart_fast(self):
+        """Have the running server reread its configuration with a
+        non-graceful restart (SIGHUP) instead of stopping it and starting a
+        new one, which takes longer. Falls back to apache_restart()
+        when no server is running or the restart does not complete, e.g.
+        because the new configuration is rejected.
+
+        The server keeps the environment it was started with: a test that
+        changes what _server_env() returns needs apache_restart()."""
+        if self.instance.is_running():
+            self._apachectl_stderr = None
+            if self.instance.restart(graceful=False) and \
+                    self.is_live(self._http_base, timeout=timedelta(seconds=10)):
+                return 0
+            log.debug("fast restart failed, doing a full one")
+        rv = self.apache_restart()
+        if rv != 0:
+            log.error(f"httpd did not start: {self._apachectl_stderr}")
+        return rv
 
     def apache_stop(self):
         return 0 if self.instance.stop() else -1

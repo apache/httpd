@@ -49,6 +49,13 @@ IS_WINDOWS = sys.platform == "win32"
 # makes it appear whatever the LogLevel is.
 RE_RESUMING = re.compile(r'.* configured -- resuming normal operations$')
 
+# mpm_winnt: logged by a new child once it holds the start mutex, which the
+# child of the previous generation gives up only after it closed its
+# listeners. Until then that child may still take connections and serve
+# them with the old configuration, though the parent already logged
+# RE_RESUMING.
+RE_WINNT_CHILD_STARTED = re.compile(r'.*AH00354: Child: Starting \d+ worker threads')
+
 
 class HttpdStartError(RuntimeError):
     """httpd did not come up. ``returncode`` is its exit code, or -1 when it
@@ -386,16 +393,33 @@ class HttpdInstance:
                 return False
         else:
             os.kill(self.proc.pid, signal.SIGUSR1 if graceful else signal.SIGHUP)
-        if self.error_log is not None and not self.error_log.wait_for(
-                RE_RESUMING, log_pos, timeout=timeout):
-            log.warning("no restart logged after %s within %ss",
-                        "graceful" if graceful else "restart", timeout)
-            return False
         deadline = time.monotonic() + timeout
+        what = "graceful" if graceful else "restart"
+        if self.error_log is not None:
+            if not self._wait_logged(RE_RESUMING, log_pos, deadline, what):
+                return False
+            if IS_WINDOWS and not self._wait_logged(
+                    RE_WINNT_CHILD_STARTED, log_pos, deadline, what):
+                return False
         while not self.all_ports_open():
             if time.monotonic() > deadline:
                 return False
             time.sleep(0.05)
+        return True
+
+    def _wait_logged(self, pattern: re.Pattern, log_pos: int,
+                     deadline: float, what: str) -> bool:
+        """Wait for pattern in the error log after log_pos, looking in short
+        slices so that a parent which exits on the restart (a configuration
+        it rejects) is noticed at once."""
+        while not self.error_log.wait_for(pattern, log_pos, timeout=0.1):
+            if not self.is_running():
+                log.warning("httpd exited on %s", what)
+                return False
+            if time.monotonic() > deadline:
+                log.warning("'%s' not logged after %s by the deadline",
+                            pattern.pattern, what)
+                return False
         return True
 
     def send_signal(self, sig: int) -> None:
