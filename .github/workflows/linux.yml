@@ -430,7 +430,7 @@ jobs:
             config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL=3.5.9
+              TEST_OPENSSL=3.5.10
               OPENSSL_CONFIG=no-engine
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
@@ -444,7 +444,7 @@ jobs:
             config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL=4.0.3
+              TEST_OPENSSL=4.0.4
               OPENSSL_CONFIG=
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
@@ -458,7 +458,7 @@ jobs:
             config-output: HAVE_NGHTTP2
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL=4.1.0
+              TEST_OPENSSL=4.1.1
               OPENSSL_CONFIG=
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
