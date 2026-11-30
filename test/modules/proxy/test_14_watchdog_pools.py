@@ -191,13 +191,17 @@ class TestHcheckPools:
         assert hcheck == 0, f"{hcheck} bytes taken by the health checks"
 
         for i in range(changes):
+            # Each change flips the worker's method too (to HEAD at its first
+            # change, back to GET at its second): 2.4.x rebuilds the request
+            # on a method change only.
+            method = 'GET' if (i // members) % 2 else 'HEAD'
             status, page = self._manager(env)
             assert status == 200
             m = re.search(r"b=hcchange&[^\"]*?nonce=([0-9a-fA-F-]+)", page)
             assert m, "no nonce for balancer://hcchange"
             w = urllib.parse.quote(worker % (i % members), safe='')
             body = (f"b=hcchange&w={w}&nonce={m.group(1)}&w_hu=/hcc-{i}"
-                    f"&w_hm={'HEAD' if i % 2 else 'GET'}")
+                    f"&w_hm={method}")
             pos = env.httpd_error_log.current_pos()
             status, _ = self._manager(env, body)
             assert status == 200
