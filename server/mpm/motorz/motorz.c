@@ -1598,6 +1598,7 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
     if (rv != APR_SUCCESS) {
         ap_log_error(APLOG_MARK, APLOG_CRIT, rv, ap_server_conf, APLOGNO(02854)
                      "motorz_setup_pollset: apr_pollset_create failed for all possible backends!");
+        return rv;
     }
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, APLOGNO(03335)
                  "motorz_setup_pollset: Using %s", apr_pollset_method_name(poller->pollset));
