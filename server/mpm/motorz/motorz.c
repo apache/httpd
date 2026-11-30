@@ -1683,7 +1683,7 @@ static void clean_child_exit(int code)
     }
 
     if (pchild) {
-        ap_run_child_stopped(pchild, draining);
+        ap_run_child_stopped(pchild, drain_completed);
         apr_pool_destroy(pchild);
     }
 
@@ -2214,11 +2214,11 @@ static void motorz_start_drain(motorz_core_t *mz)
 /* Child supervisor loop, run on the child's main thread while the poller
  * threads do the I/O. Watches MaxConnectionsPerChild, the pipe-of-death,
  * AP_SIG_GRACEFUL and the generation, and starts draining when any asks the
- * child to stop. While draining it returns once the listeners are closed and
+ * child to stop. While draining it returns 1 once the listeners are closed and
  * every connection is gone; die_now (SIGTERM) or the single-process
- * shutdown/restart flags end it early.
+ * shutdown/restart flags end it early, with 0, even mid-drain.
  */
-static void motorz_supervise(motorz_core_t *mz)
+static int motorz_supervise(motorz_core_t *mz)
 {
     while (!die_now
            && !mz->mpm->shutdown_pending
@@ -2226,7 +2226,7 @@ static void motorz_supervise(motorz_core_t *mz)
 
         if (draining) {
             if (listeners_closed && apr_atomic_read32(&conns_open) == 0) {
-                break;
+                return 1;
             }
         }
         else {
@@ -2251,6 +2251,7 @@ static void motorz_supervise(motorz_core_t *mz)
          */
         apr_sleep(apr_time_from_msec(100));
     }
+    return 0;
 }
 
 static void child_main(motorz_core_t *mz, int child_num_arg, int child_bucket)
@@ -2393,15 +2394,14 @@ static void child_main(motorz_core_t *mz, int child_num_arg, int child_bucket)
     }
 
     /* Supervise on this thread; returns when the child should wind down. */
-    motorz_supervise(mz);
+    drained = motorz_supervise(mz);
 
-    /* A drain that ran to completion leaves die_now clear: set it so the
-     * pollers wind down, then join them so their pollsets/rings are quiescent
-     * before we tear the child down. This clears poller->thread so
-     * clean_child_exit()'s join is a no-op (no double pthread_join). Only a
-     * completed drain, not a SIGTERM, waits for module-noted connections.
+    /* Set die_now so the pollers wind down, then join them so their
+     * pollsets/rings are quiescent before we tear the child down. This clears
+     * poller->thread so clean_child_exit()'s join is a no-op (no double
+     * pthread_join). Only a completed drain, not a SIGTERM, waits for
+     * module-noted connections.
      */
-    drained = draining && !die_now;
     drain_completed = drained;
     die_now = 1;
     motorz_join_pollers(mz);
