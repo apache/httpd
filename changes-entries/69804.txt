@@ -1,0 +1,4 @@
+  *) core: Fix ListenCoresBucketsRatio with IPv6: a wildcard "Listen"
+     lost IPv6 on the additional listener buckets, and a link-local
+     "Listen [fe80::...%iface]" made httpd fail to start.
+     PR 69804 [Arturo Bernal]

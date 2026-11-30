@@ -866,8 +866,6 @@ AP_DECLARE(apr_status_t) ap_duplicate_listeners(apr_pool_t *p, server_rec *s,
         lr = ap_listeners;
         while (lr) {
             ap_listen_rec *duplr;
-            char *hostname;
-            apr_port_t port;
             apr_sockaddr_t *sa;
             int sock_proto = 0;
 #ifdef HAVE_SYSTEMD
@@ -885,13 +883,21 @@ AP_DECLARE(apr_status_t) ap_duplicate_listeners(apr_pool_t *p, server_rec *s,
                 duplr = apr_palloc(p, sizeof(ap_listen_rec));
                 duplr->slave = NULL;
                 duplr->protocol = apr_pstrdup(p, lr->protocol);
-                hostname = apr_pstrdup(p, lr->bind_addr->hostname);
-                port = lr->bind_addr->port;
-                stat = apr_sockaddr_info_get(&sa, hostname, APR_UNSPEC, port, 0, p);
+#if APR_VERSION_AT_LEAST(1,6,0)
+                /* Copy the address the listener bound, rather than resolving
+                 * it again, so that each duplicate binds exactly the same
+                 * address (family, scope).
+                 */
+                stat = apr_sockaddr_info_copy(&sa, lr->bind_addr, p);
+#else
+                stat = apr_sockaddr_info_get(&sa, lr->bind_addr->hostname,
+                                             lr->bind_addr->family,
+                                             lr->bind_addr->port, 0, p);
+#endif
                 if (stat != APR_SUCCESS) {
                     ap_log_perror(APLOG_MARK, APLOG_CRIT, stat, p, APLOGNO(10397)
                                   "failure looking up %s to duplicate "
-                                  "listening socket", hostname);
+                                  "listening socket", lr->bind_addr->hostname);
                     return stat;
                 }
                 duplr->bind_addr = sa;
