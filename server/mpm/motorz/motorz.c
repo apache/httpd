@@ -173,6 +173,9 @@ static apr_uint32_t conns_open = 0;
 /* Those of them in lingering close; they are not counted against the
  * connection limit (see motorz_connections_above_limit). */
 static apr_uint32_t lingering_count = 0;
+/* Worker-pool tasks running now. Admission counts these itself: the pool counts
+ * a worker idle only after its task has returned, after motorz_task_end(). */
+static apr_uint32_t tasks_running = 0;
 /* AsyncRequestWorkerFactor, scaled so that it can be fractional. */
 #ifndef DEFAULT_WORKER_FACTOR
 #define DEFAULT_WORKER_FACTOR 2
@@ -218,10 +221,41 @@ static void motorz_conn_done(motorz_conn_t *scon);
 static void motorz_start_lingering_close(motorz_conn_t *scon);
 static apr_status_t motorz_lingering_close(motorz_conn_t *scon);
 static void motorz_update_listeners(motorz_poller_t *poller);
+static int motorz_admission_would_resume(motorz_poller_t *poller);
 
 static motorz_core_t *motorz_core_get(void)
 {
     return g_motorz_core;
+}
+
+/* A worker or a connection slot is free: if the child stopped accepting and
+ * could start again, have the listener poller do it now instead of at its next
+ * timeout. Waking it for anything less costs throughput when saturated. */
+static void motorz_wake_admission(void)
+{
+    motorz_core_t *mz = motorz_core_get();
+    motorz_poller_t *poller;
+
+    /* No workers: clean_child_exit() destroyed them. */
+    if (!mz || !mz->workers || !mz->pollers || !(poller = mz->pollers[0])) {
+        return;
+    }
+    if (apr_atomic_read32(&poller->admission_paused)
+            && motorz_admission_would_resume(poller)
+            && apr_atomic_cas32(&poller->wake_pending, 1, 0) == 0) {
+        apr_pollset_wakeup(poller->pollset);
+    }
+}
+
+static void motorz_task_begin(void)
+{
+    apr_atomic_inc32(&tasks_running);
+}
+
+static void motorz_task_end(void)
+{
+    apr_atomic_dec32(&tasks_running);
+    motorz_wake_admission();
 }
 
 /* The calling worker thread's slot (see worker_sbhs). */
@@ -482,6 +516,7 @@ static apr_status_t motorz_conn_pool_pre_cleanup(void *baton)
     if (apr_atomic_cas32(&scon->suspended, 0, 1) == 1) {
         motorz_notify_resume(scon, 1);
         apr_atomic_dec32(&conns_open);
+        motorz_wake_admission();
     }
 
     return APR_SUCCESS;
@@ -535,6 +570,7 @@ static void *motorz_io_setup_conn(apr_thread_t *thread, void *baton)
     motorz_sb_t *sb;
     motorz_conn_t *scon = (motorz_conn_t *) baton;
 
+    motorz_task_begin();
     ap_log_error(APLOG_MARK, APLOG_TRACE8, 0, ap_server_conf, APLOGNO(03316)
                          "motorz_io_setup_conn(): entered");
 
@@ -554,6 +590,7 @@ static void *motorz_io_setup_conn(apr_thread_t *thread, void *baton)
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf, APLOGNO(10547)
                      "motorz_io_setup_conn: ap_run_create_connection failed");
         motorz_conn_done(scon);
+        motorz_task_end();
         return NULL;
     }
 
@@ -603,6 +640,7 @@ static void *motorz_io_setup_conn(apr_thread_t *thread, void *baton)
 
     /* scon may be gone; this worker's own slot is not. */
     ap_update_child_status(sbh, SERVER_READY, NULL);
+    motorz_task_end();
     return NULL;
 }
 
@@ -736,8 +774,10 @@ static void *motorz_timer_invoke(apr_thread_t *thread, void *baton)
 {
     motorz_timer_t *ep = (motorz_timer_t *)baton;
     motorz_conn_t *scon = (motorz_conn_t *)ep->baton;
-    ap_sb_handle_t *sbh = motorz_worker_claim_sbh(scon);
+    ap_sb_handle_t *sbh;
 
+    motorz_task_begin();
+    sbh = motorz_worker_claim_sbh(scon);
     scon->c->current_thread = thread;
     motorz_notify_resume(scon, 0);
 
@@ -751,6 +791,7 @@ static void *motorz_timer_invoke(apr_thread_t *thread, void *baton)
 
     /* scon may be gone; this worker's own slot is not. */
     ap_update_child_status(sbh, SERVER_READY, NULL);
+    motorz_task_end();
 
     return NULL;
 }
@@ -795,9 +836,11 @@ static void *motorz_io_invoke(apr_thread_t *thread, void *baton)
 {
     motorz_sb_t *sb = (motorz_sb_t *) baton;
     motorz_conn_t *scon = (motorz_conn_t *) sb->baton;
-    ap_sb_handle_t *sbh = motorz_worker_claim_sbh(scon);
+    ap_sb_handle_t *sbh;
     apr_status_t rv;
 
+    motorz_task_begin();
+    sbh = motorz_worker_claim_sbh(scon);
     ap_log_error(APLOG_MARK, APLOG_TRACE8, 0, ap_server_conf, APLOGNO(03323)
                          "motorz_io_invoke(): entered");
     scon->c->current_thread = thread;
@@ -812,6 +855,7 @@ static void *motorz_io_invoke(apr_thread_t *thread, void *baton)
 
     /* scon may be gone; this worker's own slot is not. */
     ap_update_child_status(sbh, SERVER_READY, NULL);
+    motorz_task_end();
     return NULL;
 }
 
@@ -1555,6 +1599,9 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
     int i;
     apr_status_t rv;
     int good_methods[] = {APR_POLLSET_KQUEUE, APR_POLLSET_PORT, APR_POLLSET_EPOLL};
+    /* Poller 0 owns the listeners; motorz_wake_admission() wakes it. */
+    apr_uint32_t flags = APR_POLLSET_THREADSAFE
+                         | (poller->index == 0 ? APR_POLLSET_WAKEABLE : 0);
 
     /* The pollset is mutated (apr_pollset_{add,remove}) from worker-pool
      * threads while this poller's thread is blocked in apr_pollset_poll(), so
@@ -1565,7 +1612,7 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
         rv = apr_pollset_create_ex(&poller->pollset,
                                   512,
                                   poller->pollset_pool,
-                                  APR_POLLSET_NODEFAULT | APR_POLLSET_THREADSAFE,
+                                  APR_POLLSET_NODEFAULT | flags,
                                   good_methods[i]);
         if (rv == APR_SUCCESS) {
             ap_log_error(APLOG_MARK, APLOG_DEBUG, rv, ap_server_conf, APLOGNO(02852)
@@ -1580,7 +1627,7 @@ static int motorz_setup_pollset(motorz_poller_t *poller)
         rv = apr_pollset_create(&poller->pollset,
                                     512,
                                     poller->pollset_pool,
-                                    APR_POLLSET_THREADSAFE);
+                                    flags);
     }
     if (rv != APR_SUCCESS) {
         ap_log_error(APLOG_MARK, APLOG_CRIT, rv, ap_server_conf, APLOGNO(02854)
@@ -1822,6 +1869,8 @@ static void motorz_disable_listeners(motorz_poller_t *poller)
         }
     }
     poller->listeners_disabled = 1;
+    /* cas, a full barrier with APR's builtins: read the task count after */
+    apr_atomic_cas32(&poller->admission_paused, 1, 0);
     if (my_child_num >= 0) {
         ap_scoreboard_image->parent[my_child_num].not_accepting = 1;
     }
@@ -1863,6 +1912,7 @@ static void motorz_enable_listeners(motorz_poller_t *poller)
         }
     }
     poller->listeners_disabled = 0;
+    apr_atomic_set32(&poller->admission_paused, 0);
     if (my_child_num >= 0) {
         ap_scoreboard_image->parent[my_child_num].not_accepting = 0;
     }
@@ -1885,7 +1935,7 @@ static int motorz_connections_above_limit(motorz_poller_t *poller,
 
     /* While the listeners are off count one idle worker less, so that the
      * limit does not flip with every connection that closes. */
-    if (poller->listeners_disabled) {
+    if (apr_atomic_read32(&poller->admission_paused)) {
         idle--;
     }
     return open > lingering
@@ -1910,6 +1960,30 @@ static int motorz_connections_above_limit(motorz_poller_t *poller,
  * The hysteresis band (hi/lo) on the pending count avoids enable/disable
  * flapping. A poller that does not own listeners (num_listener_pfds == 0) no-ops.
  */
+static void motorz_admission_counts(motorz_poller_t *poller, apr_size_t *idle,
+                                    apr_size_t *pending, apr_size_t *active)
+{
+    apr_size_t total = apr_thread_pool_threads_count(poller->mz->workers);
+    apr_size_t running = apr_atomic_read32(&tasks_running);
+
+    *idle = (total > running) ? (total - running) : 0;
+    *active = running;
+    *pending = apr_thread_pool_tasks_count(poller->mz->workers);
+}
+
+/* Whether a child that stopped accepting would start again now. Also called
+ * from workers, by motorz_wake_admission(). */
+static int motorz_admission_would_resume(motorz_poller_t *poller)
+{
+    apr_size_t idle, pending, active;
+
+    motorz_admission_counts(poller, &idle, &pending, &active);
+    return idle > 0
+           && pending <= motorz_throttle_lo
+           && active < (apr_size_t)threads_per_child
+           && !motorz_connections_above_limit(poller, idle);
+}
+
 static void motorz_update_listeners(motorz_poller_t *poller)
 {
     apr_size_t idle, pending, active;
@@ -1917,18 +1991,7 @@ static void motorz_update_listeners(motorz_poller_t *poller)
     if (poller->num_listener_pfds == 0) {
         return;
     }
-    /* Read total before idle: if a thread exits between the two reads,
-     * reading idle first risks unsigned underflow (idle > total -> wrap).
-     * Clamp the subtraction to zero so a transient race never yields a
-     * spuriously huge 'active' value that trips the saturation check.
-     */
-    {
-        apr_size_t total;
-        total   = apr_thread_pool_threads_count(poller->mz->workers);
-        idle    = apr_thread_pool_idle_count(poller->mz->workers);
-        active  = (total > idle) ? (total - idle) : 0;
-    }
-    pending = apr_thread_pool_tasks_count(poller->mz->workers);
+    motorz_admission_counts(poller, &idle, &pending, &active);
 
     if (!poller->listeners_disabled) {
         if (idle == 0
@@ -1937,11 +2000,13 @@ static void motorz_update_listeners(motorz_poller_t *poller)
                 || motorz_connections_above_limit(poller, idle)) {
             motorz_disable_listeners(poller);
         }
+        if (!poller->listeners_disabled) {
+            return;
+        }
+        /* A task that ended before admission_paused was set sent no wakeup:
+         * look again. */
     }
-    else if (idle > 0
-                 && pending <= motorz_throttle_lo
-                 && active < (apr_size_t)threads_per_child
-                 && !motorz_connections_above_limit(poller, idle)) {
+    if (motorz_admission_would_resume(poller)) {
         motorz_enable_listeners(poller);
     }
 }
@@ -2130,6 +2195,9 @@ static void *APR_THREAD_FUNC motorz_poller_main(apr_thread_t *thread, void *bato
         apr_thread_mutex_unlock(poller->mtx);
 
         status = motorz_pollset_cb(poller, timeout);
+        /* A full barrier (cas, with APR's atomic builtins): wakeups from here
+         * on are not coalesced away. */
+        apr_atomic_cas32(&poller->wake_pending, 0, 1);
 
         tnow = apr_time_now();
 
@@ -2162,9 +2230,10 @@ static void *APR_THREAD_FUNC motorz_poller_main(apr_thread_t *thread, void *bato
 
         /* Admission control (#1): pause/resume accepting based on worker-pool
          * saturation. Done here, on the poll thread and outside poller->mtx,
-         * once per iteration. While listeners are disabled the loop still wakes
-         * via the 500ms timeout floor and timer expiries, bounding resume
-         * latency. No-op on pollers that do not own the listeners.
+         * once per iteration. While listeners are disabled, a task ending or a
+         * connection closing wakes the loop (motorz_wake_admission()); the
+         * 500ms timeout floor covers anything else. No-op on pollers that do
+         * not own the listeners.
          */
         motorz_update_listeners(poller);
 
