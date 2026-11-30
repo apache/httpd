@@ -386,12 +386,21 @@ class HttpdInstance:
                 return False
         else:
             os.kill(self.proc.pid, signal.SIGUSR1 if graceful else signal.SIGHUP)
-        if self.error_log is not None and not self.error_log.wait_for(
-                RE_RESUMING, log_pos, timeout=timeout):
-            log.warning("no restart logged after %s within %ss",
-                        "graceful" if graceful else "restart", timeout)
-            return False
         deadline = time.monotonic() + timeout
+        if self.error_log is not None:
+            # look in short slices, so that a parent which exits on the
+            # restart (a configuration it rejects) is noticed at once
+            while not self.error_log.wait_for(RE_RESUMING, log_pos,
+                                              timeout=0.1):
+                if not self.is_running():
+                    log.warning("httpd exited on %s",
+                                "graceful" if graceful else "restart")
+                    return False
+                if time.monotonic() > deadline:
+                    log.warning("no restart logged after %s within %ss",
+                                "graceful" if graceful else "restart",
+                                timeout)
+                    return False
         while not self.all_ports_open():
             if time.monotonic() > deadline:
                 return False
