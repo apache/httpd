@@ -290,34 +290,37 @@ class TestUngracefulExit:
             pos, elapsed = self.ungraceful(env, how)
         self.after(env, how, pos, elapsed, pid)
 
-    def test_core_008_06_one_process(self, env):
-        """The server exits cleanly from SIGTERM in one-process mode (-X):
-        the status is 0 and nothing crashes while it cleans up."""
+    def one_process(self, env, args, ready, busy):
+        """Run the server in one-process mode (-X) with args added to its
+        command line until ready() is true, call busy(), then SIGTERM it
+        and check that it exits cleanly.  Returns the error log position at
+        the start and how long the exit took."""
         inst = env.instance
         assert env.apache_stop() == 0
         pos = env.httpd_error_log.current_pos()
         with tempfile.TemporaryFile() as err:
             proc = subprocess.Popen(
-                inst.argv('-X'), env=inst.env, stdin=subprocess.DEVNULL,
+                inst.argv('-X', *args), env=inst.env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
             try:
                 deadline = time.monotonic() + 30
-                ready = False
+                up = False
                 while time.monotonic() < deadline and proc.poll() is None:
                     # no "resuming normal operations" in this mode
-                    if inst.all_ports_open():
-                        ready = True
+                    if ready():
+                        up = True
                         break
                     time.sleep(0.1)
                 err.seek(0)
-                assert ready, f"-X did not come up: {proc.poll()}: {err.read()!r}"
-                for _ in range(3):
-                    self.get(env, "in one-process mode")
+                assert up, f"-X did not come up: {proc.poll()}: {err.read()!r}"
+                busy()
+                t0 = time.monotonic()
                 proc.send_signal(signal.SIGTERM)
                 try:
                     rc = proc.wait(timeout=15)
                 except subprocess.TimeoutExpired:
                     pytest.fail("-X did not exit on SIGTERM")
+                elapsed = time.monotonic() - t0
             finally:
                 if proc.poll() is None:
                     signal_group(proc.pid, signal.SIGKILL)
@@ -332,3 +335,41 @@ class TestUngracefulExit:
                     'Segmentation', 'Abort', 'Sanitizer'):
             assert bad not in stderr, f"-X: {bad!r} on stderr: {stderr}"
         self.check_log(env, pos, "-X")
+        return pos, elapsed
+
+    def test_core_008_06_one_process(self, env):
+        """The server exits cleanly from SIGTERM in one-process mode (-X):
+        the status is 0 and nothing crashes while it cleans up."""
+        def busy():
+            for _ in range(3):
+                self.get(env, "in one-process mode")
+        self.one_process(env, [], env.instance.all_ports_open, busy)
+
+    def test_core_008_07_one_process_draining(self, env):
+        """SIGTERM in one-process mode does not wait for a connection which
+        a graceful stop of the child (here MaxConnectionsPerChild) was
+        already waiting for."""
+        # Every connection counts, so the readiness probe stops at its first
+        # accepted one and the partial request is the second.
+        motorz = env.mpm_module == 'mpm_motorz'
+        args = ['-c', 'MaxConnectionsPerChild 2',
+                # the template's header=10 would cut a waiting client only
+                # just past the exit bound
+                '-c', 'RequestReadTimeout header=60 body=60']
+        if motorz:
+            args += ['-c', 'LogLevel mpm_motorz:debug']
+        with _Sockets(env) as c:
+            def busy():
+                pos = env.httpd_error_log.current_pos()
+                c.partial_request()
+                if motorz:
+                    deadline = time.monotonic() + 10
+                    while 'AH10653' not in _log_since(env, pos):
+                        assert time.monotonic() < deadline, \
+                            "no drain was started"
+                        time.sleep(0.1)
+                time.sleep(0.5)     # for a worker to be reading the request
+            pos, elapsed = self.one_process(
+                env, args, lambda: port_open(env.http_port), busy)
+        assert elapsed < EXIT_BOUND, \
+            f"-X draining: took {elapsed:.1f}s (bound {EXIT_BOUND}s)"

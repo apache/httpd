@@ -106,7 +106,7 @@ jobs:
               TEST_MD=1
           # -------------------------------------------------------------------------
           # The classic pytest suite against the motorz MPM (the other suites
-          # assume event).
+          # assume event), plus the restart tests: MPM= selects it for those.
           - name: Python pytest_suite, motorz MPM
             config: --enable-mods-shared=reallyall --with-mpm=motorz --enable-mpms-shared=all
             pkgs: nghttp2-client
@@ -116,7 +116,8 @@ jobs:
               APU_CONFIG="--with-crypto"
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
-              PYTEST_ARGS=test_build.py pytest_suite/tests
+              MPM=motorz
+              PYTEST_ARGS=test_build.py pytest_suite/tests modules/core/test_008_restart.py
           # -------------------------------------------------------------------------
           - name: Default
           # -------------------------------------------------------------------------
