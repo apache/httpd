@@ -151,7 +151,8 @@ class TestHcheckPools:
         finally:
             conn.close()
 
-    @not_backported("gh-1133", "mod_proxy_hcheck growing its pool at each health check change")
+    @not_backported("gh-1133", "mod_proxy_hcheck growing its pool at each health check change",
+                    backported_in="2.4.73")
     def test_proxy_14_03_hcheck_changes(self, env):
         # mod_proxy_hcheck's pool does not grow when the health check method
         # or URI of a worker changes through the balancer-manager: the
