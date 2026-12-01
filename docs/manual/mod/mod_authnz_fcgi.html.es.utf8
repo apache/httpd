@@ -1,0 +1,572 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authnz_fcgi - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authnz_fcgi</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authnz_fcgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authnz_fcgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authnz_fcgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite que una aplicaci&oacute;n autorizadora FastCGI gestione
+la autenticaci&oacute;n y autorizaci&oacute;n de Apache httpd</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authnz_fcgi_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authnz_fcgi.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.10 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo permite que las aplicaciones autorizadoras FastCGI
+    autentiquen usuarios y autoricen el acceso a recursos. Admite
+    autorizadores FastCGI gen&eacute;ricos que participan en una &uacute;nica fase
+    de autenticaci&oacute;n y autorizaci&oacute;n, as&iacute; como autenticadores y autorizadores
+    espec&iacute;ficos de Apache httpd que participan en una o ambas
+    fases.</p>
+
+    <p>Los autorizadores FastCGI pueden autenticar usando un id de usuario y una contrase&ntilde;a,
+    como ocurre con la autenticaci&oacute;n b&aacute;sica, o pueden autenticar usando mecanismos
+    arbitrarios.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#invocations">Modos de invocaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos adicionales</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limitations">Limitaciones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logging">Registro</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authnzfcgicheckauthnprovider">AuthnzFcgiCheckAuthnProvider</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authnzfcgidefineprovider">AuthnzFcgiDefineProvider</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authnz_fcgi">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authnz_fcgi">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../howto/auth.html">Autenticaci&oacute;n, autorizaci&oacute;n
+y control de acceso</a></li>
+<li><code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code></li>
+<li><code class="program"><a href="../programs/fcgistarter.html">fcgistarter</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="invocations">Modos de invocaci&oacute;n <a title="Enlace permanente" href="#invocations" class="permalink">&para;</a></h2>
+
+    <p>Los modos de invocaci&oacute;n de los autorizadores FastCGI admitidos por este
+    m&oacute;dulo se distinguen por dos caracter&iacute;sticas, el <em>tipo</em> y el
+    <em>mecanismo</em> de autenticaci&oacute;n.</p>
+
+    <p>El <em>tipo</em> es simplemente <code>authn</code> para autenticaci&oacute;n,
+    <code>authz</code> para autorizaci&oacute;n, o <code>authnz</code> para
+    autenticaci&oacute;n y autorizaci&oacute;n combinadas.</p>
+
+    <p>El <em>mecanismo</em> de autenticaci&oacute;n se refiere a los mecanismos de
+    configuraci&oacute;n de Apache httpd y a las fases de procesamiento, y puede ser
+    <code>AuthBasicProvider</code>, <code>Require</code>, o
+    <code>check_user_id</code>. Los dos primeros
+    corresponden a las directivas usadas para activar la participaci&oacute;n en la
+    fase de procesamiento correspondiente.</p>
+
+    <p>Descripciones de cada modo:</p>
+
+    <dl>
+      <dt><em>Tipo</em> <code>authn</code>, <em>mecanismo</em>
+      <code>AuthBasicProvider</code></dt>
+
+      <dd>En este modo,
+      <code>FCGI_ROLE</code> se establece como <code>AUTHORIZER</code> y
+      <code>FCGI_APACHE_ROLE</code> se establece como <code>AUTHENTICATOR</code>.
+      La aplicaci&oacute;n debe definirse como proveedor de tipo <em>authn</em>
+      usando <code class="directive"><a href="#authnzfcgidefineprovider">
+      AuthnzFcgiDefineProvider</a></code> y activarse con
+      <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>.
+      Al invocarse, se espera que la aplicaci&oacute;n
+      autentique al cliente usando el id de usuario y la contrase&ntilde;a proporcionados.
+      Ejemplo de aplicaci&oacute;n:
+
+<pre class="prettyprint lang-perl">#!/usr/bin/perl
+use FCGI;
+my $request = FCGI::Request();
+while ($request-&gt;Accept() &gt;= 0) {
+    die if $ENV{'FCGI_APACHE_ROLE'} ne "AUTHENTICATOR";
+    die if $ENV{'FCGI_ROLE'}        ne "AUTHORIZER";
+    die if !$ENV{'REMOTE_PASSWD'};
+    die if !$ENV{'REMOTE_USER'};
+
+    print STDERR "This text is written to the web server error log.\n";
+
+    if ( ($ENV{'REMOTE_USER' } eq "foo" || $ENV{'REMOTE_USER'} eq "foo1") &amp;&amp;
+        $ENV{'REMOTE_PASSWD'} eq "bar" ) {
+        print "Status: 200\n";
+        print "Variable-AUTHN_1: authn_01\n";
+        print "Variable-AUTHN_2: authn_02\n";
+        print "\n";
+    }
+    else {
+        print "Status: 401\n\n";
+    }
+}</pre>
+
+
+      Ejemplo de configuraci&oacute;n:
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authn FooAuthn fcgi://localhost:10102/
+&lt;Location "/protected/"&gt;
+  AuthType Basic
+  AuthName "Restricted"
+  AuthBasicProvider FooAuthn
+  Require ...
+&lt;/Location&gt;</pre>
+
+      </dd>
+
+      <dt><em>Tipo</em> <code>authz</code>, <em>mecanismo</em>
+      <code>Require</code></dt>
+      <dd>En este modo, <code>FCGI_ROLE</code> se establece como
+      <code>AUTHORIZER</code> y <code>FCGI_APACHE_ROLE</code> se establece como
+      <code>AUTHORIZER</code>. La aplicaci&oacute;n debe definirse como
+      proveedor de tipo <em>authz</em> usando <code class="directive"><a href="#authnzfcgidefineprovider">
+      AuthnzFcgiDefineProvider</a></code>. Al invocarse, se espera que la aplicaci&oacute;n
+      autorice al cliente usando el id de usuario proporcionado y otros
+      datos de la petici&oacute;n. Ejemplo de aplicaci&oacute;n:
+<pre class="prettyprint lang-perl">#!/usr/bin/perl
+use FCGI;
+my $request = FCGI::Request();
+while ($request-&gt;Accept() &gt;= 0) {
+    die if $ENV{'FCGI_APACHE_ROLE'} ne "AUTHORIZER";
+    die if $ENV{'FCGI_ROLE'}        ne "AUTHORIZER";
+    die if $ENV{'REMOTE_PASSWD'};
+
+    print STDERR "This text is written to the web server error log.\n";
+
+    if ($ENV{'REMOTE_USER'} eq "foo1") {
+        print "Status: 200\n";
+        print "Variable-AUTHZ_1: authz_01\n";
+        print "Variable-AUTHZ_2: authz_02\n";
+        print "\n";
+    }
+    else {
+        print "Status: 403\n\n";
+    }
+}</pre>
+
+
+      Ejemplo de configuraci&oacute;n:
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authz FooAuthz fcgi://localhost:10103/
+&lt;Location "/protected/"&gt;
+  AuthType ...
+  AuthName ...
+  AuthBasicProvider ...
+  Require FooAuthz
+&lt;/Location&gt;</pre>
+
+      </dd>
+
+      <dt><em>Tipo</em> <code>authnz</code>, <em>mecanismo</em>
+      <code>AuthBasicProvider</code> <em>+</em> <code>Require</code></dt>
+
+      <dd>En este modo, que admite el protocolo FastCGI
+      <code>AUTHORIZER</code>, independiente del servidor web, <code>FCGI_ROLE</code> se establece como
+      <code>AUTHORIZER</code> y <code>FCGI_APACHE_ROLE</code> no se establece.
+      La aplicaci&oacute;n debe definirse como proveedor de tipo <em>authnz</em>
+      usando <code class="directive"><a href="#authnzfcgidefineprovider">
+      AuthnzFcgiDefineProvider</a></code>. Se espera que la aplicaci&oacute;n
+      gestione tanto la autenticaci&oacute;n como la autorizaci&oacute;n en la misma invocaci&oacute;n
+      usando el id de usuario, la contrase&ntilde;a y otros datos de la petici&oacute;n. La invocaci&oacute;n
+      ocurre durante la fase de autenticaci&oacute;n de la API de Apache httpd. Si la
+      aplicaci&oacute;n devuelve 200 y el mismo proveedor se invoca durante la fase de
+      autorizaci&oacute;n (mediante <code class="directive">Require</code>), mod_authnz_fcgi
+      devolver&aacute; &eacute;xito para la fase de autorizaci&oacute;n sin invocar la
+      aplicaci&oacute;n. Ejemplo de aplicaci&oacute;n:
+<pre class="prettyprint lang-perl">#!/usr/bin/perl
+use FCGI;
+my $request = FCGI::Request();
+while ($request-&gt;Accept() &gt;= 0) {
+    die if $ENV{'FCGI_APACHE_ROLE'};
+    die if $ENV{'FCGI_ROLE'} ne "AUTHORIZER";
+    die if !$ENV{'REMOTE_PASSWD'};
+    die if !$ENV{'REMOTE_USER'};
+
+    print STDERR "This text is written to the web server error log.\n";
+
+    if ( ($ENV{'REMOTE_USER' } eq "foo" || $ENV{'REMOTE_USER'} eq "foo1") &amp;&amp;
+        $ENV{'REMOTE_PASSWD'} eq "bar" &amp;&amp;
+        $ENV{'REQUEST_URI'} =~ m%/bar/.*%) {
+        print "Status: 200\n";
+        print "Variable-AUTHNZ_1: authnz_01\n";
+        print "Variable-AUTHNZ_2: authnz_02\n";
+        print "\n";
+    }
+    else {
+        print "Status: 401\n\n";
+    }
+}</pre>
+
+
+      Ejemplo de configuraci&oacute;n:
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authnz FooAuthnz fcgi://localhost:10103/
+&lt;Location "/protected/"&gt;
+  AuthType Basic
+  AuthName "Restricted"
+  AuthBasicProvider FooAuthnz
+  Require FooAuthnz
+&lt;/Location&gt;</pre>
+
+      </dd>
+
+      <dt><em>Tipo</em> <code>authn</code>, <em>mecanismo</em>
+      <code>check_user_id</code></dt>
+
+      <dd>En este modo, <code>FCGI_ROLE</code> se establece como
+      <code>AUTHORIZER</code> y <code>FCGI_APACHE_ROLE</code> se establece como
+      <code>AUTHENTICATOR</code>. La aplicaci&oacute;n debe definirse como
+      proveedor de tipo <em>authn</em> usando <code class="directive"><a href="#authnzfcgidefineprovider">
+      AuthnzFcgiDefineProvider</a></code>. <code class="directive"><a href="#authnzfcgicheckauthnprovider">AuthnzFcgiCheckAuthnProvider</a></code>
+      especifica cu&aacute;ndo se invoca. Ejemplo de aplicaci&oacute;n:
+<pre class="prettyprint lang-perl">#!/usr/bin/perl
+use FCGI;
+my $request = FCGI::Request();
+while ($request-&gt;Accept() &gt;= 0) {
+    die if $ENV{'FCGI_APACHE_ROLE'} ne "AUTHENTICATOR";
+    die if $ENV{'FCGI_ROLE'} ne "AUTHORIZER";
+
+    # This authorizer assumes that the RequireBasicAuth option of
+    # AuthnzFcgiCheckAuthnProvider is On:
+    die if !$ENV{'REMOTE_PASSWD'};
+    die if !$ENV{'REMOTE_USER'};
+
+    print STDERR "This text is written to the web server error log.\n";
+
+    if ( ($ENV{'REMOTE_USER' } eq "foo" || $ENV{'REMOTE_USER'} eq "foo1") &amp;&amp;
+        $ENV{'REMOTE_PASSWD'} eq "bar" ) {
+        print "Status: 200\n";
+        print "Variable-AUTHNZ_1: authnz_01\n";
+        print "Variable-AUTHNZ_2: authnz_02\n";
+        print "\n";
+    }
+    else {
+        print "Status: 401\n\n";
+        # If a response body is written here, it will be returned to
+        # the client.
+    }
+}</pre>
+
+
+      Ejemplo de configuraci&oacute;n:
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authn FooAuthn fcgi://localhost:10103/
+&lt;Location "/protected/"&gt;
+  AuthType ...
+  AuthName ...
+  AuthnzFcgiCheckAuthnProvider FooAuthn \
+                               Authoritative On \
+                               RequireBasicAuth Off \
+                               UserExpr "%{reqenv:REMOTE_USER}"
+  Require ...
+&lt;/Location&gt;</pre>
+
+      </dd>
+
+    </dl>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos adicionales <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+  <ol>
+    <li>Si su aplicaci&oacute;n admite los roles de autenticaci&oacute;n y
+    autorizaci&oacute;n por separado (<code>AUTHENTICATOR</code> y <code>AUTHORIZER</code>), defina
+    proveedores separados como sigue, aunque se correspondan con la misma
+    aplicaci&oacute;n:
+
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authn  FooAuthn  fcgi://localhost:10102/
+AuthnzFcgiDefineProvider authz  FooAuthz  fcgi://localhost:10102/</pre>
+
+
+    Especifique el proveedor authn en
+    <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>
+    y el proveedor authz en
+    <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>:
+
+<pre class="prettyprint lang-config">AuthType Basic
+AuthName "Restricted"
+AuthBasicProvider FooAuthn
+Require FooAuthz</pre>
+
+    </li>
+
+    <li>Si su aplicaci&oacute;n admite el rol gen&eacute;rico <code>AUTHORIZER</code>
+    (autenticaci&oacute;n y autorizaci&oacute;n en una sola invocaci&oacute;n), defina un
+    &uacute;nico proveedor como sigue:
+
+<pre class="prettyprint lang-config">AuthnzFcgiDefineProvider authnz FooAuthnz fcgi://localhost:10103/</pre>
+
+
+    Especifique el proveedor authnz tanto en <code class="directive">AuthBasicProvider</code>
+    como en <code class="directive">Require</code>:
+
+<pre class="prettyprint lang-config">AuthType Basic
+AuthName "Restricted"
+AuthBasicProvider FooAuthnz
+Require FooAuthnz</pre>
+
+    </li>
+</ol>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limitations">Limitaciones <a title="Enlace permanente" href="#limitations" class="permalink">&para;</a></h2>
+
+    <p>Las siguientes son posibles funcionalidades que actualmente no est&aacute;n
+    implementadas:</p>
+
+    <dl>
+      <dt>Verificador de acceso de Apache httpd</dt>
+      <dd>La fase de <em>comprobaci&oacute;n de acceso</em> de la API de Apache httpd es una fase
+      separada de la autenticaci&oacute;n y la autorizaci&oacute;n. Algunas otras implementaciones de FastCGI
+      implementan esta fase, denotada por el establecimiento de
+      <code>FCGI_APACHE_ROLE</code> con el valor <code>ACCESS_CHECKER</code>.</dd>
+
+      <dt>Sockets o pipes locales (Unix)</dt>
+      <dd>Actualmente solo se admiten sockets TCP.</dd>
+
+      <dt>Compatibilidad con mod_authn_socache</dt>
+      <dd>La interacci&oacute;n con mod_authn_socache deber&iacute;a implementarse para
+      las aplicaciones que participan en la autenticaci&oacute;n al estilo de
+      Apache httpd.</dd>
+
+      <dt>Compatibilidad con autenticaci&oacute;n digest usando AuthDigestProvider</dt>
+      <dd>Se espera que esta sea una limitaci&oacute;n permanente, ya que no existe
+      un flujo de autorizador para recuperar un hash.</dd>
+
+      <dt>Gesti&oacute;n de procesos de la aplicaci&oacute;n</dt>
+      <dd>Se espera que esto quede permanentemente fuera del alcance de
+      este m&oacute;dulo. Los procesos de la aplicaci&oacute;n deben controlarse por
+      otros medios. Por ejemplo, se puede usar <code class="program"><a href="../programs/fcgistarter.html">fcgistarter</a></code> para
+      iniciarlos.</dd>
+
+      <dt>AP_AUTH_INTERNAL_PER_URI</dt>
+      <dd>Actualmente todos los proveedores se registran como
+      AP_AUTH_INTERNAL_PER_CONF, lo que significa que las comprobaciones no
+      se vuelven a realizar para las subpeticiones internas con la misma
+      configuraci&oacute;n de control de acceso que la petici&oacute;n inicial.</dd>
+
+      <dt>Conversi&oacute;n del juego de caracteres de los datos del protocolo</dt>
+      <dd>Si mod_authnz_fcgi se ejecuta en un entorno de compilaci&oacute;n
+      EBCDIC, todos los datos del protocolo FastCGI se escriben en EBCDIC
+      y se espera que se reciban en EBCDIC.</dd>
+
+      <dt>M&uacute;ltiples peticiones por conexi&oacute;n</dt>
+      <dd>Actualmente la conexi&oacute;n con el autorizador FastCGI se
+      cierra despu&eacute;s de cada fase de procesamiento. Por ejemplo, si el
+      autorizador gestiona las fases <em>authn</em> y <em>authz</em>
+      por separado, se usar&aacute;n dos conexiones.</dd>
+
+      <dt>Correspondencia de URIs</dt>
+      <dd>Las URIs de los clientes no se pueden asignar, como ocurre con la directiva
+      <code class="directive">ProxyPass</code> usada con los respondedores FastCGI.</dd>
+
+    </dl>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logging">Registro <a title="Enlace permanente" href="#logging" class="permalink">&para;</a></h2>
+
+    <ol>
+        <li>Los errores de procesamiento se registran en el nivel de registro <code>error</code>
+        y superiores.</li>
+        <li>Los mensajes escritos por la aplicaci&oacute;n se registran en el nivel de registro
+        <code>warn</code>.</li>
+        <li>Los mensajes generales de depuraci&oacute;n se registran en el nivel de registro
+        <code>debug</code>.</li>
+        <li>Las variables de entorno pasadas a la aplicaci&oacute;n se
+        registran en el nivel de registro <code>trace2</code>. El valor de la
+        variable <code>REMOTE_PASSWD</code> se ocultar&aacute;,
+        pero <strong>cualquier otro dato sensible ser&aacute; visible en el
+        registro</strong>.</li>
+        <li>Toda la E/S entre el m&oacute;dulo y la aplicaci&oacute;n FastCGI,
+        incluidas todas las variables de entorno, se registrar&aacute; en formato imprimible
+        y hexadecimal en el nivel de registro <code>trace5</code>. <strong>Todos
+        los datos sensibles ser&aacute;n visibles en el registro.</strong></li>
+    </ol>
+
+    <p>La directiva <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code> puede usarse
+    para configurar un nivel de registro espec&iacute;fico para mod_authnz_fcgi. Por
+    ejemplo:</p>
+
+<pre class="prettyprint lang-config">LogLevel info authnz_fcgi:trace8</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authnzfcgicheckauthnprovider">Directiva <span id="AuthnzFcgiCheckAuthnProvider">AuthnzFcgiCheckAuthnProvider</span> <a title="Enlace permanente" href="#authnzfcgicheckauthnprovider" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite que una aplicaci&oacute;n FastCGI gestione el hook de
+autenticaci&oacute;n check_authn.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnzFcgiCheckAuthnProvider <em>provider-name</em>|<code>None</code>
+<em>option</em> ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_fcgi</td></tr>
+</table>
+    <p>Esta directiva se usa para permitir que un autorizador FastCGI
+    gestione una fase de procesamiento concreta de autenticaci&oacute;n o
+    autorizaci&oacute;n.</p>
+
+    <p>Algunas capacidades de los autorizadores FastCGI requieren activarse
+    usando esta directiva en lugar de
+    <code class="directive">AuthBasicProvider</code>:</p>
+
+    <ul>
+      <li>Autenticaci&oacute;n no b&aacute;sica; en general, determinar el id de usuario
+      del cliente y devolverlo desde el autorizador; vea la opci&oacute;n
+      <code>UserExpr</code> m&aacute;s abajo</li>
+      <li>Seleccionar un c&oacute;digo de respuesta personalizado; para una respuesta
+      distinta de 200 del autorizador, el c&oacute;digo del autorizador ser&aacute; el
+      estado de la respuesta</li>
+      <li>Establecer el cuerpo de una respuesta distinta de 200; si el autorizador
+      proporciona un cuerpo de respuesta con una respuesta distinta de 200, dicho cuerpo
+      se devolver&aacute; al cliente; se admiten hasta 8192 bytes de texto</li>
+    </ul>
+
+    <dl>
+      <dt><em>provider-name</em></dt>
+      <dd>Es el nombre de un proveedor definido con <code class="directive">
+      AuthnzFcgiDefineProvider</code>.</dd>
+
+      <dt><code>None</code></dt>
+      <dd>Especifique <code>None</code> para desactivar un proveedor activado
+      con esta directiva en un &aacute;mbito externo, como un directorio
+      padre.</dd>
+
+      <dt><em>option</em></dt>
+      <dd>Se admiten las siguientes opciones:
+
+      <dl>
+         <dt>Authoritative On|Off (por defecto On)</dt>
+         <dd>Controla si se permite o no que se ejecuten otros m&oacute;dulos
+         cuando este m&oacute;dulo tiene configurado un autorizador FastCGI
+         y la petici&oacute;n falla.</dd>
+
+         <dt>DefaultUser <em>userid</em></dt>
+         <dd>Cuando el autorizador devuelve &eacute;xito y <code>UserExpr</code>
+         est&aacute; configurado y se eval&uacute;a como una cadena vac&iacute;a (p. ej., el autorizador
+         no devolvi&oacute; una variable), este valor se usar&aacute; como el id de
+         usuario. Esto se usa normalmente cuando el autorizador tiene un concepto de
+         usuarios invitados o no autenticados, y los usuarios invitados se asignan a
+         un id de usuario concreto a efectos de registro y otros fines.</dd>
+
+         <dt>RequireBasicAuth On|Off (por defecto Off)</dt>
+         <dd>Controla si se requiere o no autenticaci&oacute;n b&aacute;sica
+         antes de pasar la petici&oacute;n al autorizador. Si se requiere,
+         no se invocar&aacute; al autorizador sin un id de usuario y una
+         contrase&ntilde;a; se devolver&aacute; 401 para una petici&oacute;n sin eso.</dd>
+
+         <dt>UserExpr <em>expr</em> (sin valor por defecto)</dt>
+         <dd>Cuando el cliente no proporciona autenticaci&oacute;n b&aacute;sica
+         y el autorizador determina el usuario, esta expresi&oacute;n,
+         evaluada despu&eacute;s de llamar al autorizador, determina el
+         usuario. La expresi&oacute;n sigue la sintaxis
+         <a href="../expr.html">ap_expr</a> y debe resolverse en una cadena. Un uso
+         t&iacute;pico es referenciar un ajuste <code>Variable-<em>XXX</em></code>
+         devuelto por el autorizador usando una opci&oacute;n como
+         <code>UserExpr "%{reqenv:<em>XXX</em>}"</code>. Si
+         se especifica esta opci&oacute;n y no se puede obtener el id de usuario
+         usando la expresi&oacute;n tras una autenticaci&oacute;n correcta, la
+         petici&oacute;n se rechazar&aacute; con un error 500.</dd>
+
+       </dl>
+      </dd>
+     </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authnzfcgidefineprovider">Directiva <span id="AuthnzFcgiDefineProvider">AuthnzFcgiDefineProvider</span> <a title="Enlace permanente" href="#authnzfcgidefineprovider" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una aplicaci&oacute;n FastCGI como proveedor de
+autenticaci&oacute;n y/o autorizaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnzFcgiDefineProvider <em>type</em> <em>provider-name</em>
+<em>backend-address</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_fcgi</td></tr>
+</table>
+    <p>Esta directiva se usa para definir una aplicaci&oacute;n FastCGI como
+    proveedor para una fase concreta de autenticaci&oacute;n o
+    autorizaci&oacute;n.</p>
+
+    <dl>
+      <dt><em>type</em></dt>
+      <dd>Debe establecerse como <em>authn</em> para autenticaci&oacute;n,
+      <em>authz</em> para autorizaci&oacute;n, o <em>authnz</em> para
+      un autorizador FastCGI gen&eacute;rico que realiza ambas comprobaciones.</dd>
+
+      <dt><em>provider-name</em></dt>
+      <dd>Se usa para asignar un nombre al proveedor que se
+      usa en otras directivas como
+      <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>
+      y
+      <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>.</dd>
+
+      <dt><em>backend-address</em></dt>
+      <dd>Especifica la direcci&oacute;n de la aplicaci&oacute;n, con la forma
+      <em>fcgi://hostname:port/</em>. Los procesos de la aplicaci&oacute;n
+      deben gestionarse de forma independiente, por ejemplo con
+      <code class="program"><a href="../programs/fcgistarter.html">fcgistarter</a></code>.</dd>
+    </dl>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authnz_fcgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authnz_fcgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authnz_fcgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

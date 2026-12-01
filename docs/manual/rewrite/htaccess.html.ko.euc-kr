@@ -6,7 +6,7 @@
               This file is generated from xml source: DO NOT EDIT
         XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
       -->
-<title>mod_rewrite&#65533;&#65533; .htaccess &#65533;&#65533;&#65533;&#65533; - Apache HTTP Server Version 2.5</title>
+<title>mod_rewrite와 .htaccess 파일 - Apache HTTP Server Version 2.5</title>
 <link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
 <link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
 <link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
@@ -17,10 +17,10 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="../mod/">모듈</a> | <a href="../mod/quickreference.html">지시어들</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">용어</a> | <a href="../sitemap.html">사이트맵</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
-<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Rewrite</a></div><div id="page-content"><div id="preamble"><h1>mod_rewrite&#65533;&#65533; .htaccess &#65533;&#65533;&#65533;&#65533;</h1>
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Rewrite</a></div><div id="page-content"><div id="preamble"><h1>mod_rewrite와 .htaccess 파일</h1>
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>가능한 언어: </span><a href="../de/rewrite/htaccess.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
@@ -36,14 +36,14 @@
             최근에 변경된 내용은 영어 문서를 참고하세요.</div>
 
 
-<p>&#65533;&#65533; 臾몄&#65533;&#65533;&#65533;&#65533; <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
-<a href="../mod/mod_rewrite.html">李몄&ldquo; 臾몄&#65533;&#65533;</a>瑜&#65533; 蹂댁땐&#65533;⑸&#65533;&#65533;&#65533;&#65533;.
-.htaccess &#65533;&#65533;&#65533;쇱&#65533;&#65533;&#65533;&#65533; <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>瑜&#65533; &#65533;ъ&#65533;⑺&#65533;&#65533; &#65533;&#65533;
-洹&#65533;移&#65533;&#65533;&#65533; 蹂&#65533;寃쎈&#65533;&#65533;&#65533;&#65533; 諛⑹&#65533;&#65533;怨&#65533; &#65533;대&#65533;ы&#65533;&#65533; 蹂&#65533;寃&#65533; &#65533;ы&#65533;&#65533;&#65533;&#65533; 泥&#65533;由ы&#65533;&#65533;&#65533;&#65533; 諛⑸&#65533;&#65533;&#65533;
-&#65533;ㅻ&#65533;&#65533;⑸&#65533;&#65533;&#65533;&#65533;.</p>
+<p>이 문서는 <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+<a href="../mod/mod_rewrite.html">참조 문서</a>를 보충합니다.
+.htaccess 파일에서 <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>를 사용할 때
+규칙이 변경되는 방식과 이러한 변경 사항을 처리하는 방법을
+설명합니다.</p>
 
 </div>
-<div id="quickview"><h3>참고</h3><ul class="seealso"><li><a href="../mod/mod_rewrite.html">紐⑤&#65533;&#65533; 臾몄&#65533;&#65533;</a></li><li><a href="intro.html">mod_rewrite &#65533;&#65533;媛&#65533;</a></li><li><a href="remapping.html">由щ&#65533;ㅼ&#65533;대&#65533;&#65533;&#65533;&#65533;怨&#65533; &#65533;щℓ&#65533;&#65533;</a></li><li><a href="vhosts.html">媛&#65533;&#65533;&#65533; &#65533;몄&#65533;ㅽ&#65533;&#65533;</a></li><li><a href="proxy.html">&#65533;&#65533;濡&#65533;&#65533;&#65533;</a></li><li><a href="rewritemap.html">RewriteMap &#65533;ъ&#65533;⑺&#65533;&#65533;湲&#65533;</a></li><li><a href="advanced.html">怨&#65533;湲&#65533; 湲곗&#65533;&#65533;</a></li><li><a href="avoid.html">mod_rewrite瑜&#65533; &#65533;ъ&#65533;⑺&#65533;&#65533;吏&#65533; 留&#65533;&#65533;&#65533;&#65533;&#65533; &#65533;&#65533; 寃쎌&#65533;&#65533;</a></li></ul></div>
+<div id="quickview"><h3>참고</h3><ul class="seealso"><li><a href="../mod/mod_rewrite.html">모듈 문서</a></li><li><a href="intro.html">mod_rewrite 소개</a></li><li><a href="remapping.html">리다이렉션과 재매핑</a></li><li><a href="vhosts.html">가상 호스트</a></li><li><a href="proxy.html">프록시</a></li><li><a href="rewritemap.html">RewriteMap 사용하기</a></li><li><a href="advanced.html">고급 기술</a></li><li><a href="avoid.html">mod_rewrite를 사용하지 말아야 할 경우</a></li></ul></div>
 </div>
 <div class="bottomlang">
 <p><span>가능한 언어: </span><a href="../de/rewrite/htaccess.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |

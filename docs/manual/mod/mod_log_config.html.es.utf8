@@ -1,0 +1,699 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_log_config - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_log_config</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_log_config.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_log_config.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_log_config.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_log_config.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_log_config.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_log_config.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Registro de las peticiones realizadas al servidor</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>log_config_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_log_config.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona un registro flexible de las peticiones del
+    cliente. Los logs se escriben en un formato personalizable y pueden
+    escribirse directamente en un archivo, o a un programa externo.
+    Se proporciona un registro condicional de modo que las peticiones
+    individuales puedan incluirse o excluirse de los logs en funci&oacute;n de
+    las caracter&iacute;sticas de la petici&oacute;n.</p>
+
+    <p>Este m&oacute;dulo proporciona tres directivas:
+    <code class="directive"><a href="#transferlog">TransferLog</a></code> para crear
+    un archivo de log, <code class="directive"><a href="#logformat">LogFormat</a></code>
+    para establecer un formato personalizado, y <code class="directive"><a href="#customlog">CustomLog</a></code> para definir un archivo de log y su formato en un
+    &uacute;nico paso. Las directivas <code class="directive">TransferLog</code> y <code class="directive">CustomLog</code> pueden usarse varias veces en cada servidor para
+    que cada petici&oacute;n se registre en varios archivos.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#formats">Formatos de log personalizados</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#security">Consideraciones de seguridad</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#bufferedlogs">BufferedLogs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#customlog">CustomLog</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#globallog">GlobalLog</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logformat">LogFormat</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#transferlog">TransferLog</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_log_config">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_log_config">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../logs.html">Archivos de log de Apache</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="formats">Formatos de log personalizados <a title="Enlace permanente" href="#formats" class="permalink">&para;</a></h2>
+
+    <p>El argumento de formato de las directivas <code class="directive"><a href="#logformat">LogFormat</a></code> y <code class="directive"><a href="#customlog">CustomLog</a></code> es una cadena. Esta cadena se usa para registrar
+    cada petici&oacute;n en el archivo de log. Puede contener caracteres literales
+    que se copian en los archivos de log y los caracteres de control de
+    estilo C "\n" y "\t" para representar saltos de l&iacute;nea y tabulaciones.
+    Las comillas literales y las barras invertidas deben escaparse con
+    barras invertidas.</p>
+
+    <p>Las caracter&iacute;sticas de la propia petici&oacute;n se registran colocando
+    directivas "<code>%</code>" en la cadena de formato, que se sustituyen
+    en el archivo de log por los valores siguientes:</p>
+
+    <table class="bordered"><tr class="header"><th>Cadena&nbsp;de&nbsp;formato</th>
+        <th>Descripci&oacute;n</th></tr>
+<tr><td><code>%%</code></td>
+        <td>El signo de porcentaje.</td></tr>
+<tr class="odd"><td><code>%a</code></td>
+        <td>Direcci&oacute;n IP del cliente de la petici&oacute;n (ver el
+        m&oacute;dulo <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>).</td></tr>
+<tr><td><code>%{c}a</code></td>
+        <td>Direcci&oacute;n IP del extremo (peer) subyacente de la conexi&oacute;n (ver el
+        m&oacute;dulo <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>).</td></tr>
+<tr class="odd"><td><code>%A</code></td>
+        <td>Direcci&oacute;n IP local.</td></tr>
+<tr><td><code>%B</code></td>
+        <td>Tama&ntilde;o de la respuesta en bytes, excluyendo las cabeceras HTTP.</td></tr>
+<tr class="odd"><td><code>%b</code></td>
+        <td>Tama&ntilde;o de la respuesta en bytes, excluyendo las cabeceras HTTP. En formato CLF, <em>es decir</em>
+        un '<code>-</code>' en lugar de un 0 cuando no se env&iacute;an bytes.</td></tr>
+<tr><td><code>%{<var>VARNAME</var>}C</code></td>
+        <td>El contenido de la cookie <var>VARNAME</var> en la petici&oacute;n enviada
+        al servidor. Solo se admiten completamente las cookies de versi&oacute;n 0.</td></tr>
+<tr class="odd"><td><code>%D</code></td>
+        <td>El tiempo empleado en atender la petici&oacute;n, en microsegundos. Vea %T para m&aacute;s detalles.</td></tr>
+<tr><td><code>%{<var>VARNAME</var>}e</code></td>
+        <td>El contenido de la variable de entorno
+        <var>VARNAME</var>.</td></tr>
+<tr class="odd"><td><code>%f</code></td>
+        <td>Nombre de archivo.</td></tr>
+<tr><td><code>%h</code></td>
+        <td>Nombre de host remoto. Registrar&aacute; la direcci&oacute;n IP si <code class="directive"><a href="../mod/core.html#hostnamelookups">HostnameLookups</a></code> est&aacute; establecida en
+        <code>Off</code>, que es el valor por defecto. Si registra el nombre de
+        host solo para unos pocos hosts, probablemente tenga directivas de
+        control de acceso que los mencionan por su nombre. Vea <a href="mod_authz_host.html#reqhost">la documentaci&oacute;n de Require host
+        </a>. Este formato se ve afectado por las modificaciones del nombre de
+        host remoto realizadas por m&oacute;dulos como <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>.</td></tr>
+<tr class="odd"><td><code>%{c}h</code></td>
+        <td>Como <code>%h</code>, pero siempre informa del nombre de host de la
+        conexi&oacute;n TCP subyacente y no de ninguna modificaci&oacute;n del nombre de host
+        remoto realizada por m&oacute;dulos como <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>.</td></tr>
+<tr><td><code>%H</code></td>
+        <td>El protocolo de la petici&oacute;n.</td></tr>
+<tr class="odd"><td><code>%{<var>VARNAME</var>}i</code></td>
+        <td>El contenido de las l&iacute;neas de cabecera <code><var>VARNAME</var>:</code>
+        en la petici&oacute;n enviada al servidor. Los cambios realizados por otros
+        m&oacute;dulos (por ejemplo <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code>) afectan a esto. Si le
+        interesa saber cu&aacute;l era la cabecera de la petici&oacute;n antes de que la
+        mayor&iacute;a de los m&oacute;dulos la hubieran modificado, use <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code>
+        para copiar la cabecera en una variable de entorno interna y registrar
+        ese valor con <code>%{<var>VARNAME</var>}e</code> descrito
+        anteriormente.
+        </td></tr>
+<tr><td><code>%k</code></td>
+        <td>N&uacute;mero de peticiones keepalive gestionadas en esta conexi&oacute;n. Interesante si
+          se est&aacute; usando <code class="directive"><a href="../mod/core.html#keepalive">KeepAlive</a></code>, de modo que,
+          por ejemplo, un '1' significa la primera petici&oacute;n keepalive despu&eacute;s de la
+          inicial, '2' la segunda, etc.;
+          en caso contrario esto siempre es 0 (indicando la petici&oacute;n inicial).</td></tr>
+<tr class="odd"><td><code>%l</code></td>
+        <td>Nombre de usuario remoto (logname, de identd, si se suministra). Esto devolver&aacute; un
+        guion a menos que <code class="module"><a href="../mod/mod_ident.html">mod_ident</a></code> est&eacute; presente y <code class="directive"><a href="../mod/mod_ident.html#identitycheck">IdentityCheck</a></code> est&eacute; establecida en
+        <code>On</code>.</td></tr>
+<tr><td><code>%L</code></td>
+        <td>El ID de log de la petici&oacute;n del log de errores (o '-' si no se ha
+            registrado nada en el log de errores para esta petici&oacute;n). Busque la
+            l&iacute;nea correspondiente del log de errores para ver qu&eacute; petici&oacute;n caus&oacute; qu&eacute; error.</td></tr>
+<tr class="odd"><td><code>%{c}L</code></td>
+        <td>El ID de log de la conexi&oacute;n del log de errores (o '-' si no se ha
+            registrado nada en el log de errores para esta petici&oacute;n). Busque la
+            l&iacute;nea correspondiente del log de errores para ver qu&eacute; petici&oacute;n caus&oacute; qu&eacute; error.</td></tr>
+<tr><td><code>%m</code></td>
+        <td>El m&eacute;todo de la petici&oacute;n.</td></tr>
+<tr class="odd"><td><code>%{<var>VARNAME</var>}n</code></td>
+        <td>El contenido de la nota <var>VARNAME</var> de otro
+        m&oacute;dulo.</td></tr>
+<tr><td><code>%{<var>VARNAME</var>}o</code></td>
+        <td>El contenido de las l&iacute;neas de cabecera <code><var>VARNAME</var>:</code>
+        en la respuesta.</td></tr>
+<tr class="odd"><td><code>%p</code></td>
+        <td>El puerto can&oacute;nico del servidor que atiende la petici&oacute;n.</td></tr>
+<tr><td><code>%{<var>format</var>}p</code></td>
+        <td>El puerto can&oacute;nico del servidor que atiende la petici&oacute;n, el
+        puerto real del servidor, o el puerto real del cliente. Los formatos
+        v&aacute;lidos son <code>canonical</code>, <code>local</code>, o <code>remote</code>.
+        </td></tr>
+<tr class="odd"><td><code>%P</code></td>
+        <td>El ID del proceso hijo que atendi&oacute; la petici&oacute;n.</td></tr>
+<tr><td><code>%{<var>format</var>}P</code></td>
+        <td>El ID del proceso o del hilo (thread) que atendi&oacute; la
+        petici&oacute;n. Los formatos v&aacute;lidos son <code>pid</code>, <code>tid</code>,
+        y <code>hextid</code>.
+        </td></tr>
+<tr class="odd"><td><code>%q</code></td>
+        <td>La cadena de consulta (query string) (precedida de un <code>?</code> si existe
+        una cadena de consulta, o una cadena vac&iacute;a en caso contrario).</td></tr>
+<tr><td><code>%r</code></td>
+        <td>Primera l&iacute;nea de la petici&oacute;n. No respeta
+        <code class="directive"><a href="../mod/core.html#mergeslashes">MergeSlashes</a></code>. (es decir, no fusiona
+        barras aunque est&eacute; a ON)</td></tr>
+<tr class="odd"><td><code>%R</code></td>
+        <td>El handler que genera la respuesta (si lo hay).</td></tr>
+<tr><td><code>%s</code></td>
+        <td>Estado. Para peticiones que han sido redirigidas internamente, este es
+        el estado de la petici&oacute;n <em>original</em>. Use <code>%&gt;s</code>
+        para el estado final.</td></tr>
+<tr class="odd"><td><code>%t</code></td>
+        <td>Momento en que se recibi&oacute; la petici&oacute;n, en el formato <code>[18/Sep/2011:19:18:28 -0400]</code>.
+        El &uacute;ltimo n&uacute;mero indica el desfase de zona horaria respecto a GMT</td></tr>
+<tr><td><code>%{<var>format</var>}t</code></td>
+        <td>La hora, en la forma indicada por el formato, que debe estar en
+        un formato extendido de <code>strftime(3)</code> (potencialmente localizado).
+        Si el formato comienza con <code>begin:</code> (por defecto) la hora se toma
+        al comienzo del procesamiento de la petici&oacute;n. Si comienza con
+        <code>end:</code> es el momento en que se escribe la entrada de log,
+        cerca del final del procesamiento de la petici&oacute;n. Adem&aacute;s de los formatos
+        admitidos por <code>strftime(3)</code>, se admiten los siguientes tokens de
+        formato:
+        <table>
+        <tr><td><code>sec</code></td><td>n&uacute;mero de segundos desde el Epoch</td></tr>
+        <tr><td><code>msec</code></td><td>n&uacute;mero de milisegundos desde el Epoch</td></tr>
+        <tr><td><code>usec</code></td><td>n&uacute;mero de microsegundos desde el Epoch</td></tr>
+        <tr><td><code>msec_frac</code></td><td>fracci&oacute;n de milisegundo</td></tr>
+        <tr><td><code>usec_frac</code></td><td>fracci&oacute;n de microsegundo</td></tr>
+        </table>
+        Estos tokens no pueden combinarse entre s&iacute; ni con el formato de
+        <code>strftime(3)</code> en la misma cadena de formato. Puede usar varios
+        tokens <code>%{<var>format</var>}t</code> en su lugar.
+        </td></tr>
+<tr class="odd"><td><code>%T</code></td>
+        <td><p>El tiempo empleado en atender la petici&oacute;n, en segundos. El tiempo medido
+        comienza cuando el sistema operativo anfitri&oacute;n lee la primera l&iacute;nea de la petici&oacute;n
+        HTTP del servidor HTTP y termina cuando el servidor HTTP escribe el &uacute;ltimo byte de
+        la respuesta en el sistema operativo anfitri&oacute;n.</p>
+        <p>El tiempo medido <em>no</em> incluye nada de lo siguiente:</p>
+        <ul>
+         <li>Tiempo empleado en los handshakes TCP o TLS.</li>
+         <li>El tiempo previo a que un hilo del servidor web pueda leer la primera
+              l&iacute;nea de la petici&oacute;n.</li>
+         <li>Retrasos del sistema operativo al enviar los datos de la respuesta
+              a la red.</li>
+         <li>Tiempo empleado por la respuesta en llegar al host del cliente.</li>
+         <li>Tiempo empleado por el agente de usuario (useragent) en leer y procesar la
+              respuesta.</li>
+       </ul>
+    </td></tr>
+<tr><td><code>%{<var>UNIT</var>}T</code></td>
+        <td>El tiempo empleado en atender la petici&oacute;n, en la unidad de tiempo indicada por
+        <code>UNIT</code>. Las unidades v&aacute;lidas son <code>ms</code> para milisegundos,
+        <code>us</code> para microsegundos, y <code>s</code> para segundos.
+        Usar <code>s</code> da el mismo resultado que <code>%T</code>
+        sin ning&uacute;n formato; usar <code>us</code> da el mismo resultado
+        que <code>%D</code>. Combinar <code>%T</code> con una unidad est&aacute;
+        disponible en la versi&oacute;n 2.4.13 y posteriores.</td></tr>
+<tr class="odd"><td><code>%u</code></td>
+        <td>Usuario remoto si la petici&oacute;n se autentic&oacute;. Puede ser incorrecto si el estado de
+        retorno (<code>%s</code>) es 401 (no autorizado).</td></tr>
+<tr><td><code>%U</code></td>
+        <td>La ruta URL solicitada, sin incluir ninguna cadena de consulta.
+        Respeta <code class="directive"><a href="../mod/core.html#mergeslashes">MergeSlashes</a></code>.
+        (es decir, las barras se fusionan si est&aacute; a <code>ON</code>)</td></tr>
+<tr class="odd"><td><code>%v</code></td>
+        <td>El <code class="directive"><a href="../mod/core.html#servername">ServerName</a></code> can&oacute;nico
+        del servidor que atiende la petici&oacute;n.</td></tr>
+<tr><td><code>%V</code></td>
+        <td>El nombre del servidor seg&uacute;n el ajuste <code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code>.</td></tr>
+<tr class="odd"><td><code>%X</code></td>
+        <td>Estado de la conexi&oacute;n cuando se completa la respuesta:
+
+        <table>
+        
+        <tr><td><code>X</code> =</td>
+            <td>Conexi&oacute;n abortada antes de completarse la respuesta.</td></tr>
+        <tr><td><code>+</code> =</td>
+            <td>La conexi&oacute;n puede mantenerse activa despu&eacute;s de que se
+            env&iacute;e la respuesta.</td></tr>
+        <tr><td><code>-</code> = </td>
+            <td>La conexi&oacute;n se cerrar&aacute; despu&eacute;s de que se
+            env&iacute;e la respuesta.</td></tr>
+        </table>
+
+        </td></tr>
+<tr><td><code>%I</code></td>
+        <td>Bytes recibidos, incluyendo la petici&oacute;n y las cabeceras. No puede ser cero.
+        Necesita habilitar <code class="module"><a href="../mod/mod_logio.html">mod_logio</a></code> para usar esto.</td></tr>
+<tr class="odd"><td><code>%O</code></td>
+        <td>Bytes enviados, incluyendo las cabeceras. Puede ser cero en casos raros
+        como cuando se aborta una petici&oacute;n antes de enviar una respuesta.
+        Necesita habilitar <code class="module"><a href="../mod/mod_logio.html">mod_logio</a></code> para usar esto.</td></tr>
+<tr><td><code>%S</code></td>
+        <td>Bytes transferidos (recibidos y enviados), incluyendo la petici&oacute;n y las cabeceras,
+        no puede ser cero. Esto es la combinaci&oacute;n de %I y %O. Necesita
+        habilitar <code class="module"><a href="../mod/mod_logio.html">mod_logio</a></code> para usar esto.</td></tr>
+<tr class="odd"><td><code>%{<var>VARNAME</var>}^ti</code></td>
+        <td>El contenido de las l&iacute;neas de trailer <code><var>VARNAME</var>:</code>
+        en la petici&oacute;n enviada al servidor.  </td></tr>
+<tr><td><code>%{<var>VARNAME</var>}^to</code></td>
+        <td>El contenido de las l&iacute;neas de trailer <code><var>VARNAME</var>:</code>
+        en la respuesta enviada desde el servidor.  </td></tr>
+</table>
+
+    <h3 id="modifiers">Modificadores</h3>
+
+      <p>Ciertos elementos pueden restringirse para que se impriman solo
+      para respuestas con c&oacute;digos de estado HTTP espec&iacute;ficos, colocando una
+      lista de c&oacute;digos de estado separados por comas inmediatamente despu&eacute;s
+      del "%". La lista de c&oacute;digos de estado puede ir precedida de un
+      "<code>!</code>" para indicar negaci&oacute;n.</p>
+
+    <table class="bordered"><tr class="header"><th>Cadena de formato</th>
+    <th>Significado</th></tr>
+<tr>
+    <td><code>%400,501{User-agent}i</code></td>
+    <td>Registra <code>User-agent</code> solo en errores 400 y 501. Para
+      otros c&oacute;digos de estado, se registrar&aacute; la cadena literal
+      <code>"-"</code>.</td></tr>
+<tr class="odd"><td><code>%!200,304,302{Referer}i</code></td>
+    <td>Registra <code>Referer</code> en todas las peticiones que
+    <em>no</em> devuelvan uno de los tres c&oacute;digos especificados,
+    "<code>-</code>" en caso contrario.
+    </td></tr>
+</table>
+
+      <p>Los modificadores "&lt;" y "&gt;" pueden usarse para peticiones que
+      han sido redirigidas internamente, para elegir si debe consultarse la
+      petici&oacute;n original o la final (respectivamente). Por
+      defecto, las directivas <code>%</code> <code>%s, %U, %T,
+      %D,</code> y <code>%r</code> miran a la petici&oacute;n original
+      mientras que todas las dem&aacute;s miran a la petici&oacute;n final. As&iacute;, por
+      ejemplo, <code>%&gt;s</code> puede usarse para registrar el estado
+      final de la petici&oacute;n, y <code>%&lt;u</code> puede usarse para registrar
+      el usuario autenticado original en una petici&oacute;n que se redirige
+      internamente a un recurso no autenticado.</p>
+
+    
+
+    <h3 id="format-notes">Notas sobre el formato</h3>
+
+      <p>Por razones de seguridad, a partir de la versi&oacute;n 2.0.46,
+      los caracteres no imprimibles y otros caracteres especiales en cadenas
+      de formato que puedan contener datos de cadena arbitrarios se escapan
+      usando secuencias <code>\x<var>hh</var></code>, donde <var>hh</var>
+      representa la representaci&oacute;n hexadecimal del byte en crudo. Las
+      excepciones a esta regla son <code>"</code> y
+      <code>\</code>, que se escapan a&ntilde;adiendo delante una barra invertida, y
+      todos los caracteres de espacio en blanco, que se escriben en su
+      notaci&oacute;n de estilo C (<code>\n</code>, <code>\t</code>, etc). En
+      versiones anteriores a la 2.0.46, no se realizaba ning&uacute;n escapado de
+      estas cadenas, as&iacute; que hab&iacute;a que ser bastante cuidadoso al tratar con
+      los archivos de log en crudo.</p>
+
+      <table>
+      
+      <tr><th>Formato</th><th>Descripci&oacute;n</th><th>Escapado</th></tr>
+      <tr><td><code>%c</code></td><td>Variable SSL (abreviatura)</td><td>S&iacute;</td></tr>
+      <tr><td><code>%C</code></td><td>Valor de cookie</td><td>S&iacute;</td></tr>
+      <tr><td><code>%e</code></td><td>Variable de entorno</td><td>S&iacute;</td></tr>
+      <tr><td><code>%f</code></td><td>Nombre de archivo de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%h</code></td><td>Nombre de host remoto</td><td>S&iacute;</td></tr>
+      <tr><td><code>%H</code></td><td>Protocolo de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%i</code></td><td>Cabecera de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%l</code></td><td>Logname remoto</td><td>S&iacute;</td></tr>
+      <tr><td><code>%m</code></td><td>M&eacute;todo de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%n</code></td><td>Nota</td><td>S&iacute;</td></tr>
+      <tr><td><code>%o</code></td><td>Cabecera de la respuesta</td><td>S&iacute;</td></tr>
+      <tr><td><code>%q</code></td><td>Cadena de consulta</td><td>S&iacute;</td></tr>
+      <tr><td><code>%r</code></td><td>L&iacute;nea de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%R</code></td><td>Handler</td><td>S&iacute;</td></tr>
+      <tr><td><code>%u</code></td><td>Usuario remoto</td><td>S&iacute;</td></tr>
+      <tr><td><code>%U</code></td><td>URI de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%v</code></td><td>Nombre de host del servidor</td><td>S&iacute;</td></tr>
+      <tr><td><code>%V</code></td><td>Nombre can&oacute;nico del servidor</td><td>S&iacute;</td></tr>
+      <tr><td><code>%x</code></td><td>Variable SSL</td><td>S&iacute;</td></tr>
+      <tr><td><code>%^ti</code></td><td>Trailer de la petici&oacute;n</td><td>S&iacute;</td></tr>
+      <tr><td><code>%^to</code></td><td>Trailer de la respuesta</td><td>S&iacute;</td></tr>
+      <tr><td><code>%a</code></td><td>Direcci&oacute;n IP remota</td><td>No (direcci&oacute;n IP)</td></tr>
+      <tr><td><code>%A</code></td><td>Direcci&oacute;n IP local</td><td>No (direcci&oacute;n IP)</td></tr>
+      <tr><td><code>%b</code>, <code>%B</code></td><td>Bytes enviados</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%D</code></td><td>Duraci&oacute;n de la petici&oacute;n (microsegundos)</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%F</code></td><td>Petici&oacute;n volcada (flushed)</td><td>No (un solo car&aacute;cter)</td></tr>
+      <tr><td><code>%k</code></td><td>Peticiones en la conexi&oacute;n</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%L</code></td><td>ID de log</td><td>No (generado internamente)</td></tr>
+      <tr><td><code>%p</code></td><td>Puerto del servidor</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%P</code></td><td>PID/TID</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%s</code></td><td>C&oacute;digo de estado</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%t</code></td><td>Hora de la petici&oacute;n</td><td>No (hora con formato)</td></tr>
+      <tr><td><code>%T</code></td><td>Duraci&oacute;n de la petici&oacute;n (segundos)</td><td>No (num&eacute;rico)</td></tr>
+      <tr><td><code>%X</code></td><td>Estado de la conexi&oacute;n</td><td>No (un solo car&aacute;cter)</td></tr>
+      </table>
+
+      <p>Las cadenas de formato <code>%b</code> y
+      <code>%B</code> no representan el n&uacute;mero de
+      bytes enviados al cliente, sino simplemente el tama&ntilde;o en bytes de la
+      respuesta HTTP (que ser&aacute; distinto, por ejemplo, si se aborta la
+      conexi&oacute;n, o si se usa SSL). El formato <code>%O</code>
+      proporcionado por <code class="module"><a href="../mod/mod_logio.html">mod_logio</a></code> registrar&aacute; el
+      n&uacute;mero real de bytes enviados por la red.</p>
+
+      <div class="note">
+      <p>Nota: <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code> se implementa como un
+      quick-handler y no como un handler est&aacute;ndar. Por lo tanto, la
+      cadena de formato <code>%R</code> no devolver&aacute; ninguna informaci&oacute;n de
+      handler cuando intervenga el almacenamiento en cach&eacute; de contenido.</p>
+      </div>
+
+      <div class="note">
+      <p>Nota: El car&aacute;cter '^' al comienzo de los formatos de tres caracteres
+      no tiene ning&uacute;n significado, pero debe ser el primer car&aacute;cter de
+      cualquier formato de tres caracteres que se a&ntilde;ada de nuevo, para evitar
+      posibles conflictos con formatos de log que usen literales adyacentes a
+      un especificador de formato, como "%Dus".</p>
+      </div>
+
+    
+
+    <h3 id="examples">Ejemplos</h3>
+
+      <p>Algunas cadenas de formato de log de uso com&uacute;n son:</p>
+
+      <dl>
+        <dt>Common Log Format (CLF)</dt>
+        <dd><code>"%h %l %u %t \"%r\" %&gt;s %b"</code></dd>
+
+        <dt>Common Log Format con Virtual Host</dt>
+        <dd><code>"%v %h %l %u %t \"%r\" %&gt;s %b"</code></dd>
+
+        <dt>Formato de log extendido/combinado de NCSA</dt>
+        <dd><code>"%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\"
+        \"%{User-agent}i\""</code></dd>
+
+        <dt>Formato de log de Referer</dt>
+        <dd><code>"%{Referer}i -&gt; %U"</code></dd>
+
+        <dt>Formato de log de agente (navegador)</dt>
+        <dd><code>"%{User-agent}i"</code></dd>
+      </dl>
+
+      <p>Puede usar la directiva <code>%{format}t</code> varias veces para
+      construir un formato de hora usando los tokens de formato extendido
+      como <code>msec_frac</code>:</p>
+      <dl>
+<dt>Marca de tiempo incluyendo milisegundos</dt>
+<dd><code>"%{%d/%b/%Y %T}t.%{msec_frac}t %{%z}t"</code></dd>
+
+      </dl>
+
+    
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Consideraciones de seguridad <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+    <p>Vea el documento <a href="../misc/security_tips.html#serverroot">consejos de seguridad</a>
+    para m&aacute;s detalles sobre por qu&eacute; podr&iacute;a verse comprometida su seguridad
+    si el directorio donde se almacenan los archivos de log puede ser
+    escrito por alguien distinto del usuario que arranca el servidor.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="bufferedlogs">Directiva <span id="BufferedLogs">BufferedLogs</span> <a title="Enlace permanente" href="#bufferedlogs" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Almacena en b&uacute;fer las entradas de log en memoria antes de escribirlas en disco</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BufferedLogs On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BufferedLogs Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_log_config</td></tr>
+</table>
+    <p>La directiva <code class="directive">BufferedLogs</code> hace que
+    <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code> almacene varias entradas de log en
+    memoria y las escriba juntas en disco, en lugar de escribirlas
+    despu&eacute;s de cada petici&oacute;n. En algunos sistemas, esto puede resultar en
+    un acceso a disco m&aacute;s eficiente y, por tanto, en un mejor rendimiento. Solo
+    puede establecerse una vez para todo el servidor; no puede configurarse
+    por cada host virtual.</p>
+
+    <div class="note">Esta directiva debe usarse con precauci&oacute;n, ya que un cuelgue podr&iacute;a
+    provocar la p&eacute;rdida de datos de registro.</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="customlog">Directiva <span id="CustomLog">CustomLog</span> <a title="Enlace permanente" href="#customlog" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el nombre de archivo y el formato del archivo de log</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CustomLog  <var>file</var>|<var>pipe</var>|<var>provider</var>
+<var>format</var>|<var>nickname</var>
+[env=[!]<var>environment-variable</var>|
+expr=<var>expression</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_log_config</td></tr>
+</table>
+    <p>La directiva <code class="directive">CustomLog</code> se usa para
+    registrar las peticiones al servidor. Se especifica un formato de log, y el
+    registro puede hacerse opcionalmente condicional a las caracter&iacute;sticas de
+    la petici&oacute;n usando variables de entorno.</p>
+
+    <p>El primer argumento, que especifica la ubicaci&oacute;n en la que
+    se escribir&aacute;n los logs, puede tomar uno de los dos
+    tipos de valores siguientes:</p>
+
+    <dl>
+      <dt><var>file</var></dt>
+      <dd>Un nombre de archivo, relativo a <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</dd>
+
+      <dt><var>pipe</var></dt>
+      <dd>El car&aacute;cter de tuber&iacute;a (pipe) "<code>|</code>", seguido de la ruta
+      a un programa que recibir&aacute; la informaci&oacute;n de log por su entrada
+      est&aacute;ndar. Vea las notas sobre <a href="../logs.html#piped">logs con tuber&iacute;a</a>
+      para m&aacute;s informaci&oacute;n.
+
+      <div class="warning"><h3>Seguridad:</h3>
+      <p>Si se usa un programa, se ejecutar&aacute; como el usuario que
+      arranc&oacute; <code class="program"><a href="../programs/httpd.html">httpd</a></code>. Esto ser&aacute; root si el servidor fue
+      arrancado por root; aseg&uacute;rese de que el programa es seguro.</p>
+      </div>
+      <div class="warning"><h3>Nota</h3>
+        <p>Al introducir una ruta de archivo en plataformas no Unix, debe tenerse
+        cuidado de usar solo barras hacia delante, aunque la plataforma
+        pueda permitir el uso de barras invertidas. En general es buena idea
+        usar siempre barras hacia delante en todos los archivos de configuraci&oacute;n.</p>
+      </div></dd>
+      <dt><var>provider</var></dt>
+      <dd>Los m&oacute;dulos que implementan proveedores de ErrorLog tambi&eacute;n pueden usarse como destino
+      para los mensajes de CustomLog. Para usar un proveedor de ErrorLog como destino,
+      debe usarse la sintaxis "provider:argument". Por ejemplo, puede usar
+      <code class="module"><a href="../mod/mod_journald.html">mod_journald</a></code> o <code class="module"><a href="../mod/mod_syslog.html">mod_syslog</a></code>
+      como proveedor:
+    <pre class="prettyprint lang-config"># CustomLog registrando en journald
+CustomLog "journald" "%h %l %u %t \"%r\" %&gt;s %b"
+
+# CustomLog registrando en syslog con la facility "user"
+CustomLog "syslog:user" "%h %l %u %t \"%r\" %&gt;s %b"</pre>
+
+      </dd>
+    </dl>
+
+    <p>El segundo argumento especifica lo que se escribir&aacute; en el
+    archivo de log. Puede especificar bien un <var>nickname</var> definido por
+    una directiva <code class="directive"><a href="#logformat">LogFormat</a></code>
+    anterior, o puede ser una cadena de <var>format</var> expl&iacute;cita como
+    se describe en la secci&oacute;n <a href="#formats">formatos de log</a>.</p>
+
+    <p>Por ejemplo, los dos siguientes conjuntos de directivas tienen
+    exactamente el mismo efecto:</p>
+
+    <pre class="prettyprint lang-config"># CustomLog con nickname de formato
+LogFormat "%h %l %u %t \"%r\" %&gt;s %b" common
+CustomLog "logs/access_log" common
+
+# CustomLog con cadena de formato expl&iacute;cita
+CustomLog "logs/access_log" "%h %l %u %t \"%r\" %&gt;s %b"</pre>
+
+
+    <p>El tercer argumento es opcional y controla si se
+    registra o no una petici&oacute;n concreta. La condici&oacute;n puede ser la
+    presencia o ausencia (en el caso de una cl&aacute;usula
+    '<code>env=!<var>name</var></code>') de una variable concreta en el
+    <a href="../env.html">entorno</a> del servidor. Alternativamente, la
+    condici&oacute;n puede expresarse como una <a href="../expr.html">expresi&oacute;n</a> booleana arbitraria. Si no se satisface la condici&oacute;n, la
+    petici&oacute;n no se registrar&aacute;. Las referencias a cabeceras HTTP en la
+    expresi&oacute;n no provocar&aacute;n que los nombres de las cabeceras se a&ntilde;adan a la
+    cabecera Vary.</p>
+
+    <p>Las variables de entorno pueden establecerse por cada
+    petici&oacute;n usando los m&oacute;dulos <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code>
+    y/o <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>. Por
+    ejemplo, si quiere registrar las peticiones de todas las im&aacute;genes GIF
+    de su servidor en un archivo de log separado pero no en su log
+    principal, puede usar:</p>
+
+    <pre class="prettyprint lang-config">SetEnvIf Request_URI \.gif$ gif-image
+CustomLog "gif-requests.log" common env=gif-image
+CustomLog "nongif-requests.log" common env=!gif-image</pre>
+
+
+    <p>O, para reproducir el comportamiento de la antigua directiva
+    RefererIgnore, podr&iacute;a usar lo siguiente:</p>
+
+    <pre class="prettyprint lang-config">SetEnvIf Referer example\.com localreferer
+CustomLog "referer.log" referer env=!localreferer</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="globallog">Directiva <span id="GlobalLog">GlobalLog</span> <a title="Enlace permanente" href="#globallog" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el nombre de archivo y el formato del archivo de log</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>GlobalLog  <var>file</var>|<var>pipe</var>|<var>provider</var>
+<var>format</var>|<var>nickname</var>
+[env=[!]<var>environment-variable</var>|
+expr=<var>expression</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_log_config</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.4.19 y posteriores</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">GlobalLog</code> define un log compartido
+       por la configuraci&oacute;n del servidor principal y todos los hosts virtuales
+       definidos.</p>
+
+    <p>La directiva <code class="directive">GlobalLog</code> es id&eacute;ntica a
+    la directiva <code class="directive">CustomLog</code>, aparte de las siguientes
+    diferencias:</p>
+    <ul>
+       <li><code class="directive">GlobalLog</code> no es v&aacute;lida en contexto de
+            host virtual.</li>
+       <li><code class="directive">GlobalLog</code> la usan los hosts virtuales que
+           definen su propio <code class="directive">CustomLog</code>, a diferencia de un
+           <code class="directive">CustomLog</code> especificado globalmente.</li>
+    </ul>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="logformat">Directiva <span id="LogFormat">LogFormat</span> <a title="Enlace permanente" href="#logformat" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Describe un formato para usar en un archivo de log</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LogFormat <var>format</var>|<var>nickname</var>
+[<var>nickname</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_log_config</td></tr>
+</table>
+    <p>Esta directiva especifica el formato del archivo de log de
+    acceso.</p>
+
+    <p>La directiva <code class="directive">LogFormat</code> puede adoptar una de dos
+    formas. En la primera forma, donde solo se especifica un argumento,
+    esta directiva establece el formato de log que usar&aacute;n los logs
+    especificados en directivas <code class="directive">TransferLog</code>
+    posteriores. El &uacute;nico argumento puede especificar un
+    <var>format</var> expl&iacute;cito como se describe en la secci&oacute;n <a href="#formats">formatos
+    de log personalizados</a> anterior. Alternativamente, puede usar un
+    <var>nickname</var> para referirse a un formato de log definido en una
+    directiva <code class="directive">LogFormat</code> anterior como se describe
+    m&aacute;s abajo.</p>
+
+    <p>La segunda forma de la directiva <code class="directive">LogFormat</code>
+    asocia un <var>format</var> expl&iacute;cito con un
+    <var>nickname</var>. Este <var>nickname</var> puede usarse despu&eacute;s en
+    directivas <code class="directive">LogFormat</code> o
+    <code class="directive"><a href="#customlog">CustomLog</a></code> posteriores en
+    lugar de repetir toda la cadena de formato. Una directiva
+    <code class="directive">LogFormat</code> que define un nickname
+    <strong>no hace nada m&aacute;s</strong> -- es decir, <em>solo</em>
+    define el nickname, no aplica realmente el formato ni lo convierte en
+    el predeterminado. Por lo tanto, no afectar&aacute; a directivas
+    <code class="directive"><a href="#transferlog">TransferLog</a></code> posteriores.
+    Adem&aacute;s, <code class="directive">LogFormat</code> no puede usar un nickname
+    para definir otro nickname. Observe que el nickname no debe contener
+    signos de porcentaje (<code>%</code>).</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">LogFormat "%v %h %l %u %t \"%r\" %&gt;s %b" vhost_common</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="transferlog">Directiva <span id="TransferLog">TransferLog</span> <a title="Enlace permanente" href="#transferlog" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la ubicaci&oacute;n de un archivo de log</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>TransferLog <var>file</var>|<var>pipe</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_log_config</td></tr>
+</table>
+    <p>Esta directiva tiene exactamente los mismos argumentos y efecto que
+    la directiva <code class="directive"><a href="#customlog">CustomLog</a></code>,
+    con la excepci&oacute;n de que no permite especificar el formato de log
+    expl&iacute;citamente ni el registro condicional de peticiones.
+    En su lugar, el formato de log viene determinado por la directiva
+    <code class="directive"><a href="#logformat">LogFormat</a></code> m&aacute;s reciente
+    que no defina un nickname. Se usa el Common Log Format si no se ha
+    especificado ning&uacute;n otro formato.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-agent}i\""
+TransferLog "logs/access_log"</pre>
+</div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_log_config.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_log_config.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_log_config.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_log_config.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_log_config.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_log_config.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

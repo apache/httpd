@@ -1,0 +1,2006 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_lua - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_lua</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_lua.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_lua.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_lua.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona ganchos (hooks) de Lua en diversas partes del
+procesamiento de peticiones de httpd</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>lua_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_lua.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+<p>Este m&oacute;dulo permite extender el servidor con scripts escritos en el
+lenguaje de programaci&oacute;n Lua. Los puntos de extensi&oacute;n (hooks) disponibles
+con <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code> incluyen muchos de los hooks disponibles para
+los m&oacute;dulos del servidor HTTP Apache compilados de forma nativa, como la
+correspondencia de peticiones con archivos, la generaci&oacute;n de respuestas
+din&aacute;micas, el control de acceso, la autenticaci&oacute;n y la autorizaci&oacute;n</p>
+
+<p>Puede encontrar m&aacute;s informaci&oacute;n sobre el lenguaje de programaci&oacute;n Lua en
+<a href="http://www.lua.org/">el sitio web de Lua</a>.</p>
+
+<div class="warning"><h3>Advertencia</h3>
+<p>Este m&oacute;dulo otorga un gran poder sobre httpd, lo cual es a la vez una
+fortaleza y un posible riesgo de seguridad. <strong>No</strong> se
+recomienda usar este m&oacute;dulo en un servidor compartido con usuarios en los
+que no conf&iacute;e, ya que puede abusarse de &eacute;l para alterar el funcionamiento
+interno de httpd.</p>
+</div>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#basicconf">Configuraci&oacute;n b&aacute;sica</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#writinghandlers">Escribir handlers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#writingauthzproviders">Escribir proveedores de autorizaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#writinghooks">Escribir hooks</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#datastructures">Estructuras de datos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#functions">Funciones integradas</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logging">Funciones de registro</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#apache2">El paquete apache2</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#modifying_buckets">Modificar contenidos con filtros Lua</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#databases">Conectividad con bases de datos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#luaauthzprovider">LuaAuthzProvider</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luacodecache">LuaCodeCache</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookaccesschecker">LuaHookAccessChecker</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookauthchecker">LuaHookAuthChecker</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookcheckuserid">LuaHookCheckUserID</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookfixups">LuaHookFixups</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookinsertfilter">LuaHookInsertFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahooklog">LuaHookLog</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookmaptostorage">LuaHookMapToStorage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahookpretranslate">LuaHookPreTranslate</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahooktranslatename">LuaHookTranslateName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luahooktypechecker">LuaHookTypeChecker</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luainherit">LuaInherit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luainputfilter">LuaInputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luamaphandler">LuaMapHandler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luaoutputfilter">LuaOutputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luapackagecpath">LuaPackageCPath</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luapackagepath">LuaPackagePath</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luaquickhandler">LuaQuickHandler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luaroot">LuaRoot</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#luascope">LuaScope</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_lua">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_lua">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="basicconf">Configuraci&oacute;n b&aacute;sica <a title="Enlace permanente" href="#basicconf" class="permalink">&para;</a></h2>
+
+<p>La directiva b&aacute;sica de carga del m&oacute;dulo es</p>
+
+<pre class="prettyprint lang-config">LoadModule lua_module modules/mod_lua.so</pre>
+
+
+<p>
+<code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code> proporciona un handler llamado <code>lua-script</code>,
+que puede usarse con una directiva <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code> o
+<code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code>:</p>
+
+<pre class="prettyprint lang-config">&lt;Files "*.lua"&gt;
+    SetHandler lua-script
+&lt;/Files&gt;</pre>
+
+
+<p>
+Esto har&aacute; que <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code> gestione las peticiones de los
+archivos terminados en <code>.lua</code> invocando la funci&oacute;n
+<code>handle</code> de ese archivo.
+</p>
+
+<p>Para obtener m&aacute;s flexibilidad, consulte <code class="directive">LuaMapHandler</code>.
+</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="writinghandlers">Escribir handlers <a title="Enlace permanente" href="#writinghandlers" class="permalink">&para;</a></h2>
+<p>En la API del servidor HTTP Apache, el handler es un tipo espec&iacute;fico de
+hook responsable de generar la respuesta. Ejemplos de m&oacute;dulos que incluyen
+un handler son <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>, <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>
+y <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>.</p>
+
+<p><code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code> siempre intenta invocar una funci&oacute;n Lua para el
+handler, en lugar de simplemente evaluar el cuerpo de un script al estilo
+CGI. Una funci&oacute;n de handler se parece a lo siguiente:</p>
+
+
+<pre class="prettyprint lang-lua">
+<strong>example.lua</strong><br>
+-- example handler
+
+require "string"
+
+--[[
+     This is the default method name for Lua handlers, see the optional
+     function-name in the LuaMapHandler directive to choose a different
+     entry point.
+--]]
+function handle(r)
+    r.content_type = "text/plain"
+
+    if r.method == 'GET' then
+        r:puts("Hello Lua World!\n")
+        for k, v in pairs( r:parseargs() ) do
+            r:puts( string.format("%s: %s\n", k, v) )
+        end
+    elseif r.method == 'POST' then
+        r:puts("Hello Lua World!\n")
+        for k, v in pairs( r:parsebody() ) do
+            r:puts( string.format("%s: %s\n", k, v) )
+        end
+    elseif r.method == 'PUT' then
+-- use our own Error contents
+        r:puts("Unsupported HTTP method " .. r.method)
+        r.status = 405
+        return apache2.OK
+    else
+-- use the ErrorDocument
+        return 501
+    end
+    return apache2.OK
+end</pre>
+
+
+<p>
+Este handler simplemente imprime la uri o los argumentos codificados del
+formulario en una p&aacute;gina de texto plano.
+</p>
+
+<p>
+Esto significa (y de hecho fomenta) que se pueden tener m&uacute;ltiples
+handlers (o hooks, o filtros) en el mismo script.
+</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="writingauthzproviders">Escribir proveedores de autorizaci&oacute;n <a title="Enlace permanente" href="#writingauthzproviders" class="permalink">&para;</a></h2>
+
+
+<p><code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code> proporciona una interfaz de alto nivel
+para la autorizaci&oacute;n, mucho m&aacute;s f&aacute;cil de usar que acceder directamente a
+los hooks correspondientes. El primer argumento de la directiva
+<code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code> indica el nombre
+del proveedor de autorizaci&oacute;n responsable. Para cada l&iacute;nea
+<code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>,
+<code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code> invocar&aacute; al proveedor de autorizaci&oacute;n con
+ese nombre, pas&aacute;ndole el resto de la l&iacute;nea como par&aacute;metros. El proveedor
+comprobar&aacute; entonces la autorizaci&oacute;n y devolver&aacute; el resultado como valor
+de retorno.</p>
+
+<p>El proveedor de autorizaci&oacute;n se invoca normalmente antes de la
+autenticaci&oacute;n. Si necesita conocer el nombre del usuario autenticado (o si
+el usuario llegar&aacute; a autenticarse), el proveedor debe devolver
+<code>apache2.AUTHZ_DENIED_NO_USER</code>. Esto har&aacute; que la autenticaci&oacute;n
+contin&uacute;e y que el proveedor de autorizaci&oacute;n se invoque una segunda vez.</p>
+
+<p>La siguiente funci&oacute;n de proveedor de autorizaci&oacute;n recibe dos argumentos,
+una direcci&oacute;n ip y un nombre de usuario. Permitir&aacute; el acceso desde la
+direcci&oacute;n ip indicada sin autenticaci&oacute;n, o si el usuario autenticado
+coincide con el segundo argumento:</p>
+
+<pre class="prettyprint lang-lua">
+<strong>authz_provider.lua</strong><br>
+
+require 'apache2'
+
+function authz_check_foo(r, ip, user)
+    if r.useragent_ip == ip then
+        return apache2.AUTHZ_GRANTED
+    elseif r.user == nil then
+        return apache2.AUTHZ_DENIED_NO_USER
+    elseif r.user == user then
+        return apache2.AUTHZ_GRANTED
+    else
+        return apache2.AUTHZ_DENIED
+    end
+end</pre>
+
+
+<p>La siguiente configuraci&oacute;n registra esta funci&oacute;n como proveedor
+<code>foo</code> y la configura para la URL <code>/</code>:</p>
+<pre class="prettyprint lang-config">LuaAuthzProvider foo authz_provider.lua authz_check_foo
+&lt;Location "/"&gt;
+  Require foo 10.1.2.3 john_doe
+&lt;/Location&gt;</pre>
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="writinghooks">Escribir hooks <a title="Enlace permanente" href="#writinghooks" class="permalink">&para;</a></h2>
+
+<p>Las funciones de hook son el medio por el cual los m&oacute;dulos (y los
+scripts Lua) participan en el procesamiento de las peticiones. Cada tipo
+de hook expuesto por el servidor existe para un prop&oacute;sito espec&iacute;fico,
+como asociar peticiones con el sistema de archivos, realizar el control
+de acceso o establecer los tipos mime:</p>
+
+<table class="bordered"><tr class="header">
+        <th>Fase del hook</th>
+        <th>Directiva de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code></th>
+        <th>Descripci&oacute;n</th>
+    </tr>
+<tr>
+        <td>Quick handler</td>
+        <td><code class="directive"><a href="#luaquickhandler">LuaQuickHandler</a></code></td>
+        <td>Este es el primer hook que se invoca despu&eacute;s de que una
+            petici&oacute;n se haya asociado a un host o a un host virtual</td>
+    </tr>
+<tr class="odd">
+        <td>Pre-Translate name</td>
+        <td><code class="directive"><a href="#luahookpretranslatename">LuaHookPreTranslateName</a></code></td>
+        <td>Esta fase traduce la URI solicitada a un nombre de archivo en
+            el sistema, antes de que ocurra la decodificaci&oacute;n. M&oacute;dulos como
+            <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> pueden operar en esta fase.</td>
+    </tr>
+<tr>
+        <td>Translate name</td>
+        <td><code class="directive"><a href="#luahooktranslatename">LuaHookTranslateName</a></code></td>
+        <td>Esta fase traduce la URI solicitada a un nombre de archivo en
+            el sistema. M&oacute;dulos como <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code> y
+            <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> operan en esta fase.</td>
+    </tr>
+<tr class="odd">
+        <td>Map to storage</td>
+        <td><code class="directive"><a href="#luahookmaptostorage">LuaHookMapToStorage</a></code></td>
+        <td>Esta fase asocia los archivos con su almacenamiento f&iacute;sico,
+            en cach&eacute; o externo/proxy. Puede usarla un m&oacute;dulo de proxy o de
+            cach&eacute;</td>
+    </tr>
+<tr>
+        <td>Check Access</td>
+        <td><code class="directive"><a href="#luahookaccesschecker">LuaHookAccessChecker</a></code></td>
+        <td>Esta fase comprueba si un cliente tiene acceso a un recurso.
+            Esta fase se ejecuta antes de que el usuario se autentique,
+            as&iacute; que tenga cuidado.
+        </td>
+    </tr>
+<tr class="odd">
+        <td>Check User ID</td>
+        <td><code class="directive"><a href="#luahookcheckuserid">LuaHookCheckUserID</a></code></td>
+        <td>Esta fase se usa para comprobar el ID de usuario negociado</td>
+    </tr>
+<tr>
+        <td>Check Authorization</td>
+        <td><code class="directive"><a href="#luahookauthchecker">LuaHookAuthChecker</a></code> o
+            <code class="directive"><a href="#luaauthzprovider">LuaAuthzProvider</a></code></td>
+        <td>Esta fase autoriza a un usuario bas&aacute;ndose en las credenciales
+            negociadas, como el ID de usuario, el certificado de cliente,
+            etc.
+        </td>
+    </tr>
+<tr class="odd">
+        <td>Check Type</td>
+        <td><code class="directive"><a href="#luahooktypechecker">LuaHookTypeChecker</a></code></td>
+        <td>Esta fase comprueba el archivo solicitado y le asigna un tipo
+            de contenido y un handler</td>
+    </tr>
+<tr>
+        <td>Fixups</td>
+        <td><code class="directive"><a href="#luahookfixups">LuaHookFixups</a></code></td>
+        <td>Esta es la &uacute;ltima fase de "arreglo general" antes de que se
+            ejecuten los handlers de contenido. Cualquier cambio de &uacute;ltima
+            hora en la petici&oacute;n debe hacerse aqu&iacute;.</td>
+    </tr>
+<tr class="odd">
+        <td>Content handler</td>
+        <td>p. ej. los archivos <code>.lua</code> o mediante <code class="directive"><a href="#luamaphandler">LuaMapHandler</a></code></td>
+        <td>Aqu&iacute; es donde se gestiona el contenido. Los archivos se leen,
+            se analizan, algunos se ejecutan, y el resultado se env&iacute;a al
+            cliente</td>
+    </tr>
+<tr>
+        <td>Logging</td>
+        <td><code class="directive"><a href="#luahooklog">LuaHookLog</a></code></td>
+        <td>Una vez que se ha gestionado una petici&oacute;n, entra en varias
+            fases de registro, que la anotan en el log de errores o en el
+            de acceso. Mod_lua puede enlazarse al inicio de esta fase y
+            controlar la salida del registro.</td>
+    </tr>
+</table>
+
+<p>A las funciones de hook se les pasa el objeto de la petici&oacute;n como &uacute;nico
+argumento (excepto a LuaAuthzProvider, al que tambi&eacute;n se le pasan los
+argumentos de la directiva Require).
+Pueden devolver cualquier valor, seg&uacute;n el hook, pero lo m&aacute;s habitual es
+que devuelvan OK, DONE o DECLINED, que en Lua se escriben como
+<code>apache2.OK</code>, <code>apache2.DONE</code> o
+<code>apache2.DECLINED</code>, o bien un c&oacute;digo de estado HTTP.</p>
+
+
+<pre class="prettyprint lang-lua">
+<strong>translate_name.lua</strong><br>
+-- example hook that rewrites the URI to a filesystem path.
+
+require 'apache2'
+
+function translate_name(r)
+    if r.uri == "/translate-name" then
+        r.filename = r.document_root .. "/find_me.txt"
+        return apache2.OK
+    end
+    -- we don't care about this URL, give another module a chance
+    return apache2.DECLINED
+end</pre>
+
+
+
+<pre class="prettyprint lang-lua">
+<strong>translate_name2.lua</strong><br>
+--[[ example hook that rewrites one URI to another URI. It returns a
+     apache2.DECLINED to give other URL mappers a chance to work on the
+     substitution, including the core translate_name hook which maps based
+     on the DocumentRoot.
+
+     Note: Use the early/late flags in the directive to make it run before
+           or after mod_alias.
+--]]
+
+require 'apache2'
+
+function translate_name(r)
+    if r.uri == "/translate-name" then
+        r.uri = "/find_me.txt"
+        return apache2.DECLINED
+    end
+    return apache2.DECLINED
+end</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="datastructures">Estructuras de datos <a title="Enlace permanente" href="#datastructures" class="permalink">&para;</a></h2>
+
+<dl>
+<dt>request_rec</dt>
+        <dd>
+        <p>El request_rec se mapea como un userdata. Tiene una metatabla
+        que permite hacer cosas &uacute;tiles con &eacute;l. En su mayor parte tiene los
+        mismos campos que la estructura request_rec, muchos de los cuales
+        se pueden escribir adem&aacute;s de leer. (El contenido de los campos de
+        tabla se puede cambiar, pero los campos en s&iacute; no se pueden asignar
+        a tablas distintas.)</p>
+
+        <table class="bordered"><tr class="header">
+          <th><strong>Nombre</strong></th>
+          <th><strong>Tipo en Lua</strong></th>
+          <th><strong>Escribible</strong></th>
+          <th><strong>Descripci&oacute;n</strong></th>
+        </tr>
+<tr>
+          <td><code>allowoverrides</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>Las opciones de AllowOverride aplicadas a la petici&oacute;n actual.</td>
+        </tr>
+<tr class="odd">
+          <td><code>ap_auth_type</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>Si se realiz&oacute; una comprobaci&oacute;n de autenticaci&oacute;n, aqu&iacute; se
+          indica el tipo de autenticaci&oacute;n (p. ej. <code>basic</code>)</td>
+        </tr>
+<tr>
+          <td><code>args</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>Los argumentos de la cadena de consulta extra&iacute;dos de la
+            petici&oacute;n (p. ej. <code>foo=bar&amp;name=johnsmith</code>)</td>
+        </tr>
+<tr class="odd">
+          <td><code>assbackwards</code></td>
+          <td>boolean</td>
+          <td>no</td>
+          <td>Se establece a true si esta es una petici&oacute;n de estilo
+            HTTP/0.9 (p. ej. <code>GET /foo</code> (sin cabeceras))</td>
+        </tr>
+<tr>
+          <td><code>auth_name</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El nombre del realm usado para la autorizaci&oacute;n (si procede).</td>
+        </tr>
+<tr class="odd">
+          <td><code>banner</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El banner del servidor, p. ej. <code>Apache HTTP Server/2.4.3 openssl/0.9.8c</code></td>
+        </tr>
+<tr>
+          <td><code>basic_auth_pw</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La contrase&ntilde;a de basic auth enviada con esta petici&oacute;n, si la hay</td>
+        </tr>
+<tr class="odd">
+          <td><code>canonical_filename</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El nombre de archivo can&oacute;nico de la petici&oacute;n</td>
+        </tr>
+<tr>
+          <td><code>content_encoding</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La codificaci&oacute;n de contenido de la petici&oacute;n actual</td>
+        </tr>
+<tr class="odd">
+          <td><code>content_type</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>El tipo de contenido de la petici&oacute;n actual, tal como se
+            determina en la fase type_check (p. ej. <code>image/gif</code>
+            o <code>text/html</code>)</td>
+        </tr>
+<tr>
+          <td><code>context_prefix</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td></td>
+        </tr>
+<tr class="odd">
+          <td><code>context_document_root</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td></td>
+        </tr>
+<tr>
+          <td><code>document_root</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La ra&iacute;z de documentos del host</td>
+        </tr>
+<tr class="odd">
+          <td><code>err_headers_out</code></td>
+          <td>table</td>
+          <td>no</td>
+          <td>Entorno de cabeceras MIME para la respuesta, que se imprime
+            incluso en caso de error y persiste a trav&eacute;s de redirecciones
+            internas. Hay disponible una tabla de Lua de solo lectura
+            adecuada para iterar como r:err_headers_out_table().</td>
+        </tr>
+<tr>
+          <td><code>filename</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>El nombre de archivo al que se asocia la petici&oacute;n, p. ej.
+            /www/example.com/foo.txt. Se puede cambiar en las fases
+            pre-translate-name, translate-name o map-to-storage de una
+            petici&oacute;n para permitir que el handler predeterminado (o los
+            handlers de script) sirvan un archivo distinto del solicitado.</td>
+        </tr>
+<tr class="odd">
+          <td><code>handler</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>El nombre del <a href="../handler.html">handler</a> que debe
+            servir esta petici&oacute;n, p. ej. <code>lua-script</code> si debe
+            servirla <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code>. Normalmente se establece
+            mediante las directivas <code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code>
+            o <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code>, pero tambi&eacute;n
+            se podr&iacute;a establecer a trav&eacute;s de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code> para
+            permitir que otro handler sirva una petici&oacute;n concreta que de
+            otro modo no gestionar&iacute;a.
+            </td>
+        </tr>
+<tr>
+          <td><code>headers_in</code></td>
+          <td>table</td>
+          <td>s&iacute;</td>
+          <td>Entorno de cabeceras MIME de la petici&oacute;n. Contiene cabeceras
+            como <code>Host, User-Agent, Referer</code>, etc. Hay
+            disponible una tabla de Lua de solo lectura adecuada para
+            iterar como r:headers_in_table().</td>
+        </tr>
+<tr class="odd">
+          <td><code>headers_out</code></td>
+          <td>table</td>
+          <td>s&iacute;</td>
+          <td>Entorno de cabeceras MIME para la respuesta. Hay disponible
+            una tabla de Lua de solo lectura adecuada para iterar como
+            r:headers_out_table().</td>
+        </tr>
+<tr>
+          <td><code>hostname</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El nombre de host, tal como lo establece la cabecera
+            <code>Host:</code> o una URI completa.</td>
+        </tr>
+<tr class="odd">
+          <td><code>is_https</code></td>
+          <td>boolean</td>
+          <td>no</td>
+          <td>Si esta petici&oacute;n se realiza o no mediante HTTPS</td>
+        </tr>
+<tr>
+          <td><code>is_initial_req</code></td>
+          <td>boolean</td>
+          <td>no</td>
+          <td>Si esta petici&oacute;n es la petici&oacute;n inicial o una subpetici&oacute;n</td>
+        </tr>
+<tr class="odd">
+          <td><code>limit_req_body</code></td>
+          <td>number</td>
+          <td>no</td>
+          <td>El l&iacute;mite de tama&ntilde;o del cuerpo de la petici&oacute;n para esta
+            petici&oacute;n, o 0 si no hay l&iacute;mite.</td>
+        </tr>
+<tr>
+          <td><code>log_id</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El ID para identificar la petici&oacute;n en el log de acceso y de errores.</td>
+        </tr>
+<tr class="odd">
+          <td><code>method</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El m&eacute;todo de la petici&oacute;n, p. ej. <code>GET</code> o <code>POST</code>.</td>
+        </tr>
+<tr>
+          <td><code>notes</code></td>
+          <td>table</td>
+          <td>s&iacute;</td>
+          <td>Una lista de notas que se pueden pasar de un m&oacute;dulo a otro.
+            Hay disponible una tabla de Lua de solo lectura adecuada para
+            iterar como r:notes_table().</td>
+        </tr>
+<tr class="odd">
+          <td><code>options</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La directiva Options aplicada a la petici&oacute;n actual.</td>
+        </tr>
+<tr>
+          <td><code>path_info</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El <a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a> extra&iacute;do de esta petici&oacute;n.</td>
+        </tr>
+<tr class="odd">
+          <td><code>port</code></td>
+          <td>number</td>
+          <td>no</td>
+          <td>El puerto del servidor usado por la petici&oacute;n.</td>
+        </tr>
+<tr>
+          <td><code>protocol</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El protocolo usado, p. ej. <code>HTTP/1.1</code></td>
+        </tr>
+<tr class="odd">
+          <td><code>proxyreq</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>Indica si se trata o no de una petici&oacute;n de proxy. Este valor
+              se establece generalmente en la fase
+              post_read_request/pre_translate_name/translate_name de una
+              petici&oacute;n.</td>
+        </tr>
+<tr>
+          <td><code>range</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El contenido de la cabecera <code>Range:</code>.</td>
+        </tr>
+<tr class="odd">
+          <td><code>remaining</code></td>
+          <td>number</td>
+          <td>no</td>
+          <td>El n&uacute;mero de bytes que quedan por leer del cuerpo de la petici&oacute;n.</td>
+        </tr>
+<tr>
+          <td><code>server_built</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El momento en que se compil&oacute; el ejecutable del servidor.</td>
+        </tr>
+<tr class="odd">
+          <td><code>server_name</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>El nombre del servidor para esta petici&oacute;n.</td>
+        </tr>
+<tr>
+          <td><code>some_auth_required</code></td>
+          <td>boolean</td>
+          <td>no</td>
+          <td>Si se requiere o se requiri&oacute; alguna autorizaci&oacute;n para esta petici&oacute;n.</td>
+        </tr>
+<tr class="odd">
+          <td><code>subprocess_env</code></td>
+          <td>table</td>
+          <td>s&iacute;</td>
+          <td>Las variables de entorno establecidas para esta petici&oacute;n. Hay
+            disponible una tabla de Lua de solo lectura adecuada para
+            iterar como r:subprocess_env_table().</td>
+        </tr>
+<tr>
+          <td><code>started</code></td>
+          <td>number</td>
+          <td>no</td>
+          <td>El momento en que se (re)inici&oacute; el servidor, en segundos
+            desde el epoch (1 de enero de 1970)</td>
+        </tr>
+<tr class="odd">
+          <td><code>status</code></td>
+          <td>number</td>
+          <td>s&iacute;</td>
+          <td>El c&oacute;digo de retorno HTTP (actual) para esta petici&oacute;n, p. ej.
+            <code>200</code> o <code>404</code>.</td>
+        </tr>
+<tr>
+          <td><code>the_request</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La cadena de la petici&oacute;n tal como la envi&oacute; el cliente, p. ej.
+            <code>GET /foo/bar HTTP/1.1</code>.</td>
+        </tr>
+<tr class="odd">
+          <td><code>unparsed_uri</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La URI sin analizar de la petici&oacute;n</td>
+        </tr>
+<tr>
+          <td><code>uri</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>La URI una vez que httpd la ha analizado</td>
+        </tr>
+<tr class="odd">
+          <td><code>user</code></td>
+          <td>string</td>
+          <td>s&iacute;</td>
+          <td>Si se ha realizado una comprobaci&oacute;n de autenticaci&oacute;n, aqu&iacute; se
+            indica el nombre del usuario autenticado.</td>
+        </tr>
+<tr>
+          <td><code>useragent_ip</code></td>
+          <td>string</td>
+          <td>no</td>
+          <td>La IP del agente de usuario que realiza la petici&oacute;n</td>
+        </tr>
+</table>
+           </dd>
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="functions">Funciones integradas <a title="Enlace permanente" href="#functions" class="permalink">&para;</a></h2>
+
+<p>El objeto request_rec tiene (al menos) los siguientes m&eacute;todos:</p>
+
+<pre class="prettyprint lang-lua">r:flush()   -- flushes the output buffer.
+            -- Returns true if the flush was successful, false otherwise.
+
+while we_have_stuff_to_send do
+    r:puts("Bla bla bla\n") -- print something to client
+    r:flush() -- flush the buffer (send to client)
+    r.usleep(500000) -- fake processing time for 0.5 sec. and repeat
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:add_output_filter(filter_name) -- add an output filter:
+
+r:add_output_filter("fooFilter") -- add the fooFilter to the output stream</pre>
+
+
+<pre class="prettyprint lang-lua">r:sendfile(filename) -- sends an entire file to the client, using sendfile if supported by the current platform:
+
+if use_sendfile_thing then
+    r:sendfile("/var/www/large_file.img")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:parseargs() -- returns two tables; one standard key/value table for regular GET data,
+              -- and one for multi-value data (fx. foo=1&amp;foo=2&amp;foo=3):
+
+local GET, GETMULTI = r:parseargs()
+r:puts("Your name is: " .. GET['name'] or "Unknown")</pre>
+
+
+<pre class="prettyprint lang-lua">r:parsebody([sizeLimit]) -- parse the request body as a POST and return two lua tables,
+                         -- just like r:parseargs().
+                         -- An optional number may be passed to specify the maximum number
+                         -- of bytes to parse. Default is 8192 bytes:
+
+local POST, POSTMULTI = r:parsebody(1024*1024)
+r:puts("Your name is: " .. POST['name'] or "Unknown")</pre>
+
+
+<pre class="prettyprint lang-lua">r:puts("hello", " world", "!") -- print to response body, self explanatory</pre>
+
+
+<pre class="prettyprint lang-lua">r:write("a single string") -- print to response body, self explanatory</pre>
+
+
+<pre class="prettyprint lang-lua">r:escape_html("&lt;html&gt;test&lt;/html&gt;") -- Escapes HTML code and returns the escaped result</pre>
+
+
+<pre class="prettyprint lang-lua">r:base64_encode(string) -- Encodes a string using the Base64 encoding standard:
+
+local encoded = r:base64_encode("This is a test") -- returns VGhpcyBpcyBhIHRlc3Q=</pre>
+
+
+<pre class="prettyprint lang-lua">r:base64_decode(string) -- Decodes a Base64-encoded string:
+
+local decoded = r:base64_decode("VGhpcyBpcyBhIHRlc3Q=") -- returns 'This is a test'</pre>
+
+
+<pre class="prettyprint lang-lua">r:md5(string) -- Calculates and returns the MD5 digest of a string (binary safe):
+
+local hash = r:md5("This is a test") -- returns ce114e4501d2f4e2dcea3e17b546f339</pre>
+
+
+<pre class="prettyprint lang-lua">r:sha1(string) -- Calculates and returns the SHA1 digest of a string (binary safe):
+
+local hash = r:sha1("This is a test") -- returns a54d88e06612d820bc3be72877c74f257b561b19</pre>
+
+
+<pre class="prettyprint lang-lua">r:escape(string) -- URL-Escapes a string:
+
+local url = "http://foo.bar/1 2 3 &amp; 4 + 5"
+local escaped = r:escape(url) -- returns 'http%3a%2f%2ffoo.bar%2f1+2+3+%26+4+%2b+5'</pre>
+
+
+<pre class="prettyprint lang-lua">r:unescape(string) -- Unescapes an URL-escaped string:
+
+local url = "http%3a%2f%2ffoo.bar%2f1+2+3+%26+4+%2b+5"
+local unescaped = r:unescape(url) -- returns 'http://foo.bar/1 2 3 &amp; 4 + 5'</pre>
+
+
+<pre class="prettyprint lang-lua">r:construct_url(string) -- Constructs an URL from an URI
+
+local url = r:construct_url(r.uri)</pre>
+
+
+<pre class="prettyprint lang-lua">r.mpm_query(number) -- Queries the server for MPM information using ap_mpm_query:
+
+local mpm = r.mpm_query(14)
+if mpm == 1 then
+    r:puts("This server uses the Event MPM")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:expr(string) -- Evaluates an <a href="../expr.html">expr</a> string.
+
+if r:expr("%{HTTP_HOST} =~ /^www/") then
+    r:puts("This host name starts with www")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:scoreboard_process(a) -- Queries the server for information about the process at position <code>a</code>:
+
+local process = r:scoreboard_process(1)
+r:puts("Server 1 has PID " .. process.pid)</pre>
+
+
+<pre class="prettyprint lang-lua">r:scoreboard_worker(a, b) -- Queries for information about the worker thread, <code>b</code>, in process <code>a</code>:
+
+local thread = r:scoreboard_worker(1, 1)
+r:puts("Server 1's thread 1 has thread ID " .. thread.tid .. " and is in " .. thread.status .. " status")</pre>
+
+
+
+<pre class="prettyprint lang-lua">r:clock() -- Returns the current time with microsecond precision</pre>
+
+
+<pre class="prettyprint lang-lua">r:requestbody(filename) -- Reads and returns the request body of a request.
+                -- If 'filename' is specified, it instead saves the
+                -- contents to that file:
+
+local input = r:requestbody()
+r:puts("You sent the following request body to me:\n")
+r:puts(input)</pre>
+
+
+<pre class="prettyprint lang-lua">r:add_input_filter(filter_name) -- Adds 'filter_name' as an input filter</pre>
+
+
+<pre class="prettyprint lang-lua">r.module_info(module_name) -- Queries the server for information about a module
+
+local mod = r.module_info("mod_lua.c")
+if mod then
+    for k, v in pairs(mod.commands) do
+       r:puts( ("%s: %s\n"):format(k,v)) -- print out all directives accepted by this module
+    end
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:loaded_modules() -- Returns a list of modules loaded by httpd:
+
+for k, module in pairs(r:loaded_modules()) do
+    r:puts("I have loaded module " .. module .. "\n")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:runtime_dir_relative(filename) -- Compute the name of a run-time file (e.g., shared memory "file")
+                         -- relative to the appropriate run-time directory.</pre>
+
+
+<pre class="prettyprint lang-lua">r:server_info() -- Returns a table containing server information, such as
+                -- the name of the httpd executable file, mpm used etc.</pre>
+
+
+<pre class="prettyprint lang-lua">r:set_document_root(file_path) -- Sets the document root for the request to file_path</pre>
+
+
+
+
+<pre class="prettyprint lang-lua">r:set_context_info(prefix, docroot) -- Sets the context prefix and context document root for a request</pre>
+
+
+<pre class="prettyprint lang-lua">r:os_escape_path(file_path) -- Converts an OS path to a URL in an OS dependent way</pre>
+
+
+<pre class="prettyprint lang-lua">r:escape_logitem(string) -- Escapes a string for logging</pre>
+
+
+<pre class="prettyprint lang-lua">r.strcmp_match(string, pattern) -- Checks if 'string' matches 'pattern' using strcmp_match (globs).
+                        -- fx. whether 'www.example.com' matches '*.example.com':
+
+local match = r.strcmp_match("foobar.com", "foo*.com")
+if match then
+    r:puts("foobar.com matches foo*.com")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:set_keepalive() -- Sets the keepalive status for a request. Returns true if possible, false otherwise.</pre>
+
+
+<pre class="prettyprint lang-lua">r:make_etag() -- Constructs and returns the etag for the current request.</pre>
+
+
+<pre class="prettyprint lang-lua">r:send_interim_response(clear) -- Sends an interim (1xx) response to the client.
+                       -- if 'clear' is true, available headers will be sent and cleared.</pre>
+
+
+<pre class="prettyprint lang-lua">r:custom_response(status_code, string) -- Construct and set a custom response for a given status code.
+                               -- This works much like the ErrorDocument directive:
+
+r:custom_response(404, "Baleted!")</pre>
+
+
+<pre class="prettyprint lang-lua">r.exists_config_define(string) -- Checks whether a configuration definition exists or not:
+
+if r.exists_config_define("FOO") then
+    r:puts("httpd was probably run with -DFOO, or it was defined in the configuration")
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:state_query(string) -- Queries the server for state information</pre>
+
+
+<pre class="prettyprint lang-lua">r:stat(filename [,wanted]) -- Runs stat() on a file, and returns a table with file information:
+
+local info = r:stat("/var/www/foo.txt")
+if info then
+    r:puts("This file exists and was last modified at: " .. info.modified)
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:regex(string, pattern [,flags]) -- Runs a regular expression match on a string, returning captures if matched:
+
+local matches = r:regex("foo bar baz", [[foo (\w+) (\S*)]])
+if matches then
+    r:puts("The regex matched, and the last word captured ($2) was: " .. matches[2])
+end
+
+-- Example ignoring case sensitivity:
+local matches = r:regex("FOO bar BAz", [[(foo) bar]], 1)
+
+-- Flags can be a bitwise combination of:
+-- 0x01: Ignore case
+-- 0x02: Multiline search</pre>
+
+
+<pre class="prettyprint lang-lua">r.usleep(number_of_microseconds) -- Puts the script to sleep for a given number of microseconds.</pre>
+
+
+<pre class="prettyprint lang-lua">r:dbacquire(dbType[, dbParams]) -- Acquires a connection to a database and returns a database class.
+                        -- See '<a href="#databases">Database connectivity</a>' for details.</pre>
+
+
+<pre class="prettyprint lang-lua">r:ivm_set("key", value) -- Set an Inter-VM variable to hold a specific value.
+                        -- These values persist even though the VM is gone or not being used,
+                        -- and so should only be used if MaxConnectionsPerChild is &gt; 0
+                        -- Values can be numbers, strings and booleans, and are stored on a
+                        -- per process basis (so they won't do much good with a prefork mpm)
+
+r:ivm_get("key")        -- Fetches a variable set by ivm_set. Returns the contents of the variable
+                        -- if it exists or nil if no such variable exists.
+
+-- An example getter/setter that saves a global variable outside the VM:
+function handle(r)
+    -- First VM to call this will get no value, and will have to create it
+    local foo = r:ivm_get("cached_data")
+    if not foo then
+        foo = do_some_calcs() -- fake some return value
+        r:ivm_set("cached_data", foo) -- set it globally
+    end
+    r:puts("Cached data is: ", foo)
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:htpassword(string [,algorithm [,cost]]) -- Creates a password hash from a string.
+                                          -- algorithm: 0 = APMD5 (default), 1 = SHA, 2 = BCRYPT, 3 = CRYPT.
+                                          -- cost: only valid with BCRYPT algorithm (default = 5).</pre>
+
+
+<pre class="prettyprint lang-lua">r:mkdir(dir [,mode]) -- Creates a directory and sets mode to optional mode parameter.</pre>
+
+
+<pre class="prettyprint lang-lua">r:mkrdir(dir [,mode]) -- Creates directories recursive and sets mode to optional mode parameter.</pre>
+
+
+<pre class="prettyprint lang-lua">r:rmdir(dir) -- Removes a directory.</pre>
+
+
+<pre class="prettyprint lang-lua">r:touch(file [,mtime]) -- Sets the file modification time to current time or to optional mtime msec value.</pre>
+
+
+<pre class="prettyprint lang-lua">r:get_direntries(dir) -- Returns a table with all directory entries.
+
+function handle(r)
+  local dir = r.context_document_root
+  for _, f in ipairs(r:get_direntries(dir)) do
+    local info = r:stat(dir .. "/" .. f)
+    if info then
+      local mtime = os.date(fmt, info.mtime / 1000000)
+      local ftype = (info.filetype == 2) and "[dir] " or "[file]"
+      r:puts( ("%s %s %10i %s\n"):format(ftype, mtime, info.size, f) )
+    end
+  end
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r.date_parse_rfc(string) -- Parses a date/time string and returns seconds since epoche.</pre>
+
+
+<pre class="prettyprint lang-lua">r:getcookie(key) -- Gets a HTTP cookie</pre>
+
+
+<pre class="prettyprint lang-lua">r:setcookie{
+  key = [key],
+  value = [value],
+  expires = [expiry],
+  secure = [boolean],
+  httponly = [boolean],
+  path = [path],
+  domain = [domain]
+} -- Sets a HTTP cookie, for instance:
+
+r:setcookie{
+  key = "cookie1",
+  value = "HDHfa9eyffh396rt",
+  expires = os.time() + 86400,
+  secure = true
+}</pre>
+
+
+<pre class="prettyprint lang-lua">r:wsupgrade() -- Upgrades a connection to WebSockets if possible (and requested):
+if r:wsupgrade() then -- if we can upgrade:
+    r:wswrite("Welcome to websockets!") -- write something to the client
+    r:wsclose()  -- goodbye!
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:wsread() -- Reads a WebSocket frame from a WebSocket upgraded connection (see above):
+
+local line, isFinal = r:wsread() -- isFinal denotes whether this is the final frame.
+                                 -- If it isn't, then more frames can be read
+r:wswrite("You wrote: " .. line)</pre>
+
+
+<pre class="prettyprint lang-lua">r:wswrite(line) -- Writes a frame to a WebSocket client:
+r:wswrite("Hello, world!")</pre>
+
+
+<pre class="prettyprint lang-lua">r:wsclose() -- Closes a WebSocket request and terminates it for httpd:
+
+if r:wsupgrade() then
+    r:wswrite("Write something: ")
+    local line = r:wsread() or "nothing"
+    r:wswrite("You wrote: " .. line);
+    r:wswrite("Goodbye!")
+    r:wsclose()
+end</pre>
+
+
+<pre class="prettyprint lang-lua">r:wspeek() -- Checks if any data is ready to be read
+
+-- Sleep while nothing is being sent to us...
+while r:wspeek() == false do
+   r.usleep(50000)
+end
+-- We have data ready!
+local line = r:wsread()</pre>
+
+
+
+<pre class="prettyprint lang-lua">r:config() -- Get a walkable tree of the entire httpd configuration</pre>
+
+
+<pre class="prettyprint lang-lua">r:activeconfig() -- Get a walkable tree of the active (virtualhost-specific) httpd configuration</pre>
+
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logging">Funciones de registro <a title="Enlace permanente" href="#logging" class="permalink">&para;</a></h2>
+
+<pre class="prettyprint lang-lua">-- examples of logging messages
+r:trace1("This is a trace log message") -- trace1 through trace8 can be used
+r:debug("This is a debug log message")
+r:info("This is an info log message")
+r:notice("This is a notice log message")
+r:warn("This is a warn log message")
+r:err("This is an err log message")
+r:alert("This is an alert log message")
+r:crit("This is a crit log message")
+r:emerg("This is an emerg log message")</pre>
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="apache2">El paquete apache2 <a title="Enlace permanente" href="#apache2" class="permalink">&para;</a></h2>
+<p>Hay disponible un paquete llamado <code>apache2</code> con (al menos) el
+siguiente contenido.</p>
+<dl>
+  <dt>apache2.OK</dt>
+  <dd>constante interna OK. Los handlers deben devolverla si han
+  gestionado la petici&oacute;n.</dd>
+  <dt>apache2.DECLINED</dt>
+  <dd>constante interna DECLINED. Los handlers deben devolverla si
+  no van a gestionar la petici&oacute;n.</dd>
+  <dt>apache2.DONE</dt>
+  <dd>constante interna DONE.</dd>
+  <dt>apache2.version</dt>
+  <dd>Cadena de versi&oacute;n del servidor HTTP Apache</dd>
+  <dt>apache2.HTTP_MOVED_TEMPORARILY</dt>
+  <dd>c&oacute;digo de estado HTTP</dd>
+  <dt>apache2.PROXYREQ_NONE, apache2.PROXYREQ_PROXY, apache2.PROXYREQ_REVERSE, apache2.PROXYREQ_RESPONSE</dt>
+  <dd>constantes internas usadas por <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
+  <dt>apache2.AUTHZ_DENIED, apache2.AUTHZ_GRANTED, apache2.AUTHZ_NEUTRAL, apache2.AUTHZ_GENERAL_ERROR, apache2.AUTHZ_DENIED_NO_USER</dt>
+  <dd>constantes internas usadas por <code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code></dd>
+
+</dl>
+<p>(El resto de los c&oacute;digos de estado HTTP a&uacute;n no est&aacute;n implementados.)</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="modifying_buckets">Modificar contenidos con filtros Lua <a title="Enlace permanente" href="#modifying_buckets" class="permalink">&para;</a></h2>
+    
+    <p>
+    Las funciones de filtro implementadas mediante <code class="directive"><a href="#luainputfilter">LuaInputFilter</a></code>
+    o <code class="directive"><a href="#luaoutputfilter">LuaOutputFilter</a></code> se dise&ntilde;an como
+    funciones no bloqueantes de tres etapas que usan coroutines para
+    suspender y reanudar una funci&oacute;n a medida que se env&iacute;an buckets por la
+    cadena de filtros. La estructura b&aacute;sica de una funci&oacute;n de este tipo es:
+    </p>
+    <pre class="prettyprint lang-lua">function filter(r)
+    -- Our first yield is to signal that we are ready to receive buckets.
+    -- Before this yield, we can set up our environment, check for conditions,
+    -- and, if we deem it necessary, decline filtering a request altogether:
+    if something_bad then
+        return -- This would skip this filter.
+    end
+    -- Regardless of whether we have data to prepend, a yield MUST be called here.
+    -- Note that only output filters can prepend data. Input filters must use the
+    -- final stage to append data to the content.
+    coroutine.yield([optional header to be prepended to the content])
+
+    -- After we have yielded, buckets will be sent to us, one by one, and we can
+    -- do whatever we want with them and then pass on the result.
+    -- Buckets are stored in the global variable 'bucket', so we create a loop
+    -- that checks if 'bucket' is not nil:
+    while bucket ~= nil do
+        local output = mangle(bucket) -- Do some stuff to the content
+        coroutine.yield(output) -- Return our new content to the filter chain
+    end
+
+    -- Once the buckets are gone, 'bucket' is set to nil, which will exit the
+    -- loop and land us here. Anything extra we want to append to the content
+    -- can be done by doing a final yield here. Both input and output filters
+    -- can append data to the content in this phase.
+    coroutine.yield([optional footer to be appended to the content])
+end</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="databases">Conectividad con bases de datos <a title="Enlace permanente" href="#databases" class="permalink">&para;</a></h2>
+    
+    <p>
+    Mod_lua implementa una funcionalidad sencilla de base de datos para
+    consultar y ejecutar comandos en los motores de bases de datos m&aacute;s
+    populares (MySQL, PostgreSQL, FreeTDS, ODBC, SQLite, Oracle), as&iacute; como
+    con mod_dbd.</p>
+    <p>
+    El <code>dbType</code> que se usa como primer par&aacute;metro de
+    <code>dbacquire</code> distingue entre may&uacute;sculas y min&uacute;sculas.</p>
+    <p>
+    Debe ser uno de <code>mysql</code>, <code>pgsql</code>, <code>freetds</code>,
+    <code>odbc</code>, <code>sqlite2</code>, <code>sqlite3</code>, <code>oracle</code>
+    o <code>mod_dbd</code>.
+    </p>
+    <p>El siguiente ejemplo muestra c&oacute;mo adquirir un identificador de base
+    de datos y devolver informaci&oacute;n de una tabla:</p>
+    <pre class="prettyprint lang-lua">function handle(r)
+    -- Acquire a database handle
+    local database, err = r:dbacquire("mysql", "server=localhost,user=someuser,pass=somepass,dbname=mydb")
+    if not err then
+        -- Select some information from it
+        local results, err = database:select(r, "SELECT `name`, `age` FROM `people` WHERE 1")
+        if not err then
+            local rows = results(0) -- fetch all rows synchronously
+            for k, row in pairs(rows) do
+                r:puts( string.format("Name: %s, Age: %s&lt;br/&gt;", row[1], row[2]) )
+            end
+        else
+            r:puts("Database query error: " .. err)
+        end
+        database:close()
+    else
+        r:puts("Could not connect to the database: " .. err)
+    end
+end</pre>
+
+    <p>
+    Para utilizar <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code>, especifique <code>mod_dbd</code>
+    como tipo de base de datos, o deje el campo en blanco:
+    </p>
+    <pre class="prettyprint lang-lua">local database = r:dbacquire("mod_dbd")</pre>
+
+    <h3 id="database_object">El objeto de base de datos y sus funciones</h3>
+        
+        <p>El objeto de base de datos devuelto por <code>dbacquire</code>
+        tiene los siguientes m&eacute;todos:</p>
+        <p><strong>Select y query normales sobre una base de datos:</strong></p>
+    <pre class="prettyprint lang-lua">-- Run a statement and return the number of rows affected:
+local affected, errmsg = database:query(r, "DELETE FROM `tbl` WHERE 1")
+
+-- Run a statement and return a result set that can be used synchronously or async:
+local result, errmsg = database:select(r, "SELECT * FROM `people` WHERE 1")</pre>
+
+        <p><strong>Usar statements preparados (recomendado):</strong></p>
+    <pre class="prettyprint lang-lua">-- Create and run a prepared statement:
+local statement, errmsg = database:prepare(r, "DELETE FROM `tbl` WHERE `age` &gt; %u")
+if not errmsg then
+    local result, errmsg = statement:query(20) -- run the statement with age &gt; 20
+end
+
+-- Fetch a prepared statement from a DBDPrepareSQL directive:
+local statement, errmsg = database:prepared(r, "someTag")
+if not errmsg then
+    local result, errmsg = statement:select("John Doe", 123) -- inject the values "John Doe" and 123 into the statement
+end</pre>
+
+        <p><strong>Escapar valores, cerrar bases de datos, etc.:</strong></p>
+    <pre class="prettyprint lang-lua">-- Escape a value for use in a statement:
+local escaped = database:escape(r, [["'|blabla]])
+
+-- Close a database connection and free up handles:
+database:close()
+
+-- Check whether a database connection is up and running:
+local connected = database:active()</pre>
+
+    
+    <h3 id="result_sets">Trabajar con conjuntos de resultados</h3>
+    
+    <p>El conjunto de resultados devuelto por <code>db:select</code> o por
+    las funciones de statement preparado creadas mediante
+    <code>db:prepare</code> se puede usar para obtener filas de forma
+    sincr&oacute;nica o asincr&oacute;nica, seg&uacute;n el n&uacute;mero de fila indicado:<br>
+    <code>result(0)</code> obtiene todas las filas de forma sincr&oacute;nica,
+    devolviendo una tabla de filas.<br>
+    <code>result(-1)</code> obtiene la siguiente fila disponible del
+    conjunto, de forma asincr&oacute;nica.<br>
+    <code>result(N)</code> obtiene la fila n&uacute;mero <code>N</code>, de forma
+    asincr&oacute;nica:
+    </p>
+    <pre class="prettyprint lang-lua">-- fetch a result set using a regular query:
+local result, err = db:select(r, "SELECT * FROM `tbl` WHERE 1")
+
+local rows = result(0) -- Fetch ALL rows synchronously
+local row = result(-1) -- Fetch the next available row, asynchronously
+local row = result(1234) -- Fetch row number 1234, asynchronously
+local row = result(-1, true) -- Fetch the next available row, using row names as key indexes.</pre>
+
+    <p>Se puede construir una funci&oacute;n que devuelva una funci&oacute;n iterativa
+    para recorrer todas las filas de forma sincr&oacute;nica o asincr&oacute;nica, seg&uacute;n
+    el argumento async:
+    </p>
+    <pre class="prettyprint lang-lua">function rows(resultset, async)
+    local a = 0
+    local function getnext()
+        a = a + 1
+        local row = resultset(-1)
+        return row and a or nil, row
+    end
+    if not async then
+        return pairs(resultset(0))
+    else
+        return getnext, self
+    end
+end
+
+local statement, err = db:prepare(r, "SELECT * FROM `tbl` WHERE `age` &gt; %u")
+if not err then
+     -- fetch rows asynchronously:
+    local result, err = statement:select(20)
+    if not err then
+        for index, row in rows(result, true) do
+            ....
+        end
+    end
+
+     -- fetch rows synchronously:
+    local result, err = statement:select(20)
+    if not err then
+        for index, row in rows(result, false) do
+            ....
+        end
+    end
+end</pre>
+
+    
+    <h3 id="closing_databases">Cerrar una conexi&oacute;n de base de datos</h3>
+        
+
+    <p>Los identificadores de base de datos deben cerrarse con
+    <code>database:close()</code> cuando ya no se necesiten. Si no los
+    cierra manualmente, con el tiempo el recolector de basura los cerrar&aacute;
+    a trav&eacute;s de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code>, pero puede acabar teniendo
+    demasiadas conexiones sin usar a la base de datos si deja el cierre en
+    manos de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code>. En esencia, las dos medidas
+    siguientes son equivalentes:
+    </p>
+    <pre class="prettyprint lang-lua">-- Method 1: Manually close a handle
+local database = r:dbacquire("mod_dbd")
+database:close() -- All done
+
+-- Method 2: Letting the garbage collector close it
+local database = r:dbacquire("mod_dbd")
+database = nil -- throw away the reference
+collectgarbage() -- close the handle via GC</pre>
+
+    
+    <h3 id="database_caveat">Precauciones al trabajar con bases de datos</h3>
+    
+    <p>Aunque las funciones est&aacute;ndar <code>query</code> y <code>run</code>
+    est&aacute;n disponibles libremente, se recomienda usar statements preparados
+    siempre que sea posible, tanto para optimizar el rendimiento (si su
+    identificador de base de datos se mantiene abierto durante mucho
+    tiempo) como para minimizar el riesgo de ataques de inyecci&oacute;n SQL.
+    <code>run</code> y <code>query</code> solo deben usarse cuando no se
+    insertan variables en un statement (un statement est&aacute;tico). Cuando use
+    statements din&aacute;micos, use <code>db:prepare</code> o <code>db:prepared</code>.
+    </p>
+    
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luaauthzprovider">Directiva <span id="LuaAuthzProvider">LuaAuthzProvider</span> <a title="Enlace permanente" href="#luaauthzprovider" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Conecta una funci&oacute;n de proveedor de autorizaci&oacute;n a <code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code>
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaAuthzProvider provider_name /path/to/lua/script.lua function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.3 y posteriores</td></tr>
+</table>
+<p>Una vez que se ha registrado una funci&oacute;n lua como proveedor de
+autorizaci&oacute;n, se puede usar con la directiva
+<code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>:</p>
+
+<pre class="prettyprint lang-config">LuaRoot /usr/local/apache2/lua
+LuaAuthzProvider foo authz.lua authz_check_foo
+&lt;Location "/"&gt;
+  Require foo johndoe
+&lt;/Location&gt;</pre>
+
+<pre class="prettyprint lang-lua">require "apache2"
+function authz_check_foo(r, who)
+    if r.user ~= who then return apache2.AUTHZ_DENIED
+    return apache2.AUTHZ_GRANTED
+end</pre>
+
+
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luacodecache">Directiva <span id="LuaCodeCache">LuaCodeCache</span> <a title="Enlace permanente" href="#luacodecache" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura la cach&eacute; de c&oacute;digo compilado.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaCodeCache stat|forever|never</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LuaCodeCache stat</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table><p>
+    Especifica el comportamiento de la cach&eacute; de c&oacute;digo en memoria. El
+    valor predeterminado es stat, que hace un stat del script de nivel
+    superior (no de los que se incluyan) cada vez que se necesita ese
+    archivo, y lo recarga si la hora de modificaci&oacute;n indica que es m&aacute;s
+    reciente que el que ya ha cargado. Los dem&aacute;s valores hacen que
+    mantenga el archivo en cach&eacute; para siempre (sin hacer stat ni
+    sustituirlo) o que nunca almacene el archivo en cach&eacute;.</p>
+
+    <p>En general, stat o forever es adecuado para producci&oacute;n, y stat o
+    never para desarrollo.</p>
+
+    <div class="example"><h3>Ejemplos:</h3><pre class="prettyprint lang-config">LuaCodeCache stat
+LuaCodeCache forever
+LuaCodeCache never</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookaccesschecker">Directiva <span id="LuaHookAccessChecker">LuaHookAccessChecker</span> <a title="Enlace permanente" href="#luahookaccesschecker" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase access_checker del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookAccessChecker  /path/to/lua/script.lua  hook_function_name [early|late]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer argumento opcional es compatible a partir de la versi&oacute;n 2.3.15</td></tr>
+</table>
+<p>A&ntilde;ade su hook a la fase access_checker. Una funci&oacute;n de hook de
+comprobaci&oacute;n de acceso normalmente devuelve OK, DECLINED o
+HTTP_FORBIDDEN.</p>
+   <div class="note"><h3>Orden</h3><p>Los argumentos opcionales "early" o "late"
+   controlan cu&aacute;ndo se ejecuta este script en relaci&oacute;n con otros m&oacute;dulos.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookauthchecker">Directiva <span id="LuaHookAuthChecker">LuaHookAuthChecker</span> <a title="Enlace permanente" href="#luahookauthchecker" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase auth_checker del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookAuthChecker  /path/to/lua/script.lua hook_function_name [early|late]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer argumento opcional es compatible a partir de la versi&oacute;n 2.3.15</td></tr>
+</table>
+<p>Invoca una funci&oacute;n lua en la fase auth_checker del procesamiento de una
+petici&oacute;n. Esto se puede usar para implementar comprobaciones de
+autenticaci&oacute;n y autorizaci&oacute;n arbitrarias. Un ejemplo muy sencillo:
+</p>
+<pre class="prettyprint lang-lua">require 'apache2'
+
+-- fake authcheck hook
+-- If request has no auth info, set the response header and
+-- return a 401 to ask the browser for basic auth info.
+-- If request has auth info, don't actually look at it, just
+-- pretend we got userid 'foo' and validated it.
+-- Then check if the userid is 'foo' and accept the request.
+function authcheck_hook(r)
+
+   -- look for auth info
+   auth = r.headers_in['Authorization']
+   if auth ~= nil then
+     -- fake the user
+     r.user = 'foo'
+   end
+
+   if r.user == nil then
+      r:debug("authcheck: user is nil, returning 401")
+      r.err_headers_out['WWW-Authenticate'] = 'Basic realm="WallyWorld"'
+      return 401
+   elseif r.user == "foo" then
+      r:debug('user foo: OK')
+   else
+      r:debug("authcheck: user='" .. r.user .. "'")
+      r.err_headers_out['WWW-Authenticate'] = 'Basic realm="WallyWorld"'
+      return 401
+   end
+   return apache2.OK
+end</pre>
+
+   <div class="note"><h3>Orden</h3><p>Los argumentos opcionales "early" o "late"
+   controlan cu&aacute;ndo se ejecuta este script en relaci&oacute;n con otros m&oacute;dulos.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookcheckuserid">Directiva <span id="LuaHookCheckUserID">LuaHookCheckUserID</span> <a title="Enlace permanente" href="#luahookcheckuserid" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase check_user_id del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookCheckUserID  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookfixups">Directiva <span id="LuaHookFixups">LuaHookFixups</span> <a title="Enlace permanente" href="#luahookfixups" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase fixups del
+procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookFixups  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+<p>
+    Igual que LuaHookTranslateName, pero se ejecuta en la fase fixups
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookinsertfilter">Directiva <span id="LuaHookInsertFilter">LuaHookInsertFilter</span> <a title="Enlace permanente" href="#luahookinsertfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase insert_filter del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookInsertFilter  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table><p>A&uacute;n no implementado</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahooklog">Directiva <span id="LuaHookLog">LuaHookLog</span> <a title="Enlace permanente" href="#luahooklog" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase de log de acceso del
+procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookLog  /path/to/lua/script.lua log_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+<p>
+    Este sencillo hook de registro permite ejecutar una funci&oacute;n cuando
+    httpd entra en la fase de registro de una petici&oacute;n. Con &eacute;l puede
+    a&ntilde;adir datos a sus propios logs, manipular los datos antes de que se
+    escriba el log normal, o impedir que se cree una entrada de log. Para
+    evitar el registro habitual, simplemente devuelva
+    <code>apache2.DONE</code> en su handler de registro; en caso
+    contrario, devuelva <code>apache2.OK</code> para indicar a httpd que
+    registre con normalidad.
+</p>
+<p>Ejemplo:</p>
+<pre class="prettyprint lang-config">LuaHookLog /path/to/script.lua logger</pre>
+
+<pre class="prettyprint lang-lua">-- /path/to/script.lua --
+function logger(r)
+    -- flip a coin:
+    -- If 1, then we write to our own Lua log and tell httpd not to log
+    -- in the main log.
+    -- If 2, then we just sanitize the output a bit and tell httpd to
+    -- log the sanitized bits.
+
+    if math.random(1,2) == 1 then
+        -- Log stuff ourselves and don't log in the regular log
+        local f = io.open("/foo/secret.log", "a")
+        if f then
+            f:write("Something secret happened at " .. r.uri .. "\n")
+            f:close()
+        end
+        return apache2.DONE -- Tell httpd not to use the regular logging functions
+    else
+        r.uri = r.uri:gsub("somesecretstuff", "") -- sanitize the URI
+        return apache2.OK -- tell httpd to log it.
+    end
+end</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookmaptostorage">Directiva <span id="LuaHookMapToStorage">LuaHookMapToStorage</span> <a title="Enlace permanente" href="#luahookmaptostorage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase map_to_storage del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookMapToStorage  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>Igual que <code class="directive">LuaHookTranslateName</code> pero se
+    ejecuta en la fase map-to-storage de una petici&oacute;n. M&oacute;dulos como
+    <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code> se ejecutan en esta fase, lo que da lugar a
+    un ejemplo interesante de lo que se puede hacer aqu&iacute;:</p>
+    <pre class="prettyprint lang-config">LuaHookMapToStorage /path/to/lua/script.lua check_cache</pre>
+
+    <pre class="prettyprint lang-lua">require"apache2"
+cached_files = {}
+
+function read_file(filename)
+    local input = io.open(filename, "r")
+    if input then
+        local data = input:read("*a")
+        cached_files[filename] = data
+        file = cached_files[filename]
+        input:close()
+    end
+    return cached_files[filename]
+end
+
+function check_cache(r)
+    if r.filename:match("%.png$") then -- Only match PNG files
+        local file = cached_files[r.filename] -- Check cache entries
+        if not file then
+            file = read_file(r.filename)  -- Read file into cache
+        end
+        if file then -- If file exists, write it out
+            r.status = 200
+            r:write(file)
+            r:info(("Sent %s to client from cache"):format(r.filename))
+            return apache2.DONE -- skip default handler for PNG files
+        end
+    end
+    return apache2.DECLINED -- If we had nothing to do, let others serve this.
+end</pre>
+
+
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahookpretranslate">Directiva <span id="LuaHookPreTranslate">LuaHookPreTranslate</span> <a title="Enlace permanente" href="#luahookpretranslate" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase pre_translate del
+procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookPreTranslate  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+<p>
+    Igual que LuaHookTranslateName, pero se ejecuta en la fase
+    pre_translate, donde la ruta de la URI no est&aacute; decodificada en
+    porcentaje.
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahooktranslatename">Directiva <span id="LuaHookTranslateName">LuaHookTranslateName</span> <a title="Enlace permanente" href="#luahooktranslatename" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase de traducci&oacute;n de nombres del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookTranslateName  /path/to/lua/script.lua  hook_function_name [early|late]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer argumento opcional es compatible a partir de la versi&oacute;n 2.3.15</td></tr>
+</table><p>
+    A&ntilde;ade un hook (en APR_HOOK_MIDDLE) a la fase de traducci&oacute;n de nombres
+    del procesamiento de peticiones. La funci&oacute;n de hook recibe un &uacute;nico
+    argumento, el request_rec, y debe devolver un c&oacute;digo de estado, que
+    puede ser un c&oacute;digo de error HTTP, o las constantes definidas en el
+    m&oacute;dulo apache2: apache2.OK, apache2.DECLINED o apache2.DONE. </p>
+
+    <p>Para quienes no conozcan los hooks, b&aacute;sicamente cada hook se
+    invocar&aacute; hasta que uno de ellos devuelva apache2.OK. Si su hook no
+    quiere realizar la traducci&oacute;n, simplemente debe devolver
+    apache2.DECLINED. Si la petici&oacute;n debe detener su procesamiento,
+    entonces debe devolver apache2.DONE.</p>
+
+    <p>Ejemplo:</p>
+
+<pre class="prettyprint lang-config"># httpd.conf
+LuaHookTranslateName /scripts/conf/hooks.lua silly_mapper</pre>
+
+
+<pre class="prettyprint lang-lua">-- /scripts/conf/hooks.lua --
+require "apache2"
+function silly_mapper(r)
+    if r.uri == "/" then
+        r.filename = "/var/www/home.lua"
+        return apache2.OK
+    else
+        return apache2.DECLINED
+    end
+end</pre>
+
+
+   <div class="note"><h3>Contexto</h3><p>Esta directiva no es v&aacute;lida en el
+   contexto <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+   <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>, ni en
+   htaccess.</p></div>
+
+   <div class="note"><h3>Orden</h3><p>Los argumentos opcionales "early" o "late"
+   controlan cu&aacute;ndo se ejecuta este script en relaci&oacute;n con otros m&oacute;dulos.</p></div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luahooktypechecker">Directiva <span id="LuaHookTypeChecker">LuaHookTypeChecker</span> <a title="Enlace permanente" href="#luahooktypechecker" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para la fase type_checker del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaHookTypeChecker  /path/to/lua/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table><p>
+    Esta directiva proporciona un hook para la fase type_checker del
+    procesamiento de peticiones. En esta fase se asigna a las peticiones
+    un tipo de contenido y un handler, por lo que se puede usar para
+    modificar el tipo y el handler en funci&oacute;n de la entrada:
+    </p>
+    <pre class="prettyprint lang-config">LuaHookTypeChecker /path/to/lua/script.lua type_checker</pre>
+
+    <pre class="prettyprint lang-lua">    function type_checker(r)
+        if r.uri:match("%.to_gif$") then -- match foo.png.to_gif
+            r.content_type = "image/gif" -- assign it the image/gif type
+            r.handler = "gifWizard"      -- tell the gifWizard module to handle this
+            r.filename = r.uri:gsub("%.to_gif$", "") -- fix the filename requested
+            return apache2.OK
+        end
+
+        return apache2.DECLINED
+    end</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luainherit">Directiva <span id="LuaInherit">LuaInherit</span> <a title="Enlace permanente" href="#luainherit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla c&oacute;mo se combinan las secciones de configuraci&oacute;n del padre en las de los hijos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaInherit none|parent-first|parent-last</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LuaInherit parent-first</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.0 y posteriores</td></tr>
+</table><p>De forma predeterminada, si se usan directivas LuaHook* en
+    secciones de configuraci&oacute;n Directory o Location que se superponen, los
+    scripts definidos en la secci&oacute;n m&aacute;s espec&iacute;fica se ejecutan
+    <em>despu&eacute;s</em> de los definidos en la secci&oacute;n m&aacute;s gen&eacute;rica
+    (LuaInherit parent-first). Puede invertir este orden, o hacer que el
+    contexto del padre no se aplique en absoluto.</p>
+
+    <p>En versiones 2.3.x anteriores, el comportamiento predeterminado era,
+    en la pr&aacute;ctica, ignorar las directivas LuaHook* de las secciones de
+    configuraci&oacute;n del padre.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luainputfilter">Directiva <span id="LuaInputFilter">LuaInputFilter</span> <a title="Enlace permanente" href="#luainputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona una funci&oacute;n Lua para el filtrado de entrada de contenido</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaInputFilter filter_name /path/to/lua/script.lua function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.5 y posteriores</td></tr>
+</table>
+<p>Proporciona un medio para a&ntilde;adir una funci&oacute;n Lua como filtro de
+entrada. Igual que los filtros de salida, los filtros de entrada funcionan
+como coroutines, primero haciendo yield antes de que se env&iacute;en los
+buffers, luego haciendo yield cada vez que hay que pasar un bucket por la
+cadena, y finalmente (opcionalmente) haciendo yield con cualquier cosa que
+haya que a&ntilde;adir a los datos de entrada. La variable global
+<code>bucket</code> contiene los buckets a medida que se pasan al script
+Lua:
+</p>
+
+<pre class="prettyprint lang-config">LuaInputFilter myInputFilter /www/filter.lua input_filter
+&lt;Files "*.lua"&gt;
+  SetInputFilter myInputFilter
+&lt;/Files&gt;</pre>
+
+<pre class="prettyprint lang-lua">--[[
+    Example input filter that converts all POST data to uppercase.
+]]--
+function input_filter(r)
+    print("luaInputFilter called") -- debug print
+    coroutine.yield() -- Yield and wait for buckets
+    while bucket do -- For each bucket, do...
+        local output = string.upper(bucket) -- Convert all POST data to uppercase
+        coroutine.yield(output) -- Send converted data down the chain
+    end
+    -- No more buckets available.
+    coroutine.yield("&amp;filterSignature=1234") -- Append signature at the end
+end</pre>
+
+<p>
+El filtro de entrada admite denegar/omitir un filtro si se considera no
+deseado:
+</p>
+<pre class="prettyprint lang-lua">function input_filter(r)
+    if not good then
+        return -- Simply deny filtering, passing on the original content instead
+    end
+    coroutine.yield() -- wait for buckets
+    ... -- insert filter stuff here
+end</pre>
+
+<p>
+Consulte "<a href="#modifying_buckets">Modificar contenidos con filtros
+Lua</a>" para obtener m&aacute;s informaci&oacute;n.
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luamaphandler">Directiva <span id="LuaMapHandler">LuaMapHandler</span> <a title="Enlace permanente" href="#luamaphandler" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Asocia una ruta a un handler de lua</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaMapHandler uri-pattern /path/to/lua/script.lua [function-name]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>Esta directiva hace corresponder un patr&oacute;n de uri con la invocaci&oacute;n
+    de una funci&oacute;n de handler espec&iacute;fica en un archivo espec&iacute;fico. Usa
+    expresiones regulares PCRE para comparar la uri, y admite interpolar
+    los grupos coincidentes tanto en la ruta de archivo como en el nombre
+    de la funci&oacute;n. Tenga cuidado al escribir sus expresiones regulares
+    para evitar problemas de seguridad.</p>
+   <div class="example"><h3>Ejemplos:</h3><pre class="prettyprint lang-config">LuaMapHandler /(\w+)/(\w+) /scripts/$1.lua handle_$2</pre>
+</div>
+        <p>Esto har&iacute;a que uris como /photos/show?id=9 se asociaran al
+        archivo /scripts/photos.lua e invocaran a la funci&oacute;n de handler
+        handle_show en la vm de lua despu&eacute;s de cargar ese archivo.</p>
+
+<pre class="prettyprint lang-config">LuaMapHandler /bingo /scripts/wombat.lua</pre>
+
+        <p>Esto invocar&iacute;a la funci&oacute;n "handle", que es la predeterminada
+        si no se proporciona un nombre de funci&oacute;n espec&iacute;fico.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luaoutputfilter">Directiva <span id="LuaOutputFilter">LuaOutputFilter</span> <a title="Enlace permanente" href="#luaoutputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona una funci&oacute;n Lua para el filtrado de salida de contenido</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaOutputFilter filter_name /path/to/lua/script.lua function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.5 y posteriores</td></tr>
+</table>
+<p>Proporciona un medio para a&ntilde;adir una funci&oacute;n Lua como filtro de salida.
+Igual que los filtros de entrada, los filtros de salida funcionan como
+coroutines, primero haciendo yield antes de que se env&iacute;en los buffers,
+luego haciendo yield cada vez que hay que pasar un bucket por la cadena, y
+finalmente (opcionalmente) haciendo yield con cualquier cosa que haya que
+a&ntilde;adir a los datos de entrada. La variable global <code>bucket</code>
+contiene los buckets a medida que se pasan al script Lua:
+</p>
+
+<pre class="prettyprint lang-config">LuaOutputFilter myOutputFilter /www/filter.lua output_filter
+&lt;Files "*.lua"&gt;
+  SetOutputFilter myOutputFilter
+&lt;/Files&gt;</pre>
+
+<pre class="prettyprint lang-lua">--[[
+    Example output filter that escapes all HTML entities in the output
+]]--
+function output_filter(r)
+    coroutine.yield("(Handled by myOutputFilter)&lt;br/&gt;\n") -- Prepend some data to the output,
+                                                          -- yield and wait for buckets.
+    while bucket do -- For each bucket, do...
+        local output = r:escape_html(bucket) -- Escape all output
+        coroutine.yield(output) -- Send converted data down the chain
+    end
+    -- No more buckets available.
+end</pre>
+
+<p>
+Igual que con el filtro de entrada, el filtro de salida admite
+denegar/omitir un filtro si se considera no deseado:
+</p>
+<pre class="prettyprint lang-lua">function output_filter(r)
+    if not r.content_type:match("text/html") then
+        return -- Simply deny filtering, passing on the original content instead
+    end
+    coroutine.yield() -- wait for buckets
+    ... -- insert filter stuff here
+end</pre>
+
+<div class="note"><h3>Filtros Lua con <code class="module"><a href="../mod/mod_filter.html">mod_filter</a></code></h3>
+<p>Cuando se usa un filtro Lua como proveedor subyacente a trav&eacute;s de la
+directiva <code class="directive"><a href="../mod/mod_filter.html#filterprovider">FilterProvider</a></code>, el
+filtrado solo funcionar&aacute; cuando <var>filter-name</var> sea id&eacute;ntico a
+<var>provider-name</var>.
+</p> </div>
+
+<p>
+Consulte "<a href="#modifying_buckets">Modificar contenidos con filtros
+Lua</a>" para obtener m&aacute;s informaci&oacute;n.
+</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luapackagecpath">Directiva <span id="LuaPackageCPath">LuaPackageCPath</span> <a title="Enlace permanente" href="#luapackagecpath" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade un directorio al package.cpath de lua</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaPackageCPath /path/to/include/?.soa</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>A&ntilde;ade una ruta a la ruta de b&uacute;squeda de bibliotecas compartidas de
+    lua. Sigue las mismas convenciones que lua. Esto simplemente modifica
+    el package.cpath en las vm de lua.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luapackagepath">Directiva <span id="LuaPackagePath">LuaPackagePath</span> <a title="Enlace permanente" href="#luapackagepath" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade un directorio al package.path de lua</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaPackagePath /path/to/include/?.lua</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table><p>A&ntilde;ade una ruta a la ruta de b&uacute;squeda de m&oacute;dulos de lua. Sigue
+    las mismas convenciones que lua. Esto simplemente modifica el
+    package.path en las vm de lua.</p>
+
+    <div class="example"><h3>Ejemplos:</h3><pre class="prettyprint lang-config">LuaPackagePath /scripts/lib/?.lua
+LuaPackagePath /scripts/lib/?/init.lua</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luaquickhandler">Directiva <span id="LuaQuickHandler">LuaQuickHandler</span> <a title="Enlace permanente" href="#luaquickhandler" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un hook para el quick handler del procesamiento de peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaQuickHandler /path/to/script.lua hook_function_name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>
+    Esta fase se ejecuta inmediatamente despu&eacute;s de que la petici&oacute;n se haya
+    asociado a un host virtual, y se puede usar para realizar cierto
+    procesamiento de la petici&oacute;n antes de que entren en acci&oacute;n las dem&aacute;s
+    fases, o para servir una petici&oacute;n sin necesidad de traducirla,
+    asociarla al almacenamiento, etc. Como esta fase se ejecuta antes que
+    cualquier otra, directivas como <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code> no tienen efecto en
+    esta fase, ya que las URIs todav&iacute;a no se han analizado correctamente.
+    </p>
+   <div class="note"><h3>Contexto</h3><p>Esta directiva no es v&aacute;lida en el
+   contexto <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+   <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>, ni en
+   htaccess.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luaroot">Directiva <span id="LuaRoot">LuaRoot</span> <a title="Enlace permanente" href="#luaroot" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la ruta base para resolver rutas relativas en las directivas de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaRoot /path/to/a/directory</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>Especifica la ruta base que se usar&aacute; para evaluar todas las rutas
+    relativas dentro de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code>. Si no se especifica, se
+    resolver&aacute;n en relaci&oacute;n con el directorio de trabajo actual, lo cual no
+    siempre funciona bien en un servidor.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="luascope">Directiva <span id="LuaScope">LuaScope</span> <a title="Enlace permanente" href="#luascope" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Uno de once, request, conn, thread -- el valor predeterminado es once</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LuaScope once|request|conn|thread|server [min] [max]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LuaScope once</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_lua</td></tr>
+</table>
+    <p>Especifica el &aacute;mbito del ciclo de vida del int&eacute;rprete de Lua que
+    usar&aacute;n los handlers en este "Directory". El valor predeterminado es
+    "once"</p>
+
+   <dl>
+    <dt>once:</dt> <dd>usa el int&eacute;rprete una vez y lo descarta.</dd>
+
+    <dt>request:</dt> <dd>usa el int&eacute;rprete para gestionar cualquier cosa
+             basada en el mismo archivo dentro de esta petici&oacute;n, que
+             tambi&eacute;n tiene &aacute;mbito de petici&oacute;n.</dd>
+
+    <dt>conn:</dt> <dd>Igual que request, pero asociado al connection_rec</dd>
+
+    <dt>thread:</dt> <dd>Usa el int&eacute;rprete durante la vida del hilo que
+            gestiona la petici&oacute;n (solo disponible con MPM con hilos).</dd>
+
+    <dt>server:</dt>  <dd>Este caso es distinto de los dem&aacute;s porque el
+            &aacute;mbito de servidor tiene una vida bastante larga, y varios
+            hilos compartir&aacute;n el mismo server_rec. Para adaptarse a esto,
+            los estados de Lua con &aacute;mbito de servidor se guardan en una
+            lista de recursos de apr. Los argumentos <code>min</code> y
+            <code>max</code> especifican el n&uacute;mero m&iacute;nimo y m&aacute;ximo de
+            estados de Lua que se mantienen en el pool.</dd>
+   </dl>
+    <p>
+    En general, los &aacute;mbitos <code>thread</code> y <code>server</code> se
+    ejecutan aproximadamente de 2 a 3 veces m&aacute;s r&aacute;pido que el resto, porque
+    no tienen que crear nuevos estados de Lua en cada petici&oacute;n (sobre todo
+    con el MPM event, ya que incluso las peticiones keepalive usar&aacute;n un
+    hilo nuevo en cada petici&oacute;n). Si est&aacute; seguro de que sus scripts no
+    tendr&aacute;n problemas al reutilizar un estado, entonces deber&iacute;a usar los
+    &aacute;mbitos <code>thread</code> o <code>server</code> para obtener el
+    m&aacute;ximo rendimiento. Aunque el &aacute;mbito <code>thread</code> ofrecer&aacute; las
+    respuestas m&aacute;s r&aacute;pidas, el &aacute;mbito <code>server</code> usar&aacute; menos
+    memoria, ya que los estados se agrupan en un pool, lo que permite, por
+    ejemplo, que 1000 hilos compartan solo 100 estados de Lua, usando as&iacute;
+    solo el 10% de la memoria que requerir&iacute;a el &aacute;mbito <code>thread</code>.
+    </p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_lua.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_lua.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_lua.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

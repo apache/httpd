@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="./mod/">M&oacute;dulos</a> | <a href="./mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="./glossary.html">Glosario</a> | <a href="./sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
 <p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
-<img alt="" src="./images/feather.png"></div>
+<img alt="Apache HTTP Server" src="./images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="./images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="./">Versi&oacute;n 2.5</a></div>
@@ -277,6 +277,7 @@ usados para describir las directivas de Apache</a></li>
 <li><a href="mod/mod_macro.html">M&oacute;dulo Apache mod_macro</a></li>
 <li><a href="mod/mod_md.html">M&oacute;dulo Apache mod_md</a></li>
 <li><a href="mod/mod_mime.html">M&oacute;dulo Apache mod_mime</a></li>
+<li><a href="mod/mod_mime_libmagic.html">M&oacute;dulo Apache mod_mime_libmagic</a></li>
 <li><a href="mod/mod_mime_magic.html">M&oacute;dulo Apache mod_mime_magic</a></li>
 <li><a href="mod/mod_negotiation.html">M&oacute;dulo Apache mod_negotiation</a></li>
 <li><a href="mod/mod_nw_ssl.html">M&oacute;dulo Apache mod_nw_ssl</a></li>

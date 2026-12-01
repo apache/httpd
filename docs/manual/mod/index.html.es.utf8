@@ -17,7 +17,7 @@
 <body id="module-index"><div id="page-header">
 <p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
 <p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a></div><div id="page-content"><div id="preamble"><h1>&Iacute;ndice de M&oacute;dulos</h1>
@@ -56,20 +56,20 @@
             de MultiProcesamiento (MPM)</a></h2>
 <dl>
 <dt><a href="core.html">core</a></dt><dd>Funcionalides b&aacute;sicas del Servidor HTTP Apache que siempre est&aacute;n presentes.</dd>
-<dt><a href="mpm_common.html">mpm_common</a></dt><dd class="separate">A collection of directives that are implemented by
-more than one multi-processing module (MPM)</dd>
+<dt><a href="mpm_common.html">mpm_common</a></dt><dd class="separate">Un conjunto de directivas implementadas por
+m&aacute;s de un m&oacute;dulo multiproceso (MPM)</dd>
 <dt><a href="event.html">event</a></dt><dd>Una variante del MPM <code class="module"><a href="../mod/worker.html">worker</a></code> con el 
 objetivo de consumir hilos s&oacute;lo para conexiones con procesamiento 
 activo</dd>
-<dt><a href="motorz.html">motorz</a></dt><dd>A lean, fast, self-contained event-driven Multi-Processing Module
-built on the APR pollset and thread pool especially suited as a reverse proxy</dd>
-<dt><a href="mpm_netware.html">mpm_netware</a></dt><dd>Multi-Processing Module implementing an exclusively threaded web
-    server optimized for Novell NetWare</dd>
-<dt><a href="mpmt_os2.html">mpmt_os2</a></dt><dd>Hybrid multi-process, multi-threaded MPM for OS/2</dd>
-<dt><a href="prefork.html">prefork</a></dt><dd>Implements a non-threaded, pre-forking web server</dd>
-<dt><a href="mpm_winnt.html">mpm_winnt</a></dt><dd>Multi-Processing Module optimized for Windows NT.</dd>
-<dt><a href="worker.html">worker</a></dt><dd>Multi-Processing Module implementing a hybrid
-    multi-threaded multi-process web server</dd>
+<dt><a href="motorz.html">motorz</a></dt><dd>Un m&oacute;dulo de multiprocesamiento (MPM) ligero, r&aacute;pido y autocontenido,
+basado en eventos, construido sobre el pollset y el pool de hilos de APR, especialmente adecuado como proxy inverso</dd>
+<dt><a href="mpm_netware.html">mpm_netware</a></dt><dd>M&oacute;dulo multiproceso (MPM) que implementa un servidor web
+    exclusivamente basado en hilos, optimizado para Novell NetWare</dd>
+<dt><a href="mpmt_os2.html">mpmt_os2</a></dt><dd>MPM h&iacute;brido multiproceso y multihilo para OS/2</dd>
+<dt><a href="prefork.html">prefork</a></dt><dd>Implementa un servidor web sin hilos y con prebifurcaci&oacute;n (pre-forking)</dd>
+<dt><a href="mpm_winnt.html">mpm_winnt</a></dt><dd>M&oacute;dulo multiproceso optimizado para Windows NT.</dd>
+<dt><a href="worker.html">worker</a></dt><dd>M&oacute;dulo de Multiproceso que implementa un servidor web h&iacute;brido
+    multiproceso y multihilo</dd>
 </dl></div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section"><h2><a id="other" name="other">Otros M&oacute;dulos</a></h2>
@@ -83,195 +83,198 @@ built on the APR pollset and thread pool especially suited as a reverse proxy</d
 <dt><a href="mod_asis.html">mod_asis</a></dt><dd>Env&iacute;a ficheros que contienen sus propias 
   cabeceras HTTP</dd>
 <dt><a href="mod_auth_basic.html">mod_auth_basic</a></dt><dd>Autenticaci&oacute;n HTTP B&aacute;sica</dd>
-<dt><a href="mod_auth_bearer.html">mod_auth_bearer</a></dt><dd>Bearer HTTP authentication</dd>
-<dt><a href="mod_auth_digest.html">mod_auth_digest</a></dt><dd>User authentication using MD5
+<dt><a href="mod_auth_bearer.html">mod_auth_bearer</a></dt><dd>Autenticaci&oacute;n HTTP Bearer</dd>
+<dt><a href="mod_auth_digest.html">mod_auth_digest</a></dt><dd>Autenticaci&oacute;n de usuarios usando MD5
     Digest Authentication</dd>
-<dt><a href="mod_auth_form.html">mod_auth_form</a></dt><dd>Form authentication</dd>
-<dt><a href="mod_authn_anon.html">mod_authn_anon</a></dt><dd>Allows "anonymous" user access to authenticated
-    areas</dd>
-<dt><a href="mod_authn_core.html">mod_authn_core</a></dt><dd>Core Authentication</dd>
-<dt><a href="mod_authn_dbd.html">mod_authn_dbd</a></dt><dd>User authentication using an SQL database</dd>
-<dt><a href="mod_authn_dbm.html">mod_authn_dbm</a></dt><dd>User authentication using DBM files</dd>
-<dt><a href="mod_authn_file.html">mod_authn_file</a></dt><dd>User authentication using text files</dd>
-<dt><a href="mod_authn_socache.html">mod_authn_socache</a></dt><dd>Manages a cache of authentication credentials to relieve
-the load on backends</dd>
-<dt><a href="mod_authnz_fcgi.html">mod_authnz_fcgi</a></dt><dd>Allows a FastCGI authorizer application to handle Apache
-httpd authentication and authorization</dd>
-<dt><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></dt><dd>Allows an LDAP directory to be used to store the database
-for HTTP Basic authentication.</dd>
-<dt><a href="mod_autht_core.html">mod_autht_core</a></dt><dd>Core Token Handling</dd>
-<dt><a href="mod_autht_jwt.html">mod_autht_jwt</a></dt><dd>Token authentication using JWT tokens</dd>
-<dt><a href="mod_authz_core.html">mod_authz_core</a></dt><dd>Core Authorization</dd>
-<dt><a href="mod_authz_dbd.html">mod_authz_dbd</a></dt><dd>Group Authorization and Login using SQL</dd>
-<dt><a href="mod_authz_dbm.html">mod_authz_dbm</a></dt><dd>Group authorization using DBM files</dd>
-<dt><a href="mod_authz_groupfile.html">mod_authz_groupfile</a></dt><dd>Group authorization using plaintext files</dd>
-<dt><a href="mod_authz_host.html">mod_authz_host</a></dt><dd>Group authorizations based on host (name or IP
-address)</dd>
-<dt><a href="mod_authz_owner.html">mod_authz_owner</a></dt><dd>Authorization based on file ownership</dd>
-<dt><a href="mod_authz_user.html">mod_authz_user</a></dt><dd>User Authorization</dd>
-<dt><a href="mod_autoindex.html">mod_autoindex</a></dt><dd>Generates directory indexes,
-    automatically, similar to the Unix <code>ls</code> command or the
-    Win32 <code>dir</code> shell command</dd>
-<dt><a href="mod_brotli.html" id="B" name="B">mod_brotli</a></dt><dd>Compress content via Brotli before it is delivered to the
-client</dd>
-<dt><a href="mod_buffer.html">mod_buffer</a></dt><dd>Support for request buffering</dd>
-<dt><a href="mod_cache.html" id="C" name="C">mod_cache</a></dt><dd>RFC 2616 compliant HTTP caching filter.</dd>
-<dt><a href="mod_cache_disk.html">mod_cache_disk</a></dt><dd>Disk based storage module for the HTTP caching filter.</dd>
-<dt><a href="mod_cache_socache.html">mod_cache_socache</a></dt><dd>Shared object cache (socache) based storage module for the
-HTTP caching filter.</dd>
-<dt><a href="mod_cern_meta.html">mod_cern_meta</a></dt><dd>CERN httpd metafile semantics</dd>
-<dt><a href="mod_cgi.html">mod_cgi</a></dt><dd>Execution of CGI scripts</dd>
-<dt><a href="mod_cgid.html">mod_cgid</a></dt><dd>Execution of CGI scripts using an
-    external CGI daemon</dd>
-<dt><a href="mod_charset_lite.html">mod_charset_lite</a></dt><dd>Specify character set translation or recoding</dd>
-<dt><a href="mod_crypto.html">mod_crypto</a></dt><dd>Support for symmetrical encryption and decryption</dd>
-<dt><a href="mod_data.html" id="D" name="D">mod_data</a></dt><dd>Convert response body into an RFC2397 data URL</dd>
-<dt><a href="mod_dav.html">mod_dav</a></dt><dd>Distributed Authoring and Versioning
-(<a href="http://www.webdav.org/">WebDAV</a>) functionality</dd>
-<dt><a href="mod_dav_fs.html">mod_dav_fs</a></dt><dd>Filesystem provider for <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code></dd>
-<dt><a href="mod_dbd.html">mod_dbd</a></dt><dd>Manages SQL database connections</dd>
-<dt><a href="mod_deflate.html">mod_deflate</a></dt><dd>Compress content before it is delivered to the
-client</dd>
-<dt><a href="mod_dialup.html">mod_dialup</a></dt><dd>Send static content at a bandwidth rate limit, defined by the various old modem standards</dd>
-<dt><a href="mod_dir.html">mod_dir</a></dt><dd>Provides for "trailing slash" redirects and
-    serving directory index files</dd>
-<dt><a href="mod_dumpio.html">mod_dumpio</a></dt><dd>Dumps all I/O to error log as desired.</dd>
-<dt><a href="mod_echo.html" id="E" name="E">mod_echo</a></dt><dd>A simple echo server to illustrate protocol
-modules</dd>
-<dt><a href="mod_env.html">mod_env</a></dt><dd>Modifies the environment which is passed to CGI scripts and
-SSI pages</dd>
-<dt><a href="mod_example_hooks.html">mod_example_hooks</a></dt><dd>Illustrates the Apache module API</dd>
-<dt><a href="mod_expires.html">mod_expires</a></dt><dd>Generation of <code>Expires</code> and
-<code>Cache-Control</code> HTTP headers according to user-specified
-criteria</dd>
-<dt><a href="mod_ext_filter.html">mod_ext_filter</a></dt><dd>Pass the response body through an external program before
-delivery to the client</dd>
-<dt><a href="mod_file_cache.html" id="F" name="F">mod_file_cache</a></dt><dd>Caches a static list of files in memory</dd>
-<dt><a href="mod_filter.html">mod_filter</a></dt><dd>Context-sensitive smart filter configuration module</dd>
-<dt><a href="mod_firehose.html">mod_firehose</a></dt><dd>Multiplexes all I/O to a given file or pipe.</dd>
-<dt><a href="mod_headers.html" id="H" name="H">mod_headers</a></dt><dd>Customization of HTTP request and response
-headers</dd>
-<dt><a href="mod_heartbeat.html">mod_heartbeat</a></dt><dd>Sends messages with server status to frontend proxy</dd>
-<dt><a href="mod_heartmonitor.html">mod_heartmonitor</a></dt><dd>Centralized monitor for mod_heartbeat origin servers</dd>
-<dt><a href="mod_http2.html">mod_http2</a></dt><dd>Support for the HTTP/2 transport layer</dd>
-<dt><a href="mod_ident.html" id="I" name="I">mod_ident</a></dt><dd>RFC 1413 ident lookups</dd>
-<dt><a href="mod_imagemap.html">mod_imagemap</a></dt><dd>Server-side imagemap processing</dd>
-<dt><a href="mod_include.html">mod_include</a></dt><dd>Server-parsed html documents (Server Side Includes)</dd>
-<dt><a href="mod_info.html">mod_info</a></dt><dd>Provides a comprehensive overview of the server
-configuration</dd>
-<dt><a href="mod_isapi.html">mod_isapi</a></dt><dd>ISAPI Extensions within Apache for Windows</dd>
-<dt><a href="mod_journald.html" id="J" name="J">mod_journald</a></dt><dd>Provides "journald" ErrorLog provider</dd>
-<dt><a href="mod_lbmethod_bybusyness.html" id="L" name="L">mod_lbmethod_bybusyness</a></dt><dd>Pending Request Counting load balancer scheduler algorithm for <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
-<dt><a href="mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></dt><dd>Request Counting load balancer scheduler algorithm for <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
-<dt><a href="mod_lbmethod_bytraffic.html">mod_lbmethod_bytraffic</a></dt><dd>Weighted Traffic Counting load balancer scheduler algorithm for <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
-<dt><a href="mod_lbmethod_heartbeat.html">mod_lbmethod_heartbeat</a></dt><dd>Heartbeat Traffic Counting load balancer scheduler algorithm for <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
-<dt><a href="mod_ldap.html">mod_ldap</a></dt><dd>LDAP connection pooling and result caching services for use
-by other LDAP modules</dd>
-<dt><a href="mod_log_config.html">mod_log_config</a></dt><dd>Logging of the requests made to the server</dd>
-<dt><a href="mod_log_debug.html">mod_log_debug</a></dt><dd>Additional configurable debug logging</dd>
-<dt><a href="mod_log_forensic.html">mod_log_forensic</a></dt><dd>Forensic Logging of the requests made to the server</dd>
-<dt><a href="mod_logio.html">mod_logio</a></dt><dd>Logging of input and output bytes per request</dd>
-<dt><a href="mod_lua.html">mod_lua</a></dt><dd>Provides Lua hooks into various portions of the httpd
-request processing</dd>
-<dt><a href="mod_macro.html" id="M" name="M">mod_macro</a></dt><dd>Provides macros within apache httpd runtime configuration files</dd>
-<dt><a href="mod_md.html">mod_md</a></dt><dd>Managing domains across virtual hosts, certificate provisioning 
-        via the ACME protocol
+<dt><a href="mod_auth_form.html">mod_auth_form</a></dt><dd>Autenticaci&oacute;n mediante formulario</dd>
+<dt><a href="mod_authn_anon.html">mod_authn_anon</a></dt><dd>Permite el acceso de usuarios "an&oacute;nimos" a &aacute;reas
+    autenticadas</dd>
+<dt><a href="mod_authn_core.html">mod_authn_core</a></dt><dd>Autenticaci&oacute;n b&aacute;sica del n&uacute;cleo</dd>
+<dt><a href="mod_authn_dbd.html">mod_authn_dbd</a></dt><dd>Autenticaci&oacute;n de usuarios usando una base de datos SQL</dd>
+<dt><a href="mod_authn_dbm.html">mod_authn_dbm</a></dt><dd>Autenticaci&oacute;n de usuarios usando archivos DBM</dd>
+<dt><a href="mod_authn_file.html">mod_authn_file</a></dt><dd>Autenticaci&oacute;n de usuarios mediante archivos de texto</dd>
+<dt><a href="mod_authn_socache.html">mod_authn_socache</a></dt><dd>Gestiona una cach&eacute; de credenciales de autenticaci&oacute;n para
+reducir la carga sobre los backends</dd>
+<dt><a href="mod_authnz_fcgi.html">mod_authnz_fcgi</a></dt><dd>Permite que una aplicaci&oacute;n autorizadora FastCGI gestione
+la autenticaci&oacute;n y autorizaci&oacute;n de Apache httpd</dd>
+<dt><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></dt><dd>Permite usar un directorio LDAP para almacenar la base de datos
+para la autenticaci&oacute;n HTTP Basic.</dd>
+<dt><a href="mod_autht_core.html">mod_autht_core</a></dt><dd>Gesti&oacute;n b&aacute;sica de tokens</dd>
+<dt><a href="mod_autht_jwt.html">mod_autht_jwt</a></dt><dd>Autenticaci&oacute;n mediante tokens usando tokens JWT</dd>
+<dt><a href="mod_authz_core.html">mod_authz_core</a></dt><dd>Autorizaci&oacute;n B&aacute;sica</dd>
+<dt><a href="mod_authz_dbd.html">mod_authz_dbd</a></dt><dd>Autorizaci&oacute;n de grupos e inicio de sesi&oacute;n usando SQL</dd>
+<dt><a href="mod_authz_dbm.html">mod_authz_dbm</a></dt><dd>Autorizaci&oacute;n de grupos usando archivos DBM</dd>
+<dt><a href="mod_authz_groupfile.html">mod_authz_groupfile</a></dt><dd>Autorizaci&oacute;n de grupos usando archivos de texto plano</dd>
+<dt><a href="mod_authz_host.html">mod_authz_host</a></dt><dd>Autorizaciones de grupo basadas en el host (nombre o
+direcci&oacute;n IP)</dd>
+<dt><a href="mod_authz_owner.html">mod_authz_owner</a></dt><dd>Autorizaci&oacute;n basada en la propiedad del archivo</dd>
+<dt><a href="mod_authz_user.html">mod_authz_user</a></dt><dd>Autorizaci&oacute;n de usuario</dd>
+<dt><a href="mod_autoindex.html">mod_autoindex</a></dt><dd>Genera &iacute;ndices de directorio autom&aacute;ticamente,
+    similar al comando Unix <code>ls</code> o al comando de shell
+    Win32 <code>dir</code></dd>
+<dt><a href="mod_brotli.html" id="B" name="B">mod_brotli</a></dt><dd>Comprime el contenido mediante Brotli antes de entregarlo al
+cliente</dd>
+<dt><a href="mod_buffer.html">mod_buffer</a></dt><dd>Soporte para el almacenamiento en b&uacute;fer de las peticiones</dd>
+<dt><a href="mod_cache.html" id="C" name="C">mod_cache</a></dt><dd>Filtro de cach&eacute; HTTP compatible con RFC 2616.</dd>
+<dt><a href="mod_cache_disk.html">mod_cache_disk</a></dt><dd>M&oacute;dulo de almacenamiento basado en disco para el filtro de cach&eacute; HTTP.</dd>
+<dt><a href="mod_cache_socache.html">mod_cache_socache</a></dt><dd>M&oacute;dulo de almacenamiento basado en cach&eacute; de objetos compartidos (socache) para
+el filtro de cach&eacute; HTTP.</dd>
+<dt><a href="mod_cern_meta.html">mod_cern_meta</a></dt><dd>Sem&aacute;ntica de metaarchivos del httpd de CERN</dd>
+<dt><a href="mod_cgi.html">mod_cgi</a></dt><dd>Ejecuci&oacute;n de scripts CGI</dd>
+<dt><a href="mod_cgid.html">mod_cgid</a></dt><dd>Ejecuci&oacute;n de scripts CGI usando un
+    daemon CGI externo</dd>
+<dt><a href="mod_charset_lite.html">mod_charset_lite</a></dt><dd>Especifica la traducci&oacute;n o recodificaci&oacute;n del juego de
+caracteres</dd>
+<dt><a href="mod_crypto.html">mod_crypto</a></dt><dd>Soporte para cifrado y descifrado sim&eacute;trico</dd>
+<dt><a href="mod_data.html" id="D" name="D">mod_data</a></dt><dd>Convierte el cuerpo de la respuesta en una URL de datos conforme a RFC2397</dd>
+<dt><a href="mod_dav.html">mod_dav</a></dt><dd>Funcionalidad de Distributed Authoring and Versioning
+(<a href="http://www.webdav.org/">WebDAV</a>)</dd>
+<dt><a href="mod_dav_fs.html">mod_dav_fs</a></dt><dd>Proveedor de sistema de archivos para <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code></dd>
+<dt><a href="mod_dbd.html">mod_dbd</a></dt><dd>Gestiona conexiones a bases de datos SQL</dd>
+<dt><a href="mod_deflate.html">mod_deflate</a></dt><dd>Comprime el contenido antes de entregarlo al
+cliente</dd>
+<dt><a href="mod_dialup.html">mod_dialup</a></dt><dd>Env&iacute;a contenido est&aacute;tico con una limitaci&oacute;n de ancho de banda, definida seg&uacute;n los distintos est&aacute;ndares de los antiguos m&oacute;dems</dd>
+<dt><a href="mod_dir.html">mod_dir</a></dt><dd>Proporciona redirecciones de "barra final" y
+    sirve archivos de &iacute;ndice de directorio</dd>
+<dt><a href="mod_dumpio.html">mod_dumpio</a></dt><dd>Vuelca toda la E/S en el registro de errores seg&uacute;n se desee.</dd>
+<dt><a href="mod_echo.html" id="E" name="E">mod_echo</a></dt><dd>Un sencillo servidor de eco para ilustrar los m&oacute;dulos de
+protocolo</dd>
+<dt><a href="mod_env.html">mod_env</a></dt><dd>Modifica el entorno que se pasa a los scripts CGI y a las
+p&aacute;ginas SSI</dd>
+<dt><a href="mod_example_hooks.html">mod_example_hooks</a></dt><dd>Ilustra la API de m&oacute;dulos de Apache</dd>
+<dt><a href="mod_expires.html">mod_expires</a></dt><dd>Generaci&oacute;n de las cabeceras HTTP <code>Expires</code> y
+<code>Cache-Control</code> seg&uacute;n criterios especificados por el
+usuario</dd>
+<dt><a href="mod_ext_filter.html">mod_ext_filter</a></dt><dd>Pasa el cuerpo de la respuesta a trav&eacute;s de un programa externo antes
+de entregarlo al cliente</dd>
+<dt><a href="mod_file_cache.html" id="F" name="F">mod_file_cache</a></dt><dd>Cachea en memoria una lista est&aacute;tica de archivos</dd>
+<dt><a href="mod_filter.html">mod_filter</a></dt><dd>M&oacute;dulo de configuraci&oacute;n de filtros inteligentes sensibles al contexto</dd>
+<dt><a href="mod_firehose.html">mod_firehose</a></dt><dd>Multiplexa toda la E/S hacia un archivo o tuber&iacute;a dados.</dd>
+<dt><a href="mod_headers.html" id="H" name="H">mod_headers</a></dt><dd>Personalizaci&oacute;n de las cabeceras de petici&oacute;n y de
+respuesta HTTP</dd>
+<dt><a href="mod_heartbeat.html">mod_heartbeat</a></dt><dd>Env&iacute;a mensajes con el estado del servidor al proxy de frontend</dd>
+<dt><a href="mod_heartmonitor.html">mod_heartmonitor</a></dt><dd>Monitor centralizado para servidores de origen con mod_heartbeat</dd>
+<dt><a href="mod_http2.html">mod_http2</a></dt><dd>Soporte para la capa de transporte HTTP/2</dd>
+<dt><a href="mod_ident.html" id="I" name="I">mod_ident</a></dt><dd>Consultas ident seg&uacute;n RFC 1413</dd>
+<dt><a href="mod_imagemap.html">mod_imagemap</a></dt><dd>Procesamiento de mapas de imagen en el lado del servidor</dd>
+<dt><a href="mod_include.html">mod_include</a></dt><dd>Documentos html analizados en el servidor (Server Side Includes)</dd>
+<dt><a href="mod_info.html">mod_info</a></dt><dd>Proporciona una visi&oacute;n completa de la configuraci&oacute;n
+del servidor</dd>
+<dt><a href="mod_isapi.html">mod_isapi</a></dt><dd>Extensiones ISAPI dentro de Apache para Windows</dd>
+<dt><a href="mod_journald.html" id="J" name="J">mod_journald</a></dt><dd>Proporciona el proveedor de ErrorLog "journald"</dd>
+<dt><a href="mod_lbmethod_bybusyness.html" id="L" name="L">mod_lbmethod_bybusyness</a></dt><dd>Algoritmo de balanceo de carga por conteo de peticiones pendientes para <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
+<dt><a href="mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></dt><dd>Algoritmo de planificaci&oacute;n del balanceador de carga por conteo de peticiones para <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
+<dt><a href="mod_lbmethod_bytraffic.html">mod_lbmethod_bytraffic</a></dt><dd>Algoritmo de planificaci&oacute;n del balanceador de carga por conteo ponderado de tr&aacute;fico para <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
+<dt><a href="mod_lbmethod_heartbeat.html">mod_lbmethod_heartbeat</a></dt><dd>Algoritmo de balanceo de carga por conteo de tr&aacute;fico heartbeat para <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></dd>
+<dt><a href="mod_ldap.html">mod_ldap</a></dt><dd>Servicios de agrupaci&oacute;n de conexiones LDAP y cach&eacute; de
+resultados para uso de otros m&oacute;dulos LDAP</dd>
+<dt><a href="mod_log_config.html">mod_log_config</a></dt><dd>Registro de las peticiones realizadas al servidor</dd>
+<dt><a href="mod_log_debug.html">mod_log_debug</a></dt><dd>Registro de depuraci&oacute;n configurable adicional</dd>
+<dt><a href="mod_log_forensic.html">mod_log_forensic</a></dt><dd>Registro forense de las peticiones realizadas al servidor</dd>
+<dt><a href="mod_logio.html">mod_logio</a></dt><dd>Registro de los bytes de entrada y salida por petici&oacute;n</dd>
+<dt><a href="mod_lua.html">mod_lua</a></dt><dd>Proporciona ganchos (hooks) de Lua en diversas partes del
+procesamiento de peticiones de httpd</dd>
+<dt><a href="mod_macro.html" id="M" name="M">mod_macro</a></dt><dd>Proporciona macros dentro de los archivos de configuraci&oacute;n en tiempo de ejecuci&oacute;n de apache httpd</dd>
+<dt><a href="mod_md.html">mod_md</a></dt><dd>Gesti&oacute;n de dominios entre servidores virtuales, aprovisionamiento de certificados
+        mediante el protocolo ACME
     </dd>
-<dt><a href="mod_mime.html">mod_mime</a></dt><dd>Associates the requested filename's extensions
-    with the file's behavior (handlers and filters)
-    and content (mime-type, language, character set and
-    encoding)</dd>
-<dt><a href="mod_mime_magic.html">mod_mime_magic</a></dt><dd>Determines the MIME type of a file
-    by looking at a few bytes of its contents</dd>
-<dt><a href="mod_negotiation.html" id="N" name="N">mod_negotiation</a></dt><dd>Provides for <a href="../content-negotiation.html">content negotiation</a></dd>
-<dt><a href="mod_nw_ssl.html">mod_nw_ssl</a></dt><dd>Enable SSL encryption for NetWare</dd>
-<dt><a href="mod_policy.html" id="P" name="P">mod_policy</a></dt><dd>HTTP protocol compliance enforcement.</dd>
-<dt><a href="mod_privileges.html">mod_privileges</a></dt><dd>Support for Solaris privileges and for running virtual hosts
-under different user IDs.</dd>
-<dt><a href="mod_proxy.html">mod_proxy</a></dt><dd>Multi-protocol proxy/gateway server</dd>
-<dt><a href="mod_proxy_ajp.html">mod_proxy_ajp</a></dt><dd>AJP support module for
+<dt><a href="mod_mime.html">mod_mime</a></dt><dd>Asocia las extensiones del nombre de archivo solicitado
+    con el comportamiento del archivo (handlers y filtros)
+    y su contenido (tipo mime, idioma, conjunto de caracteres y
+    codificaci&oacute;n)</dd>
+<dt><a href="mod_mime_libmagic.html">mod_mime_libmagic</a></dt><dd>Determina el tipo MIME de un archivo a partir de su contenido
+    usando libmagic</dd>
+<dt><a href="mod_mime_magic.html">mod_mime_magic</a></dt><dd>Determina el tipo MIME de un archivo
+    examinando unos pocos bytes de su contenido</dd>
+<dt><a href="mod_negotiation.html" id="N" name="N">mod_negotiation</a></dt><dd>Proporciona <a href="../content-negotiation.html">negociaci&oacute;n de contenido</a></dd>
+<dt><a href="mod_nw_ssl.html">mod_nw_ssl</a></dt><dd>Activa el cifrado SSL para NetWare</dd>
+<dt><a href="mod_policy.html" id="P" name="P">mod_policy</a></dt><dd>Aplicaci&oacute;n del cumplimiento del protocolo HTTP.</dd>
+<dt><a href="mod_privileges.html">mod_privileges</a></dt><dd>Soporte para privilegios de Solaris y para ejecutar hosts virtuales
+bajo distintos ID de usuario.</dd>
+<dt><a href="mod_proxy.html">mod_proxy</a></dt><dd>Servidor proxy/gateway multiprotocolo</dd>
+<dt><a href="mod_proxy_ajp.html">mod_proxy_ajp</a></dt><dd>M&oacute;dulo de soporte AJP para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_balancer.html">mod_proxy_balancer</a></dt><dd><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> extension for load balancing </dd>
-<dt><a href="mod_proxy_beacon.html">mod_proxy_beacon</a></dt><dd>Dynamic Balancer membership where backends announce themselves
-to the reverse proxy over unicast UDP datagrams</dd>
-<dt><a href="mod_proxy_connect.html">mod_proxy_connect</a></dt><dd><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> extension for
-<code>CONNECT</code> request handling</dd>
-<dt><a href="mod_proxy_express.html">mod_proxy_express</a></dt><dd>Dynamic mass reverse proxy extension for
+<dt><a href="mod_proxy_balancer.html">mod_proxy_balancer</a></dt><dd>Extensi&oacute;n de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> para balanceo de carga </dd>
+<dt><a href="mod_proxy_beacon.html">mod_proxy_beacon</a></dt><dd>Membres&iacute;a din&aacute;mica de balanceador en la que los backends se
+anuncian a s&iacute; mismos al proxy inverso mediante datagramas UDP unicast</dd>
+<dt><a href="mod_proxy_connect.html">mod_proxy_connect</a></dt><dd>Extensi&oacute;n de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> para
+la gesti&oacute;n de peticiones <code>CONNECT</code></dd>
+<dt><a href="mod_proxy_express.html">mod_proxy_express</a></dt><dd>Extensi&oacute;n de proxy inverso masivo configurado din&aacute;micamente para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_fcgi.html">mod_proxy_fcgi</a></dt><dd>FastCGI support module for
+<dt><a href="mod_proxy_fcgi.html">mod_proxy_fcgi</a></dt><dd>M&oacute;dulo de soporte de FastCGI para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_fdpass.html">mod_proxy_fdpass</a></dt><dd>fdpass external process support module for
+<dt><a href="mod_proxy_fdpass.html">mod_proxy_fdpass</a></dt><dd>M&oacute;dulo de soporte de proceso externo fdpass para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_ftp.html">mod_proxy_ftp</a></dt><dd>FTP support module for
+<dt><a href="mod_proxy_ftp.html">mod_proxy_ftp</a></dt><dd>M&oacute;dulo de soporte FTP para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_hcheck.html">mod_proxy_hcheck</a></dt><dd>Dynamic health check of Balancer members (workers) for
+<dt><a href="mod_proxy_hcheck.html">mod_proxy_hcheck</a></dt><dd>Comprobaci&oacute;n din&aacute;mica del estado de los miembros del balanceador (workers) para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_html.html">mod_proxy_html</a></dt><dd>Rewrite HTML links in to ensure they are addressable
-from Clients' networks in a proxy context.</dd>
-<dt><a href="mod_proxy_http.html">mod_proxy_http</a></dt><dd>HTTP support module for
+<dt><a href="mod_proxy_html.html">mod_proxy_html</a></dt><dd>Reescribe los enlaces HTML para asegurar que sean direccionables
+desde las redes de los clientes en un contexto de proxy.</dd>
+<dt><a href="mod_proxy_http.html">mod_proxy_http</a></dt><dd>M&oacute;dulo de soporte HTTP para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_http2.html">mod_proxy_http2</a></dt><dd>HTTP/2 support module for
+<dt><a href="mod_proxy_http2.html">mod_proxy_http2</a></dt><dd>M&oacute;dulo de soporte HTTP/2 para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_scgi.html">mod_proxy_scgi</a></dt><dd>SCGI gateway module for <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_uwsgi.html">mod_proxy_uwsgi</a></dt><dd>UWSGI gateway module for <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></dt><dd>Websockets support module for
+<dt><a href="mod_proxy_scgi.html">mod_proxy_scgi</a></dt><dd>M&oacute;dulo de pasarela SCGI para <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
+<dt><a href="mod_proxy_uwsgi.html">mod_proxy_uwsgi</a></dt><dd>M&oacute;dulo de pasarela UWSGI para <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
+<dt><a href="mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></dt><dd>M&oacute;dulo de soporte de Websockets para
 <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dd>
-<dt><a href="mod_ratelimit.html" id="R" name="R">mod_ratelimit</a></dt><dd>Bandwidth Rate Limiting for Clients</dd>
-<dt><a href="mod_reflector.html">mod_reflector</a></dt><dd>Reflect a request body as a response via the output filter stack.</dd>
-<dt><a href="mod_remoteip.html">mod_remoteip</a></dt><dd>Replaces the original client IP address for the connection
-with the useragent IP address list presented by a proxies or a load balancer
-via the request headers.
+<dt><a href="mod_ratelimit.html" id="R" name="R">mod_ratelimit</a></dt><dd>Limitaci&oacute;n del ancho de banda para los clientes</dd>
+<dt><a href="mod_reflector.html">mod_reflector</a></dt><dd>Refleja el cuerpo de una petici&oacute;n como respuesta a trav&eacute;s de la pila de filtros de salida.</dd>
+<dt><a href="mod_remoteip.html">mod_remoteip</a></dt><dd>Sustituye la direcci&oacute;n IP original del cliente de la conexi&oacute;n
+por la lista de direcciones IP del user-agent presentada por un proxy o un
+balanceador de carga a trav&eacute;s de las cabeceras de la petici&oacute;n.
 </dd>
-<dt><a href="mod_reqtimeout.html">mod_reqtimeout</a></dt><dd>Set timeout and minimum data rate for receiving requests
+<dt><a href="mod_reqtimeout.html">mod_reqtimeout</a></dt><dd>Establece el tiempo de espera y la tasa m&iacute;nima de datos para recibir peticiones
 </dd>
-<dt><a href="mod_request.html">mod_request</a></dt><dd>Filters to handle and make available HTTP request bodies</dd>
-<dt><a href="mod_rewrite.html">mod_rewrite</a></dt><dd>Provides a rule-based rewriting engine to rewrite requested
-URLs on the fly</dd>
-<dt><a href="mod_sed.html" id="S" name="S">mod_sed</a></dt><dd>Filter Input (request) and Output (response) content using <code>sed</code> syntax</dd>
-<dt><a href="mod_session.html">mod_session</a></dt><dd>Session support</dd>
-<dt><a href="mod_session_cookie.html">mod_session_cookie</a></dt><dd>Cookie based session support</dd>
-<dt><a href="mod_session_crypto.html">mod_session_crypto</a></dt><dd>Session encryption support</dd>
-<dt><a href="mod_session_dbd.html">mod_session_dbd</a></dt><dd>DBD/SQL based session support</dd>
-<dt><a href="mod_setenvif.html">mod_setenvif</a></dt><dd>Allows the setting of environment variables based
-on characteristics of the request</dd>
-<dt><a href="mod_slotmem_plain.html">mod_slotmem_plain</a></dt><dd>Slot-based shared memory provider.</dd>
-<dt><a href="mod_slotmem_shm.html">mod_slotmem_shm</a></dt><dd>Slot-based shared memory provider.</dd>
-<dt><a href="mod_so.html">mod_so</a></dt><dd>Loading of executable code and
-modules into the server at start-up or restart time</dd>
-<dt><a href="mod_socache_dbm.html">mod_socache_dbm</a></dt><dd>DBM based shared object cache provider.</dd>
-<dt><a href="mod_socache_dc.html">mod_socache_dc</a></dt><dd>Distcache based shared object cache provider.</dd>
-<dt><a href="mod_socache_memcache.html">mod_socache_memcache</a></dt><dd>Memcache based shared object cache provider.</dd>
-<dt><a href="mod_socache_redis.html">mod_socache_redis</a></dt><dd>Redis based shared object cache provider.</dd>
-<dt><a href="mod_socache_shmcb.html">mod_socache_shmcb</a></dt><dd>shmcb based shared object cache provider.</dd>
-<dt><a href="mod_speling.html">mod_speling</a></dt><dd>Attempts to correct mistaken URLs by ignoring
-capitalization, or attempting to correct various minor
-misspellings.</dd>
+<dt><a href="mod_request.html">mod_request</a></dt><dd>Filtros para gestionar y poner a disposici&oacute;n los cuerpos de las peticiones HTTP</dd>
+<dt><a href="mod_rewrite.html">mod_rewrite</a></dt><dd>Proporciona un motor de reescritura basado en reglas para
+reescribir las URLs solicitadas al vuelo</dd>
+<dt><a href="mod_sed.html" id="S" name="S">mod_sed</a></dt><dd>Filtra el contenido de entrada (petici&oacute;n) y de salida (respuesta) usando la sintaxis de <code>sed</code></dd>
+<dt><a href="mod_session.html">mod_session</a></dt><dd>Soporte de sesiones</dd>
+<dt><a href="mod_session_cookie.html">mod_session_cookie</a></dt><dd>Soporte de sesiones basado en cookies</dd>
+<dt><a href="mod_session_crypto.html">mod_session_crypto</a></dt><dd>Soporte de cifrado de sesiones</dd>
+<dt><a href="mod_session_dbd.html">mod_session_dbd</a></dt><dd>Soporte de sesiones basado en DBD/SQL</dd>
+<dt><a href="mod_setenvif.html">mod_setenvif</a></dt><dd>Permite establecer variables de entorno seg&uacute;n
+las caracter&iacute;sticas de la petici&oacute;n</dd>
+<dt><a href="mod_slotmem_plain.html">mod_slotmem_plain</a></dt><dd>Proveedor de memoria compartida basado en ranuras.</dd>
+<dt><a href="mod_slotmem_shm.html">mod_slotmem_shm</a></dt><dd>Proveedor de memoria compartida basado en slots.</dd>
+<dt><a href="mod_so.html">mod_so</a></dt><dd>Carga de c&oacute;digo ejecutable y
+m&oacute;dulos en el servidor en el momento de inicio o reinicio</dd>
+<dt><a href="mod_socache_dbm.html">mod_socache_dbm</a></dt><dd>Proveedor de cach&eacute; de objetos compartidos basado en DBM.</dd>
+<dt><a href="mod_socache_dc.html">mod_socache_dc</a></dt><dd>Proveedor de cach&eacute; de objetos compartidos basado en distcache.</dd>
+<dt><a href="mod_socache_memcache.html">mod_socache_memcache</a></dt><dd>Proveedor de cach&eacute; de objetos compartidos basado en memcache.</dd>
+<dt><a href="mod_socache_redis.html">mod_socache_redis</a></dt><dd>Proveedor de cach&eacute; de objetos compartida basado en Redis.</dd>
+<dt><a href="mod_socache_shmcb.html">mod_socache_shmcb</a></dt><dd>Proveedor de cach&eacute; de objetos compartidos basado en shmcb.</dd>
+<dt><a href="mod_speling.html">mod_speling</a></dt><dd>Intenta corregir URLs mal escritas ignorando
+may&uacute;sculas y min&uacute;sculas, o intentando corregir diversos peque&ntilde;os
+errores ortogr&aacute;ficos.</dd>
 <dt><a href="mod_ssl.html">mod_ssl</a></dt><dd>Criptograf&iacute;a fuerte usando una Capa de Sockets Seguros (Secure 
   Sockets Layer SSL) y protocolos de Seguridad de la Capa de Transporte 
   (Transport Layer Security TLS)</dd>
-<dt><a href="mod_ssl_ct.html">mod_ssl_ct</a></dt><dd>Implementation of Certificate Transparency (RFC 6962)
+<dt><a href="mod_ssl_ct.html">mod_ssl_ct</a></dt><dd>Implementaci&oacute;n de Certificate Transparency (RFC 6962)
 </dd>
 <dt><a href="mod_status.html">mod_status</a></dt><dd>Provee informaci&oacute;n de la actividad y rendimiento del 
   servidor</dd>
-<dt><a href="mod_substitute.html">mod_substitute</a></dt><dd>Perform search and replace operations on response bodies</dd>
-<dt><a href="mod_suexec.html">mod_suexec</a></dt><dd>Allows CGI scripts to run as a specified user
-and Group</dd>
-<dt><a href="mod_syslog.html">mod_syslog</a></dt><dd>Provides "syslog" ErrorLog provider</dd>
-<dt><a href="mod_systemd.html">mod_systemd</a></dt><dd>Provides better support for systemd integration</dd>
-<dt><a href="mod_unique_id.html" id="U" name="U">mod_unique_id</a></dt><dd>Provides an environment variable with a unique
-identifier for each request</dd>
-<dt><a href="mod_unixd.html">mod_unixd</a></dt><dd>Basic (required) security for Unix-family platforms.</dd>
-<dt><a href="mod_userdir.html">mod_userdir</a></dt><dd>User-specific directories</dd>
+<dt><a href="mod_substitute.html">mod_substitute</a></dt><dd>Realiza operaciones de b&uacute;squeda y reemplazo en los cuerpos de las respuestas</dd>
+<dt><a href="mod_suexec.html">mod_suexec</a></dt><dd>Permite que los scripts CGI se ejecuten como un usuario
+y grupo especificados</dd>
+<dt><a href="mod_syslog.html">mod_syslog</a></dt><dd>Proporciona el proveedor de ErrorLog "syslog"</dd>
+<dt><a href="mod_systemd.html">mod_systemd</a></dt><dd>Proporciona mejor soporte para la integraci&oacute;n con systemd</dd>
+<dt><a href="mod_unique_id.html" id="U" name="U">mod_unique_id</a></dt><dd>Proporciona una variable de entorno con un identificador
+&uacute;nico para cada petici&oacute;n</dd>
+<dt><a href="mod_unixd.html">mod_unixd</a></dt><dd>Seguridad b&aacute;sica (obligatoria) para plataformas de la familia Unix.</dd>
+<dt><a href="mod_userdir.html">mod_userdir</a></dt><dd>Directorios espec&iacute;ficos de usuario</dd>
 <dt><a href="mod_usertrack.html">mod_usertrack</a></dt><dd>
-<em>Clickstream</em> logging of user activity on a site
+Registro de tipo <em>clickstream</em> de la actividad del usuario en un sitio
 </dd>
-<dt><a href="mod_version.html" id="V" name="V">mod_version</a></dt><dd>Version dependent configuration</dd>
-<dt><a href="mod_vhost_alias.html">mod_vhost_alias</a></dt><dd>Provides for dynamically configured mass virtual
-hosting</dd>
-<dt><a href="mod_watchdog.html" id="W" name="W">mod_watchdog</a></dt><dd>provides infrastructure for other modules to periodically run
-    tasks</dd>
-<dt><a href="mod_xml2enc.html" id="X" name="X">mod_xml2enc</a></dt><dd>Enhanced charset/internationalisation support for libxml2-based
-filter modules</dd>
+<dt><a href="mod_version.html" id="V" name="V">mod_version</a></dt><dd>Configuraci&oacute;n dependiente de la versi&oacute;n</dd>
+<dt><a href="mod_vhost_alias.html">mod_vhost_alias</a></dt><dd>Proporciona alojamiento virtual masivo configurado
+din&aacute;micamente</dd>
+<dt><a href="mod_watchdog.html" id="W" name="W">mod_watchdog</a></dt><dd>proporciona infraestructura para que otros m&oacute;dulos ejecuten
+    tareas peri&oacute;dicamente</dd>
+<dt><a href="mod_xml2enc.html" id="X" name="X">mod_xml2enc</a></dt><dd>Soporte mejorado de juego de caracteres/internacionalizaci&oacute;n para
+m&oacute;dulos de filtro basados en libxml2</dd>
 </dl></div></div>
 <div class="bottomlang">
 <p><span>Idiomas disponibles: </span><a href="../de/mod/" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |

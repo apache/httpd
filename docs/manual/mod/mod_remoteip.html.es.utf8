@@ -1,0 +1,411 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_remoteip - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_remoteip</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_remoteip.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_remoteip.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_remoteip.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Sustituye la direcci&oacute;n IP original del cliente de la conexi&oacute;n
+por la lista de direcciones IP del user-agent presentada por un proxy o un
+balanceador de carga a trav&eacute;s de las cabeceras de la petici&oacute;n.
+</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>remoteip_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_remoteip.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo se usa para tratar al user-agent que inici&oacute; la petici&oacute;n
+    como el user-agent de origen identificado por httpd a efectos de
+    autorizaci&oacute;n y registro, incluso cuando ese user-agent est&aacute; detr&aacute;s de un
+    balanceador de carga, un servidor frontend o un servidor proxy.</p>
+
+    <p>El m&oacute;dulo sobrescribe la direcci&oacute;n IP del cliente de la conexi&oacute;n con
+    la direcci&oacute;n IP del user-agent indicada en la cabecera de la petici&oacute;n
+    configurada con la directiva
+    <code class="directive"><a href="#remoteipheader">RemoteIPHeader</a></code>.</p>
+
+    <p>Adem&aacute;s, este m&oacute;dulo implementa el lado de servidor del
+    <a href="https://www.haproxy.org/download/3.1/doc/proxy-protocol.txt">PROXY
+    Protocol</a> de HAProxy cuando se usa la directiva
+    <code class="directive"><a href="#remoteipproxyprotocol">RemoteIPProxyProtocol</a></code>.</p>
+
+    <p>Una vez sustituida seg&uacute;n lo indicado, esta direcci&oacute;n IP del user-agent
+    sobrescrita se usa para la funcionalidad
+    <code class="directive"><a href="../mod/mod_authz_core.html#require">Require ip</a></code>
+    de <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code>, es comunicada por
+    <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>, y es registrada por las cadenas de formato
+    <code>%a</code> de <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code> y <code>%a</code> de
+    <code class="module"><a href="../mod/core.html">core</a></code>. La IP de cliente subyacente de la conexi&oacute;n est&aacute;
+    disponible en la cadena de formato <code>%{c}a</code> y a trav&eacute;s de la
+    variable <code>CONN_REMOTE_ADDR</code> en
+    <a href="../expr.html">expresiones</a>.</p>
+
+    <div class="warning">Es fundamental activar este comportamiento
+    &uacute;nicamente para los hosts intermedios (proxies, etc.) en los que este
+    servidor conf&iacute;a, ya que es trivial para el user-agent remoto
+    suplantar a otro user-agent.</div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#processing">Procesamiento de la IP remota</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipheader">RemoteIPHeader</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipinternalproxylist">RemoteIPInternalProxyList</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipproxiesheader">RemoteIPProxiesHeader</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipproxyprotocol">RemoteIPProxyProtocol</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteipproxyprotocolexceptions">RemoteIPProxyProtocolExceptions</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteiptrustedproxy">RemoteIPTrustedProxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#remoteiptrustedproxylist">RemoteIPTrustedProxyList</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_remoteip">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_remoteip">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code></li>
+<li><code class="module"><a href="../mod/mod_status.html">mod_status</a></code></li>
+<li><code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code></li>
+<li><a href="https://www.haproxy.org/download/3.1/doc/proxy-protocol.txt">Especificaci&oacute;n de Proxy Protocol</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="processing">Procesamiento de la IP remota <a title="Enlace permanente" href="#processing" class="permalink">&para;</a></h2>
+
+    <p>Por defecto, Apache identifica al user-agent con el valor client_ip de
+    la conexi&oacute;n, y los valores remote_host y remote_logname de la conexi&oacute;n se
+    derivan de este. Estos campos intervienen en la autenticaci&oacute;n, la
+    autorizaci&oacute;n, el registro y otros fines a trav&eacute;s de otros m&oacute;dulos
+    cargables.</p>
+
+    <p>mod_remoteip sobrescribe la IP de cliente de la conexi&oacute;n con la IP del
+    user-agent anunciada por un proxy o un balanceador de carga, durante la
+    duraci&oacute;n de la petici&oacute;n. Un balanceador de carga puede establecer una
+    conexi&oacute;n keepalive de larga duraci&oacute;n con el servidor, y cada petici&oacute;n
+    tendr&aacute; la IP de user-agent correcta, aunque la direcci&oacute;n IP de cliente
+    subyacente del balanceador de carga permanezca sin cambios.</p>
+
+    <p>Cuando se indican varias direcciones IP de user-agent separadas por
+    comas en el valor de la cabecera, se procesan en orden de derecha a
+    izquierda. El procesamiento se detiene cuando una direcci&oacute;n IP de
+    user-agent determinada no es de confianza para presentar la direcci&oacute;n IP
+    precedente. El campo de cabecera se actualiza a la lista restante de
+    direcciones IP no confirmadas, o, si todas las direcciones IP eran de
+    confianza, esta cabecera se elimina por completo de la petici&oacute;n.</p>
+
+    <p>Al sobrescribir la IP de cliente, el m&oacute;dulo almacena la lista de hosts
+    intermedios en una nota remoteip-proxy-ip-list, que
+    <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code> puede registrar usando el token de
+    formato <code>%{remoteip-proxy-ip-list}n</code>. Si el administrador
+    necesita almacenar esto como una cabecera adicional, este mismo valor
+    tambi&eacute;n puede registrarse como cabecera mediante la directiva
+    <code class="directive"><a href="#remoteipproxiesheader">RemoteIPProxiesHeader</a></code>.</p>
+
+    <div class="note"><h3>Direcciones IPv4 sobre IPv6 mapeadas</h3>
+    Como ocurre con httpd en general, cualquier direcci&oacute;n IPv4 sobre IPv6
+    mapeada se registra en su representaci&oacute;n IPv4.</div>
+
+    <div class="note"><h3>Direcciones internas (privadas)</h3>
+    Todas las direcciones internas de los bloques 10/8, 172.16/12,
+    192.168/16, 169.254/16 y 127/8 (y las direcciones IPv6 fuera del bloque
+    p&uacute;blico 2000::/3) solo son evaluadas por mod_remoteip cuando hay
+    registrados proxies internos (de intranet) mediante la directiva
+    <code class="directive"><a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></code>.</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipheader">Directiva <span id="RemoteIPHeader">RemoteIPHeader</span> <a title="Enlace permanente" href="#remoteipheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Declara el campo de cabecera que debe analizarse en busca de direcciones IP de user-agent</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPHeader <var>header-field</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPHeader</code> hace que
+    <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> trate el valor de la cabecera
+    <var>header-field</var> indicada como la direcci&oacute;n IP del user-agent, o
+    la lista de direcciones IP de user-agent intermedias, sujeto a la
+    configuraci&oacute;n adicional de las directivas
+    <code class="directive"><a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></code> y
+    <code class="directive"><a href="#remoteiptrustedproxy">RemoteIPTrustedProxy</a></code>.</p>
+
+    <div class="warning"> A menos que se usen estas otras directivas,
+    <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> confiar&aacute; en todos los hosts que presenten
+    una direcci&oacute;n no interna en el valor de la cabecera
+    <code class="directive">RemoteIPHeader</code>.
+    </div>
+
+    <div class="example"><h3>Ejemplo interno (balanceador de carga)</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Client-IP</pre>
+</div>
+
+    <div class="example"><h3>Ejemplo de proxy</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Forwarded-For</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipinternalproxy">Directiva <span id="RemoteIPInternalProxy">RemoteIPInternalProxy</span> <a title="Enlace permanente" href="#remoteipinternalproxy" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Declara las direcciones IP de intranet de cliente de confianza para presentar el valor de RemoteIPHeader</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPInternalProxy <var>proxy-ip</var>|<var>proxy-ip/subnet</var>|<var>hostname</var> ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPInternalProxy</code> a&ntilde;ade una o
+    m&aacute;s direcciones (o bloques de direcciones) de confianza para presentar un
+    valor v&aacute;lido de RemoteIPHeader de la IP del user-agent. A diferencia de la
+    directiva <code class="directive"><a href="#remoteiptrustedproxy">RemoteIPTrustedProxy</a></code>,
+    cualquier direcci&oacute;n IP presentada en esta cabecera, incluidas las
+    direcciones de intranet privadas, es de confianza cuando procede de estos
+    proxies.</p>
+
+    <div class="example"><h3>Ejemplo interno (balanceador de carga)</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Client-IP
+RemoteIPInternalProxy 10.0.2.0/24
+RemoteIPInternalProxy gateway.localdomain</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipinternalproxylist">Directiva <span id="RemoteIPInternalProxyList">RemoteIPInternalProxyList</span> <a title="Enlace permanente" href="#remoteipinternalproxylist" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Declara las direcciones IP de intranet de cliente de confianza para presentar el valor de RemoteIPHeader</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPInternalProxyList <var>filename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPInternalProxyList</code>
+    especifica un archivo analizado al arrancar, y construye una lista de
+    direcciones (o bloques de direcciones) de confianza para presentar un
+    valor v&aacute;lido de RemoteIPHeader de la IP del user-agent.</p>
+
+    <p>El car&aacute;cter de almohadilla '<code>#</code>' designa una l&iacute;nea de
+    comentario; en caso contrario, cada entrada separada por espacios en
+    blanco o saltos de l&iacute;nea se procesa de forma id&eacute;ntica a la directiva
+    <code class="directive"><a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo interno (balanceador de carga)</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Client-IP
+RemoteIPInternalProxyList conf/trusted-proxies.lst</pre>
+</div>
+
+    <div class="example"><h3>Contenido de conf/trusted-proxies.lst</h3><pre># Nuestros proxies de confianza internos;
+10.0.2.0/24         #Todos en el grupo de pruebas
+gateway.localdomain #El balanceador frontend</pre></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipproxiesheader">Directiva <span id="RemoteIPProxiesHeader">RemoteIPProxiesHeader</span> <a title="Enlace permanente" href="#remoteipproxiesheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Declara el campo de cabecera en el que se registrar&aacute;n todas las direcciones IP intermedias</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPProxiesHeader <var>HeaderFieldName</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPProxiesHeader</code> especifica
+    una cabecera en la que <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> recopilar&aacute; una lista
+    de todas las direcciones IP de cliente intermedias de confianza para
+    resolver la IP del user-agent de la petici&oacute;n. Tenga en cuenta que las
+    direcciones intermedias de
+    <code class="directive"><a href="#remoteiptrustedproxy">RemoteIPTrustedProxy</a></code> se
+    registran en esta cabecera, mientras que cualquier direcci&oacute;n intermedia de
+    <code class="directive"><a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></code> se
+    descarta.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Forwarded-For
+RemoteIPProxiesHeader X-Forwarded-By</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipproxyprotocol">Directiva <span id="RemoteIPProxyProtocol">RemoteIPProxyProtocol</span> <a title="Enlace permanente" href="#remoteipproxyprotocol" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva la gesti&oacute;n del protocolo PROXY</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPProxyProtocol On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>RemoteIPProxyProtocol solo est&aacute; disponible en httpd 2.4.31 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPProxyProtocol</code> activa o
+    desactiva la lectura y gesti&oacute;n de la cabecera de conexi&oacute;n del protocolo
+    PROXY. Si se activa con el indicador <code>On</code>, el cliente
+    upstream <em>debe</em> enviar la cabecera cada vez que abra una conexi&oacute;n,
+    o la conexi&oacute;n se abortar&aacute;, a menos que est&eacute; en la lista de hosts
+    excluidos facilitada por la directiva
+    <code class="directive"><a href="#remoteipproxyprotocolexceptions">RemoteIPProxyProtocolExceptions</a></code>.</p>
+
+    <p>Aunque esta directiva puede especificarse en cualquier host virtual,
+    es importante entender que, dado que el protocolo PROXY est&aacute; basado en
+    la conexi&oacute;n y es agn&oacute;stico del protocolo, la activaci&oacute;n y desactivaci&oacute;n
+    se basa en realidad en la direcci&oacute;n IP y el puerto. Esto significa que
+    si tiene varios hosts virtuales basados en nombre para el mismo host y
+    puerto, y lo activa en uno de ellos, quedar&aacute; activado para todos ellos
+    (con ese host y puerto). Tambi&eacute;n significa que, si intenta activarlo en
+    uno y desactivarlo en otro, eso no funcionar&aacute;; en tal caso, prevalece el
+    &uacute;ltimo, y se registrar&aacute; un aviso indicando qu&eacute; ajuste fue sobrescrito.</p>
+
+    <pre class="prettyprint lang-config">Listen 80
+&lt;VirtualHost *:80&gt;
+    ServerName www.example.com
+    RemoteIPProxyProtocol On
+
+    #Las peticiones a este host virtual deben llevar una cabecera
+    # de protocolo PROXY. Si falta, la conexi&oacute;n se abortar&aacute;
+&lt;/VirtualHost&gt;
+
+Listen 8080
+&lt;VirtualHost *:8080&gt;
+    ServerName www.example.com
+    RemoteIPProxyProtocol On
+    RemoteIPProxyProtocolExceptions 127.0.0.1 10.0.0.0/8
+
+    #Las peticiones a este host virtual deben llevar una cabecera
+    # de protocolo PROXY. Si falta, la conexi&oacute;n se abortar&aacute;
+    # excepto cuando provenga de localhost o del rango
+    # RFC1918 10.x.x.x
+&lt;/VirtualHost&gt;</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteipproxyprotocolexceptions">Directiva <span id="RemoteIPProxyProtocolExceptions">RemoteIPProxyProtocolExceptions</span> <a title="Enlace permanente" href="#remoteipproxyprotocolexceptions" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Desactiva el procesamiento de la cabecera PROXY para determinados hosts o redes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPProxyProtocolExceptions host|range [host|range] [host|range]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>RemoteIPProxyProtocolExceptions solo est&aacute; disponible en httpd 2.4.31 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPProxyProtocolExceptions</code>
+    activa o desactiva la lectura y gesti&oacute;n de la cabecera de conexi&oacute;n del
+    protocolo PROXY. En ocasiones es deseable exigir a los clientes que
+    proporcionen la cabecera PROXY, pero permitir que otros clientes se
+    conecten sin ella. Esta directiva permite a un administrador del servidor
+    configurar un &uacute;nico host o rango CIDR de hosts que pueden hacerlo.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteiptrustedproxy">Directiva <span id="RemoteIPTrustedProxy">RemoteIPTrustedProxy</span> <a title="Enlace permanente" href="#remoteiptrustedproxy" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Restringe las direcciones IP de cliente de confianza para presentar el valor de RemoteIPHeader</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPTrustedProxy <var>proxy-ip</var>|<var>proxy-ip/subnet</var>|<var>hostname</var> ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPTrustedProxy</code>
+    restringe qu&eacute; direcciones IP de los pares (o bloques de direcciones)
+    ser&aacute;n de confianza para presentar un valor v&aacute;lido de RemoteIPHeader de la
+    IP del user-agent.</p>
+
+    <p> A diferencia de la directiva
+    <code class="directive"><a href="#remoteipinternalproxy">RemoteIPInternalProxy</a></code>,
+    cualquier direcci&oacute;n IP de intranet o privada comunicada por dichos
+    proxies, incluidos los bloques 10/8, 172.16/12, 192.168/16, 169.254/16 y
+    127/8 (o fuera del bloque p&uacute;blico IPv6 2000::/3), no es de confianza como
+    IP del user-agent, y se deja en el valor de la cabecera
+    <code class="directive"><a href="#remoteipheader">RemoteIPHeader</a></code>.</p>
+
+    <div class="warning">Por defecto, <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> confiar&aacute;
+    en todos los hosts que presenten una direcci&oacute;n no interna en el valor de
+    la cabecera
+    <code class="directive"><a href="#remoteipheader">RemoteIPHeader</a></code>.
+    </div>
+
+    <div class="example"><h3>Ejemplo de confianza (balanceador de carga)</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Forwarded-For
+RemoteIPTrustedProxy 10.0.2.16/28
+RemoteIPTrustedProxy proxy.example.com</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="remoteiptrustedproxylist">Directiva <span id="RemoteIPTrustedProxyList">RemoteIPTrustedProxyList</span> <a title="Enlace permanente" href="#remoteiptrustedproxylist" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Restringe las direcciones IP de cliente de confianza para presentar el valor de RemoteIPHeader</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoteIPTrustedProxyList <var>filename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_remoteip</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoteIPTrustedProxyList</code>
+    especifica un archivo analizado al arrancar, y construye una lista de
+    direcciones (o bloques de direcciones) de confianza para presentar un
+    valor v&aacute;lido de RemoteIPHeader de la IP del user-agent.</p>
+
+    <p>El car&aacute;cter de almohadilla '<code>#</code>' designa una l&iacute;nea de
+    comentario; en caso contrario, cada entrada separada por espacios en
+    blanco o saltos de l&iacute;nea se procesa de forma id&eacute;ntica a la directiva
+    <code class="directive"><a href="#remoteiptrustedproxy">RemoteIPTrustedProxy</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo de confianza (balanceador de carga)</h3><pre class="prettyprint lang-config">RemoteIPHeader X-Forwarded-For
+RemoteIPTrustedProxyList conf/trusted-proxies.lst</pre>
+</div>
+
+    <div class="example"><h3>Contenido de conf/trusted-proxies.lst</h3><p><code>
+       # Proxies externos identificados;<br>
+       192.0.2.16/28         #grupo de proxies de tel&eacute;fonos wap<br>
+       proxy.isp.example.com #un ISP conocido
+    </code></p></div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_remoteip.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_remoteip.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_remoteip.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

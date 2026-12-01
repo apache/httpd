@@ -1,0 +1,432 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_privileges - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_privileges</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_privileges.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_privileges.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_privileges.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte para privilegios de Solaris y para ejecutar hosts virtuales
+bajo distintos ID de usuario.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>privileges_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_privileges.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores, en las plataformas Solaris 10 y
+OpenSolaris</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+<p>Este m&oacute;dulo permite que distintos hosts virtuales se ejecuten con distintos
+ID de <var>User</var> y <var>Group</var> de Unix, y con distintos
+<a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios de Solaris</a>. En particular, ofrece una soluci&oacute;n al
+problema de la separaci&oacute;n de privilegios entre distintos hosts virtuales, prometida
+inicialmente por el abandonado MPM perchild. Tambi&eacute;n ofrece otras mejoras de
+seguridad.</p>
+
+<p>A diferencia de perchild, <code class="module"><a href="../mod/mod_privileges.html">mod_privileges</a></code>
+no es en s&iacute; mismo un MPM. Funciona <em>dentro</em> de un modelo de procesamiento para
+establecer privilegios y User/Group <em>por cada petici&oacute;n</em> en un proceso en ejecuci&oacute;n.
+Por lo tanto, no es compatible con un MPM con hilos, y se negar&aacute;
+a ejecutarse bajo uno.</p>
+
+<p><code class="module"><a href="../mod/mod_privileges.html">mod_privileges</a></code> plantea problemas de seguridad similares a
+los de <a href="../suexec.html">suexec</a>. Pero, a diferencia de suexec,
+se aplica no solo a los programas CGI, sino a todo el ciclo de procesamiento
+de la petici&oacute;n, incluidas las aplicaciones y subprocesos en proceso.
+Es especialmente adecuado para ejecutar aplicaciones PHP bajo <strong>mod_php</strong>,
+que tampoco es compatible con los MPM con hilos. Tambi&eacute;n es muy adecuado
+para otras aplicaciones de scripting en proceso, como <strong>mod_perl</strong>,
+<strong>mod_python</strong> y <strong>mod_ruby</strong>, y para
+aplicaciones implementadas en C como m&oacute;dulos de apache donde la separaci&oacute;n
+de privilegios es un problema a tener en cuenta.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#security">Consideraciones de seguridad</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#dtraceprivileges">DTracePrivileges</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#privilegesmode">PrivilegesMode</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostcgimode">VHostCGIMode</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostcgiprivs">VHostCGIPrivs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostgroup">VHostGroup</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostprivs">VHostPrivs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostsecure">VHostSecure</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#vhostuser">VHostUser</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_privileges">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_privileges">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Consideraciones de seguridad <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+
+<p><code class="module"><a href="../mod/mod_privileges.html">mod_privileges</a></code> introduce nuevos problemas de seguridad
+en situaciones en las que puede ejecutarse <strong>c&oacute;digo no confiable</strong>
+<strong>dentro del proceso del servidor web</strong>. Esto se aplica a
+m&oacute;dulos no confiables, y a scripts ejecutados bajo m&oacute;dulos como
+mod_php o mod_perl. Los scripts que se ejecutan externamente (por ejemplo, como CGI
+o en un servidor de aplicaciones detr&aacute;s de mod_proxy o mod_jk) NO se ven
+afectados.</p>
+
+<p>Los problemas de seguridad b&aacute;sicos de mod_privileges son:</p>
+<ul><li>Ejecutarse como un usuario del sistema introduce los mismos problemas de
+    seguridad que mod_suexec, y equivalentes cercanos como cgiwrap y suphp.</li>
+<li>Una extensi&oacute;n de usuario maliciosa (m&oacute;dulo o script) que conozca el
+    funcionamiento de los privilegios podr&iacute;a escalar sus privilegios a cualquier cosa disponible
+    para el proceso httpd en cualquier host virtual. Esto introduce nuevos riesgos
+    si (y solo si) mod_privileges se compila con la
+    opci&oacute;n <var>BIG_SECURITY_HOLE</var>.</li>
+<li>Una extensi&oacute;n de usuario maliciosa (m&oacute;dulo o script) que conozca el
+    funcionamiento de los privilegios podr&iacute;a escalar privilegios para establecer su ID de usuario
+    como el de otro usuario (y/o grupo) del sistema.</li>
+</ul>
+
+<p>La directiva <code class="directive">PrivilegesMode</code> le permite
+elegir el modo <var>FAST</var> o <var>SECURE</var>. Puede
+mezclar modos, usando el modo <var>FAST</var> para usuarios de confianza y
+rutas de c&oacute;digo completamente auditadas, mientras impone el modo SECURE donde un
+usuario no confiable tiene margen para introducir c&oacute;digo.</p>
+<p>Antes de describir los modos, debemos tambi&eacute;n presentar los casos de uso
+objetivo: Benigno frente a Hostil. En una situaci&oacute;n benigna, quiere
+separar a los usuarios por su comodidad, y protegerlos a ellos y al servidor
+frente a los riesgos que plantean errores honestos, pero conf&iacute;a en que sus usuarios
+no est&aacute;n subvirtiendo deliberadamente la seguridad del sistema. En una situaci&oacute;n
+hostil (por ejemplo, el hosting comercial) puede tener usuarios atacando
+deliberadamente el sistema o atac&aacute;ndose entre s&iacute;.</p>
+<dl>
+<dt>Modo FAST</dt>
+<dd>En el modo <var>FAST</var>, las peticiones se ejecutan en proceso con el
+uid/gid y los privilegios seleccionados, por lo que la sobrecarga es insignificante.
+Esto es adecuado para situaciones benignas, pero no es seguro frente a un
+atacante que escale privilegios con un m&oacute;dulo o script en proceso.</dd>
+<dt>Modo SECURE</dt>
+<dd>Una petici&oacute;n en modo <var>SECURE</var> lanza un subproceso, que
+despu&eacute;s libera los privilegios. Este es un caso muy similar al de ejecutar CGI
+con suexec, pero para todo el ciclo de la petici&oacute;n, y con la ventaja
+de un control detallado de los privilegios.</dd>
+</dl>
+<p>Puede seleccionar distintos modos de <code class="directive">PrivilegesMode</code> para
+cada host virtual, e incluso en un contexto de directorio dentro de un host
+virtual. El modo <var>FAST</var> es apropiado cuando el usuario o usuarios son
+de confianza y/o no tienen privilegios para cargar c&oacute;digo en proceso.
+El modo <var>SECURE</var> es apropiado para los casos en los que podr&iacute;a ejecutarse
+c&oacute;digo no confiable en proceso. Sin embargo, incluso en modo <var>SECURE</var>,
+no hay protecci&oacute;n frente a un usuario malicioso que sea capaz de
+introducir c&oacute;digo que conozca el funcionamiento de los privilegios y se ejecute <em>antes del inicio del
+ciclo de procesamiento de la petici&oacute;n.</em></p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dtraceprivileges">Directiva <span id="DTracePrivileges">DTracePrivileges</span> <a title="Enlace permanente" href="#dtraceprivileges" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si se activan los privilegios necesarios para dtrace.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DTracePrivileges On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DTracePrivileges Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table>
+    <p>Esta directiva, de &aacute;mbito global al servidor, determina si Apache se ejecutar&aacute; con
+    los <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios</a> necesarios para ejecutar
+    <a href="https://docs.oracle.com/cd/E19253-01/819-5488/gbwaz/index.html">dtrace</a>.
+    Tenga en cuenta que <var>DTracePrivileges On</var> no activar&aacute; por s&iacute;
+    mismo DTrace, pero <var>DTracePrivileges Off</var> impedir&aacute; que
+    funcione.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="privilegesmode">Directiva <span id="PrivilegesMode">PrivilegesMode</span> <a title="Enlace permanente" href="#privilegesmode" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Compensa velocidad y eficiencia de procesamiento frente a seguridad contra
+c&oacute;digo malicioso que conozca el funcionamiento de los privilegios.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PrivilegesMode FAST|SECURE|SELECTIVE</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>PrivilegesMode FAST</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table><p>Esta directiva compensa rendimiento frente a seguridad contra
+c&oacute;digo malicioso que conozca el funcionamiento de los privilegios. En modo <var>SECURE</var>, cada petici&oacute;n
+se ejecuta en un subproceso seguro, lo que supone una penalizaci&oacute;n considerable de rendimiento.
+En modo <var>FAST</var>, el servidor no est&aacute; protegido frente a la escalada
+de privilegios como se ha explicado antes.</p>
+<p>Esta directiva se comporta de forma ligeramente distinta entre un contexto
+	<code>&lt;Directory&gt;</code> (incluidos equivalentes como Location/Files/If) y uno
+	de nivel superior o <code>&lt;VirtualHost&gt;</code>.</p>
+<p>En el nivel superior, establece un valor por defecto que heredar&aacute;n los hosts virtuales.
+	En un host virtual, el modo FAST o SECURE act&uacute;a sobre toda la
+	petici&oacute;n HTTP, y cualquier configuraci&oacute;n en un contexto
+	<code>&lt;Directory&gt;</code> ser&aacute; <strong>ignorada</strong>. Un tercer pseudomodo,
+	SELECTIVE, difiere la elecci&oacute;n entre FAST y SECURE a las directivas en un
+	contexto <code>&lt;Directory&gt;</code>.</p>
+<p>En un contexto <code>&lt;Directory&gt;</code>, solo es aplicable
+	cuando se ha establecido el modo SELECTIVE para el VirtualHost. En este
+	contexto solo pueden establecerse FAST o SECURE (SELECTIVE no
+tendr&iacute;a sentido).</p>
+<div class="warning"><h3>Advertencia</h3>
+	Cuando se selecciona el modo SELECTIVE para un host virtual, la activaci&oacute;n
+	de los privilegios debe retrasarse hasta <em>despu&eacute;s</em> de que la fase
+	de mapeo del procesamiento de la petici&oacute;n haya determinado qu&eacute;
+	contexto <code>&lt;Directory&gt;</code> se aplica a la petici&oacute;n.
+	Esto podr&iacute;a dar a un atacante la oportunidad de introducir
+	c&oacute;digo a trav&eacute;s de un <code class="directive"><a href="../mod/mod_rewrite.html#rewritemap">RewriteMap</a></code>
+	que se ejecute en el contexto de nivel superior o <code>&lt;VirtualHost&gt;</code>
+	<em>antes</em> de que se hayan liberado los privilegios y se haya establecido el userid/gid.
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostcgimode">Directiva <span id="VHostCGIMode">VHostCGIMode</span> <a title="Enlace permanente" href="#vhostcgimode" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si el host virtual puede ejecutar
+subprocesos, y los privilegios disponibles para los subprocesos.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostCGIMode On|Off|Secure</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VHostCGIMode On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table>
+    <p>Determina si al host virtual se le permite ejecutar fork y exec,
+    los <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios</a> necesarios para ejecutar subprocesos. Si se establece en
+    <var>Off</var>, se deniegan al host virtual esos privilegios y no
+    podr&aacute; ejecutar los programas o scripts CGI tradicionales bajo el
+    tradicional <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, ni programas externos similares, como los
+    creados por <code class="module"><a href="../mod/mod_ext_filter.html">mod_ext_filter</a></code> o por
+    <code class="directive"><a href="../mod/mod_rewrite.html#rewritemap">RewriteMap</a></code> <var>prog</var>.
+    Tenga en cuenta que esto no impide la ejecuci&oacute;n de programas CGI bajo modelos
+    alternativos de proceso y seguridad, como <a href="https://httpd.apache.org/mod_fcgid/">mod_fcgid</a>, que es una soluci&oacute;n recomendada en Solaris.</p>
+    <p>Si se establece en <var>On</var> o <var>Secure</var>, se permite al host
+    virtual ejecutar programas y scripts externos como se ha descrito arriba.
+    Establecer <code class="directive">VHostCGIMode</code> en <var>Secure</var> tiene
+    el efecto de denegar privilegios a los subprocesos, tal y como se describe
+    para <code class="directive">VHostSecure</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostcgiprivs">Directiva <span id="VHostCGIPrivs">VHostCGIPrivs</span> <a title="Enlace permanente" href="#vhostcgiprivs" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Asigna privilegios arbitrarios a los subprocesos creados
+por un host virtual.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostCGIPrivs [+-]?<var>privilege-name</var> [[+-]?privilege-name] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado)
+y cuando <code class="module"><a href="../mod/mod_privileges.html">mod_privileges</a></code> se compila con la
+opci&oacute;n de compilaci&oacute;n <var>BIG_SECURITY_HOLE</var>.</td></tr>
+</table>
+    <p><code class="directive">VHostCGIPrivs</code> se puede usar para asignar <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios</a> arbitrarios a los subprocesos creados por un host virtual, tal y como se
+    explica en <code class="directive">VHostCGIMode</code>. Cada <var>privilege-name</var>
+    es el nombre de un privilegio de Solaris, como <var>file_setid</var>
+    o <var>sys_nfs</var>.</p>
+
+    <p>Un <var>privilege-name</var> puede ir opcionalmente precedido por
+    + o -, que respectivamente permitir&aacute;n o denegar&aacute;n un privilegio.
+    Si no se usa ni + ni -, se denegar&aacute;n todos los privilegios que de otro modo
+    se asignar&iacute;an al host virtual. Puede usar esto para sobrescribir
+    cualquiera de los conjuntos por defecto y construir su propio conjunto de privilegios.</p>
+
+    <div class="warning"><h3>Seguridad</h3>
+    <p>Esta directiva puede abrir enormes agujeros de seguridad en los subprocesos de apache,
+    hasta el punto de permitir ejecutarlos con privilegios de nivel root. No la
+    use a menos que entienda completamente lo que est&aacute; haciendo.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostgroup">Directiva <span id="VHostGroup">VHostGroup</span> <a title="Enlace permanente" href="#vhostgroup" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el ID de grupo con el que se ejecuta un host virtual.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostGroup <var>unix-groupid</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Hereda el id de grupo especificado en
+<code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table>
+    <p>La directiva <code class="directive">VHostGroup</code> establece el grupo de Unix
+    con el que el servidor procesar&aacute; las peticiones a un host virtual.
+    El grupo se establece antes de procesar la petici&oacute;n y se restablece despu&eacute;s,
+    usando <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios de Solaris</a>. Dado que la configuraci&oacute;n se aplica al
+    <em>proceso</em>, esto no es compatible con los MPM con hilos.</p>
+    <p><var>Unix-group</var> es uno de los siguientes:</p>
+    <dl>
+      <dt>Un nombre de grupo</dt>
+      <dd>Hace referencia al grupo indicado por su nombre.</dd>
+
+      <dt><code>#</code> seguido de un n&uacute;mero de grupo.</dt>
+      <dd>Hace referencia a un grupo por su n&uacute;mero.</dd>
+    </dl>
+
+    <div class="warning"><h3>Seguridad</h3>
+    <p>&iexcl;Esta directiva no se puede usar para ejecutar apache como root!
+    No obstante, abre posibles problemas de seguridad similares a
+    los tratados en la documentaci&oacute;n de
+    <a href="../suexec.html">suexec</a>.</p></div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code></li>
+<li><code class="directive"><a href="../mod/mod_suexec.html#suexecusergroup">SuexecUserGroup</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostprivs">Directiva <span id="VHostPrivs">VHostPrivs</span> <a title="Enlace permanente" href="#vhostprivs" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Asigna privilegios arbitrarios a un host virtual.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostPrivs [+-]?<var>privilege-name</var> [[+-]?privilege-name] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado)
+y cuando <code class="module"><a href="../mod/mod_privileges.html">mod_privileges</a></code> se compila con la
+opci&oacute;n de compilaci&oacute;n <var>BIG_SECURITY_HOLE</var>.</td></tr>
+</table>
+    <p><code class="directive">VHostPrivs</code> se puede usar para asignar <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios</a> arbitrarios a un host virtual. Cada <var>privilege-name</var>
+    es el nombre de un privilegio de Solaris, como <var>file_setid</var>
+    o <var>sys_nfs</var>.</p>
+
+    <p>Un <var>privilege-name</var> puede ir opcionalmente precedido por
+    + o -, que respectivamente permitir&aacute;n o denegar&aacute;n un privilegio.
+    Si no se usa ni + ni -, se denegar&aacute;n todos los privilegios que de otro modo
+    se asignar&iacute;an al host virtual. Puede usar esto para sobrescribir
+    cualquiera de los conjuntos por defecto y construir su propio conjunto de privilegios.</p>
+
+    <div class="warning"><h3>Seguridad</h3>
+    <p>Esta directiva puede abrir enormes agujeros de seguridad en apache, hasta
+    el punto de permitir ejecutar peticiones con privilegios de nivel root. No la
+    use a menos que entienda completamente lo que est&aacute; haciendo.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostsecure">Directiva <span id="VHostSecure">VHostSecure</span> <a title="Enlace permanente" href="#vhostsecure" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si el servidor se ejecuta con seguridad reforzada
+para el host virtual.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostSecure On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VHostSecure On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table>
+    <p>Determina si el host virtual procesa las peticiones con
+    la seguridad reforzada mediante la eliminaci&oacute;n de los <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios</a> que rara vez se necesitan en un servidor web, pero que
+    est&aacute;n disponibles por defecto para un usuario normal de Unix y por lo tanto
+    pueden ser necesarios para m&oacute;dulos y aplicaciones. Se recomienda
+    mantener el valor por defecto (On) a menos que impida la ejecuci&oacute;n de alguna
+    aplicaci&oacute;n. Dado que la configuraci&oacute;n se aplica al <em>proceso</em>, esto no es
+    compatible con los MPM con hilos.</p>
+    <div class="note"><h3>Nota</h3>
+    <p>Si <code class="directive">VHostSecure</code> impide la ejecuci&oacute;n de una
+    aplicaci&oacute;n, esto puede ser una se&ntilde;al de advertencia de que conviene
+    revisar la seguridad de dicha aplicaci&oacute;n.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="vhostuser">Directiva <span id="VHostUser">VHostUser</span> <a title="Enlace permanente" href="#vhostuser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el ID de usuario con el que se ejecuta un host virtual.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VHostUser <var>unix-userid</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Hereda el userid especificado en
+<code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_privileges</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Solaris 10 y OpenSolaris con
+MPM sin hilos (<code class="module"><a href="../mod/prefork.html">prefork</a></code> o un MPM personalizado).</td></tr>
+</table>
+    <p>La directiva <code class="directive">VHostUser</code> establece el userid de Unix
+    con el que el servidor procesar&aacute; las peticiones a un host virtual.
+    El userid se establece antes de procesar la petici&oacute;n y se restablece despu&eacute;s,
+    usando <a href="https://docs.oracle.com/cd/E19253-01/816-4863/6mb20lvfd/index.html">privilegios de Solaris</a>. Dado que la configuraci&oacute;n se aplica al
+    <em>proceso</em>, esto no es compatible con los MPM con hilos.</p>
+    <p><var>Unix-userid</var> es uno de los siguientes:</p>
+    <dl>
+      <dt>Un nombre de usuario</dt>
+      <dd>Hace referencia al usuario indicado por su nombre.</dd>
+
+      <dt><code>#</code> seguido de un n&uacute;mero de usuario.</dt>
+      <dd>Hace referencia a un usuario por su n&uacute;mero.</dd>
+    </dl>
+
+    <div class="warning"><h3>Seguridad</h3>
+    <p>&iexcl;Esta directiva no se puede usar para ejecutar apache como root!
+    No obstante, abre posibles problemas de seguridad similares a
+    los tratados en la documentaci&oacute;n de
+    <a href="../suexec.html">suexec</a>.</p></div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code></li>
+<li><code class="directive"><a href="../mod/mod_suexec.html#suexecusergroup">SuexecUserGroup</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_privileges.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_privileges.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_privileges.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

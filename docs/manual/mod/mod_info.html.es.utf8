@@ -1,0 +1,234 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_info - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_info</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_info.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_info.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_info.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_info.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_info.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona una visi&oacute;n completa de la configuraci&oacute;n
+del servidor</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>info_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_info.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Para configurar <code class="module"><a href="../mod/mod_info.html">mod_info</a></code>, a&ntilde;ada lo siguiente a su
+    archivo <code>httpd.conf</code>.</p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/server-info"&gt;
+    SetHandler server-info
+&lt;/Location&gt;</pre>
+
+
+    <p>Puede que desee usar <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code> dentro de la
+    directiva <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>
+    para limitar el acceso a la informaci&oacute;n de configuraci&oacute;n de su
+    servidor:</p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/server-info"&gt;
+    SetHandler server-info
+    Require host example.com
+&lt;/Location&gt;</pre>
+
+
+    <p>Una vez configurada, la informaci&oacute;n del servidor se obtiene
+    accediendo a <code>http://your.host.example.com/server-info</code></p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#security">Cuestiones de seguridad</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#queries">Seleccionar la informaci&oacute;n mostrada</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#startup">Volcar la configuraci&oacute;n en el arranque</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limitations">Limitaciones conocidas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#addmoduleinfo">AddModuleInfo</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_info">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_info">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Cuestiones de seguridad <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+    <p>Una vez que <code class="module"><a href="../mod/mod_info.html">mod_info</a></code> se carga en el servidor, su
+    capacidad de manejador est&aacute; disponible en <em>todos</em> los archivos
+    de configuraci&oacute;n, incluidos los archivos por directorio (<em>por
+    ejemplo</em>, <code>.htaccess</code>). Esto puede tener consecuencias
+    relacionadas con la seguridad en su sitio.</p>
+
+    <p>En particular, este m&oacute;dulo puede filtrar informaci&oacute;n sensible
+    de las directivas de configuraci&oacute;n de otros m&oacute;dulos de Apache, como
+    rutas del sistema, nombres de usuario/contrase&ntilde;as, nombres de bases de datos, etc. Por ello,
+    este m&oacute;dulo <strong>solo</strong> debe
+    usarse en un entorno controlado y siempre con precauci&oacute;n.</p>
+
+    <p>Probablemente querr&aacute; usar <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code>
+    para limitar el acceso a la informaci&oacute;n de configuraci&oacute;n de su servidor.</p>
+
+    <div class="example"><h3>Control de acceso</h3><pre class="prettyprint lang-config">&lt;Location "/server-info"&gt;
+    SetHandler server-info
+    # Permitir el acceso desde el propio servidor
+    Require ip 127.0.0.1
+
+    # Adem&aacute;s, permitir el acceso desde la estaci&oacute;n de trabajo local
+    Require ip 192.168.1.17
+&lt;/Location&gt;</pre>
+</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="queries">Seleccionar la informaci&oacute;n mostrada <a title="Enlace permanente" href="#queries" class="permalink">&para;</a></h2>
+    <p>Por defecto, la informaci&oacute;n del servidor incluye una lista de
+    todos los m&oacute;dulos activados, y para cada m&oacute;dulo, una descripci&oacute;n de
+    las directivas que entiende ese m&oacute;dulo, los hooks que implementa
+    ese m&oacute;dulo, y las directivas relevantes de la configuraci&oacute;n actual.</p>
+
+    <p>Hay disponibles otras vistas de la informaci&oacute;n de configuraci&oacute;n
+    a&ntilde;adiendo una consulta a la petici&oacute;n <code>server-info</code>. Por
+    ejemplo, <code>http://your.host.example.com/server-info?config</code>
+    mostrar&aacute; todas las directivas de configuraci&oacute;n.</p>
+
+    <dl>
+        <dt><code>?&lt;module-name&gt;</code></dt>
+            <dd>Solo la informaci&oacute;n relevante para el m&oacute;dulo indicado</dd>
+        <dt><code>?config</code></dt>
+            <dd>Solo las directivas de configuraci&oacute;n, sin ordenar por m&oacute;dulo</dd>
+        <dt><code>?hooks</code></dt>
+            <dd>Solo la lista de hooks a los que est&aacute; asociado cada m&oacute;dulo</dd>
+        <dt><code>?list</code></dt>
+            <dd>Solo una lista simple de los m&oacute;dulos activados</dd>
+        <dt><code>?server</code></dt>
+            <dd>Solo la informaci&oacute;n b&aacute;sica del servidor</dd>
+        <dt><code>?providers</code></dt>
+            <dd>Lista los proveedores disponibles en su servidor</dd>
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="startup">Volcar la configuraci&oacute;n en el arranque <a title="Enlace permanente" href="#startup" class="permalink">&para;</a></h2>
+    <p>Si se establece la definici&oacute;n de configuraci&oacute;n <code>-DDUMP_CONFIG</code>,
+    <code class="module"><a href="../mod/mod_info.html">mod_info</a></code> volcar&aacute; la configuraci&oacute;n preanalizada a
+    <code>stdout</code> durante el arranque del servidor.</p>
+
+    <pre class="prettyprint lang-sh">httpd -DDUMP_CONFIG -k start</pre>
+
+
+    <p>Preanalizada significa que directivas como
+    <code class="directive"><a href="../mod/core.html#ifdefine">&lt;IfDefine&gt;</a></code> y
+    <code class="directive"><a href="../mod/core.html#ifmodule">&lt;IfModule&gt;</a></code> se
+    eval&uacute;an y las variables de entorno se sustituyen. Sin embargo, no
+    representa el estado final de la configuraci&oacute;n. En particular,
+    no representa la fusi&oacute;n ni la sobrescritura que puede producirse
+    con directivas repetidas.</p>
+
+    <p>Esto es aproximadamente equivalente a la consulta <code>?config</code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limitations">Limitaciones conocidas <a title="Enlace permanente" href="#limitations" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/mod_info.html">mod_info</a></code> proporciona su informaci&oacute;n leyendo la
+    configuraci&oacute;n analizada, en lugar de leer el archivo de configuraci&oacute;n
+    original. Hay algunas limitaciones como resultado de la manera en que
+    se crea el &aacute;rbol de configuraci&oacute;n analizado:</p>
+    <ul>
+      <li>Las directivas que se ejecutan inmediatamente en lugar de
+          almacenarse en la configuraci&oacute;n analizada no se listan. Entre ellas est&aacute;n
+          <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>,
+          <code class="directive"><a href="../mod/mod_so.html#loadmodule">LoadModule</a></code>, y
+          <code class="directive"><a href="../mod/mod_so.html#loadfile">LoadFile</a></code>.</li>
+      <li>Las directivas que controlan el propio archivo de configuraci&oacute;n, como
+          <code class="directive"><a href="../mod/core.html#include">Include</a></code>,
+          <code class="directive"><a href="../mod/core.html#ifmodule">&lt;IfModule&gt;</a></code> y
+          <code class="directive"><a href="../mod/core.html#ifdefine">&lt;IfDefine&gt;</a></code>, no se
+          listan, pero s&iacute; las directivas de configuraci&oacute;n incluidas.</li>
+      <li>Los comentarios no se listan. (Esto puede considerarse una caracter&iacute;stica).</li>
+      <li>Las directivas de configuraci&oacute;n de los archivos <code>.htaccess</code> no
+          se listan (ya que no forman parte de la configuraci&oacute;n permanente del
+          servidor).</li>
+      <li>Las directivas de contenedor como
+          <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>
+          se listan normalmente, pero <code class="module"><a href="../mod/mod_info.html">mod_info</a></code> no puede averiguar
+          el n&uacute;mero de l&iacute;nea del cierre
+          <code class="directive"><a href="../mod/core.html#directory">&lt;/Directory&gt;</a></code>.</li>
+      <li>Las directivas generadas por m&oacute;dulos de terceros, como <a href="http://perl.apache.org">mod_perl</a>,
+          pueden no listarse.</li>
+    </ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addmoduleinfo">Directiva <span id="AddModuleInfo">AddModuleInfo</span> <a title="Enlace permanente" href="#addmoduleinfo" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade informaci&oacute;n adicional a la informaci&oacute;n de m&oacute;dulo
+mostrada por el manejador server-info</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddModuleInfo <var>module-name</var> <var>string</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_info</td></tr>
+</table>
+    <p>Esto permite mostrar el contenido de <var>string</var> como
+    HTML interpretado, <strong>Informaci&oacute;n adicional</strong> para
+    el m&oacute;dulo <var>module-name</var>. Ejemplo:</p>
+
+    <pre class="prettyprint lang-config">AddModuleInfo mod_deflate.c 'See &lt;a \
+    href="http://httpd.apache.org/docs/trunk/mod/mod_deflate.html"&gt;\
+    http://httpd.apache.org/docs/trunk/mod/mod_deflate.html&lt;/a&gt;'</pre>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_info.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_info.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_info.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_info.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_info.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_substitute - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_substitute</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_substitute.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_substitute.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_substitute.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Realiza operaciones de b&uacute;squeda y reemplazo en los cuerpos de las respuestas</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>substitute_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_substitute.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p><code class="module"><a href="../mod/mod_substitute.html">mod_substitute</a></code> proporciona un mecanismo para realizar
+    sustituciones, tanto con expresiones regulares como con cadenas fijas, en
+    los cuerpos de las respuestas.</p>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#substitute">Substitute</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#substituteinheritbefore">SubstituteInheritBefore</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#substitutemaxlinelength">SubstituteMaxLineLength</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_substitute">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_substitute">Reportar un error</a></li></ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="substitute">Directiva <span id="Substitute">Substitute</span> <a title="Enlace permanente" href="#substitute" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Patr&oacute;n para filtrar el contenido de la respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Substitute <var>s/pattern/substitution/[infq]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_substitute</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Los valores de sustituci&oacute;n "expr=" se a&ntilde;adieron en la versi&oacute;n 2.5.1</td></tr>
+</table>
+    <p>La directiva <code class="directive">Substitute</code> especifica un
+    patr&oacute;n de b&uacute;squeda y reemplazo que se aplica al cuerpo de la respuesta.</p>
+
+    <p>El significado del patr&oacute;n se puede modificar usando cualquier
+    combinaci&oacute;n de estos indicadores:</p>
+
+    <dl>
+        <dt><code>i</code></dt>
+        <dd>Realiza una coincidencia que no distingue may&uacute;sculas y min&uacute;sculas.</dd>
+        <dt><code>n</code></dt>
+        <dd>Por defecto, el patr&oacute;n se trata como una expresi&oacute;n regular.
+        Usar el indicador <code>n</code> fuerza a que el patr&oacute;n se trate
+        como una cadena fija.</dd>
+        <dt><code>f</code></dt>
+        <dd>El indicador <code>f</code> hace que <code>mod_substitute</code> aplane el
+        resultado de una sustituci&oacute;n, permitiendo que sustituciones posteriores
+        tengan lugar en el l&iacute;mite de esta. Este es el valor por defecto.</dd>
+        <dt><code>q</code></dt>
+        <dd>El indicador <code>q</code> hace que <code>mod_substitute</code> no
+        aplane los buckets despu&eacute;s de cada sustituci&oacute;n. Esto puede
+        dar lugar a una respuesta mucho m&aacute;s r&aacute;pida y a una reducci&oacute;n en el uso
+        de memoria, pero solo debe usarse si no existe la posibilidad
+        de que el resultado de una sustituci&oacute;n llegue a coincidir con un patr&oacute;n
+        o expresi&oacute;n regular de una posterior.</dd>
+    </dl>
+
+    <p>La <var>substitution</var> puede contener texto literal y
+    referencias a grupos capturados de la expresi&oacute;n regular. Si la sustituci&oacute;n comienza con el texto
+    <code>expr=</code>, se interpreta como una <a href="../expr.html">
+    expresi&oacute;n</a> que permite acceder a variables de entorno y
+    valores de cabecera. </p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Location "/"&gt;
+    AddOutputFilterByType SUBSTITUTE text/html
+    Substitute "s/foo/bar/ni"
+&lt;/Location&gt;</pre>
+</div>
+
+    <p>El car&aacute;cter que se usa para separar (o "delimitar") las
+    distintas partes de la cadena de sustituci&oacute;n se denomina
+    "delimitador", y lo m&aacute;s habitual es usar una barra para este
+    prop&oacute;sito.</p>
+
+    <p>Si el patr&oacute;n o la sustituci&oacute;n contienen un car&aacute;cter de barra,
+    se puede usar un delimitador alternativo para que la
+    directiva sea m&aacute;s legible:</p>
+
+    <div class="example"><h3>Ejemplo de uso de un delimitador alternativo</h3><pre class="prettyprint lang-config">&lt;Location "/"&gt;
+    AddOutputFilterByType SUBSTITUTE text/html
+    Substitute "s|&lt;BR */?&gt;|&lt;br /&gt;|i"
+&lt;/Location&gt;</pre>
+</div>
+
+    <p>Se pueden usar referencias a grupos capturados tanto en la comparaci&oacute;n como en la sustituci&oacute;n,
+    cuando se usan expresiones regulares, como se ilustra en el siguiente ejemplo: </p>
+    <div class="example"><h3>Ejemplo de uso de referencias a grupos capturados</h3><pre class="prettyprint lang-config">&lt;Location "/"&gt;
+    AddOutputFilterByType SUBSTITUTE text/html
+    # "foo=k,bar=k" -&gt; "foo/bar=k"
+    Substitute "s|foo=(\w+),bar=\1|foo/bar=$1|"
+&lt;/Location&gt;</pre>
+</div>
+
+    <p> Cuando se usa una <a href="../expr.html">expresi&oacute;n</a> para la
+    <var>substitution</var>, las referencias a grupos capturados de la expresi&oacute;n regular deben
+    escaparse con una barra invertida ('\') como se ilustra en el siguiente ejemplo:</p>
+    <div class="example"><h3>Ejemplo de expresi&oacute;n</h3><pre class="prettyprint lang-config">&lt;Location "/"&gt;
+    AddOutputFilterByType SUBSTITUTE text/html
+    Substitute "s/example.com/expr=%{HTTP:HOST}/i"
+    Substitute "s/Hello, (\S+)/expr=Hello from %{REQUEST_URI}, \$1/i"
+&lt;/Location&gt;</pre>
+</div>
+
+    <div class="warning"><h3>Expresiones y cach&eacute;</h3>
+    <p>Debe tenerse precauci&oacute;n al realizar sustituciones que referencien
+    cabeceras de petici&oacute;n HTTP. Debido a que este m&oacute;dulo opera despu&eacute;s de que las cabeceras de respuesta
+    se hayan enviado, el <a href="../expr.html">analizador de expresiones</a> no puede a&ntilde;adir
+    las cabeceras de petici&oacute;n HTTP referenciadas a la cabecera Vary de salida. </p>
+    </div>
+
+    <p>Un escenario de uso habitual de <code>mod_substitute</code> es la
+    situaci&oacute;n en la que un servidor front-end reenv&iacute;a peticiones a un servidor
+    back-end que devuelve HTML con URLs incrustadas codificadas de forma fija que hacen referencia
+    al servidor back-end. Estas URLs no funcionan para el usuario final,
+    ya que el servidor back-end no es accesible.</p>
+
+    <p>En este caso, <code>mod_substitute</code> se puede usar para reescribir
+    esas URLs de forma que funcionen desde el front-end:</p>
+
+    <div class="example"><h3>Reescritura de URLs incrustadas en contenido proxificado</h3><pre class="prettyprint lang-config">ProxyPass        "/blog/" "http://internal.blog.example.com/"
+ProxyPassReverse "/blog/" "http://internal.blog.example.com/"
+
+Substitute "s|http://internal.blog.example.com/|http://www.example.com/blog/|i"</pre>
+</div>
+
+    <p><code class="directive"><a href="../mod/mod_proxy.html#proxypassreverse">ProxyPassReverse</a></code>
+    modifica cualquier cabecera <code>Location</code> (de redirecci&oacute;n) enviada
+    por el servidor back-end, y, en este ejemplo,
+    <code class="directive">Substitute</code> se encarga del resto del problema
+    corrigiendo tambi&eacute;n la respuesta HTML.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="substituteinheritbefore">Directiva <span id="SubstituteInheritBefore">SubstituteInheritBefore</span> <a title="Enlace permanente" href="#substituteinheritbefore" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cambia el orden de fusi&oacute;n de los patrones heredados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SubstituteInheritBefore on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SubstituteInheritBefore on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_substitute</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.4.17 y posteriores</td></tr>
+</table>
+    <p>Indica si se deben aplicar primero los patrones <code class="directive"><a href="#substitute">Substitute</a></code>
+    heredados (<code>on</code>), o despu&eacute;s de los del contexto
+    actual (<code>off</code>).
+    Esta &uacute;ltima opci&oacute;n era el valor por defecto en las versiones 2.4 y anteriores, pero cambi&oacute;
+    a partir de la versi&oacute;n 2.5, por lo que establecer <code class="directive">SubstituteInheritBefore</code>
+    en <code>off</code> permite restaurar el comportamiento heredado.
+    <code class="directive">SubstituteInheritBefore</code> es a su vez heredable,
+    por lo que los contextos que lo heredan (los que no especifican su propio
+    valor de <code class="directive">SubstituteInheritBefore</code>) aplicar&aacute;n el
+    orden de fusi&oacute;n definido m&aacute;s cercano.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="substitutemaxlinelength">Directiva <span id="SubstituteMaxLineLength">SubstituteMaxLineLength</span> <a title="Enlace permanente" href="#substitutemaxlinelength" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el tama&ntilde;o m&aacute;ximo de l&iacute;nea</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SubstituteMaxLineLength <var>bytes</var>(b|B|k|K|m|M|g|G)</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SubstituteMaxLineLength 1m</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_substitute</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.4.11 y posteriores</td></tr>
+</table>
+    <p>El tama&ntilde;o m&aacute;ximo de l&iacute;nea gestionado por <code class="module"><a href="../mod/mod_substitute.html">mod_substitute</a></code>
+    est&aacute; limitado para restringir el uso de memoria. El l&iacute;mite se puede configurar
+    usando <code class="directive">SubstituteMaxLineLength</code>.
+    El valor se puede indicar como un n&uacute;mero de bytes y se puede sufijar
+    con una &uacute;nica letra <code>b</code>, <code>B</code>, <code>k</code>,
+    <code>K</code>, <code>m</code>, <code>M</code>, <code>g</code>,
+    <code>G</code> para indicar el tama&ntilde;o en bytes, kilobytes, megabytes
+    o gigabytes respectivamente.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Location "/"&gt;
+    AddOutputFilterByType SUBSTITUTE text/html
+    SubstituteMaxLineLength 10m
+    Substitute "s/foo/bar/ni"
+&lt;/Location&gt;</pre>
+</div>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_substitute.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_substitute.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_substitute.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

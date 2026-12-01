@@ -1,0 +1,229 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_env - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_env</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_env.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_env.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_env.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Modifica el entorno que se pasa a los scripts CGI y a las
+p&aacute;ginas SSI</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>env_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_env.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo permite controlar las variables de entorno internas que
+    usan varios m&oacute;dulos del servidor HTTP Apache. Estas variables tambi&eacute;n se
+    proporcionan a los scripts CGI como variables de entorno nativas del sistema, y est&aacute;n disponibles
+    para su uso en p&aacute;ginas SSI. Las variables de entorno pueden pasarse desde el shell
+    que invoc&oacute; el proceso <code class="program"><a href="../programs/httpd.html">httpd</a></code>. Alternativamente,
+    las variables de entorno pueden definirse o eliminarse dentro del proceso de configuraci&oacute;n.</p>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#passenv">PassEnv</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#setenv">SetEnv</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#setenvfromfile">SetEnvFromFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#unsetenv">UnsetEnv</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_env">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_env">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../env.html">Variables de entorno</a></li>
+<li><code class="directive"><a href="../mod/mod_setenvif.html#setenvif">SetEnvIf</a></code></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="passenv">Directiva <span id="PassEnv">PassEnv</span> <a title="Enlace permanente" href="#passenv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Pasa variables de entorno desde el shell</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PassEnv <var>env-variable</var> [<var>env-variable</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_env</td></tr>
+</table>
+    <p>Especifica una o m&aacute;s variables de entorno nativas del sistema para hacerlas disponibles
+    como variables de entorno internas, que est&aacute;n disponibles para los m&oacute;dulos del servidor HTTP Apache,
+    as&iacute; como propagadas a los scripts CGI y a las p&aacute;ginas SSI. Los valores proceden del
+    entorno nativo del sistema operativo del shell que invoc&oacute; el
+    proceso <code class="program"><a href="../programs/httpd.html">httpd</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">PassEnv LD_LIBRARY_PATH</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="setenv">Directiva <span id="SetEnv">SetEnv</span> <a title="Enlace permanente" href="#setenv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define variables de entorno</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SetEnv <var>env-variable</var> [<var>value</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_env</td></tr>
+</table>
+    <p>Define una variable de entorno interna, que despu&eacute;s est&aacute; disponible para los m&oacute;dulos
+    del servidor HTTP Apache, y se pasa a los scripts CGI y a las p&aacute;ginas SSI.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SetEnv SPECIAL_PATH /foo/bin</pre>
+</div>
+
+    <p> Si omite el argumento <var>value</var>, la variable se define con
+    una cadena vac&iacute;a.</p>
+
+    <div class="note"><p>Las variables de entorno internas definidas por esta directiva se establecen
+    <em>despu&eacute;s</em> de que se ejecuten la mayor&iacute;a de las directivas de procesamiento temprano de la petici&oacute;n, como el
+    control de acceso y la asignaci&oacute;n de URI a nombre de archivo. Si la variable de entorno que est&aacute;
+    definiendo est&aacute; pensada como entrada para esta fase temprana de procesamiento, como la
+    directiva <code class="directive"><a href="../mod/mod_rewrite.html#rewriterule">RewriteRule</a></code>, en su lugar deber&iacute;a
+    definir la variable de entorno con
+    <code class="directive"><a href="../mod/mod_setenvif.html#setenvif">SetEnvIf</a></code>.</p>
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../env.html">Variables de entorno</a></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="setenvfromfile">Directiva <span id="SetEnvFromFile">SetEnvFromFile</span> <a title="Enlace permanente" href="#setenvfromfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define variables de entorno a partir de un archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SetEnvFromFile <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_env</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+    <p>Define variables de entorno internas le&iacute;das de un archivo, que despu&eacute;s est&aacute;n
+    disponibles para los m&oacute;dulos del servidor HTTP Apache, y se pasan a los scripts CGI y a
+    las p&aacute;ginas SSI. Esto es equivalente a una serie de directivas <code class="directive"><a href="#setenv">SetEnv</a></code>, una por variable, pero mantiene
+    los valores en un archivo independiente.</p>
+
+    <p><var>file-path</var> es una ruta absoluta o una ruta relativa
+    a <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>. El archivo se lee
+    una vez cuando se procesa la configuraci&oacute;n; los cambios en &eacute;l solo surten efecto despu&eacute;s de
+    reiniciar el servidor.</p>
+
+    <p>Cada l&iacute;nea del archivo tiene la forma <code>name=value</code>. Las l&iacute;neas en blanco
+    y las que comienzan por <code>#</code> se ignoran, y los espacios en blanco iniciales y
+    finales se eliminan. Si una l&iacute;nea no contiene ning&uacute;n <code>=</code>, la
+    variable se define con una cadena vac&iacute;a. Una l&iacute;nea que termine en barra invertida
+    (<code>\</code>) contin&uacute;a en la siguiente l&iacute;nea, igual que en los archivos de
+    configuraci&oacute;n principales.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SetEnvFromFile conf/app.env</pre>
+</div>
+
+    <div class="example"><h3>Archivo de ejemplo (<code>conf/app.env</code>)</h3><pre class="prettyprint lang-config">      # Configuraci&oacute;n de la aplicaci&oacute;n
+      APP_MODE=production
+      SPECIAL_PATH=/foo/bin</pre>
+</div>
+
+    <div class="note"><p>Como con <code class="directive"><a href="#setenv">SetEnv</a></code>, las
+    variables se definen <em>despu&eacute;s</em> de que se ejecuten la mayor&iacute;a de las directivas de procesamiento temprano
+    de la petici&oacute;n, como el control de acceso y la asignaci&oacute;n de URI a nombre de archivo.</p>
+    </div>
+
+    <div class="warning"><h3>Seguridad</h3>
+    <p>A diferencia de <code class="directive"><a href="#setenv">SetEnv</a></code>, esta directiva
+    lee el <em>contenido</em> de un archivo en el entorno interno, donde
+    puede quedar expuesto a trav&eacute;s de CGI, SSI, registros y otros consumidores. Para
+    evitar que un autor no confiable divulgue el contenido de cualquier archivo
+    legible por el servidor (por ejemplo, archivos de configuraci&oacute;n o credenciales
+    situados en otro lugar del host), <code class="directive">SetEnvFromFile</code>
+    <strong>no</strong> est&aacute; permitida en archivos <code>.htaccess</code>; solo puede
+    usarse en la configuraci&oacute;n principal del servidor.</p>
+    </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../env.html">Variables de entorno</a></li>
+<li><code class="directive"><a href="#setenv">SetEnv</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="unsetenv">Directiva <span id="UnsetEnv">UnsetEnv</span> <a title="Enlace permanente" href="#unsetenv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina variables del entorno</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>UnsetEnv <var>env-variable</var> [<var>env-variable</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_env</td></tr>
+</table>
+    <p>Elimina una o m&aacute;s variables de entorno internas de las que se pasan
+    a los scripts CGI y a las p&aacute;ginas SSI.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">UnsetEnv LD_LIBRARY_PATH</pre>
+</div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_env.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_env.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_env.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authz_owner - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authz_owner</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_owner.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_owner.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_owner.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_authz_owner.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_authz_owner.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autorizaci&oacute;n basada en la propiedad del archivo</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authz_owner_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authz_owner.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo autoriza el acceso a archivos comparando el id de usuario usado
+    para la autenticaci&oacute;n HTTP (el id de usuario web) con el propietario o
+    grupo del sistema de archivos del archivo solicitado. El nombre de usuario y la contrase&ntilde;a
+    proporcionados deben haber sido ya verificados correctamente por un m&oacute;dulo de autenticaci&oacute;n,
+    como <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>. <code class="module"><a href="../mod/mod_authz_owner.html">mod_authz_owner</a></code>
+    reconoce dos argumentos para la directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>, <code>file-owner</code> y
+    <code>file-group</code>, como se indica a continuaci&oacute;n:</p>
+
+    <dl>
+      <dt><code>file-owner</code></dt>
+      <dd>El nombre de usuario web proporcionado debe coincidir con el nombre que el sistema
+      asigna al propietario del archivo solicitado. Es decir, si el sistema operativo
+      indica que el archivo solicitado pertenece a <code>jones</code>, entonces el
+      nombre de usuario usado para acceder a &eacute;l a trav&eacute;s de la web debe ser tambi&eacute;n
+      <code>jones</code>.</dd>
+
+      <dt><code>file-group</code></dt>
+      <dd>El nombre del grupo del sistema propietario del archivo debe estar presente
+      en una base de datos de grupos, proporcionada, por ejemplo, por <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> o <code class="module"><a href="../mod/mod_authz_dbm.html">mod_authz_dbm</a></code>,
+      y el nombre de usuario web debe ser miembro de ese grupo. Por ejemplo, si
+      el sistema operativo indica que el archivo solicitado pertenece al grupo (del sistema)
+      <code>accounts</code>, el grupo <code>accounts</code> debe
+      aparecer en la base de datos de grupos y el nombre de usuario web usado en la petici&oacute;n
+      debe ser miembro de ese grupo.</dd>
+    </dl>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Si <code class="module"><a href="../mod/mod_authz_owner.html">mod_authz_owner</a></code> se usa para autorizar
+      un recurso que en realidad no est&aacute; presente en el sistema de archivos
+      (<em>i.e.</em> un recurso virtual), denegar&aacute; el acceso.</p>
+
+      <p>En particular, nunca autorizar&aacute; los recursos de <a href="../content-negotiation.html#multiviews">negociaci&oacute;n de contenido
+      "MultiViews"</a>.</p>
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos de configuraci&oacute;n</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<p>Este m&oacute;dulo no suministra ninguna
+            directiva.</p>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authz_owner">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authz_owner">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos de configuraci&oacute;n <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+    <h3 id="examples.file-owner">Require file-owner</h3>
+      <p>Considere un sistema multiusuario que ejecuta el servidor web Apache, en el que
+      cada usuario tiene sus propios archivos en <code>~/public_html/private</code>. Suponiendo que existe una &uacute;nica
+      base de datos <code class="directive"><a href="../mod/mod_authn_dbm.html#authdbmuserfile">AuthDBMUserFile</a></code>
+      que enumera todos sus nombres de usuario web, y que estos nombres de usuario coinciden
+      con los nombres de usuario del sistema que realmente son propietarios de los archivos en el servidor, entonces
+      la siguiente configuraci&oacute;n permitir&iacute;a que solo el propio usuario acceda a sus
+      propios archivos. Al usuario <code>jones</code> no se le permitir&iacute;a acceder a
+      archivos en <code>/home/smith/public_html/private</code> a menos que
+      pertenecieran a <code>jones</code> en lugar de a <code>smith</code>.</p>
+
+      <pre class="prettyprint lang-config">&lt;Directory "/home/*/public_html/private"&gt;
+    AuthType Basic
+    AuthName "MyPrivateFiles"
+    AuthBasicProvider dbm
+    AuthDBMUserFile "/usr/local/apache2/etc/.htdbm-all"
+    Require file-owner
+&lt;/Directory&gt;</pre>
+
+    
+
+    <h3 id="examples.file-group">Require file-group</h3>
+      <p>Considere un sistema similar al descrito anteriormente, pero con
+      algunos usuarios que comparten sus archivos de proyecto en
+      <code>~/public_html/project-foo</code>. Los archivos pertenecen al
+      grupo del sistema <code>foo</code> y existe una &uacute;nica base de datos <code class="directive"><a href="../mod/mod_authz_dbm.html#authdbmgroupfile">AuthDBMGroupFile</a></code> que
+      contiene todos los nombres de usuario web y su pertenencia a grupos,
+      <em>i.e.</em> deben ser al menos miembros de un grupo llamado
+      <code>foo</code>. As&iacute;, si <code>jones</code> y <code>smith</code>
+      son ambos miembros del grupo <code>foo</code>, ambos estar&aacute;n
+      autorizados a acceder a los directorios <code>project-foo</code> de
+      cada uno.</p>
+
+      <pre class="prettyprint lang-config">&lt;Directory "/home/*/public_html/project-foo"&gt;
+    AuthType Basic
+    AuthName "Project Foo Files"
+    AuthBasicProvider dbm
+
+    # base de datos combinada de usuarios/grupos
+    AuthDBMUserFile  "/usr/local/apache2/etc/.htdbm-all"
+    AuthDBMGroupFile "/usr/local/apache2/etc/.htdbm-all"
+
+    Satisfy All
+    Require file-group
+&lt;/Directory&gt;</pre>
+
+    
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_owner.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_owner.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_owner.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_authz_owner.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_authz_owner.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

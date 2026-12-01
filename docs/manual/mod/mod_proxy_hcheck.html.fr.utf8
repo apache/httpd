@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_proxy_hcheck.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_hcheck.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_hcheck.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>Check up dynamique des membres du groupe de r&eacute;partition de charge
@@ -98,17 +99,22 @@
     <tr><td>hcpasses</td>
         <td>1</td>
         <td>Nombre de check up &agrave; passer avec succ&egrave;s avant de remettre en service
-	l'&eacute;quipier</td></tr>
+	l'&eacute;quipier (un nombre entier sup&eacute;rieur ou &eacute;gal &agrave; 0)</td></tr>
     <tr><td>hcfails</td>
         <td>1</td>
-        <td>Nombre de check up &eacute;chou&eacute;s avant mettre hors service l'&eacute;quipier</td></tr>
+        <td>Nombre de check up &eacute;chou&eacute;s avant mettre hors service l'&eacute;quipier (un
+	nombre entier sup&eacute;rieur ou &eacute;gal &agrave; 0)</td></tr>
     <tr><td>hcinterval</td>
         <td>30</td>
         <td>Intervalle entre deux check up en secondes (par d&eacute;faut effectu&eacute;
 	toutes les 30 secondes). Utilise la syntaxe <a href="directive-dict.html#Syntax">time-interval</a>.</td></tr>
     <tr><td>hcuri</td>
         <td>&nbsp;</td>
-        <td>URI suppl&eacute;mentaire &agrave; ajouter &agrave; l'URL de l'&eacute;quipier pour le check up.</td></tr>
+        <td>URI suppl&eacute;mentaire &agrave; ajouter &agrave; l'URL de l'&eacute;quipier pour le check up.
+	Il est ajout&eacute; au chemin de l&rsquo;URL de l&rsquo;&eacute;quipier, s&rsquo;il existe, avec un
+	slash unique, si bien que <code>ping</code> et <code>/ping</code> sont
+	identiques. Une modification apport&eacute;e au <code>balancer-manager</code>
+	sera prise en compte lors de la v&eacute;rification suivante.</td></tr>
     <tr><td>hctemplate</td>
         <td>&nbsp;</td>
         <td>Nom du mod&egrave;le cr&eacute;&eacute; via <code class="directive"><a href="#proxyhctemplate">ProxyHCTemplate</a></code> &agrave;
@@ -120,6 +126,20 @@
             <em>Si ce param&egrave;tre est absent, un &eacute;tat HTTP de 2xx &agrave; 3xx est
 	    interpr&eacute;t&eacute; comme un check up r&eacute;ussi.</em></td></tr>
     </table>
+</div>
+
+<div class="note"><h3>Ce qu&rsquo;un contr&ocirc;le sanitaire accepte</h3>
+  <p>La fiabilit&eacute; du serveur dorsal n&rsquo;est pas assur&eacute;e. Une v&eacute;rification &eacute;choue
+  si la r&eacute;ponse n&rsquo;est pas compl&egrave;te (les en-t&ecirc;tes doivent se terminer avec une
+  ligne vide, pas &agrave; la fin de la connexion), ou si elle contient plus de 100 champs
+  d&rsquo;en-t&ecirc;te, si une ligne d&rsquo;en-t&ecirc;te est trop longue ou si l&rsquo;&eacute;change prend plus
+  longtemps que la valeur de <code>timeout</code> de l&rsquo;&eacute;quipier (worker) (ou la
+  directive <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code> du serveur si
+  l&rsquo;&eacute;quipier n&rsquo;en poss&egrave;de pas)&nbsp;; un dorsal qui continue &agrave; envoyer ne peut
+  maintenir une v&eacute;rification ouverte. Pour les &eacute;quipiers <code>https</code>, la
+  v&eacute;rification envoie le nom de serveur (SNI) et v&eacute;rifie le nom du certificat
+  comme le ferait une requ&ecirc;te mandat&eacute;e pour le m&ecirc;me &eacute;quipier, en tenant compte
+  des directives <code>SSLProxy*</code> de <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>.</p>
 </div>
 
 <div class="note"><h3>Compatibilit&eacute; :</h3>
@@ -218,7 +238,10 @@ ProxyPass "/apps"     "balancer://foo"
     <p>Si l'on utilise une m&eacute;thode de check up (par exemple <code>GET</code>)
     qui g&eacute;n&egrave;re un corps de r&eacute;ponse, ce corps peut lui-m&ecirc;me &ecirc;tre auscult&eacute; via
     <code>ap_expr</code> en utilisant la fonction associ&eacute;e aux expressions
-    <code>hc()</code> sp&eacute;cifique &agrave; ce module.</p>
+    <code>hc()</code> sp&eacute;cifique &agrave; ce module. Le corps est transf&eacute;r&eacute; en m&eacute;moire
+    pour un &eacute;quipier qui poss&egrave;de un <code>hcexpr</code>, et pour un maximum de 1
+    Mo : un corps plus grand fera &eacute;chouer le check-up. Sans la pr&eacute;sence d&rsquo;un
+    <code>hcexpr</code>, le corps est lu et supprim&eacute;.</p>
 
     <p>Dans l'exemple suivant, on envoie une requ&ecirc;te <code>GET</code> au serveur
     d'arri&egrave;re-plan, et si le corps de la r&eacute;ponse contient la cha&icirc;ne <em>Under
@@ -289,6 +312,7 @@ serveur, du jeu de threads utilis&eacute; pour le check up des
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_proxy_hcheck.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_hcheck.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_hcheck.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>

@@ -1,0 +1,397 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_dbd - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_dbd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Gestiona conexiones a bases de datos SQL</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>dbd_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_dbd.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p><code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> gestiona las conexiones a bases de datos SQL usando
+    <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a>. Proporciona conexiones de base de datos a petici&oacute;n
+    de los m&oacute;dulos que necesitan funciones de base de datos SQL, y se encarga de
+    gestionar las bases de datos con una eficiencia y escalabilidad &oacute;ptimas
+    tanto para MPMs con hilos como sin hilos. Para m&aacute;s detalles, visite el
+    sitio web de <a href="http://apr.apache.org/">APR</a>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#pooling">Agrupaci&oacute;n de conexiones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#connecting">Conexi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#API">API DBD de Apache</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#prepared">Sentencias preparadas SQL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#security">ADVERTENCIA DE SEGURIDAD</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#dbdexptime">DBDExptime</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdinitsql">DBDInitSQL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdkeep">DBDKeep</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdmax">DBDMax</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdmin">DBDMin</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdparams">DBDParams</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdpersist">DBDPersist</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdpreparesql">DBDPrepareSQL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dbdriver">DBDriver</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_dbd">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_dbd">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="pooling">Agrupaci&oacute;n de conexiones <a title="Enlace permanente" href="#pooling" class="permalink">&para;</a></h2>
+    <p>Este m&oacute;dulo gestiona las conexiones a bases de datos de una manera
+    optimizada para la plataforma. En plataformas sin hilos,
+    proporciona una conexi&oacute;n persistente al estilo del cl&aacute;sico LAMP
+    (Linux, Apache, MySQL, Perl/PHP/Python).
+    En plataformas con hilos, proporciona un <em>pool de conexiones</em>
+    mucho m&aacute;s escalable y eficiente, como se
+    describe en <a href="http://www.apachetutor.org/dev/reslist">este
+    art&iacute;culo en ApacheTutor</a>. Tenga en cuenta que <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code>
+    sustituye a los m&oacute;dulos presentados en ese art&iacute;culo.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="connecting">Conexi&oacute;n <a title="Enlace permanente" href="#connecting" class="permalink">&para;</a></h2>
+
+    <p>Para conectarse a su base de datos, necesitar&aacute; especificar
+    un driver y los par&aacute;metros de conexi&oacute;n. Estos var&iacute;an de
+    un motor de base de datos a otro. Por ejemplo, para conectarse
+    a mysql, haga lo siguiente:</p>
+
+<pre class="prettyprint lang-config">DBDriver mysql
+DBDParams host=localhost,dbname=pony,user=shetland,pass=appaloosa</pre>
+
+
+    <p>Despu&eacute;s puede usar esta conexi&oacute;n en diversos otros
+    m&oacute;dulos, incluyendo <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>,
+    <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code> y <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code>.
+    En la documentaci&oacute;n de cada uno de esos m&oacute;dulos encontrar&aacute;
+    m&aacute;s ejemplos de uso.</p>
+
+    <p>Consulte <code class="directive">DBDParams</code> para obtener informaci&oacute;n
+    sobre la cadena de conexi&oacute;n de cada uno de los drivers de base de datos admitidos.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="API">API DBD de Apache <a title="Enlace permanente" href="#API" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> exporta cinco funciones para que las usen
+    otros m&oacute;dulos. La API es la siguiente:</p>
+
+<pre class="prettyprint lang-c">typedef struct {
+    apr_dbd_t *handle;
+    apr_dbd_driver_t *driver;
+    apr_hash_t *prepared;
+} ap_dbd_t;
+
+/* Export functions to access the database */
+
+/* acquire a connection that MUST be explicitly closed.
+ * Returns NULL on error
+ */
+AP_DECLARE(ap_dbd_t*) ap_dbd_open(apr_pool_t*, server_rec*);
+
+/* release a connection acquired with ap_dbd_open */
+AP_DECLARE(void) ap_dbd_close(server_rec*, ap_dbd_t*);
+
+/* acquire a connection that will have the lifetime of a request
+ * and MUST NOT be explicitly closed.  Return NULL on error.
+ * This is the preferred function for most applications.
+ */
+AP_DECLARE(ap_dbd_t*) ap_dbd_acquire(request_rec*);
+
+/* acquire a connection that will have the lifetime of a connection
+ * and MUST NOT be explicitly closed.  Return NULL on error.
+ */
+AP_DECLARE(ap_dbd_t*) ap_dbd_cacquire(conn_rec*);
+
+/* Prepare a statement for use by a client module */
+AP_DECLARE(void) ap_dbd_prepare(server_rec*, const char*, const char*);
+
+/* Also export them as optional functions for modules that prefer it */
+APR_DECLARE_OPTIONAL_FN(ap_dbd_t*, ap_dbd_open, (apr_pool_t*, server_rec*));
+APR_DECLARE_OPTIONAL_FN(void, ap_dbd_close, (server_rec*, ap_dbd_t*));
+APR_DECLARE_OPTIONAL_FN(ap_dbd_t*, ap_dbd_acquire, (request_rec*));
+APR_DECLARE_OPTIONAL_FN(ap_dbd_t*, ap_dbd_cacquire, (conn_rec*));
+APR_DECLARE_OPTIONAL_FN(void, ap_dbd_prepare, (server_rec*, const char*, const char*));</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="prepared">Sentencias preparadas SQL <a title="Enlace permanente" href="#prepared" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> admite sentencias preparadas SQL en nombre
+    de los m&oacute;dulos que deseen usarlas. A cada sentencia preparada
+    se le debe asignar un nombre (etiqueta), y se almacenan en un hash:
+    el campo <code>prepared</code> de un <code>ap_dbd_t</code>.
+    Las entradas del hash son de tipo <code>apr_dbd_prepared_t</code>
+    y pueden usarse en cualquiera de los comandos de consulta o selecci&oacute;n SQL
+    de sentencias preparadas de apr_dbd.</p>
+
+    <p>Corresponde a los m&oacute;dulos que usan dbd emplear las sentencias preparadas
+    y documentar qu&eacute; sentencias se pueden especificar en httpd.conf,
+    o proporcionar sus propias directivas y usar <code>ap_dbd_prepare</code>.</p>
+
+	<div class="warning"><h3>Advertencia</h3>
+	Cuando se usan sentencias preparadas con una base de datos MySQL, es preferible establecer
+	<code>reconnect</code> a 0 en la cadena de conexi&oacute;n para evitar errores que
+	surgen cuando el cliente de MySQL reconecta sin restablecer correctamente las
+	sentencias preparadas. Si se establece a 1, se intentar&aacute; reparar cualquier conexi&oacute;n
+	rota, pero como mod_dbd no es informado de ello, las sentencias preparadas quedar&aacute;n invalidadas.
+	</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">ADVERTENCIA DE SEGURIDAD <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+
+    <p>Toda aplicaci&oacute;n web/base de datos necesita protegerse contra ataques de
+    inyecci&oacute;n SQL. En la mayor&iacute;a de los casos, Apache DBD es seguro, porque
+    las aplicaciones usan sentencias preparadas, y las entradas no confiables
+    solo se usan como datos. Por supuesto, si lo usa a trav&eacute;s de m&oacute;dulos
+    de terceros, debe verificar qu&eacute; precauciones puedan requerir.</p>
+    <p>Sin embargo, el driver <var>FreeTDS</var> es intr&iacute;nsecamente
+    <strong>inseguro</strong>. La biblioteca subyacente no admite
+    sentencias preparadas, por lo que el driver las emula, y la
+    entrada no confiable se combina en la sentencia SQL.</p>
+    <p>Se puede hacer seguro <em>desinfectando</em> todas las entradas:
+    un proceso inspirado en la comprobaci&oacute;n "taint" de Perl. Cada entrada
+    se compara con una expresi&oacute;n regular, y solo se usa la coincidencia,
+    seg&uacute;n el idioma de Perl:</p>
+    <div class="example"><pre><code>  $untrusted =~ /([a-z]+)/;
+  $trusted = $1;</code></pre></div>
+    <p>Para usar esto, las expresiones regulares de desinfecci&oacute;n deben incluirse en las
+    sentencias preparadas configuradas. La expresi&oacute;n regular va inmediatamente
+    despu&eacute;s del % en la sentencia preparada, y se encierra entre
+    llaves {}. Por ejemplo, si su aplicaci&oacute;n espera una entrada
+    alfanum&eacute;rica, puede usar:</p>
+    <div class="example"><p><code>
+       <code>"SELECT foo FROM bar WHERE input = %s"</code>
+    </code></p></div>
+    <p>con otros drivers, sin sufrir nada peor que una consulta fallida.
+    Pero con FreeTDS necesitar&iacute;a:</p>
+    <div class="example"><p><code>
+       <code>"SELECT foo FROM bar WHERE input = %{([A-Za-z0-9]+)}s"</code>
+    </code></p></div>
+    <p>Ahora cualquier cosa que no coincida con el grupo $1 de la expresi&oacute;n
+    regular se descarta, de modo que la sentencia es segura.</p>
+    <p>Una alternativa a esto puede ser el driver ODBC de terceros,
+    que ofrece la seguridad de sentencias preparadas genuinas.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdexptime">Directiva <span id="DBDExptime">DBDExptime</span> <a title="Enlace permanente" href="#dbdexptime" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo de keepalive para conexiones inactivas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDExptime <var>time-in-seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DBDExptime 300</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Establece el tiempo que se mantienen activas las conexiones inactivas
+    cuando se ha superado el n&uacute;mero de conexiones especificado en DBDKeep
+    (solo plataformas con hilos).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdinitsql">Directiva <span id="DBDInitSQL">DBDInitSQL</span> <a title="Enlace permanente" href="#dbdinitsql" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ejecuta una sentencia SQL tras conectarse a una base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDInitSQL <var>"SQL statement"</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Los m&oacute;dulos que lo deseen pueden hacer que se ejecuten una o m&aacute;s
+    sentencias SQL al crearse una conexi&oacute;n a una base de datos. Un ejemplo
+    de uso ser&iacute;a inicializar ciertos valores o a&ntilde;adir una entrada de registro
+    cuando se establece una nueva conexi&oacute;n a la base de datos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdkeep">Directiva <span id="DBDKeep">DBDKeep</span> <a title="Enlace permanente" href="#dbdkeep" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo sostenido de conexiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDKeep <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DBDKeep 2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Establece el n&uacute;mero m&aacute;ximo de conexiones por proceso que se
+    mantendr&aacute;n, salvo para atender picos de demanda (solo
+    plataformas con hilos).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdmax">Directiva <span id="DBDMax">DBDMax</span> <a title="Enlace permanente" href="#dbdmax" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de conexiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDMax <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DBDMax 10</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Establece el n&uacute;mero m&aacute;ximo absoluto de conexiones por proceso
+    (solo plataformas con hilos).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdmin">Directiva <span id="DBDMin">DBDMin</span> <a title="Enlace permanente" href="#dbdmin" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&iacute;nimo de conexiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDMin <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DBDMin 1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Establece el n&uacute;mero m&iacute;nimo de conexiones por proceso (solo
+    plataformas con hilos).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdparams">Directiva <span id="DBDParams">DBDParams</span> <a title="Enlace permanente" href="#dbdparams" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Par&aacute;metros para la conexi&oacute;n a la base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDParams
+<var>param1</var>=<var>value1</var>[,<var>param2</var>=<var>value2</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Seg&uacute;n requiera el driver subyacente. Normalmente se usa para
+    pasar lo que no pueda tomar un valor por defecto entre el nombre de usuario,
+    la contrase&ntilde;a, el nombre de la base de datos, el nombre de host y el n&uacute;mero de puerto
+    para la conexi&oacute;n.</p>
+    <p>Los par&aacute;metros de cadena de conexi&oacute;n para los drivers actuales incluyen:</p>
+    <dl>
+    <dt>FreeTDS (para MSSQL y Sybase)</dt>
+    <dd>username, password, appname, dbname, host, charset, lang, server</dd>
+    <dt>MySQL</dt>
+    <dd>host, port, user, pass, dbname, sock, flags, fldsz, group, reconnect</dd>
+    <dt>Oracle</dt>
+    <dd>user, pass, dbname, server</dd>
+    <dt>PostgreSQL</dt>
+    <dd>La cadena de conexi&oacute;n se pasa directamente a <code>PQconnectdb</code></dd>
+    <dt>SQLite2</dt>
+    <dd>La cadena de conexi&oacute;n se divide por los dos puntos, y <code>part1:part2</code> se usa como <code>sqlite_open(part1, atoi(part2), NULL)</code></dd>
+    <dt>SQLite3</dt>
+    <dd>La cadena de conexi&oacute;n se pasa directamente a <code>sqlite3_open</code></dd>
+    <dt>ODBC</dt>
+    <dd>datasource, user, password, connect, ctimeout, stimeout, access, txmode, bufsize</dd>
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdpersist">Directiva <span id="DBDPersist">DBDPersist</span> <a title="Enlace permanente" href="#dbdpersist" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Si se deben usar conexiones persistentes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDPersist On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Si se establece a Off, las conexiones persistentes y agrupadas se desactivan.
+    Se abre una nueva conexi&oacute;n a la base de datos cuando la solicita un cliente,
+    y se cierra inmediatamente al liberarse. Esta opci&oacute;n es para depuraci&oacute;n
+    y servidores de bajo uso.</p>
+
+    <p>Por defecto se activa un pool de conexiones persistentes
+    (o una &uacute;nica conexi&oacute;n persistente al estilo LAMP en el caso de un
+    servidor sin hilos), y casi siempre deber&iacute;a usarse en producci&oacute;n.</p>
+
+    <p>Antes de la versi&oacute;n 2.2.2, esta directiva solo aceptaba los valores
+    <code>0</code> y <code>1</code> en lugar de <code>Off</code> y
+    <code>On</code>, respectivamente.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdpreparesql">Directiva <span id="DBDPrepareSQL">DBDPrepareSQL</span> <a title="Enlace permanente" href="#dbdpreparesql" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una sentencia preparada SQL</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDPrepareSQL <var>"SQL statement"</var> <var>label</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Para m&oacute;dulos como los de autenticaci&oacute;n que usan repetidamente una
+    &uacute;nica sentencia SQL, el rendimiento &oacute;ptimo se consigue preparando
+    la sentencia al arrancar en lugar de cada vez que se usa.
+    Esta directiva prepara una sentencia SQL y le asigna una etiqueta.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dbdriver">Directiva <span id="DBDriver">DBDriver</span> <a title="Enlace permanente" href="#dbdriver" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica un driver SQL</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DBDriver <var>name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dbd</td></tr>
+</table>
+    <p>Selecciona un driver apr_dbd por nombre. El driver debe estar instalado
+    en su sistema (en la mayor&iacute;a de los sistemas, ser&aacute; un objeto compartido o dll).
+    Por ejemplo, <code>DBDriver mysql</code> seleccionar&aacute; el driver de MySQL
+    en apr_dbd_mysql.so.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>
