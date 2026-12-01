@@ -233,3 +233,39 @@ class TestBeaconPools:
         pconf, process = measure(env, lines, r'AH10570: mod_proxy_beacon: listening', 1)
         assert (pconf, process) == (0, 0), \
             f"pconf {pconf}, process pool {process} bytes taken by the beacon"
+
+
+@needs_dependency("mod_proxy_hcheck", ProxyTestEnv.has_shared_module("proxy_hcheck"),
+                  reason="mod_proxy_hcheck not available")
+@needs_dependency("mod_info", ProxyTestEnv.has_shared_module("info"),
+                  reason="mod_info not available")
+class TestWatchdogChildInit:
+
+    @not_backported("039706610c", "mod_watchdog's child_init running before mod_proxy_balancer's")
+    def test_proxy_14_04_balancers_before_watchdogs(self, env):
+        # mod_watchdog's child_init starts the watchdog threads, whose
+        # callbacks (mod_proxy_hcheck's, mod_proxy_beacon's) walk the
+        # balancers, hcheck's as soon as it starts: the balancers' child_init
+        # must have run first.
+        conf = HttpdConf(env)
+        conf.add([
+            '<Location "/server-info">',
+            '    SetHandler server-info',
+            '    Require local',
+            '</Location>',
+            '<Proxy "balancer://wdorder">',
+            f'    BalancerMember "http://127.0.0.1:{env.http_port}/" '
+            'hcmethod=TCP hcinterval=5',
+            '</Proxy>',
+        ])
+        conf.install()
+        assert env.apache_restart() == 0
+        r = env.curl_get(f"http://127.0.0.1:{env.http_port}/server-info?hooks")
+        assert r.response and r.response["status"] == 200, r
+        body = r.response["body"].decode("latin-1")
+        m = re.search(r"<strong>Child Init:</strong>(.*?)</tt>", body, re.S)
+        assert m, "no Child Init hooks in /server-info?hooks"
+        order = re.findall(r'href="\?([^"]+\.c)"', m.group(1))
+        assert "mod_watchdog.c" in order and "mod_proxy_balancer.c" in order, order
+        assert order.index("mod_proxy_balancer.c") < order.index("mod_watchdog.c"), \
+            f"watchdogs start before the balancers are initialized: {order}"
