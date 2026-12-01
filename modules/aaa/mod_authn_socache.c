@@ -322,14 +322,36 @@ static const char *construct_key(request_rec *r, const char *context,
      * shared between protection spaces.  It is bound to the auth type
      * since what is cached differs between them: a password hash for
      * Basic, the hash of user, realm and password for Digest.
+     *
+     * Each field is joined with its byte length prefixed so that the
+     * key is injective: a field that itself contains the ':' delimiter
+     * (a form-submitted or Digest username, a realm, or a "host:port"
+     * context) cannot shift a field boundary and collide with a
+     * different (user, realm) tuple in another protection space.
      */
-    if (realm == NULL) {
-        return apr_pstrcat(r->pool, context, ":", provider, ":", ltype,
-                           ":", user, NULL);
-    }
-    else {
-        return apr_pstrcat(r->pool, context, ":", provider, ":", ltype,
-                           ":", user, ":", realm, NULL);
+    {
+        const char *fields[5];
+        struct iovec vec[10];
+        apr_size_t i, n = 0;
+
+        fields[n++] = context;
+        fields[n++] = provider;
+        fields[n++] = ltype;
+        fields[n++] = user;
+        if (realm != NULL) {
+            fields[n++] = realm;
+        }
+        for (i = 0; i < n; i++) {
+            apr_size_t len = strlen(fields[i]);
+            char *prefix = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":",
+                                        len);
+
+            vec[2 * i].iov_base = prefix;
+            vec[2 * i].iov_len = strlen(prefix);
+            vec[2 * i + 1].iov_base = (void *)fields[i];
+            vec[2 * i + 1].iov_len = len;
+        }
+        return apr_pstrcatv(r->pool, vec, 2 * n, NULL);
     }
 }
 
