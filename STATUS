@@ -208,6 +208,18 @@ HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
      2.4.x patch: https://github.com/apache/httpd/pull/995.patch
      +1: jim, 
 
+  *) mod_proxy_balancer: Set up the balancers in each child before the
+     watchdogs of mod_proxy_hcheck and mod_proxy_beacon use them.
+     trunk patch: https://github.com/apache/httpd/commit/039706610c
+     2.4.x patch: https://github.com/apache/httpd/pull/1145.patch
+     +1: jim,
+
+  *) mod_proxy_balancer: Keep the balancers and their members set up until
+     the child process exits, for threads that may still use them.
+     trunk patch: https://svn.apache.org/r1912463 (mod_proxy_balancer.c only)
+     2.4.x patch: https://github.com/apache/httpd/pull/1146.patch
+     +1: jim,
+
   *) mod_dav_fs: Add DAVLockDBType directive to select the lock database
      type, and serialize lock database access with a global mutex since
      apr_dbm does not provide thread-safe locking.
