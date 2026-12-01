@@ -20,6 +20,7 @@ try:
     from aioquic.h3.connection import H3_ALPN, H3Connection
     from aioquic.h3.events import DataReceived, HeadersReceived
     from aioquic.quic.configuration import QuicConfiguration
+    from aioquic.quic.events import StreamReset
     HAVE_AIOQUIC = True
 except ImportError:
     HAVE_AIOQUIC = False
@@ -42,8 +43,13 @@ class _MuxClient(QuicConnectionProtocol):
         self.first_data = {}
         self.last_data = {}
         self.max_gap = {}
+        self.reset = {}
 
     def quic_event_received(self, event):
+        if isinstance(event, StreamReset):
+            self.reset[event.stream_id] = event.error_code
+            if event.stream_id in self.done:
+                self.done[event.stream_id].set()
         for h3_event in self._http.handle_event(event):
             sid = h3_event.stream_id
             if isinstance(h3_event, HeadersReceived):
@@ -161,6 +167,7 @@ class _StallingClient(_MuxClient):
 
 
 STALL_TIMEOUT = 1
+H3_REQUEST_CANCELLED = 0x10c
 
 
 def _fetch(env, paths, timeout=30):
@@ -297,15 +304,31 @@ class TestQueuedResponses:
                         break
                     await asyncio.sleep(0.05)
                 assert client.stalled, "no response data arrived"
-                return ids
+                # abandoned streams must still end, or the client hangs
+                try:
+                    await asyncio.wait_for(
+                        asyncio.gather(*(client.done[sid].wait()
+                                         for sid in ids)),
+                        timeout=10,
+                    )
+                except asyncio.TimeoutError:
+                    pass
+                return client, ids
 
-        ids = asyncio.run(run())
+        client, ids = asyncio.run(run())
         log = env.httpd_error_log
         for sid in ids:
             assert log.wait_for(re.compile(
                 rf'.*HTTP/3 stream {sid} made no progress for {STALL_TIMEOUT} '
                 r'seconds; abandoning the response'), pos, timeout=5), \
                 f"stream {sid} was not abandoned"
+        unfinished = [sid for sid in ids if not client.done[sid].is_set()]
+        assert not unfinished, f"abandoned streams never ended: {unfinished}"
+        for sid in ids:
+            assert sid in client.reset, \
+                f"stream {sid} ended without a reset, its response cut short"
+            assert client.reset[sid] == H3_REQUEST_CANCELLED, \
+                f"stream {sid}: reset with {client.reset[sid]:#x}"
         # after this, stopping the OpenSSL backend needs a SIGKILL
         assert env.apache_stop() == 0
         unclean = [r'.*AH0004[56]: child process']

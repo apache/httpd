@@ -413,35 +413,42 @@ static int h3_method_is_safe(const char* method)
     return m == M_GET || m == M_OPTIONS || m == M_TRACE;
 }
 
-static void abandon_stalled_responses(h3_session* session, apr_interval_time_t stall_timeout)
+static int response_stalled(h3_session* session, h3_stream* h3s, apr_interval_time_t stall_timeout, apr_time_t now)
 {
-    if (stall_timeout <= 0)
+    if (stall_timeout <= 0 || h3s->response_cancelled || h3s->response_complete)
     {
-        return;
+        return 0;
     }
+    if (h3s->response_buffered < h3s->response_buffer_limit || now - h3s->response_progress_at < stall_timeout)
+    {
+        return 0;
+    }
+    /* One the peer can still take may be waiting behind other responses: nghttp3 sends one at a time. */
+    return !(h3s->qstream && h3q_stream_window_open(h3s->qstream) && now - session->response_progress_at < stall_timeout);
+}
+
+/* Abandon stalled responses, and reset the streams of aborted ones. Session lock held. */
+static void sweep_responses(h3_session* session, apr_interval_time_t stall_timeout)
+{
     apr_time_t now = apr_time_now();
     for (apr_hash_index_t* hi = apr_hash_first(NULL, session->streams); hi; hi = apr_hash_next(hi))
     {
         h3_stream* h3s = apr_hash_this_val(hi);
-        if (!h3s || h3s->response_cancelled || h3s->response_complete)
+        if (!h3s)
         {
             continue;
         }
-        if (h3s->response_buffered < h3s->response_buffer_limit)
+        if (response_stalled(session, h3s, stall_timeout, now))
         {
-            continue;
+            ap_log_error(APLOG_MARK, APLOG_INFO, 0, session->s, "HTTP/3 stream %" APR_INT64_T_FMT " made no progress for %" APR_TIME_T_FMT " seconds; abandoning the response", (apr_int64_t)h3s->stream_id, apr_time_sec(stall_timeout));
+            h3_stream_response_abort_locked(h3s, NGHTTP3_H3_REQUEST_CANCELLED);
         }
-        if (now - h3s->response_progress_at < stall_timeout)
+        if (h3s->response_reset)
         {
-            continue;
+            /* Only this thread may touch the QUIC connection. */
+            h3q_stream_reset(h3s->qstream, h3s->response_reset);
+            h3s->response_reset = 0;
         }
-        /* One the peer can still take may be waiting behind other responses: nghttp3 sends one at a time. */
-        if (h3s->qstream && h3q_stream_window_open(h3s->qstream) && now - session->response_progress_at < stall_timeout)
-        {
-            continue;
-        }
-        ap_log_error(APLOG_MARK, APLOG_INFO, 0, session->s, "HTTP/3 stream %" APR_INT64_T_FMT " made no progress for %" APR_TIME_T_FMT " seconds; abandoning the response", (apr_int64_t)h3s->stream_id, apr_time_sec(stall_timeout));
-        h3_stream_response_cancel_locked(h3s);
     }
 }
 
@@ -582,7 +589,7 @@ static int service_session_pass_inner(h3_io_t* io, h3_session* session)
     h3_server_conf* sconf = ap_get_module_config(s->module_config, &http3_module);
     apr_thread_mutex_lock(session->lock);
     flush_nghttp3(session);
-    abandon_stalled_responses(session, (sconf && sconf->h3_stream_timeout) ? apr_time_from_sec(sconf->h3_stream_timeout) : s->timeout);
+    sweep_responses(session, (sconf && sconf->h3_stream_timeout) ? apr_time_from_sec(sconf->h3_stream_timeout) : s->timeout);
     apr_thread_mutex_unlock(session->lock);
     apr_pool_destroy(scratch);
 

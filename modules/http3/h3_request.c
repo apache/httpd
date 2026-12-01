@@ -218,7 +218,7 @@ static apr_status_t submit_response_nva(h3_stream* h3s, nghttp3_nv* nva, size_t 
     }
     else
     {
-        h3_stream_response_cancel_locked(h3s);
+        h3_stream_response_abort_locked(h3s, NGHTTP3_H3_INTERNAL_ERROR);
     }
     apr_thread_mutex_unlock(session->lock);
     if (rv != 0)

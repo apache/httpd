@@ -268,7 +268,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
         }
         if (chunk_len == 0 || stream->response_len > SIZE_MAX - chunk_len)
         {
-            h3_stream_response_cancel_locked(stream);
+            h3_stream_response_abort_locked(stream, NGHTTP3_H3_INTERNAL_ERROR);
             apr_thread_mutex_unlock(session->lock);
             return APR_EGENERAL;
         }
@@ -276,7 +276,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
         h3_response_chunk* chunk = malloc(sizeof(*chunk) + chunk_len);
         if (!chunk)
         {
-            h3_stream_response_cancel_locked(stream);
+            h3_stream_response_abort_locked(stream, NGHTTP3_H3_INTERNAL_ERROR);
             apr_thread_mutex_unlock(session->lock);
             return APR_ENOMEM;
         }
@@ -378,6 +378,21 @@ void h3_stream_response_cancel_locked(h3_stream* stream)
     }
 }
 
+void h3_stream_response_abort_locked(h3_stream* stream, uint64_t err)
+{
+    if (!stream || stream->response_cancelled)
+    {
+        return;
+    }
+    h3_stream_response_cancel_locked(stream);
+    if (stream->session->ngh3 && !stream->session->ngh3_dead)
+    {
+        (void)nghttp3_conn_shutdown_stream_write(stream->session->ngh3, stream->stream_id);
+    }
+    stream->response_aborted = 1;
+    stream->response_reset = err;
+}
+
 void h3_stream_response_cleanup_locked(h3_stream* stream)
 {
     if (!stream)
@@ -406,6 +421,11 @@ nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_
         return NGHTTP3_ERR_CALLBACK_FAILURE;
     }
     *pflags = NGHTTP3_DATA_FLAG_NONE;
+    if (stream->response_aborted)
+    {
+        /* A resume still reaches here after the write side is shut; an EOF would pass a cut-short body off as complete. */
+        return NGHTTP3_ERR_WOULDBLOCK;
+    }
     if (stream->response_cancelled)
     {
         *pflags = NGHTTP3_DATA_FLAG_EOF;
