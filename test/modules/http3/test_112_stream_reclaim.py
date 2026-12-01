@@ -22,6 +22,8 @@ class TestStreamReclaim:
     @pytest.fixture(autouse=True, scope="class")
     @classmethod
     def _class_scope(cls, env):
+        if env.built_with_asan:
+            pytest.skip("RSS is not a measure of memory use under ASan")
         H3Conf(env).add_h3_vhost().install()
         assert env.apache_restart() == 0
 

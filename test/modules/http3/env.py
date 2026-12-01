@@ -94,6 +94,17 @@ class H3TestEnv(HttpdTestEnv):
             return False
 
     @property
+    def built_with_asan(self) -> bool:
+        """Whether httpd is AddressSanitizer instrumented: its quarantine of
+        freed memory grows RSS by far more than anything a test measuring
+        memory could tell from a leak."""
+        try:
+            with open(os.path.join(self.bin_dir, "httpd"), "rb") as fd:
+                return b"__asan_init" in fd.read()
+        except OSError:
+            return False
+
+    @property
     def h3_port(self) -> int:
         # the QUIC listener shares the number of the TLS port, over UDP
         return self.https_port
