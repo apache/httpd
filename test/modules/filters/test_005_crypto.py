@@ -42,11 +42,13 @@ def decrypt(iv, data):
 def crypto_driver(env):
     """The name of an apr crypto driver this apr-util has, or None.
     Naming a driver that cannot be loaded keeps httpd from starting."""
-    bindir = env.get_apxs_var("APR_BINDIR")
-    for config, subdir in [("apu-1-config", "apr-util-1"),
-                           ("apr-2-config", "apr-2")]:
-        config = os.path.join(bindir, config)
-        if not os.path.isfile(config):
+    # APU_CONFIG is the apu-1-config of a separate apr-util 1.x, which
+    # need not sit in APR's bindir, and is empty under APR 2.x, where
+    # apr-util is merged in and the drivers live under apr-2 instead.
+    for var, subdir in [("APU_CONFIG", "apr-util-1"),
+                        ("APR_CONFIG", "apr-2")]:
+        config = env.get_apxs_var(var)
+        if not config or not os.path.isfile(config):
             continue
         p = subprocess.run([config, "--link-ld"], capture_output=True, text=True)
         m = re.search(r'-L(\S+)', p.stdout)
