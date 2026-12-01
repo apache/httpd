@@ -16,7 +16,8 @@ class FiltersTestSetup(HttpdTestSetup):
         self.add_source_dir(os.path.dirname(inspect.getfile(FiltersTestSetup)))
         self.add_modules(["substitute", "sed", "buffer", "ext_filter", "include"])
         self.add_cgi_module()
-        self.add_optional_modules(["xml2enc", "proxy_html", "brotli", "deflate"])
+        self.add_optional_modules(["xml2enc", "proxy_html", "brotli", "deflate",
+                                   "crypto"])
 
 
 class FiltersTestEnv(HttpdTestEnv):
