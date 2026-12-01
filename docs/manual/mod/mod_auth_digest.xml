@@ -287,10 +287,12 @@ of clients</description>
     since the challenge sent back to it carries the identifier the client
     is tracked by.</p>
 
-    <p>The <var>size</var> is normally expressed in Bytes, but you
-    may follow the number with a <code>K</code> or an <code>M</code> to
-    express your value as KBytes or MBytes. For example, the following
-    directives are all equivalent:</p>
+    <p>The <var>size</var> is normally expressed in bytes, but you
+    may follow the number with a <code>K</code>, an <code>M</code>, or a
+    <code>G</code>, in upper or lower case, to express your value in
+    kilobytes, megabytes, or gigabytes; <code>B</code> is also accepted,
+    for bytes. For example, the following directives are all
+    equivalent:</p>
 
 <highlight language="config">
 AuthDigestShmemSize 1048576

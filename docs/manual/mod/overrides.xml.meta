@@ -8,6 +8,7 @@
 
   <variants>
     <variant>en</variant>
-    <variant>fr</variant>
+    <variant>es</variant>
+    <variant outdated="yes">fr</variant>
   </variants>
 </metafile>

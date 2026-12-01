@@ -6,6 +6,9 @@ import pytest
 from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 
+# for the cases a server without the change gets wrong
+COMPILE_CHECKS = not_backported("r1938962", "mod_sed expression compile checks")
+
 # mod_sed implements the Solaris 10 sed language over the response (OutputSed)
 # or the request body (InputSed).  Almost none of it was covered before, so
 # these tests walk the commands the module documents plus the paths mod_sed.c
@@ -32,28 +35,29 @@ BOUNDED = ["--max-time", "30"]
 class TestSed:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
-        self.docdir = os.path.join(env.server_dir, "htdocs", "test1")
-        self.write(env, "sed.html", DOC)
+    @classmethod
+    def _class_scope(cls, env):
+        cls.docdir = os.path.join(env.server_dir, "htdocs", "test1")
+        cls.write(env, "sed.html", DOC)
         # Same text with no newline after the last line.
-        self.write(env, "nonl.html", DOC[:-1])
-        self.write(env, "empty.html", "")
+        cls.write(env, "nonl.html", DOC[:-1])
+        cls.write(env, "empty.html", "")
         # One line per 4 KB, well past MODSED_OUTBUF_SIZE and past the 50
         # transient buckets mod_sed flushes at.
-        self.write(env, "big.html",
+        cls.write(env, "big.html",
                    "".join(f"line {i:06d} monday {'x' * 4000}\n"
                            for i in range(500)))
         # A byte from each interesting class for the l command: printable,
         # tab, DEL and three high-bit bytes.
-        self.write_bytes(env, "bytes.html", b"a\tb\x7fc\xffd\x80e\xa9f\n")
-        self.write(env, "insert.txt", "INSERTED\n")
+        cls.write_bytes(env, "bytes.html", b"a\tb\x7fc\xffd\x80e\xa9f\n")
+        cls.write(env, "insert.txt", "INSERTED\n")
         # First line has nothing for \(a*\) to capture, second has "aa".
-        self.write(env, "backref.html", "b\naab\n")
+        cls.write(env, "backref.html", "b\naab\n")
         head = "".join(
             f"line {i:06d} monday ".ljust(HUGE_LINE_LEN, "y") + "\n"
             for i in range(HUGE_HEAD_LINES))
         assert len(head) == HUGE_HEAD_LEN
-        self.write(env, "huge.html", head + "z" * HUGE_TAIL_LEN + "\n")
+        cls.write(env, "huge.html", head + "z" * HUGE_TAIL_LEN + "\n")
 
     @staticmethod
     def write(env, name, text):
@@ -453,11 +457,10 @@ class TestSed:
     # A backreference may only refer to a group which has been closed; one
     # inside the group it refers to is rejected.
     @pytest.mark.parametrize("expr", [
-        r"s/\(\(a*\)\1\)/X/",
-        r"s/\(\(\)\1*\)/X/",
+        pytest.param(r"s/\(\(a*\)\1\)/X/", marks=COMPILE_CHECKS),
+        pytest.param(r"s/\(\(\)\1*\)/X/", marks=COMPILE_CHECKS),
         r"s/\(a\1\)/X/",
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
     def test_filters_003_35(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "out of range" in err, err
@@ -488,9 +491,8 @@ class TestSed:
     # its own or following a longer directive.
     @pytest.mark.parametrize("exprs", [
         ["s/[a-"],
-        ["s/aaaa]*/b/", "s/[a-"],
+        pytest.param(["s/aaaa]*/b/", "s/[a-"], marks=COMPILE_CHECKS),
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
     def test_filters_003_39(self, env, exprs):
         err = self.configure(env, exprs, fails=True)
         assert "imbalance" in err, err
@@ -545,10 +547,9 @@ class TestSed:
     # has, rather than wrapping around.
     @pytest.mark.parametrize("expr", [
         r"s/o\{255\}/X/",
-        r"s/o\{4294967298\}/X/",
-        r"s/o\{1,4294967298\}/X/",
+        pytest.param(r"s/o\{4294967298\}/X/", marks=COMPILE_CHECKS),
+        pytest.param(r"s/o\{1,4294967298\}/X/", marks=COMPILE_CHECKS),
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
     def test_filters_003_45(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "Range endpoint too large" in err, err

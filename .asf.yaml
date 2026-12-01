@@ -30,12 +30,17 @@ github:
     squash: true
     merge: false
     rebase: true
+    squash_commit_message: PR_TITLE_AND_COMMIT_DETAILS
   features:
+    projects: true
     # Disable all extraneous repo features
     wiki: false
     issues: false
-    projects: false
     discussions: false
 notifications:
   commits: cvs@httpd.apache.org
   pullrequests: cvs@httpd.apache.org
+publish:
+  whoami: trunk  # the git branch
+  subdir: trunk  # the website subdir
+  hostname: documentation.httpd.apache.org

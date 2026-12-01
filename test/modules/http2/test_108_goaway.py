@@ -2,9 +2,11 @@
 # mod-h2 test suite
 # check the error code of GOAWAY frames sent by the server
 #
+import os
 import socket
 import ssl
 import struct
+import sys
 
 import pytest
 
@@ -24,7 +26,8 @@ class TestGoaway:
     ERR_HTTP_1_1_REQUIRED = 0x0d
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         conf = H2Conf(env, extras={
             'base': [
                 "AcceptFilter http none",
@@ -82,8 +85,11 @@ class TestGoaway:
 
     # An idle connection that runs into the server timeout is closed
     # gracefully. The GOAWAY must carry NO_ERROR and not the APR status
-    # of the timeout.
-    @not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+    # of the timeout. (Without the change only the worker MPM and mpm_winnt
+    # send that.)
+    @(not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+      if os.environ.get("MPM") == "worker" or sys.platform == "win32"
+      else (lambda f: f))
     def test_h2_108_01_idle_timeout(self, env):
         error = self._goaway_error(env, self._tls_context())
         assert error == self.ERR_NO_ERROR, f"GOAWAY error code {error}"

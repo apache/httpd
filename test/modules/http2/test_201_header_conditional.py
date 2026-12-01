@@ -7,7 +7,8 @@ from .env import H2Conf, H2TestEnv
 class TestConditionalHeaders:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         H2Conf(env).add(
             """
             KeepAlive on
@@ -42,6 +43,9 @@ class TestConditionalHeaders:
         
     @pytest.mark.skipif(True, reason="304 misses the Vary header in trunk and 2.4.x")
     def test_h2_201_03(self, env):
+        env.require(env.has_shared_module("deflate"),
+                    "mod_deflate not available", dep="mod_deflate",
+                    detected=f"no mod_deflate.so in {env.libexec_dir}")
         url = env.mkurl("https", "test1", "/006.html")
         r = env.curl_get(url, options=["-H", "Accept-Encoding: gzip"])
         assert r.response["status"] == 200

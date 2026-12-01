@@ -142,7 +142,7 @@
 <directivesynopsis>
 <name>DavQuota</name>
 <description>Set usage quota</description>
-<syntax>DavQuota Off | None | #bytes</syntax>
+<syntax>DavQuota Off | None | <var>bytes</var>[B|K|M|G]</syntax>
 <default>DavQuota Off</default>
 <contextlist><context>server config</context>
 <context>virtual host</context>
@@ -160,6 +160,12 @@
             used and available disk space is reported to 
             clients that request it.</li>
         </ul>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>10G</code> is the same
+    as <code>10737418240</code>.</p>
     
 </usage>
 </directivesynopsis>

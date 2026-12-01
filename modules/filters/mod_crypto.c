@@ -663,7 +663,7 @@ do_crypto(ap_filter_t * f, unsigned char *in, apr_off_t size, int finish)
             }
             if (ctx->ivlen < ctx->cipher->blocksize) {
                 if (finish) {
-                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, f->r, APLOGNO()
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, f->r, APLOGNO(10709)
                                   "crypto: stream ended before a full iv was read");
                     return APR_EINCOMPLETE;
                 }

@@ -159,6 +159,7 @@ struct motorz_poller_t {
     int index;                   /* 0 .. num_pollers-1 */
     apr_pool_t *pool;            /* subpool of mz->pool for this poller */
     apr_thread_t *thread;        /* the poll thread running motorz_poller_main */
+    apr_pool_t *pollset_pool;    /* see motorz_poller_create */
     apr_pollset_t *pollset;
     apr_skiplist *timeout_ring;
     apr_thread_mutex_t *mtx;     /* guards this poller's timeout_ring */
@@ -172,6 +173,8 @@ struct motorz_poller_t {
     apr_pollfd_t **listener_pfds;
     int num_listener_pfds;
     int listeners_disabled;
+    apr_uint32_t admission_paused;   /* listeners_disabled, for the workers */
+    apr_uint32_t wake_pending;       /* a wakeup is sent and not yet seen */
     apr_time_t last_enable_failure;  /* rate limits the error for it */
 };
 

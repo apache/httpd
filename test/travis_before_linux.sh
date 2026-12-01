@@ -1,5 +1,14 @@
 #!/bin/bash -xe
 
+# The 2.4.x workflow caches ~/root under a key which does not name what is
+# in it, and sets CLEAR_CACHE for the jobs which must start afresh.
+if test -v CLEAR_CACHE; then
+    rm -rf $HOME/root
+fi
+
+# The 2.4.x workflow does not set MFLAGS.
+: ${MFLAGS=-j2}
+
 : /etc/hosts --
 cat /etc/hosts
 : -- ends
@@ -32,7 +41,35 @@ function install_apx() {
     local buildconf=$4
     local prefix=${HOME}/root/${name}-${version}
     local build=${HOME}/build/${name}-${version}
-    local ref
+    local giturl=https://github.com/apache/${name}.git
+    local ref commit=tarball
+
+    if ! test -v TEST_APR_TARBALL; then
+        case ${name}:${version} in
+           apr:trunk|apr:*.x) ref=${APR_COMMIT:-refs/heads/${version}} ;;
+           apr-util:trunk|apr-util:*.x) ref=${APU_COMMIT:-refs/heads/${version}} ;;
+           *) ref=refs/tags/${version} ;;
+        esac
+    fi
+
+    # Without $ROOTID (see gha-resolve-deps.sh) the cache key does not say
+    # what was built, so an install restored here may be stale or built
+    # otherwise: pin the ref to a commit, and rebuild unless that commit,
+    # the configuration and $CC are those the install was made from.
+    if ! test -v ROOTID; then
+        if ! test -v TEST_APR_TARBALL; then
+            commit=${ref}
+            if ! [[ ${commit} =~ ^[0-9a-f]{40}$ ]]; then
+                commit=`git ls-remote ${giturl} ${ref} | cut -f1`
+                if test -z "$commit"; then
+                    : Could not determine latest commit hash for ${ref} in ${giturl} - check branch is valid?
+                    exit 1
+                fi
+                ref=${commit}
+            fi
+        fi
+        grep -q "${version} ${commit} ${config} CC=$CC" ${HOME}/root/.key-${name} || rm -rf ${prefix}
+    fi
 
     if test -d ${prefix}; then
         return 0
@@ -44,16 +81,10 @@ function install_apx() {
             tar -C ${HOME}/build -xzf -
         pushd ${build}
     else
-        case ${name}:${version} in
-           apr:trunk|apr:*.x) ref=${APR_COMMIT:-refs/heads/${version}} ;;
-           apr-util:trunk|apr-util:*.x) ref=${APU_COMMIT:-refs/heads/${version}} ;;
-           *) ref=refs/tags/${version} ;;
-        esac
-
         mkdir -p ${build}
         pushd ${build}
         git init -q
-        git fetch -q --depth=1 https://github.com/apache/${name}.git ${ref}
+        git fetch -q --depth=1 ${giturl} ${ref}
         git checkout -q FETCH_HEAD
         ./buildconf ${buildconf}
     fi
@@ -68,6 +99,10 @@ function install_apx() {
     esac
     make install
     popd
+
+    if ! test -v ROOTID; then
+        echo ${version} ${commit} "${config}" "CC=${CC}" > ${HOME}/root/.key-${name}
+    fi
 }
 
 # Allow to load $HOME/build/apache/httpd/.gdbinit
@@ -76,6 +111,24 @@ echo "add-auto-load-safe-path $HOME/work/httpd/httpd/.gdbinit" >> $HOME/.gdbinit
 # Unless either SKIP_TESTING or NO_TEST_FRAMEWORK are set, install
 # CPAN modules required to run the Perl test framework.
 if ! test -v SKIP_TESTING -o -v NO_TEST_FRAMEWORK; then
+    # Clear CPAN cache if necessary
+    if [ -v CLEAR_CACHE ]; then rm -rf ~/perl5; fi
+
+    if ! perl -V > perlver; then
+        : Perl binary broken
+        perl -V
+        exit 1
+    fi
+
+    # Compare the current "perl -V" output with the output at the time
+    # the cache was built; flush the cache if it's changed to avoid
+    # failure later when /usr/bin/perl refuses to load a mismatched XS
+    # module.
+    if ! cmp -s perlver ~/perl5/.perlver; then
+        : Purging cache since "perl -V" output has changed
+        rm -rf ~/perl5
+    fi
+
     cpanm --local-lib=~/perl5 local::lib && eval $(perl -I ~/perl5/lib/perl5/ -Mlocal::lib)
 
     pkgs="LWP::Protocol::https                                          \
@@ -88,6 +141,9 @@ if ! test -v SKIP_TESTING -o -v NO_TEST_FRAMEWORK; then
     # otherwise.
     CC=gcc cpanm --notest $pkgs
     unset pkgs
+
+    # Cache the perl -V output for future verification.
+    mv perlver ~/perl5/.perlver
 fi
 
 # For LDAP testing, run slapd listening on port 8389 and populate the
@@ -108,42 +164,71 @@ fi
 
 # Build the requested version of OpenSSL if it's not already installed
 # in the cached ~/root
-if test -v TEST_OPENSSL3; then
-    # The cache key covers $TEST_OPENSSL3, $OPENSSL_CONFIG and, for a
+if test -v TEST_OPENSSL; then
+    # The cache key covers $TEST_OPENSSL, $OPENSSL_CONFIG and, for a
     # branch build, the resolved commit, so an install found here is
-    # current.
-    if ! test -d $HOME/root/openssl3; then
+    # current.  Without $ROOTID it does not, so the commit built is
+    # recorded, and a build of a branch is redone if the branch has moved.
+    if ! test -v ROOTID; then
+        if test -v TEST_OPENSSL_BRANCH -a -f $HOME/root/openssl-is-${TEST_OPENSSL}; then
+            latest=`git ls-remote https://github.com/openssl/openssl refs/heads/${TEST_OPENSSL_BRANCH} | cut -f1`
+            : Got branch latest commit ${latest}
+            if grep -q ^${latest} $HOME/root/openssl-is-${TEST_OPENSSL}; then
+                : Cached repos already at ${latest}
+            else
+                : Forcing rebuild
+                rm -f $HOME/root/openssl-is-${TEST_OPENSSL}
+            fi
+        fi
+        test -f $HOME/root/openssl-is-${TEST_OPENSSL} || rm -rf $HOME/root/openssl
+    fi
+
+    if ! test -d $HOME/root/openssl; then
         mkdir -p build/openssl
         pushd build/openssl
-           if test -v TEST_OPENSSL3_BRANCH; then
-               git clone --depth=1 -b $TEST_OPENSSL3_BRANCH -q https://github.com/openssl/openssl openssl-${TEST_OPENSSL3}
+           if test -v TEST_OPENSSL_BRANCH; then
+               git clone --depth=1 -b $TEST_OPENSSL_BRANCH -q https://github.com/openssl/openssl openssl-${TEST_OPENSSL}
                # Build the commit named in the cache key, not whatever
                # the branch tip has become since it was resolved.
                if test -n "${OPENSSL_COMMIT-}"; then
-                   git -C openssl-${TEST_OPENSSL3} fetch -q --depth=1 origin ${OPENSSL_COMMIT}
-                   git -C openssl-${TEST_OPENSSL3} checkout -q ${OPENSSL_COMMIT}
+                   git -C openssl-${TEST_OPENSSL} fetch -q --depth=1 origin ${OPENSSL_COMMIT}
+                   git -C openssl-${TEST_OPENSSL} checkout -q ${OPENSSL_COMMIT}
                fi
            else
-               curl -L "https://github.com/openssl/openssl/releases/download/openssl-${TEST_OPENSSL3}/openssl-${TEST_OPENSSL3}.tar.gz" |
+               # Release tags were named OpenSSL_1_1_1w before 3.0.
+               case ${TEST_OPENSSL} in
+               1.*) tag=OpenSSL_`echo ${TEST_OPENSSL} | tr . _` ;;
+               *) tag=openssl-${TEST_OPENSSL} ;;
+               esac
+               curl -L "https://github.com/openssl/openssl/releases/download/${tag}/openssl-${TEST_OPENSSL}.tar.gz" |
                    tar -xzf -
            fi
-           cd openssl-${TEST_OPENSSL3}
-           # Build with RPATH so ./bin/openssl doesn't require $LD_LIBRARY_PATH
-           ./Configure --prefix=$HOME/root/openssl3 \
+           cd openssl-${TEST_OPENSSL}
+           # Build with RPATH so ./bin/openssl doesn't require $LD_LIBRARY_PATH.
+           # ./config, since before 3.0 ./Configure needs an explicit target.
+           ./config --prefix=$HOME/root/openssl \
                        shared no-tests ${OPENSSL_CONFIG} \
                        '-Wl,-rpath=$(LIBRPATH)'
            make $MFLAGS
            make install_sw
+           if ! test -v ROOTID; then
+               if test -d .git; then
+                   : Caching git commit hash:
+                   git rev-parse HEAD | tee $HOME/root/openssl-is-${TEST_OPENSSL}
+               else
+                   touch $HOME/root/openssl-is-${TEST_OPENSSL}
+               fi
+           fi
        popd
     fi
 
     # Point APR/APR-util at the installed version of OpenSSL.
     if test -v APU_VERSION; then
-        APU_CONFIG="${APU_CONFIG} --with-openssl=$HOME/root/openssl3"
+        APU_CONFIG="${APU_CONFIG} --with-openssl=$HOME/root/openssl"
     elif test -v APR_VERSION; then
-        APR_CONFIG="${APR_CONFIG} --with-openssl=$HOME/root/openssl3"
+        APR_CONFIG="${APR_CONFIG} --with-openssl=$HOME/root/openssl"
     else
-        : Non-system APR/APR-util must be used to build with OpenSSL 3 to avoid mismatch with system libraries
+        : Non-system APR/APR-util must be used to build with OpenSSL to avoid mismatch with system libraries
         exit 1
     fi
 fi
@@ -167,6 +252,48 @@ if test -v TEST_NGHTTP2; then
     grep -H '^Version' $HOME/root/nghttp2/lib/pkgconfig/libnghttp2.pc
 fi
 
+# For --enable-http3, build ngtcp2 with its OpenSSL crypto helper,
+# if it's not already installed in the cached ~/root. The packaged one
+# is too old for mod_http3.
+if [[ ${CONFIG-} == *--enable-http3* ]]; then
+    if ! test -d $HOME/root/ngtcp2; then
+        mkdir -p build/ngtcp2
+        pushd build/ngtcp2
+           curl -L "https://github.com/ngtcp2/ngtcp2/releases/download/v${NGTCP2_VERSION}/ngtcp2-${NGTCP2_VERSION}.tar.xz" |
+               tar -xJf -
+           cd ngtcp2-${NGTCP2_VERSION}
+           ./configure --prefix=$HOME/root/ngtcp2 --enable-lib-only --with-openssl
+           make $MFLAGS
+           make install
+        popd
+    fi
+
+    : -- Using ngtcp2 from $HOME/root/ngtcp2 --
+    grep -H '^Version' $HOME/root/ngtcp2/lib/pkgconfig/libngtcp2_crypto_ossl.pc
+fi
+
+# Build the requested version of curl with HTTP/3, over OpenSSL's QUIC
+# stack and the packaged libnghttp3, if it's not already installed in
+# the cached ~/root. The packaged curl has no HTTP/3.
+if test -v TEST_CURL_H3; then
+    if ! test -x $HOME/root/curl/bin/curl; then
+        mkdir -p build/curl
+        pushd build/curl
+           curl -L "https://curl.se/download/curl-${TEST_CURL_H3}.tar.xz" |
+               tar -xJf -
+           cd curl-${TEST_CURL_H3}
+           ./configure --prefix=$HOME/root/curl --disable-shared \
+                       --with-openssl --with-openssl-quic --with-nghttp3 \
+                       --without-libpsl
+           make $MFLAGS
+           make install
+        popd
+    fi
+
+    : -- Using curl from $HOME/root/curl --
+    $HOME/root/curl/bin/curl -V
+fi
+
 if test -v APR_VERSION; then
     install_apx apr ${APR_VERSION} "${APR_CONFIG}"
     ldd $HOME/root/apr-${APR_VERSION}/lib/libapr-?.so || true
@@ -176,6 +303,18 @@ fi
 if test -v APU_VERSION; then
     install_apx apr-util ${APU_VERSION} "${APU_CONFIG}" --with-apr=$HOME/build/apr-${APR_VERSION}
     ldd $HOME/root/apr-util-${APU_VERSION}/lib/libaprutil-?.so || true
+fi
+
+# Since librustls is not a package (yet) on any platform, we
+# build the version we want from source
+if test -v TEST_MOD_TLS -a -v RUSTLS_VERSION; then
+    if ! test -d $HOME/root/rustls; then
+        RUSTLS_HOME="$HOME/build/rustls-ffi"
+        git clone -q --depth=1 -b "$RUSTLS_VERSION" https://github.com/rustls/rustls-ffi.git "$RUSTLS_HOME"
+        pushd "$RUSTLS_HOME"
+            make install DESTDIR="$HOME/root/rustls"
+        popd
+    fi
 fi
 
 if test -v PHP_FPM -a ! -v SKIP_TESTING; then

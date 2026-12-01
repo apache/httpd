@@ -732,9 +732,13 @@ CGIVar REQUEST_URI current-uri
   </highlight>
 
   <note><title>Note</title>
-  <p>The CGI environment variable <code>REQUEST_URI</code> (in either
-  mode) contains the full URI including the query string. This differs
-  from the server variable <code>%{REQUEST_URI}</code> used in
+  <p>In the default <code>original-uri</code> mode, the CGI environment
+  variable <code>REQUEST_URI</code> contains the original URI from the
+  request line, including the query string if one was sent. With
+  <code>current-uri</code>, <code>REQUEST_URI</code> is set from the
+  current URI being processed, and the query string remains available
+  separately in <code>QUERY_STRING</code>. This differs from the server
+  variable <code>%{REQUEST_URI}</code> used in
   <module>mod_rewrite</module> and <a href="../expr.html">ap_expr</a>,
   which contains only the path component (no query string).</p></note>
 </usage>
@@ -1786,8 +1790,19 @@ ErrorLogFormat "[%t] [%l] [pid %P] %F: %E: [client %a] %M"
         <td>Underlying peer IP address and port of the connection (see the
             <module>mod_remoteip</module> module)</td></tr>
 
+    <tr><td><code>%{b}a</code></td>
+        <td>Like <code>%a</code>, but an IPv6 address is written in
+            brackets, as <code>[address]:port</code>, per
+            <a href="https://www.rfc-editor.org/rfc/rfc5952#section-6">RFC
+            5952, section 6</a>. The <code>b</code> and <code>c</code>
+            flags can be combined, as in <code>%{bc}a</code></td></tr>
+
     <tr><td><code>%A</code></td>
         <td>Local IP-address and port</td></tr>
+
+    <tr><td><code>%{b}A</code></td>
+        <td>Like <code>%A</code>, but an IPv6 address is written in
+            brackets, as with <code>%{b}a</code></td></tr>
 
     <tr><td><code>%{<em>name</em>}e</code></td>
         <td>Request environment variable <em>name</em></td></tr>
@@ -2972,14 +2987,16 @@ LimitInternalRecursion 5
 <name>LimitRequestBody</name>
 <description>Restricts the total size of the HTTP request body sent
 from the client</description>
-<syntax>LimitRequestBody <var>bytes</var></syntax>
+<syntax>LimitRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitRequestBody 1073741824</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context>
 </contextlist>
 <override>All</override>
 <compatibility>In Apache HTTP Server 2.4.53 and earlier, the default value
-was 0 (unlimited)</compatibility>
+was 0 (unlimited).
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>This directive specifies the number of <var>bytes</var>
@@ -3010,6 +3027,12 @@ was 0 (unlimited)</compatibility>
     <highlight language="config">
 LimitRequestBody 102400
     </highlight>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
 
 </usage>
 </directivesynopsis>
@@ -3151,11 +3174,14 @@ LimitRequestLine 4094
 <directivesynopsis>
 <name>LimitXMLRequestBody</name>
 <description>Limits the size of an XML-based request body</description>
-<syntax>LimitXMLRequestBody <var>bytes</var></syntax>
+<syntax>LimitXMLRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitXMLRequestBody 1000000</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context></contextlist>
 <override>All</override>
+
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>Limit (in bytes) on the maximum size of an XML-based request
@@ -3166,6 +3192,13 @@ LimitRequestLine 4094
     elsewhere or concurrent requests, which might result in an overall
     system out-of-memory.
     </p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>1M</code> is the same
+    as <code>1048576</code>.</p>
+
     <p>Example:</p>
 
     <highlight language="config">
@@ -3984,6 +4017,19 @@ or specified mutexes</description>
             <td><code>ldap-cache</code></td>
             <td><module>mod_ldap</module></td>
             <td>LDAP result cache</td>
+	</tr>
+        <tr>
+            <td><code>proxy</code></td>
+            <td><module>mod_proxy</module></td>
+            <td>none: accepted for compatibility, it has no effect (the
+            run-time workers are protected by a mutex local to each child
+            process)</td>
+	</tr>
+        <tr>
+            <td><code>proxy-balancer-shm</code></td>
+            <td><module>mod_proxy_balancer</module></td>
+            <td>workers added to a balancer at run time, in shared memory
+            (balancer-manager)</td>
 	</tr>
         <tr>
             <td><code>rewrite-map</code></td>

@@ -11,8 +11,9 @@ from pyhttpd.depends import needs_dependency
 from pyhttpd.conf import HttpdConf
 from .env import MetadataTestEnv
 
-pytestmark = not_backported("r1938908, r1938927",
-                            "mod_remoteip per-vhost lists and PROXY protocol EOF handling")
+# on the cases that fail without it (the others pass there as well)
+PER_VHOST = not_backported("r1938908", "mod_remoteip per-vhost lists",
+                           backported_in="2.4.71")
 
 
 @needs_dependency("mod_remoteip", MetadataTestEnv.has_shared_module("remoteip"),
@@ -30,12 +31,15 @@ class TestRemoteIp:
     @pytest.mark.parametrize(["scope", "directives", "listed", "proxies"], [
         ["vhost", [f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
          [], CDN],
-        ["vhost", [f"RemoteIPInternalProxy {PEER}", "RemoteIPTrustedProxyList {list}"],
-         [CDN], CDN],
-        ["vhost", ["RemoteIPTrustedProxyList {list}", f"RemoteIPInternalProxy {PEER}"],
-         [CDN], CDN],
-        ["vhost", ["RemoteIPTrustedProxy 10.142.1.99", "RemoteIPInternalProxyList {list}"],
-         [PEER, CDN], "-"],
+        pytest.param("vhost", [f"RemoteIPInternalProxy {PEER}",
+                               "RemoteIPTrustedProxyList {list}"],
+                     [CDN], CDN, marks=PER_VHOST),
+        pytest.param("vhost", ["RemoteIPTrustedProxyList {list}",
+                               f"RemoteIPInternalProxy {PEER}"],
+                     [CDN], CDN, marks=PER_VHOST),
+        pytest.param("vhost", ["RemoteIPTrustedProxy 10.142.1.99",
+                               "RemoteIPInternalProxyList {list}"],
+                     [PEER, CDN], "-", marks=PER_VHOST),
         ["server", [f"RemoteIPInternalProxy {PEER}", "RemoteIPTrustedProxyList {list}"],
          [CDN], CDN],
     ])
@@ -54,8 +58,7 @@ class TestRemoteIp:
         if scope == "vhost":
             conf.add(lines)
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
         log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
         open(log_path, 'w').close()
@@ -79,22 +82,23 @@ class TestRemoteIp:
          [], CDN, False],
         [[], [f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
          CDN, False],
+        # (both scopes: merged, and warned about, only with the change)
         # RemoteIPInternalProxy in the main server, a list in the vhost
-        [[f"RemoteIPInternalProxy {PEER}"], ["RemoteIPInternalProxyList {cdn}"],
-         "-", True],
-        [[f"RemoteIPInternalProxy {PEER}"], ["RemoteIPTrustedProxyList {cdn}"],
-         CDN, True],
+        pytest.param([f"RemoteIPInternalProxy {PEER}"], ["RemoteIPInternalProxyList {cdn}"],
+                     "-", True, marks=PER_VHOST),
+        pytest.param([f"RemoteIPInternalProxy {PEER}"], ["RemoteIPTrustedProxyList {cdn}"],
+                     CDN, True, marks=PER_VHOST),
         # a list in the main server, a direct entry in the vhost
-        [["RemoteIPInternalProxyList {peer}"], [f"RemoteIPTrustedProxy {CDN}"],
-         CDN, True],
+        pytest.param(["RemoteIPInternalProxyList {peer}"], [f"RemoteIPTrustedProxy {CDN}"],
+                     CDN, True, marks=PER_VHOST),
         # direct entries in both
-        [[f"RemoteIPInternalProxy {PEER}"], [f"RemoteIPTrustedProxy {CDN}"],
-         CDN, True],
+        pytest.param([f"RemoteIPInternalProxy {PEER}"], [f"RemoteIPTrustedProxy {CDN}"],
+                     CDN, True, marks=PER_VHOST),
         # the CDN is trusted by the main server and internal for the vhost
-        [[f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
-         [f"RemoteIPInternalProxy {CDN}"], "-", True],
-        [[f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
-         ["RemoteIPInternalProxyList {cdn}"], "-", True],
+        pytest.param([f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
+                     [f"RemoteIPInternalProxy {CDN}"], "-", True, marks=PER_VHOST),
+        pytest.param([f"RemoteIPInternalProxy {PEER}", f"RemoteIPTrustedProxy {CDN}"],
+                     ["RemoteIPInternalProxyList {cdn}"], "-", True, marks=PER_VHOST),
     ])
     def test_metadata_004_02(self, env, main, vhost, proxies, warning):
         files = {"cdn": self.CDN, "peer": self.PEER}
@@ -111,9 +115,8 @@ class TestRemoteIp:
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], doc_root="htdocs/test1")
         conf.add([d.format(**paths) for d in vhost])
         conf.end_vhost()
-        conf.install()
         pos = env.httpd_error_log.current_pos()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
         warned = env.httpd_error_log.wait_for(re.compile(self.WARNING), pos, timeout=1)
         assert warned == warning
         if warned:
@@ -163,8 +166,7 @@ class TestRemoteIp:
         conf.add(["RemoteIPProxyProtocol On",
                   f'CustomLog logs/{self.LOG_FILE} "%a"'])
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
     def pp_request(self, env, header, request=True):
         """Send a PROXY protocol header, then a request unless told not to;
@@ -206,14 +208,16 @@ class TestRemoteIp:
     # A LOCAL command (ver_cmd 0x20) is valid: the request is served as
     # coming from the connection's own address, and nothing is logged as
     # an error.  Bug 63893.
-    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error")
+    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error",
+                         backported_in="2.4.71")
     def test_metadata_004_04(self, env):
         self.pp_install(env)
         hdr = self.pp2_header(self.PP2_LOCAL, self.PP2_UNSPEC)
         assert self.pp_request(env, hdr) == (200, self.PEER)
 
     # LOCAL with an address block present: it must be ignored.
-    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error")
+    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error",
+                         backported_in="2.4.71")
     def test_metadata_004_05(self, env):
         self.pp_install(env)
         hdr = self.pp2_header(self.PP2_LOCAL, self.PP2_TCP4, self.PP2_ADDRS)
@@ -221,7 +225,8 @@ class TestRemoteIp:
 
     # A health check which connects, sends an incomplete header and goes
     # away is not an error worth logging (bug 63893 comment 12).
-    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error")
+    @skip_not_backported("r1938927", "PROXY protocol EOF is not an error",
+                         backported_in="2.4.71")
     def test_metadata_004_06(self, env):
         self.pp_install(env)
         pos = env.httpd_error_log.current_pos()
@@ -229,3 +234,109 @@ class TestRemoteIp:
         logged = env.httpd_error_log.wait_for(re.compile(r".*AH10184"), pos,
                                               timeout=1)
         assert not logged, "peer going away mid-header was logged as an error"
+
+    # -- REMOTE_PORT -----------------------------------------------------
+
+    # The port the request came from must be the one mod_remoteip found,
+    # the same one %{remote}p logs and mod_rewrite's %{REMOTE_PORT} gives,
+    # wherever a configuration asks for it: the REMOTE_PORT variable of
+    # ap_expr (here via mod_headers) and the CGI/SSI REMOTE_PORT variable
+    # (here via mod_include).  Bug 70295.
+    REMOTE_PORT_FIX = not_backported("gh-896", "REMOTE_PORT from the useragent address",
+                                     backported_in="2.4.72")
+
+    def remote_port_install(self, env):
+        """A PROXY protocol vhost on http_port2 and an X-Forwarded-For one
+        on http_port, both exposing REMOTE_PORT three ways: the response
+        header 'X-Remote-Port' (ap_expr), the body of remote_port.shtml
+        (CGI variables via mod_include) and the access log (%{remote}p)."""
+        docs = os.path.join(env.server_docs_dir, "test1")
+        os.makedirs(docs, exist_ok=True)
+        with open(os.path.join(docs, "remote_port.shtml"), "w") as f:
+            f.write('<!--#echo var="REMOTE_PORT" -->\n')
+        exposed = [
+            'Header set X-Remote-Port "expr=%{REMOTE_PORT}"',
+            "Options +Includes",
+            "AddType text/html .shtml",
+            "AddOutputFilter INCLUDES .shtml",
+            f'CustomLog logs/{self.LOG_FILE} "%a %{{remote}}p"',
+        ]
+        conf = HttpdConf(env, extras={
+            "base": [
+                f"Listen {env.http_port2}",
+            ]
+        })
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port2,
+                         doc_root="htdocs/test1")
+        conf.add(["RemoteIPProxyProtocol On"] + exposed)
+        conf.end_vhost()
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port,
+                         doc_root="htdocs/test1")
+        conf.add(["RemoteIPHeader X-Forwarded-For",
+                  f"RemoteIPInternalProxy {self.PEER}"] + exposed)
+        conf.end_vhost()
+        # drop what an earlier test logged, so that remote_port_clear_log()
+        # waits for the probe of this restart and not for a stale line
+        open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
+        assert conf.install_conf_fast() == 0
+
+    def remote_port_logged(self, env):
+        log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
+        for _ in range(20):
+            with open(log_path) as f:
+                lines = [l.strip() for l in f if l.strip()]
+            if lines:
+                break
+            time.sleep(0.1)
+        assert len(lines) == 1, f"expected 1 log line, got {lines}"
+        return lines[0]
+
+    def remote_port_clear_log(self, env):
+        # The readiness probe of apache_restart() is logged after its
+        # response is sent, so it can land after the restart returned:
+        # wait for that line, or it would be taken for the test's own.
+        log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
+        for _ in range(20):
+            if os.path.getsize(log_path) > 0:
+                break
+            time.sleep(0.1)
+        open(log_path, 'w').close()
+
+    # PROXY protocol: the client's port is known (4321 in PP2_ADDRS) and
+    # every place must report it, not the proxy's TCP source port.
+    @REMOTE_PORT_FIX
+    def test_metadata_004_07(self, env):
+        self.remote_port_install(env)
+        self.remote_port_clear_log(env)
+        hdr = self.pp2_header(self.PP2_PROXY, self.PP2_TCP4, self.PP2_ADDRS)
+        sock = socket.create_connection(("127.0.0.1", env.http_port2), timeout=5)
+        sock.sendall(hdr + f"GET /remote_port.shtml HTTP/1.0\r\n"
+                           f"Host: test1.{env.http_tld}\r\n\r\n".encode())
+        data = b""
+        while True:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+        sock.close()
+        head, _, body = data.partition(b"\r\n\r\n")
+        lines = head.decode().split("\r\n")
+        assert lines[0].split(" ")[1] == "200", lines[0]
+        headers = {k.strip().lower(): v.strip() for k, v in
+                   (l.split(":", 1) for l in lines[1:] if ":" in l)}
+        assert self.remote_port_logged(env) == f"{self.CLIENT} 4321"
+        assert headers.get("x-remote-port") == "4321"
+        assert body.decode().strip() == "4321"
+
+    # RemoteIPHeader: the client's port is not known, mod_remoteip reports
+    # 0 for it rather than the proxy's, and so must every place.
+    @REMOTE_PORT_FIX
+    def test_metadata_004_08(self, env):
+        self.remote_port_install(env)
+        self.remote_port_clear_log(env)
+        r = env.curl_get(env.mkurl("http", "test1", "/remote_port.shtml"), options=[
+            '-H', f"X-Forwarded-For: {self.CLIENT}"])
+        assert r.response["status"] == 200
+        assert self.remote_port_logged(env) == f"{self.CLIENT} 0"
+        assert r.response["header"]["x-remote-port"] == "0"
+        assert r.response["body"].decode().strip() == "0"
