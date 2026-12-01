@@ -285,11 +285,33 @@ static const char *construct_key(request_rec *r, const char *context,
     }
     /* any other context value is literal */
 
-    if (realm == NULL) {                              /* basic auth */
-        return apr_pstrcat(r->pool, context, ":", user, NULL);
-    }
-    else {                                            /* digest auth */
-        return apr_pstrcat(r->pool, context, ":", user, ":", realm, NULL);
+    /* Each field is joined with its byte length prefixed so that the
+     * key is injective: a field that itself contains the ':' delimiter
+     * (a form-submitted or Digest username, a realm, or a context)
+     * cannot shift a field boundary and collide with a different
+     * (user, realm) tuple in another protection space.
+     */
+    {
+        const char *fields[3];
+        struct iovec vec[6];
+        apr_size_t i, n = 0;
+
+        fields[n++] = context;
+        fields[n++] = user;
+        if (realm != NULL) {
+            fields[n++] = realm;
+        }
+        for (i = 0; i < n; i++) {
+            apr_size_t len = strlen(fields[i]);
+            char *prefix = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":",
+                                        len);
+
+            vec[2 * i].iov_base = prefix;
+            vec[2 * i].iov_len = strlen(prefix);
+            vec[2 * i + 1].iov_base = (void *)fields[i];
+            vec[2 * i + 1].iov_len = len;
+        }
+        return apr_pstrcatv(r->pool, vec, 2 * n, NULL);
     }
 }
 
