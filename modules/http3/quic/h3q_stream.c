@@ -159,6 +159,11 @@ int h3q_stream_is_write_blocked(h3q_stream* st)
     return ngtcp2_conn_get_max_data_left(st->conn->qconn) == 0 || ngtcp2_conn_get_max_stream_data_left(st->conn->qconn, st->id) == 0;
 }
 
+int h3q_stream_window_open(h3q_stream* st)
+{
+    return st && !st->write_closed && !st->conn->closed && ngtcp2_conn_get_max_stream_data_left(st->conn->qconn, st->id) > 0;
+}
+
 int h3q_stream_read(h3q_stream* st, unsigned char* buf, size_t read_size, size_t* nread, int* fin)
 {
     *nread = 0;

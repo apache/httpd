@@ -81,6 +81,7 @@ struct h3_session
     apr_uint32_t stream_errors;
     uint64_t max_client_streams_bidi; /* last limit given to nghttp3 */
     apr_time_t next_sweep;            /* serve an idle session at least this often, for its timeouts */
+    apr_time_t response_progress_at;  /* last ACK of response data on any stream */
 
     volatile apr_uint32_t active_tasks;
     volatile apr_uint32_t wake; /* set by a worker that has output for the event thread */

@@ -66,6 +66,14 @@ h3q_write_result h3q_stream_write(h3q_stream* st, const h3q_vec* vec, size_t nve
 int h3q_stream_is_write_blocked(h3q_stream* st);
 
 /**
+ * Whether the peer's window for this stream has room, whatever the
+ * connection's credit.
+ * @param st Stream to query.
+ * @return Non-zero when the stream itself is not flow-control blocked.
+ */
+int h3q_stream_window_open(h3q_stream* st);
+
+/**
  * Read from a stream.
  * @param st        Stream to read from.
  * @param buf       Destination buffer.
