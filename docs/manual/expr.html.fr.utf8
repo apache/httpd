@@ -17,7 +17,7 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="./mod/">Modules</a> | <a href="./mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="./glossary.html">Glossaire</a> | <a href="./sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.4</p>
-<img alt="" src="./images/feather.png"></div>
+<img alt="Apache HTTP Server" src="./images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="./images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="./">Version 2.4</a></div><div id="page-content"><div id="preamble"><h1>Les expressions dans le serveur HTTP Apache</h1>
@@ -226,43 +226,56 @@ listfunction ::= listfuncname "<strong>(</strong>" word "<strong>)</strong>"</pr
 <tr><td><code>SERVER_ADMIN</code></td>
         <td>La valeur de la directive <code class="directive"><a href="./mod/core.html#serveradmin">ServerAdmin</a></code> du serveur virtuel courant</td></tr>
 <tr class="odd"><td><code>SERVER_PROTOCOL</code></td>
-        <td>Le protocole utilis&eacute; par la requ&ecirc;te</td></tr>
-<tr><td><code>DOCUMENT_ROOT</code></td>
+        <td>Le protocole utilis&eacute; par la requ&ecirc;te (par
+	exemple HTTP/1.1). Avec certains types de sous-requ&ecirc;tes
+	internes, cette variable prend la valeur <code>INCLUDED</code>.</td></tr>
+<tr><td><code>SERVER_PROTOCOL_VERSION</code></td>
+        <td>Un nombre qui repr&eacute;sente la version HTTP de la requ&ecirc;te :
+	<code>1000 * major + minor</code>. Par exemple,
+	<code>1001</code> correspond &agrave; HTTP/1.1 et <code>9</code> &agrave;
+	HTTP/0.9.</td></tr>
+<tr class="odd"><td><code>SERVER_PROTOCOL_VERSION_MAJOR</code></td>
+        <td>La partie majeure de la version HTTP de la requ&ecirc;te, par
+	exemple <code>1</code> pour HTTP/1.0.</td></tr>
+<tr><td><code>SERVER_PROTOCOL_VERSION_MINOR</code></td>
+        <td>La partie mineure de la version HTTP de la requ&ecirc;te, par
+	exemple <code>0</code> pour HTTP/1.0.</td></tr>
+<tr class="odd"><td><code>DOCUMENT_ROOT</code></td>
         <td>La valeur de la directive <code class="directive"><a href="./mod/core.html#documentroot">DocumentRoot</a></code> du serveur virtuel
 	courant</td></tr>
-<tr class="odd"><td><code>AUTH_TYPE</code></td>
+<tr><td><code>AUTH_TYPE</code></td>
         <td>La valeur de la directive <code class="directive"><a href="./mod/mod_authn_core.html#authtype">AuthType</a></code> (par exemple
 	"<code>basic</code>")</td></tr>
-<tr><td><code>CONTENT_TYPE</code></td>
+<tr class="odd"><td><code>CONTENT_TYPE</code></td>
         <td>Le type de contenu de la r&eacute;ponse (non
 	disponible &agrave; l'int&eacute;rieur d'un bloc <code class="directive">&lt;If&gt;</code>)</td></tr>
-<tr class="odd"><td><code>HANDLER</code></td>
+<tr><td><code>HANDLER</code></td>
         <td>Le nom du <a href="handler.html">gestionnaire</a> qui a
 	g&eacute;n&eacute;r&eacute; la r&eacute;ponse</td></tr>
-<tr><td><code>HTTP2</code></td>
+<tr class="odd"><td><code>HTTP2</code></td>
         <td>"<code>on</code>" si la requ&ecirc;te utilise http/2,
             "<code>off</code>" dans le cas contraire</td></tr>
-<tr class="odd"><td><code>HTTPS</code></td>
+<tr><td><code>HTTPS</code></td>
         <td>"<code>on</code>" si la requ&ecirc;te utilise https,
 	"<code>off</code>" dans le cas contraire</td></tr>
-<tr><td><code>IPV6</code></td>
+<tr class="odd"><td><code>IPV6</code></td>
         <td>"<code>on</code>" si la connexion utilise IPv6,
 	"<code>off</code>" dans le cas contraire</td></tr>
-<tr class="odd"><td><code>REQUEST_STATUS</code></td>
+<tr><td><code>REQUEST_STATUS</code></td>
         <td>Le code d'erreur HTTP de la requ&ecirc;te (non
 	disponible &agrave; l'int&eacute;rieur d'un bloc <code class="directive">&lt;If&gt;</code>)</td></tr>
-<tr><td><code>REQUEST_LOG_ID</code></td>
+<tr class="odd"><td><code>REQUEST_LOG_ID</code></td>
         <td>L'identifiant du message d'erreur associ&eacute; &agrave; la requ&ecirc;te (voir
 	la directive <code class="directive"><a href="./mod/core.html#errorlogformat">ErrorLogFormat</a></code>)</td></tr>
-<tr class="odd"><td><code>CONN_LOG_ID</code></td>
+<tr><td><code>CONN_LOG_ID</code></td>
         <td>L'identifiant du message d'erreur associ&eacute; &agrave; la connexion
 	(voir la directive <code class="directive"><a href="./mod/core.html#errorlogformat">ErrorLogFormat</a></code>)</td></tr>
-<tr><td><code>CONN_REMOTE_ADDR</code></td>
+<tr class="odd"><td><code>CONN_REMOTE_ADDR</code></td>
         <td>L'adresse IP du correspondant pour la connexion (voir le module
 	<code class="module"><a href="./mod/mod_remoteip.html">mod_remoteip</a></code>)</td></tr>
-<tr class="odd"><td><code>CONTEXT_PREFIX</code></td>
+<tr><td><code>CONTEXT_PREFIX</code></td>
         <td></td></tr>
-<tr><td><code>CONTEXT_DOCUMENT_ROOT</code></td>
+<tr class="odd"><td><code>CONTEXT_DOCUMENT_ROOT</code></td>
         <td></td></tr>
 </table>
 
@@ -667,13 +680,18 @@ CustomLog logs/access-errors-specific.log common "expr=%{REQUEST_STATUS} -in {'4
     <p>La syntaxe <em>ap_expr</em> consiste principalement en une
     surcouche de la syntaxe de la directive obsol&egrave;te <code class="directive"><a href="./mod/mod_ssl.html#sslrequire">SSLRequire</a></code>. Vous pouvez consulter la
     liste de leur diff&eacute;rences dans la documentation de la directive
-    <code class="directive"><a href="./mod/mod_ssl.html#sslrequire">SSLRequire</a></code>.</p>
+<code class="directive"><a href="./mod/mod_ssl.html#sslrequire">SSLRequire</a></code>.</p>
 </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
 <div class="section">
 <h2 id="compatibility">Historique de version <a title="Lien permanent" href="#compatibility" class="permalink">&para;</a></h2>
     
     <p>La <a href="#functions">fonction</a> <code>req_novary</code> est
     disponible &agrave; partir de la version 2.4.4 du serveur HTTP Apache.</p>
+    <p>Les <a href="#vars">variables</a>
+    <code>SERVER_PROTOCOL_VERSION</code>,
+    <code>SERVER_PROTOCOL_VERSION_MAJOR</code> et
+    <code>SERVER_PROTOCOL_VERSION_MINOR</code> sont disponibles &agrave; partir
+    de la version 2.4.72 du serveur HTTP Apache.</p>
 </div></div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="./en/expr.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |

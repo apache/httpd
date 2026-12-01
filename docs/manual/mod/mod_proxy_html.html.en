@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossary</a> | <a href="../sitemap.html">Sitemap</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Modules</a></div>
@@ -67,6 +67,7 @@ extensive <a href="http://apache.webthing.com/mod_proxy_html/">documentation</a>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlfixups">ProxyHTMLFixups</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlinterp">ProxyHTMLInterp</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmllinks">ProxyHTMLLinks</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlmeta">ProxyHTMLMeta</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlstripcomments">ProxyHTMLStripComments</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></li>
@@ -148,6 +149,11 @@ generates decent HTML or XHTML, set it accordingly.</p>
 will also clean up the HTML to the specified standard.  It cannot
 fix every error, but it will strip out bogus elements and attributes.
 It will also optionally log other errors at <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code> Debug.</p>
+<div class="note">The first form relies on the description of HTML 4 which
+libxml2 provided up to version 2.13. If <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code>
+is built with libxml2 2.14 or later, the first form is not available and
+is rejected as a configuration error. To declare such a document type
+without the clean-up, give it in the second form.</div>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -307,6 +313,30 @@ ProxyHTMLLinks  head       profile
 ProxyHTMLLinks  base       href
 ProxyHTMLLinks  script     src for</pre>
 </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlmaxbufsize"><span id="ProxyHTMLMaxBufSize">ProxyHTMLMaxBufSize</span> Directive <a title="Permanent link" href="#proxyhtmlmaxbufsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Sets the maximum size of an inline script, stylesheet or
+comment which is rewritten.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>ProxyHTMLMaxBufSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>ProxyHTMLMaxBufSize 1M</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>Available in version 2.4.72 and later.</td></tr>
+</table>
+<p>With <code class="directive"><a href="#proxyhtmlextended">ProxyHTMLExtended</a></code>
+enabled, <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code> reads each inline script,
+stylesheet or comment into memory in full before rewriting it. This
+directive limits the size of that buffer. A script, stylesheet or comment
+larger than <var>bytes</var> is passed through as received from the
+backend, without any <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code> rule applied to it, and a warning is
+logged.</p>
+<p>The value may be followed by <code>K</code>, <code>M</code> or
+<code>G</code> for kilobytes, megabytes or gigabytes. A value of
+<code>0</code> removes the limit.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>

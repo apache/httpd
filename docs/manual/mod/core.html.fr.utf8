@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Modules</a></div>
@@ -804,11 +804,15 @@ CGIVar REQUEST_URI current-uri</pre>
 
 
   <div class="note"><h3>Note</h3>
-  <p>Dans tous les cas, la variable d&rsquo;environnement CGI <code>REQUEST_URI</code>
-  contient l&rsquo;URI complet, y compris la cha&icirc;ne de param&egrave;tres. Cela est diff&eacute;rent
-  pour la variable de serveur <code>%{REQUEST_URI}</code> utilis&eacute;e dans
-  <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> et les expressions de <a href="../expr.html">ap_expr</a>, qui ne contient que la partie chemin (pas la
-  cha&icirc;ne de param&egrave;tres).</p></div>
+  <p>Dans le mode <code>original-uri</code> (par d&eacute;faut), la variable
+  d&rsquo;environnement CGI <code>REQUEST_URI</code> contient l&rsquo;URI original de la
+  ligne de requ&ecirc;te, y compris la cha&icirc;ne de param&egrave;tres si elle est pr&eacute;sente.
+  Avec <code>current-uri</code>, <code>REQUEST_URI</code> est d&eacute;finie &agrave; partir
+  de l&rsquo;URI actuellement trait&eacute;e, et la cha&icirc;ne de param&egrave;tres reste disponible
+  s&eacute;par&eacute;ment dans <code>QUERY_STRING</code>. Cela est diff&eacute;rent pour la
+  variable de serveur <code>%{REQUEST_URI}</code> utilis&eacute;e dans
+  <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> et les expressions de <a href="../expr.html">ap_expr</a>, qui ne contient que la partie chemin (sans
+  la cha&icirc;ne de param&egrave;tres).</p></div>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -1775,8 +1779,16 @@ ErrorLogFormat "[%t] [%l] [pid %P] %F: %E: [client %a] %M"</pre>
         <td>Port et adresse IP sous-jacents du correspondant pour la
 	connexion (voir le module
 	<code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>)</td></tr>
-<tr class="odd"><td><code>%A</code></td>
+<tr class="odd"><td><code>%{b}a</code></td>
+        <td>Identique &agrave; <code>%a</code>, mais une adresse IPv6 est &eacute;crite entre
+	crochets, comme <code>[adresse]:port</code>, en accord avec la <a href="https://www.rfc-editor.org/rfc/rfc5952#section-6">RFC 5952,
+	section 6</a>. Les drapeaux <code>b</code> et <code>c</code> peuvent
+	&ecirc;tre combin&eacute;s, comme dans <code>%{bc}a</code></td></tr>
+<tr><td><code>%A</code></td>
         <td>Adresse IP et port locaux</td></tr>
+<tr class="odd"><td><code>%{b}A</code></td>
+        <td>Identique &agrave; <code>%A</code>, mais une adresse IPv6 est &eacute;crite entre
+	crochets, comme avec <code>%{b}a</code></td></tr>
 <tr><td><code>%{<em>name</em>}e</code></td>
         <td>Variable d'environnement de requ&ecirc;te <em>name</em></td></tr>
 <tr class="odd"><td><code>%E</code></td>
@@ -3994,7 +4006,7 @@ verrou pour tous les mutex ou seulement les mutex sp&eacute;cifi&eacute;s</td></
 	Consultez la documentation du module pour plus d'informations.</p></li>
 
         <li><code>posixsem</code>
-        <p>Une variante de mutex bas&eacute;e sur un s&eacute;maphore Posix.</p>
+        <p>Une variante de mutex bas&eacute;e sur un s&eacute;maphore POSIX.</p>
 
         <div class="warning"><h3>Avertissement</h3>
         <p>La propri&eacute;t&eacute; du s&eacute;maphore n'est pas restitu&eacute;e si un thread du
@@ -4022,11 +4034,11 @@ verrou pour tous les mutex ou seulement les mutex sp&eacute;cifi&eacute;s</td></
 
         <li><code>sem</code>
         <p>S&eacute;lection de la "meilleure" impl&eacute;mentation des s&eacute;maphores
-	disponible ; le choix s'effectue entre les s&eacute;maphores posix et
+	disponible ; le choix s'effectue entre les s&eacute;maphores POSIX et
 	IPC SystemV, dans cet ordre.</p></li>
 
         <li><code>pthread</code>
-        <p>Une variante de mutex &agrave; base de mutex de thread Posix
+        <p>Une variante de mutex &agrave; base de mutex de thread POSIX
 	inter-processus.</p>
 
         <div class="warning"><h3>Avertissement</h3>
