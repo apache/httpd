@@ -52,6 +52,12 @@ void h3q_conn_set_user(h3q_conn* conn, void* user)
     (void)user;
 }
 
+/* OpenSSL sends from its own event handling. */
+void h3q_conn_send(h3q_conn* conn)
+{
+    (void)conn;
+}
+
 /* OpenSSL's QUIC server drops 0-RTT packets. */
 int h3q_conn_has_early_data(h3q_conn* conn)
 {

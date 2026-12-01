@@ -404,6 +404,11 @@ void h3q_conn_flush(h3q_conn* conn)
     ngtcp2_conn_update_pkt_tx_time(conn->qconn, h3q_now());
 }
 
+void h3q_conn_send(h3q_conn* conn)
+{
+    h3q_conn_flush(conn);
+}
+
 void h3q_conn_set_user(h3q_conn* conn, void* user)
 {
     if (conn)

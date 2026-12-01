@@ -440,7 +440,17 @@ static void abandon_stalled_responses(h3_session* session, apr_interval_time_t s
     }
 }
 
+static int service_session_pass_inner(h3_io_t* io, h3_session* session);
+
 int service_session_pass(h3_io_t* io, h3_session* session)
+{
+    int rv = service_session_pass_inner(io, session);
+    /* The engine leaves a session's connection unflushed; this is its one send. */
+    h3q_conn_send(session->qconn);
+    return rv;
+}
+
+static int service_session_pass_inner(h3_io_t* io, h3_session* session)
 {
     CHECK(io);
     CHECK(session);
