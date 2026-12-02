@@ -990,6 +990,8 @@ static apr_status_t modssl_load_keypair_store(server_rec *s, apr_pool_t *p,
             ap_log_error(APLOG_MARK, APLOG_EMERG, 0, s, APLOGNO(10494)
                          "Init: OSSL_STORE_INFO_CERT lookup failed for certificate identifier `%s'",
                          keyid);
+            EVP_PKEY_free(*privkey);
+            *privkey = NULL;
             return ssl_die(s);
         }
 
@@ -999,6 +1001,8 @@ static apr_status_t modssl_load_keypair_store(server_rec *s, apr_pool_t *p,
             ap_log_error(APLOG_MARK, APLOG_EMERG, 0, s, APLOGNO(10495)
                      "Init: OSSL_STORE_INFO_CERT lookup failed for certificate identifier `%s'",
                      certid);
+            EVP_PKEY_free(*privkey);
+            *privkey = NULL;
             return ssl_die(s);
         }
     }
