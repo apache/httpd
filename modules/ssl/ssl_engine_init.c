@@ -1273,7 +1273,7 @@ apr_status_t modssl_CTX_load_verify_store(server_rec *s,
     while (!OSSL_STORE_eof(sctx) && !OSSL_STORE_error(sctx)) {
 
         if (!(info = OSSL_STORE_load(sctx))) {
-            continue;
+            break;
         }
 
         switch(OSSL_STORE_INFO_get_type(info)) {
@@ -1284,6 +1284,7 @@ apr_status_t modssl_CTX_load_verify_store(server_rec *s,
                         OSSL_STORE_INFO_get0_NAME(info),
                         depth - 1, mctx);
                 if (APR_SUCCESS != rv) {
+                    OSSL_STORE_INFO_free(info);
                     OSSL_STORE_close(sctx);
                     return rv;
                 }
@@ -1296,10 +1297,13 @@ apr_status_t modssl_CTX_load_verify_store(server_rec *s,
             X509 *cert;
 
             if (!(cert = OSSL_STORE_INFO_get0_CERT(info))) {
+                OSSL_STORE_INFO_free(info);
+                OSSL_STORE_close(sctx);
                 return APR_EGENERAL;
             }
             else if (!X509_check_ca(cert)) {
                 /* ignore leaf certificates */
+                OSSL_STORE_INFO_free(info);
                 continue;
             }
             if (X509_STORE_add_cert(store, cert)) {
@@ -1319,6 +1323,7 @@ apr_status_t modssl_CTX_load_verify_store(server_rec *s,
             X509_CRL *crl;
 
             if (!(crl = OSSL_STORE_INFO_get0_CRL(info))) {
+                OSSL_STORE_INFO_free(info);
                 OSSL_STORE_close(sctx);
                 return APR_EGENERAL;
             }
@@ -1335,6 +1340,8 @@ apr_status_t modssl_CTX_load_verify_store(server_rec *s,
             break;
         }
         }
+
+        OSSL_STORE_INFO_free(info);
     }
 
     OSSL_STORE_close(sctx);
