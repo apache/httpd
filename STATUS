@@ -159,66 +159,36 @@ PATCHES PROPOSED TO BACKPORT FROM TRUNK:
  Open PRs for 2.4.x with passing CI:
  -> https://github.com/apache/httpd/pulls?q=is%3Apr+state%3Aopen+base%3A2.4.x+draft%3Afalse+status%3Asuccess
 
-HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
-
   *) mod_proxy_beacon: Add new module. Reverse-proxy UDP member
      announcement -- backends self-register as balancer members over UDP.
      Also adds the PROXY_WORKER_BEACON worker status bit (MMN minor bump) and
      lets the balancer-manager create a worker with initial status flags.
      Includes the "Update the shared worker status word atomically" and
      "Don't leave a half-defined worker" mod_proxy proposals below.
-     trunk patch: https://svn.apache.org/r1934995
-                  https://svn.apache.org/r1935040
-                  https://svn.apache.org/r1935556
-                  https://svn.apache.org/r1938135
-                  https://svn.apache.org/r1938912
-                  https://svn.apache.org/r1939350
-                  https://svn.apache.org/r1939351
-                  https://svn.apache.org/r1939362
-                  https://svn.apache.org/r1939364
-                  https://svn.apache.org/r1939391
-                  https://svn.apache.org/r1939436
-                  https://svn.apache.org/r1939482
-                  https://svn.apache.org/r1939484
-                  https://svn.apache.org/r1939487
-                  https://svn.apache.org/r1939493
-     2.4.x patch: https://github.com/apache/httpd/pull/994.patch
-     +1: jim,
+
+     2.4.x patch:: https://github.com/apache/httpd/pull/994
 
   *) mpm_motorz: Add the MotorZ MPM to 2.4.x as a self-contained port
      (multi-poller scale-out with new PollersPerChild directive, async
      keep-alive/HTTP/2 handoff, graceful drain, ServerLimit and
      AsyncRequestWorkerFactor, concurrency hardening, motorz test suite).
      Leaves out the trunk-only core features trunk's motorz also uses.
-     trunk patch: https://svn.apache.org/r1934868
-                  https://svn.apache.org/r1934888
-                  https://svn.apache.org/r1934890
-                  https://svn.apache.org/r1938134
-                  https://svn.apache.org/r1939355
-                  https://svn.apache.org/r1939361
-                  https://svn.apache.org/r1939366
-                  https://svn.apache.org/r1939392
-                  https://svn.apache.org/r1939435
-                  https://svn.apache.org/r1939466
-                  https://svn.apache.org/r1939477
-                  https://svn.apache.org/r1939479
-                  https://svn.apache.org/r1939480
-                  https://svn.apache.org/r1939483
-                  https://svn.apache.org/r1939486
-     2.4.x patch: https://github.com/apache/httpd/pull/995.patch
-     +1: jim, 
+
+     2.4.x patch: https://github.com/apache/httpd/pull/995
 
   *) mod_proxy_balancer: Set up the balancers in each child before the
      watchdogs of mod_proxy_hcheck and mod_proxy_beacon use them.
      trunk patch: https://github.com/apache/httpd/commit/039706610c
-     2.4.x patch: https://github.com/apache/httpd/pull/1145.patch
-     +1: jim,
+
+     2.4.x patch: https://github.com/apache/httpd/pull/1145
 
   *) mod_proxy_balancer: Keep the balancers and their members set up until
      the child process exits, for threads that may still use them.
      trunk patch: https://svn.apache.org/r1912463 (mod_proxy_balancer.c only)
-     2.4.x patch: https://github.com/apache/httpd/pull/1146.patch
-     +1: jim,
+
+     2.4.x patch: https://github.com/apache/httpd/pull/1146
+
+HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
 
   *) mod_dav_fs: Add DAVLockDBType directive to select the lock database
      type, and serialize lock database access with a global mutex since
