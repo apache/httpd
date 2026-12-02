@@ -81,10 +81,26 @@ class H3TestEnv(HttpdTestEnv):
         """Whether mod_http3 runs on OpenSSL's own QUIC stack
         (--with-http3-quic=openssl) and not on ngtcp2, which has no 0-RTT,
         connection ID routing or connection migration."""
-        path = os.path.join(self.LIBEXEC_DIR, "mod_http3.so")
+        # a module built into httpd (--enable-http3=static) is in its binary,
+        # and a mod_http3.so left in LIBEXEC_DIR is not the one in use
+        if "http3" in self.static_modules():
+            path = os.path.join(self.bin_dir, "httpd")
+        else:
+            path = os.path.join(self.LIBEXEC_DIR, "mod_http3.so")
         try:
             with open(path, "rb") as fd:
                 return b"ngtcp2" not in fd.read()
+        except OSError:
+            return False
+
+    @property
+    def built_with_asan(self) -> bool:
+        """Whether httpd is AddressSanitizer instrumented: its quarantine of
+        freed memory grows RSS by far more than anything a test measuring
+        memory could tell from a leak."""
+        try:
+            with open(os.path.join(self.bin_dir, "httpd"), "rb") as fd:
+                return b"__asan_init" in fd.read()
         except OSError:
             return False
 

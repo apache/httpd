@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from .env import H3Conf
+from .env import H3Conf, known_bug
 
 # All of 127.0.0.0/8 is local on Linux, so a second loopback address shows
 # whether HTTP/3 answers on an address httpd was not told to listen on.
@@ -106,6 +106,11 @@ class TestListenAddress:
         assert env.wait_udp_port(port)
         for addr in ["127.0.0.1", OTHER_ADDR]:
             r = get(env, port, addr)
+            if addr == OTHER_ADDR and env.h3_ossl_backend:
+                # OpenSSL QUIC sends from the address the kernel picks, not
+                # from the one the client sent to, so the client drops it
+                known_bug(r.exit_code != 0, f"OpenSSL QUIC replies to {addr} "
+                          "from another source address")
             assert r.exit_code == 0, f"{addr}: {r}"
             assert r.response["status"] == 200
 
