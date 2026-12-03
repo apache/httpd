@@ -143,8 +143,10 @@ class _RequestCapture(TCPFaker):
 
 
 # A URL carrying encoded CRLFs must not smuggle a second request to the
-# backend, whether it is rewritten with [P], matched by ProxyPassMatch
-# nocanon, or inside a LocationMatch.
+# backend. RewriteRule [P] matches the decoded URI, so mod_rewrite rejects
+# the rewritten query string with 403 (AH10410) before the request is
+# forwarded. ProxyPassMatch/LocationMatch nocanon match the unparsed URI,
+# so the CRLFs reach the backend still percent-encoded.
 class TestRewriteProxyCrlf:
 
     @pytest.fixture(autouse=True, scope='class')
@@ -199,35 +201,64 @@ class TestRewriteProxyCrlf:
     SMUGGLE_URL = ("/here{suffix}/a%20HTTP/1.1%0d%0aHost:%20localhost"
                    "%0d%0a%0d%0aGET%20/secret")
 
-    def test_proxy_011_04_rewrite_crlf_no_smuggle(self, env, _class_scope):
+    def test_proxy_011_04_rewrite_crlf_rejected(self, env, _class_scope):
+        """RewriteRule [P] matches the decoded URI, so the rewritten query
+        string holds decoded control characters. mod_rewrite rejects it
+        with 403 (AH10410) before anything reaches the backend."""
         faker = _class_scope
         faker.clear()
         url = env.mkurl("http", "test1", self.SMUGGLE_URL.format(suffix=""))
-        env.curl_get(url)
-        self._assert_no_extra_request(faker, "RewriteRule")
+        r = env.curl_get(url)
+        assert r.response["status"] == 403, \
+            "Rewritten query string with control characters should be " \
+            "rejected with 403"
+        assert faker.all_requests == [], \
+            "Nothing should reach the backend through RewriteRule [P]"
+        # AH10410 is the expected rejection, not an error to investigate.
         env.httpd_error_log.ignore_recent(
             lognos=["AH01106", "AH01114", "AH00957", "AH01144",
                     "AH00898", "AH10410"]
         )
 
     def test_proxy_011_05_passmatch_crlf_no_smuggle(self, env, _class_scope):
+        """ProxyPassMatch nocanon matches the unparsed URI, so the request
+        is forwarded with the CRLFs still percent-encoded and no second
+        request is constructed."""
         faker = _class_scope
         faker.clear()
         url = env.mkurl("http", "test1", self.SMUGGLE_URL.format(suffix="2"))
-        env.curl_get(url)
+        r = env.curl_get(url)
+        assert r.response["status"] == 200
+        # Exactly one request must have reached the backend, so the
+        # no-smuggle assert below is not vacuous.
+        assert len(faker.all_requests) == 1, \
+            "Expected exactly one request at the backend via " \
+            "ProxyPassMatch"
+        assert b"%0d%0a" in faker.all_requests[0], \
+            "CRLFs should reach the backend still percent-encoded"
         self._assert_no_extra_request(faker, "ProxyPassMatch")
         env.httpd_error_log.ignore_recent(
             lognos=["AH01106", "AH01114", "AH00957", "AH01144",
-                    "AH00898", "AH10410"]
+                    "AH00898"]
         )
 
     def test_proxy_011_06_locmatch_crlf_no_smuggle(self, env, _class_scope):
+        """LocationMatch with ProxyPassMatch nocanon matches the unparsed
+        URI, so the request is forwarded with the CRLFs still
+        percent-encoded and no second request is constructed."""
         faker = _class_scope
         faker.clear()
         url = env.mkurl("http", "test1", self.SMUGGLE_URL.format(suffix="3"))
-        env.curl_get(url)
+        r = env.curl_get(url)
+        assert r.response["status"] == 200
+        # Exactly one request must have reached the backend, so the
+        # no-smuggle assert below is not vacuous.
+        assert len(faker.all_requests) == 1, \
+            "Expected exactly one request at the backend via LocationMatch"
+        assert b"%0d%0a" in faker.all_requests[0], \
+            "CRLFs should reach the backend still percent-encoded"
         self._assert_no_extra_request(faker, "LocationMatch")
         env.httpd_error_log.ignore_recent(
             lognos=["AH01106", "AH01114", "AH00957", "AH01144",
-                    "AH00898", "AH10410"]
+                    "AH00898"]
         )
