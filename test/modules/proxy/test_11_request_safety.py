@@ -207,6 +207,7 @@ class TestRewriteProxyCrlf:
         with 403 (AH10410) before anything reaches the backend."""
         faker = _class_scope
         faker.clear()
+        start_pos = env.httpd_error_log.current_pos()
         url = env.mkurl("http", "test1", self.SMUGGLE_URL.format(suffix=""))
         r = env.curl_get(url)
         assert r.response["status"] == 403, \
@@ -214,6 +215,12 @@ class TestRewriteProxyCrlf:
             "rejected with 403"
         assert faker.all_requests == [], \
             "Nothing should reach the backend through RewriteRule [P]"
+        # The 403 must come from the query-string check, not something
+        # else on the way.
+        found = env.httpd_error_log.wait_for(
+            re.compile(r".*AH10410.*Rewritten query string.*"),
+            start_pos, timeout=5)
+        assert found, "403 should be the AH10410 query string rejection"
         # AH10410 is the expected rejection, not an error to investigate.
         env.httpd_error_log.ignore_recent(
             lognos=["AH01106", "AH01114", "AH00957", "AH01144",
@@ -234,7 +241,9 @@ class TestRewriteProxyCrlf:
         assert len(faker.all_requests) == 1, \
             "Expected exactly one request at the backend via " \
             "ProxyPassMatch"
-        assert b"%0d%0a" in faker.all_requests[0], \
+        # curl may re-encode the URI with upper- or lower-case hex, so
+        # compare case-insensitively.
+        assert b"%0d%0a" in faker.all_requests[0].lower(), \
             "CRLFs should reach the backend still percent-encoded"
         self._assert_no_extra_request(faker, "ProxyPassMatch")
         env.httpd_error_log.ignore_recent(
@@ -255,7 +264,9 @@ class TestRewriteProxyCrlf:
         # no-smuggle assert below is not vacuous.
         assert len(faker.all_requests) == 1, \
             "Expected exactly one request at the backend via LocationMatch"
-        assert b"%0d%0a" in faker.all_requests[0], \
+        # curl may re-encode the URI with upper- or lower-case hex, so
+        # compare case-insensitively.
+        assert b"%0d%0a" in faker.all_requests[0].lower(), \
             "CRLFs should reach the backend still percent-encoded"
         self._assert_no_extra_request(faker, "LocationMatch")
         env.httpd_error_log.ignore_recent(

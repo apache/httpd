@@ -53,27 +53,32 @@ Hello""".encode()
             try:
                 c, client_address = self._socket.accept()
                 try:
-                    data = c.recv(_read_buffer)
-                    # capture request to backend
-                    self._request = data
-                    c.sendall(self._make_response(data))
-                    # Half-close for an orderly FIN instead of letting the
-                    # OS tear the socket down under us. An abrupt close()
-                    # right after sendall() can, depending on the platform's
-                    # TCP stack and buffering, surface to the peer as a
-                    # reset rather than a clean end of the response, which
-                    # httpd's proxy and cache code treat as an aborted
-                    # connection and a reason to discard the cache entry.
-                    try:
-                        c.shutdown(socket.SHUT_WR)
-                    except OSError:
-                        pass
+                    self._handle_connection(c, _read_buffer)
                 finally:
                     c.close()
             except socket.timeout:
                 pass
             except ConnectionAbortedError:
                 self._done = True
+
+    def _handle_connection(self, c, read_buffer):
+        """Serve one accepted connection; override to read more than the
+        first request (e.g. to capture tunneled data) before it closes."""
+        data = c.recv(read_buffer)
+        # capture request to backend
+        self._request = data
+        c.sendall(self._make_response(data))
+        # Half-close for an orderly FIN instead of letting the
+        # OS tear the socket down under us. An abrupt close()
+        # right after sendall() can, depending on the platform's
+        # TCP stack and buffering, surface to the peer as a
+        # reset rather than a clean end of the response, which
+        # httpd's proxy and cache code treat as an aborted
+        # connection and a reason to discard the cache entry.
+        try:
+            c.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
 
 
 class ProxyTestSetup(HttpdTestSetup):
