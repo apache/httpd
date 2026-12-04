@@ -145,16 +145,6 @@ RELEASE SHOWSTOPPERS:
 
 PATCHES APPROVED TO BACKPORT FROM TRUNK:
 
-  *) mod_dav_fs: Add DAVLockDBType directive to select the lock database
-     type, and serialize lock database access with a global mutex since
-     apr_dbm does not provide thread-safe locking.
-     trunk patch: https://svn.apache.org/r1912571
-                  https://svn.apache.org/r1912718
-                  https://svn.apache.org/r1914438
-     2.4.x patch: https://github.com/apache/httpd/pull/399.patch
-     +1: jorton, covener, jim
-     covener: docs need fixup for "2.5.1" 
-
 
 PATCHES PROPOSED TO BACKPORT FROM TRUNK:
 
