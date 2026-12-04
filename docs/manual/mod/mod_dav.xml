@@ -124,6 +124,65 @@ Dav On
     up all available disk space with many large files.  There is no
     direct way to prevent this in Apache, so you should avoid giving
     DAV access to untrusted users.</p>
+
+    <section id="security-collections"><title>Access control and
+    collections</title>
+
+    <p>Access control is applied to the resource named by the request
+    URI and, for <code>COPY</code> and <code>MOVE</code>, to the
+    resource named by the <code>Destination</code> header, which is
+    checked using the method of the request.  The
+    <code>Destination</code> is always resolved within the virtual
+    host which received the request; a different host name in that
+    header does not select another virtual host.</p>
+
+    <p>Access control is <em>not</em> applied separately to each
+    member of a collection.  A <code>COPY</code>, <code>MOVE</code> or
+    <code>DELETE</code> of a collection, and a <code>PROPFIND</code>
+    with a <code>Depth</code> other than <code>0</code>, act on every
+    resource below that collection without evaluating the
+    authentication and authorization configured for those resources.
+    A user who is allowed to use these methods on a collection can
+    therefore:</p>
+
+    <ul>
+      <li>list the names and properties of all its members using
+      <code>PROPFIND</code>;</li>
+      <li>read the content of any member by copying or moving the
+      collection to a location they can read;</li>
+      <li>replace or remove any member by copying or moving another
+      collection over it, or by deleting it.</li>
+    </ul>
+
+    <p>This applies however the restriction on the member is
+    configured: a nested <directive module="core"
+    type="section">Directory</directive>, <directive module="core"
+    type="section">Location</directive> or <directive module="core"
+    type="section">Files</directive> section, or a
+    <code>.htaccess</code> file.  Such a restriction only governs
+    requests which name the member itself.</p>
+
+    <p>Access to a collection should therefore be treated as access to
+    everything below it.  Do not place content which needs stricter
+    protection inside a collection that less trusted users can
+    access with DAV methods.  Instead, keep such content in a separate
+    directory tree, and configure access control at the top of each
+    tree, as in this example:</p>
+
+    <highlight language="config">
+# Members of "staff" can use DAV methods on everything below /shared/
+&lt;Directory "/usr/local/apache2/dav/shared"&gt;
+    Dav On
+    Require group staff
+&lt;/Directory&gt;
+
+# A sibling of /shared/, not a subdirectory of it
+&lt;Directory "/usr/local/apache2/dav/private"&gt;
+    Dav On
+    Require user admin
+&lt;/Directory&gt;
+    </highlight>
+    </section>
 </section>
 
 <section id="complex"><title>Complex Configurations</title>
