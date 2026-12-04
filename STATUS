@@ -197,7 +197,7 @@ HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
                   https://svn.apache.org/r1912718
                   https://svn.apache.org/r1914438
      2.4.x patch: https://github.com/apache/httpd/pull/399.patch
-     +1: jorton, covener
+     +1: jorton, covener, jim
      covener: docs need fixup for "2.5.1" 
 
   *) mod_proxy: Update the shared worker status word atomically, so a
