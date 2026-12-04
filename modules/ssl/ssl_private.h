@@ -656,6 +656,10 @@ typedef struct {
     const char *cipher_suite; /* cipher suite used in last reneg */
     int service_unavailable;  /* thouugh we negotiate SSL, no requests will be served */
     int vhost_found;          /* whether we found vhost from SNI already */
+    int client_cert_expected; /* set during the initial handshake and while a
+                               * request's access checks run: the only times
+                               * a client certificate is accepted */
+    int initial_handshake_done;
 } SSLConnRec;
 
 /* BIG FAT WARNING: SSLModConfigRec has unusual memory lifetime: it is
