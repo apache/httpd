@@ -5,6 +5,7 @@ import re
 import os
 import signal
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -334,19 +335,6 @@ class HttpdTestEnv:
         that needs mod_ssl to be installed at all has a real dependency.
         """
         return cls.has_shared_module("ssl")
-
-    _directives = None
-
-    def has_directive(self, name: str) -> bool:
-        if HttpdTestEnv._directives is None:
-            httpd_bin = os.path.join(self._bin_dir, 'httpd')
-            try:
-                p = subprocess.run([httpd_bin, '-L'],
-                                   capture_output=True, text=True)
-                HttpdTestEnv._directives = p.stdout
-            except Exception:
-                HttpdTestEnv._directives = ""
-        return name in HttpdTestEnv._directives
 
     _nghttp_gate = {}
 
@@ -1364,6 +1352,23 @@ class HttpdTestEnv:
 
         fin_response(response)
         return r
+
+    def raw_request(self, data, timeout=10):
+        """Send *data* on a raw socket to the http port and return the whole
+        response, so tests needing a raw request do not each hand-roll one.
+        A str is sent UTF-8 encoded; the sending side is closed, so not for
+        keep-alive."""
+        with socket.create_connection((self.http_addr, self.http_port),
+                                      timeout=timeout) as sock:
+            sock.sendall(data.encode() if isinstance(data, str) else data)
+            sock.shutdown(socket.SHUT_WR)
+            buf = b''
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+        return buf
 
     def curl_raw(self, urls, timeout=10, options=None, insecure=False,
                  force_resolve=True, no_stdout_list=False):

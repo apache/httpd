@@ -340,3 +340,55 @@ class TestRemoteIp:
         assert self.remote_port_logged(env) == f"{self.CLIENT} 0"
         assert r.response["header"]["x-remote-port"] == "0"
         assert r.response["body"].decode().strip() == "0"
+
+    # --- PROXY protocol parsing robustness -------------------------------
+
+    # An oversized v1 line, well past the 108-byte limit, is refused: the
+    # connection is closed without an answer (AH10185).
+    def test_metadata_004_09_oversized_v1_long(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(env, ("PROXY" + "a" * 262 +
+                                               "\r\n").encode())
+        assert status is None, "an oversized v1 header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10185"])
+
+    # The same just over the limit: also refused, not answered.
+    def test_metadata_004_10_oversized_v1_short(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(env, ("PROXY" + "a" * 131 +
+                                               "\r\n").encode())
+        assert status is None, "an oversized v1 header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10185"])
+
+    # A PROXY command naming TCPv4 but carrying no address block: the
+    # length does not match the family, so the header is refused rather
+    # than read past (r1936357).
+    def test_metadata_004_11_v2_tc4_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_PROXY, self.PP2_TCP4))
+        assert status is None, "a zero-length TCPv4 address block was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*address length.*too short.*"])
+
+    # A LOCAL command with a TCPv4 family and no address block: the
+    # addresses of a LOCAL header are not read, so the request is served
+    # as the connection's own.
+    def test_metadata_004_12_v2_local_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_LOCAL, self.PP2_TCP4))
+        assert (status, logged) == (200, self.PEER)
+
+    # A PROXY command with an UNSPEC family: an unsupported protocol, so
+    # the header is refused and the connection closed.
+    def test_metadata_004_13_v2_unspec_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_PROXY, self.PP2_UNSPEC))
+        assert status is None, "an UNSPEC family header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10183"])

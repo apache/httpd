@@ -9,7 +9,8 @@ from .env import H2Conf, H2TestEnv
 class TestInvalidHeaders:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         H2Conf(env).add_vhost_cgi().install()
         assert env.apache_restart() == 0
 
@@ -291,3 +292,52 @@ class TestInvalidHeaders:
         r = env.curl_get(url, options=opt)
         assert r.response is None
 
+
+# Header *values* of zero length, with the default limits in effect (the
+# class above installs small LimitRequest* values per test and leaves
+# them behind, which would fail these on their own).
+class TestEmptyHeaderValues:
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        H2Conf(env).add_vhost_cgi().install()
+        assert env.apache_restart() == 0
+
+    # A header with a zero-length value is valid h2 (and valid HTTP):
+    # the request must be served, and the header must arrive.  curl
+    # removes a header given as "-H 'X:'"; the "-H 'X;'" form sends it
+    # with an empty value, and hecho.py echoes it back.
+    def test_h2_200_20_single_empty_value(self, env):
+        url = env.mkurl("https", "cgi", "/hecho.py")
+        r = env.curl_post_data(url, "name=X_EMPTY_VALUE",
+                               options=['-H', 'X-Empty-Value;'])
+        assert r.exit_code == 0
+        assert r.response["status"] == 200
+        assert r.response["header"].get("x_empty_value") == ""
+
+    # Several zero-length values mixed with non-empty ones: also served,
+    # and the empty one still arrives.
+    def test_h2_200_21_mixed_empty_and_nonempty(self, env):
+        url = env.mkurl("https", "cgi", "/hecho.py")
+        r = env.curl_post_data(url, "name=X_EMPTY_ONE",
+                               options=['-H', 'X-Has-Value: something',
+                                        '-H', 'X-Empty-One;',
+                                        '-H', 'X-Also-Has-Value: else'])
+        assert r.exit_code == 0
+        assert r.response["status"] == 200
+        assert r.response["header"].get("x_empty_one") == ""
+
+    # Repeatedly sending zero-length values must leave the session and
+    # the server healthy.
+    def test_h2_200_22_repeated_empty_values(self, env):
+        url = env.mkurl("https", "cgi", "/hecho.py")
+        for i in range(10):
+            r = env.curl_post_data(url, f"name=X_EMPTY_{i}",
+                                   options=['-H', f'X-Empty-{i};'])
+            assert r.exit_code == 0
+            assert r.response["status"] == 200
+            assert r.response["header"].get(f"x_empty_{i}") == ""
+        r = env.curl_get(env.mkurl("https", "cgi", "/hello.py"))
+        assert r.exit_code == 0
+        assert r.response["status"] == 200

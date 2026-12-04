@@ -19,7 +19,8 @@ class TestRanges:
     LOGFILE = ""
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         TestRanges.LOGFILE = os.path.join(env.server_logs_dir, "test_008")
         TestRanges.SRCDIR = os.path.dirname(inspect.getfile(TestRanges))
         if os.path.isfile(TestRanges.LOGFILE):
@@ -179,6 +180,17 @@ class TestRanges:
         # but does not exceed an additional 4k
         assert (4*count)+1 <= int(stats['Total kBytes']), f'{stats}'
         assert (4*(count+1))+1 + polled_kb > int(stats['Total kBytes']), f'{stats}'
+
+    # A paced download of the whole resource: flow control and
+    # buffering must still deliver it complete.
+    def test_h2_008_05_throttled_download(self, env):
+        url = env.mkurl("https", "test1", '/data-100k?05throttled')
+        r = env.curl_get(url, 5, options=[
+            '--limit-rate', '64k',
+        ])
+        assert r.exit_code == 0, f'{r}'
+        assert r.response["status"] == 200
+        assert 100*1000 == len(r.response["body"])
 
     def get_server_status(self, env):
         status_url = env.mkurl("https", "test1", '/status?auto')
