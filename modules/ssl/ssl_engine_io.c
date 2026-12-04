@@ -1461,7 +1461,19 @@ static apr_status_t ssl_io_filter_handshake(ssl_filter_ctx_t *filter_ctx)
      */
     ERR_clear_error();
 
-    if ((n = SSL_accept(filter_ctx->pssl)) <= 0) {
+    /* A certificate is expected here during the initial handshake only:
+     * SSL_accept() also resumes a TLSv1.3 post-handshake authentication or
+     * TLSv1.2 renegotiation which a non-blocking read left half-processed
+     * (SSL_is_init_finished() false again), and a certificate in that one
+     * is late. */
+    sslconn->client_cert_expected = !sslconn->initial_handshake_done;
+    n = SSL_accept(filter_ctx->pssl);
+    sslconn->client_cert_expected = 0;
+    if (n > 0) {
+        sslconn->initial_handshake_done = 1;
+    }
+
+    if (n <= 0) {
         bio_filter_in_ctx_t *inctx = (bio_filter_in_ctx_t *)
                                      BIO_get_data(filter_ctx->pbioRead);
         bio_filter_out_ctx_t *outctx = (bio_filter_out_ctx_t *)
