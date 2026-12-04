@@ -246,13 +246,6 @@ int ssl_hook_ReadReq(request_rec *r)
     }
 #endif
     /*
-     * Interlink SSL back to the request_rec for ssl_callback_SSLVerify().
-     * A no-op on an HTTP/2 secondary connection, whose SSL * belongs to the
-     * master connection.
-     */
-    modssl_set_request_app_data(ssl, r);
-
-    /*
      * Log information about incoming HTTPS requests
      */
     if (APLOGrinfo(r) && ap_is_initial_req(r)) {
@@ -955,6 +948,10 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
          * Finally check for acceptable renegotiation results
          */
         if (OK != (rc = ssl_check_post_client_verify(r, sc, dc, sslconn, ssl))) {
+            /* Do not reuse a connection whose per-directory client
+             * verification was not satisfied: a certificate answered late
+             * would otherwise be processed against the next request. */
+            r->connection->keepalive = AP_CONN_CLOSE;
             return rc;
         }
 
@@ -1091,6 +1088,7 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
                 apr_table_setn(r->notes, "error-notes",
                                "Reason: Cannot perform Post-Handshake Authentication.<br />");
                 SSL_set_verify(ssl, vmode_inplace, NULL);
+                r->connection->keepalive = AP_CONN_CLOSE;
                 return HTTP_FORBIDDEN;
             }
 
@@ -1106,6 +1104,11 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
              */
             if (OK != (rc = ssl_check_post_client_verify(r, sc, dc, sslconn, ssl))) {
                 SSL_set_verify(ssl, vmode_inplace, NULL);
+                /* Do not reuse a connection whose per-directory client
+                 * verification was not satisfied: a certificate answered
+                 * late would otherwise be processed against the next
+                 * request. */
+                r->connection->keepalive = AP_CONN_CLOSE;
                 return rc;
             }
         }
@@ -1165,6 +1168,15 @@ int ssl_hook_Access(request_rec *r)
         return DECLINED;
     }
 
+    /* The checks below may ask the client for a certificate, so one is
+     * expected until they finish, and ssl_callback_SSLVerify() checks it
+     * against this request.  Not on an HTTP/2 secondary connection, which
+     * never asks and shares the master connection's SSL * and SSLConnRec. */
+    if (!r->connection->master) {
+        modssl_set_request_app_data(ssl, r);
+        sslconn->client_cert_expected = 1;
+    }
+
 #if SSL_HAVE_PROTOCOL_TLSV1_3
     /* TLSv1.3+ is less complicated here. Branch off into a new codeline
      * and avoid messing with the past. */
@@ -1175,6 +1187,11 @@ int ssl_hook_Access(request_rec *r)
 #endif
     {
         ret = ssl_hook_Access_classic(r, sc, dc, sslconn, ssl);
+    }
+
+    if (!r->connection->master) {
+        sslconn->client_cert_expected = 0;
+        modssl_set_request_app_data(ssl, NULL);
     }
 
     if (ret != DECLINED) {
@@ -1672,6 +1689,27 @@ int ssl_callback_SSLVerify(int ok, X509_STORE_CTX *ctx)
     int errdepth = X509_STORE_CTX_get_error_depth(ctx);
     int depth = UNSET;
     int verify = SSL_CVERIFY_UNSET;
+
+    /*
+     * On a server connection a client certificate is only expected during
+     * the initial handshake, or while the access checks of the request
+     * which asked for it are running.  Refuse one sent at any other time,
+     * when the settings it was requested under no longer apply.
+     */
+    if (!conn->outgoing && !sslconn->client_cert_expected) {
+        errnum = X509_V_ERR_APPLICATION_VERIFICATION;
+        ap_log_cerror(APLOG_MARK, APLOG_ERR, 0, conn, APLOGNO(10708)
+                      "Certificate Verification: client certificate "
+                      "received when none was expected, rejected");
+        X509_STORE_CTX_set_error(ctx, errnum);
+        if (sslconn->client_cert) {
+            X509_free(sslconn->client_cert);
+            sslconn->client_cert = NULL;
+        }
+        sslconn->client_dn = NULL;
+        sslconn->verify_error = X509_verify_cert_error_string(errnum);
+        return FALSE;
+    }
 
     /*
      * Log verification information

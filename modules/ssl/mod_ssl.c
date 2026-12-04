@@ -636,9 +636,8 @@ int ssl_init_ssl_connection(conn_rec *c, request_rec *r)
     }
 
     SSL_set_app_data(ssl, c);
-    /* app_data2 carries the request_rec during request processing; it is
-     * unset (NULL) here until a request links itself with
-     * modssl_set_request_app_data(). */
+    /* app_data2 carries the request_rec while its access checks run (see
+     * ssl_hook_Access()), and is unset (NULL) otherwise. */
 
     SSL_set_verify_result(ssl, X509_V_OK);
 
