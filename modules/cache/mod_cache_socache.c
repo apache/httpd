@@ -953,7 +953,7 @@ static apr_status_t store_headers(cache_handle_t *h, request_rec *r,
                 || (apr_uint64_t)blen > (apr_uint64_t)sobj->buffer_len
                 || (apr_uint64_t)slider
                         > (apr_uint64_t)sobj->buffer_len - (apr_uint64_t)blen) {
-            ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO()
+            ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO(10711)
                     "revalidated body does not fit in buffer, ignoring: %s",
                     sobj->name);
             apr_pool_destroy(sobj->pool);
