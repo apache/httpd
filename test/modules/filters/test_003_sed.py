@@ -277,7 +277,8 @@ class TestSed:
     # in trans[], everything else non-printable as a three-digit octal escape.
     # Bytes with the top bit set used to come out as nonsense ("\/77" for 0xff)
     # because the shift was done on a signed char.
-    @not_backported("r1938487", "mod_sed l command sign extension")
+    @not_backported("r1938487", "mod_sed l command sign extension",
+                    backported_in="2.4.72")
     def test_filters_003_22(self, env):
         body = self.body(env, "l;d", path="/bytes.html")
         assert body == b"a\\11b\\177c\\377d\\200e\\251f\n", body
@@ -306,7 +307,8 @@ class TestSed:
     # what it is: a truncated 200.  mod_sed used to skip both the final flush
     # and the pass because of the error status, dropping the EOS with them, and
     # the client was left waiting on a response that never ended.
-    @not_backported("r1938485", "mod_sed EOS on an evaluation error")
+    @not_backported("r1938485", "mod_sed EOS on an evaluation error",
+                    backported_in="2.4.72")
     def test_filters_003_24(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH02998", "AH10394"])
         self.configure(env, "s/monday/MON/")
@@ -325,7 +327,8 @@ class TestSed:
     # Filling it exactly used to write the terminating NULL one past the end
     # of eval->abuf, over eval->aptr itself, and the next line then wrote
     # through that NULL pointer.
-    @skip_not_backported("r1938486", "mod_sed r and w command buffer overflow (SIGSEGV)")
+    @skip_not_backported("r1938486", "mod_sed r and w command buffer overflow (SIGSEGV)",
+                         backported_in="2.4.72")
     def test_filters_003_25(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH02998"])
         path = self.sed_path(env, "insert.txt")
@@ -355,7 +358,8 @@ class TestSed:
     # answering: pyhttpd gives curl --connect-timeout but no overall limit, so
     # without one of our own a failure hangs the whole run rather than failing
     # it.  Note the worker keeps spinning after curl gives up.
-    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)")
+    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)",
+                         backported_in="2.4.72")
     def test_filters_003_27(self, env):
         self.configure(env, r"s/\(a*\)\1*/X/")
         r = self.get(env, "/backref.html", options=BOUNDED)
@@ -366,7 +370,8 @@ class TestSed:
     # --- input filter -----------------------------------------------------
 
     # The same expression on a request body, which runs the same matcher.
-    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)")
+    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)",
+                         backported_in="2.4.72")
     def test_filters_003_28(self, env):
         self.configure(env, r"s/\(a*\)\1*/X/", input_sed=True)
         r = env.curl_post_data(env.mkurl("http", "test1", "/cgi/echo.py"),
@@ -394,7 +399,8 @@ class TestSed:
 
     # A handler which reads the request body with AP_MODE_GETLINE, not
     # AP_MODE_READBYTES, still gets it filtered.
-    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling")
+    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling",
+                    backported_in="2.4.72")
     def test_filters_003_33(self, env):
         self.configure(env, "s/monday/MON/g", input_sed=True, extra="""
             <Location "/getline">
@@ -411,7 +417,8 @@ class TestSed:
     # The request Content-Length is the length of the body before it was
     # filtered, so once mod_sed has started reading the body it is removed:
     # a handler must not find the original length.
-    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling")
+    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling",
+                    backported_in="2.4.72")
     def test_filters_003_34(self, env):
         self.configure(env, "s/monday/MONDAYMONDAY/g", input_sed=True,
                        extra="""

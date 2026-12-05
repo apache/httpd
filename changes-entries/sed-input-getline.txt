@@ -1,0 +1,2 @@
+  *) mod_sed: Filter a request body read a line at a time, and drop the
+     request Content-Length once InputSed alters the body.  [Joe Orton]
