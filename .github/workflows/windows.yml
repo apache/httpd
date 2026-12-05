@@ -58,9 +58,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     name: ${{ matrix.name }}
-    env: 
-      VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+    env:
+      VCPKG_BINARY_SOURCES: 'clear;files,C:\vcpkg-bincache,readwrite'
     steps:
+      - uses: actions/checkout@v6
+
       - name: Prepare Environment
         run: |
           $root = &(Join-Path ${env:ProgramFiles(x86)} "\Microsoft Visual Studio\Installer\vswhere.exe") -property installationpath -latest
@@ -69,17 +71,21 @@ jobs:
 
           ls env: | foreach { "$($_.Name)=$($_.Value)" >> $env:GITHUB_ENV }
 
-      - name: Export GitHub Actions cache environment variables
-        uses: actions/github-script@v8
+      # vcpkg keys each binary package on the compiler and the port
+      # versions, both of which come from the runner image, so a cache
+      # from another image version is of little use.  ImageVersion is
+      # a runner variable which "Prepare Environment" copies into env.
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v5
         with:
-          script: |
-              core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
-              core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+          path: C:\vcpkg-bincache
+          key: vcpkg-${{ matrix.triplet }}-${{ env.ImageVersion }}-${{ hashFiles('.github/workflows/windows.yml', 'test/pyhttpd/install_tools.bat') }}
 
       - name: Install dependencies
-        run: vcpkg install --triplet ${{ matrix.triplet }} apr[private-headers] apr-util pcre2 openssl nghttp2 curl libxml2 jansson brotli
-
-      - uses: actions/checkout@v6
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\vcpkg-bincache | Out-Null
+          vcpkg install --triplet ${{ matrix.triplet }} apr[private-headers] apr-util pcre2 openssl nghttp2 curl libxml2 jansson brotli
 
       - name: Configure CMake
         run: |
@@ -114,6 +120,16 @@ jobs:
           VCPKG_TRIPLET: ${{ matrix.triplet }}
         run: |
             ${{github.workspace}}\test\pyhttpd\install_tools.bat "C:\Program Files (x86)\HTTPD"
+
+      # Saved here rather than in a post-job step so that the packages
+      # installed by install_tools.bat are included, and a test failure
+      # does not lose the cache.
+      - name: Save vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: C:\vcpkg-bincache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
 
       - name: Check httpd
         run: |
