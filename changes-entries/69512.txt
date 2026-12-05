@@ -1,0 +1,3 @@
+  *) mod_cache_socache: Keep the cached response body when a cached entry
+     is revalidated with a 304 Not Modified, instead of returning an empty
+     body on later cache hits.  PR 69512.  [Arturo Bernal]
