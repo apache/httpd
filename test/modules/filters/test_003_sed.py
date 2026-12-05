@@ -53,6 +53,11 @@ class TestSed:
         cls.write(env, "insert.txt", "INSERTED\n")
         # First line has nothing for \(a*\) to capture, second has "aa".
         cls.write(env, "backref.html", "b\naab\n")
+        # For the D command shifting the pattern space to the start of
+        # linebuf (BZ 70387): each line must be longer than the one before
+        # it, or a shift happens to land exactly where the two copied
+        # ranges touch but do not overlap.
+        cls.write(env, "nd.html", "A\n" + "B" * 12 + "\n" + "C" * 25 + "\n")
         head = "".join(
             f"line {i:06d} monday ".ljust(HUGE_LINE_LEN, "y") + "\n"
             for i in range(HUGE_HEAD_LINES))
@@ -564,3 +569,19 @@ class TestSed:
 
     def test_filters_003_47(self, env):
         assert self.body(env, "9223372036854775807d").decode() == DOC
+
+    # --- multi-line pattern space (N, D) -----------------------------------
+
+    # N;P;D is the classic "sliding window": N appends the next line to the
+    # pattern space, P prints its first line, and D then deletes that line
+    # and restarts the cycle on what is left, without reading a new line.
+    # mod_sed copies that remainder to the start of its line buffer with
+    # memcpy(), even though the source still points into the same buffer
+    # (BZ 70387); each line of nd.html is longer than the one before it so
+    # every shift actually overlaps. The output shows the shift kept the
+    # right bytes, not just that it did not crash: the last line is never
+    # reached, since N finds no further input once it is the only one left,
+    # which this sed engine ends without printing.
+    def test_filters_003_48(self, env):
+        assert self.body(env, "N;P;D", path="/nd.html").decode() == \
+            "A\n" + "B" * 12 + "\n"
