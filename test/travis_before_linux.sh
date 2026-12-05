@@ -184,6 +184,8 @@ if test -v TEST_OPENSSL; then
     fi
 
     if ! test -d $HOME/root/openssl; then
+        # Any curl in the cache was built against the old OpenSSL.
+        rm -rf $HOME/root/curl
         mkdir -p build/openssl
         pushd build/openssl
            if test -v TEST_OPENSSL_BRANCH; then
@@ -272,26 +274,62 @@ if [[ ${CONFIG-} == *--enable-http3* ]]; then
     grep -H '^Version' $HOME/root/ngtcp2/lib/pkgconfig/libngtcp2_crypto_ossl.pc
 fi
 
-# Build the requested version of curl with HTTP/3, over OpenSSL's QUIC
-# stack and the packaged libnghttp3, if it's not already installed in
-# the cached ~/root. The packaged curl has no HTTP/3.
-if test -v TEST_CURL_H3; then
+# Build the requested version of curl if it's not already installed in
+# the cached ~/root.  With TEST_CURL it is built against the OpenSSL
+# built above, if any, as a shared library for mod_md to link against;
+# the system libcurl links against the system OpenSSL.  With
+# TEST_CURL_H3 it is a static build with HTTP/3, over OpenSSL's QUIC
+# stack and the packaged libnghttp3, since the packaged curl has no
+# HTTP/3.
+if test -v TEST_CURL -o -v TEST_CURL_H3; then
+    if test -v TEST_CURL_H3; then
+        curl_version=${TEST_CURL_H3}
+        curl_config="--disable-shared --with-openssl-quic --with-nghttp3"
+    else
+        curl_version=${TEST_CURL}
+        # libldap would bring a second TLS library into mod_md.
+        curl_config="--disable-ldap"
+    fi
+    curl_pcpath=${PKG_CONFIG_PATH-}
+    curl_ldflags=${LDFLAGS-}
+    if test -v TEST_OPENSSL; then
+        # The OpenSSL libdir is lib or lib64, depending on the version.
+        # Found through pkg-config, so that this does not depend on
+        # where a given curl release looks under --with-openssl=PATH.
+        curl_pcpath="$HOME/root/openssl/lib/pkgconfig:$HOME/root/openssl/lib64/pkgconfig${curl_pcpath:+:}${curl_pcpath}"
+        curl_ldflags="${curl_ldflags} -Wl,-rpath,$HOME/root/openssl/lib -Wl,-rpath,$HOME/root/openssl/lib64"
+    fi
+
+    # Without $ROOTID the cache key does not name the version.
+    if ! test -v ROOTID; then
+        test -f $HOME/root/curl/.is-${curl_version} || rm -rf $HOME/root/curl
+    fi
+
     if ! test -x $HOME/root/curl/bin/curl; then
         mkdir -p build/curl
         pushd build/curl
-           curl -L "https://curl.se/download/curl-${TEST_CURL_H3}.tar.xz" |
+           curl -L "https://curl.se/download/curl-${curl_version}.tar.xz" |
                tar -xJf -
-           cd curl-${TEST_CURL_H3}
-           ./configure --prefix=$HOME/root/curl --disable-shared \
-                       --with-openssl --with-openssl-quic --with-nghttp3 \
-                       --without-libpsl
+           cd curl-${curl_version}
+           PKG_CONFIG_PATH="${curl_pcpath}" LDFLAGS="${curl_ldflags}" \
+               ./configure --prefix=$HOME/root/curl --with-openssl \
+                       --without-libpsl ${curl_config}
            make $MFLAGS
            make install
+           touch $HOME/root/curl/.is-${curl_version}
         popd
     fi
 
     : -- Using curl from $HOME/root/curl --
     $HOME/root/curl/bin/curl -V
+
+    if test -v TEST_CURL -a -v TEST_OPENSSL; then
+        ldd $HOME/root/curl/lib/libcurl.so | grep --color=always 'lib\(ssl\|crypto\)'
+        if ! ldd $HOME/root/curl/lib/libcurl.so | grep -q "libssl.* $HOME/root/openssl/lib"; then
+            : libcurl is not linked against the OpenSSL built from source
+            exit 1
+        fi
+    fi
 fi
 
 if test -v APR_VERSION; then
