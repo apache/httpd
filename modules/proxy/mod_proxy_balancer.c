@@ -341,7 +341,9 @@ static proxy_worker *find_best_worker(proxy_balancer *balancer,
                                       request_rec *r)
 {
     proxy_worker *candidate = NULL;
+#if APR_HAS_THREADS
     apr_status_t rv;
+#endif
 
 #if APR_HAS_THREADS
     if ((rv = PROXY_THREAD_LOCK(balancer)) != APR_SUCCESS) {
@@ -450,7 +452,7 @@ static void force_recovery(proxy_balancer *balancer, server_rec *s)
         worker = (proxy_worker **)balancer->workers->elts;
         for (i = 0; i < balancer->workers->nelts; i++, worker++) {
             ++(*worker)->s->retries;
-            (*worker)->s->status &= ~PROXY_WORKER_IN_ERROR;
+            ap_proxy_set_wstatus(PROXY_WORKER_IN_ERROR_FLAG, 0, *worker);
             ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, s, APLOGNO(01165)
                          "%s: Forcing recovery for worker (%s:%d)",
                          balancer->s->name, (*worker)->s->hostname_ex,
@@ -479,7 +481,9 @@ static int proxy_balancer_pre_request(proxy_worker **worker,
     proxy_worker *runtime;
     char *route = NULL;
     const char *sticky = NULL;
+#if APR_HAS_THREADS
     apr_status_t rv;
+#endif
 
     *worker = NULL;
     /* Step 1: check if the url is for us
@@ -653,7 +657,9 @@ static int proxy_balancer_post_request(proxy_worker *worker,
                                        proxy_server_conf *conf)
 {
 
+#if APR_HAS_THREADS
     apr_status_t rv;
+#endif
 
 #if APR_HAS_THREADS
     if ((rv = PROXY_THREAD_LOCK(balancer)) != APR_SUCCESS) {
@@ -676,7 +682,7 @@ static int proxy_balancer_post_request(proxy_worker *worker,
                               "balancer parameter",
                               balancer->s->name, ap_proxy_worker_name(r->pool, worker),
                               val);
-                worker->s->status |= PROXY_WORKER_IN_ERROR;
+                ap_proxy_set_wstatus(PROXY_WORKER_IN_ERROR_FLAG, 1, worker);
                 worker->s->error_time = apr_time_now();
                 break;
             }
@@ -690,7 +696,7 @@ static int proxy_balancer_post_request(proxy_worker *worker,
                       "%s: Forcing worker (%s) into error state "
                       "due to timeout and 'failontimeout' parameter being set",
                        balancer->s->name, ap_proxy_worker_name(r->pool, worker));
-        worker->s->status |= PROXY_WORKER_IN_ERROR;
+        ap_proxy_set_wstatus(PROXY_WORKER_IN_ERROR_FLAG, 1, worker);
         worker->s->error_time = apr_time_now();
 
     }
@@ -706,11 +712,29 @@ static int proxy_balancer_post_request(proxy_worker *worker,
     return OK;
 }
 
+/* ap_proxy_get_worker() under the balancer's lock when workers can be added
+ * (bsel NULL: the server's workers, a configuration-time array). */
+static proxy_worker *get_balancer_worker(request_rec *r, proxy_balancer *bsel,
+                                         proxy_server_conf *conf,
+                                         const char *name)
+{
+    proxy_worker *worker;
+
+    if (!bsel) {
+        return ap_proxy_get_worker(r->pool, NULL, conf, name);
+    }
+    PROXY_WORKERS_LOCK(bsel);
+    worker = ap_proxy_get_worker(r->pool, bsel, conf, name);
+    PROXY_WORKERS_UNLOCK(bsel);
+    return worker;
+}
+
 static void recalc_factors(proxy_balancer *balancer)
 {
     int i;
     proxy_worker **workers;
 
+    PROXY_WORKERS_LOCK(balancer);
 
     /* Recalculate lbfactors */
     workers = (proxy_worker **)balancer->workers->elts;
@@ -719,12 +743,15 @@ static void recalc_factors(proxy_balancer *balancer)
      */
     if (balancer->workers->nelts == 1) {
         (*workers)->s->lbstatus = (*workers)->s->lbfactor = 100;
-        return;
     }
-    for (i = 0; i < balancer->workers->nelts; i++) {
-        /* Update the status entries */
-        workers[i]->s->lbstatus = workers[i]->s->lbfactor;
+    else {
+        for (i = 0; i < balancer->workers->nelts; i++) {
+            /* Update the status entries */
+            workers[i]->s->lbstatus = workers[i]->s->lbfactor;
+        }
     }
+
+    PROXY_WORKERS_UNLOCK(balancer);
 }
 
 static apr_status_t lock_remove(void *data)
@@ -856,6 +883,40 @@ static apr_array_header_t *make_servers_ids(server_rec *main_s, apr_pool_t *p)
     return ids;
 }
 
+/*
+ * Workers can be added at run time only to a balancer with a growth (with
+ * none, all of its worker slots hold configured workers), but the copies of a
+ * balancer that the vhosts inherit (merge_balancers()) share its workers
+ * array: mark ungrowable the copies of an array that none of them can grow.
+ */
+static void mark_ungrowable_balancers(server_rec *main_s, apr_pool_t *p)
+{
+    apr_hash_t *growing = apr_hash_make(p);
+    proxy_server_conf *conf;
+    proxy_balancer *balancer;
+    server_rec *s;
+    int i;
+
+    for (s = main_s; s; s = s->next) {
+        conf = ap_get_module_config(s->module_config, &proxy_module);
+        balancer = (proxy_balancer *)conf->balancers->elts;
+        for (i = 0; i < conf->balancers->nelts; i++, balancer++) {
+            if (balancer->growth > 0) {
+                apr_hash_set(growing, &balancer->workers,
+                             sizeof(balancer->workers), balancer);
+            }
+        }
+    }
+    for (s = main_s; s; s = s->next) {
+        conf = ap_get_module_config(s->module_config, &proxy_module);
+        balancer = (proxy_balancer *)conf->balancers->elts;
+        for (i = 0; i < conf->balancers->nelts; i++, balancer++) {
+            balancer->ungrowable = !apr_hash_get(growing, &balancer->workers,
+                                                 sizeof(balancer->workers));
+        }
+    }
+}
+
 /* post_config hook: */
 static int balancer_post_config(apr_pool_t *pconf, apr_pool_t *plog,
                          apr_pool_t *ptemp, server_rec *s)
@@ -895,6 +956,7 @@ static int balancer_post_config(apr_pool_t *pconf, apr_pool_t *plog,
     }
 
     ids = make_servers_ids(s, ptemp);
+    mark_ungrowable_balancers(s, ptemp);
 
     tstamp = apr_time_now();
     /*
@@ -1122,6 +1184,124 @@ static int safe_referer(request_rec *r, const char *ref)
 }
 
 /*
+ * Add the worker `url` to `bsel` at runtime. Returns APR_SUCCESS, or
+ * HTTP_BAD_REQUEST if it could not be added. The worker is created disabled.
+ *
+ * The global lock is taken first, so that no other process adds a worker
+ * between the check that it is not there yet and its slot being taken. The
+ * balancer's thread lock follows, for the part that changes this process's
+ * worker array: request threads walk it holding that lock, so they never see a
+ * worker that is not complete, and they do not wait for the global lock. Both
+ * come before proxy_mutex, which sync, definition and initialization take
+ * inside. A worker whose sharing fails is taken out of the array again and its
+ * slot given back.
+ */
+static int balancer_add_worker(request_rec *r, proxy_balancer *bsel,
+                               proxy_server_conf *conf, const char *url,
+                               const char *flags)
+{
+    proxy_worker *nworker;
+    proxy_worker_shared *shm;
+    unsigned int index = 0;
+    apr_status_t rv;
+    char *ret;
+    int status = HTTP_BAD_REQUEST;
+#if APR_HAS_THREADS
+    int thread_locked = 0;
+
+    if ((rv = PROXY_GLOBAL_LOCK(bsel)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01194)
+                      "%s: Lock failed for adding worker", bsel->s->name);
+        return HTTP_BAD_REQUEST;
+    }
+    if ((rv = PROXY_THREAD_LOCK(bsel)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10658)
+                      "%s: Thread lock failed for adding worker",
+                      bsel->s->name);
+        goto done;
+    }
+    thread_locked = 1;
+#endif
+
+    /* Another child may have added it since this one last synced. */
+    ap_proxy_sync_balancer(bsel, r->server, conf);
+    if (ap_proxy_get_worker(r->pool, bsel, conf, url)
+            || bsel->ungrowable
+            || !storage->num_free_slots(bsel->wslot)) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10164)
+                      "%s: failed to add worker %s", bsel->s->name, url);
+        goto done;
+    }
+
+    ret = ap_proxy_define_worker(conf->pool, &nworker, bsel, conf, url, 0);
+    if (ret) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10163)
+                      "%s: failed to add worker %s", bsel->s->name, url);
+        goto done;
+    }
+    /* nworker is now the last element of bsel->workers. */
+    PROXY_COPY_CONF_PARAMS(nworker, conf);
+    /* Optional status flags to create the worker with, and DISABLED always:
+     * set before ap_proxy_share_worker() copies the worker to shm, so that no
+     * child can ever find it there without them (a creator such as
+     * mod_proxy_beacon leaves no window in which the worker exists without its
+     * mark, or is enabled before it has been told to). */
+    ap_proxy_set_wstatus(PROXY_WORKER_DISABLED_FLAG, 1, nworker);
+    if (flags) {
+        for (; *flags; flags++) {
+            ap_proxy_set_wstatus(*flags, 1, nworker);
+        }
+    }
+    if ((rv = storage->grab(bsel->wslot, &index)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01195)
+                      "worker slotmem_grab failed");
+        apr_array_pop(bsel->workers);
+        goto done;
+    }
+    if ((rv = storage->dptr(bsel->wslot, index, (void *)&shm)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01197)
+                      "worker slotmem_dptr failed");
+        storage->release(bsel->wslot, index);
+        apr_array_pop(bsel->workers);
+        goto done;
+    }
+    if ((rv = ap_proxy_share_worker(nworker, shm, index)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01199)
+                      "Cannot share worker");
+        storage->release(bsel->wslot, index);
+        apr_array_pop(bsel->workers);
+        goto done;
+    }
+    if ((rv = ap_proxy_initialize_worker(nworker, r->server, conf->pool)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01201)
+                      "Cannot init worker");
+        /* Other children find slots by their hash: empty it. */
+        memset(shm, 0, sizeof(*shm));
+        storage->release(bsel->wslot, index);
+        apr_array_pop(bsel->workers);
+        goto done;
+    }
+    /* sync all timestamps */
+    bsel->wupdated = bsel->s->wupdated = nworker->s->updated = apr_time_now();
+    status = APR_SUCCESS;
+
+done:
+#if APR_HAS_THREADS
+    if (thread_locked
+            && (rv = PROXY_THREAD_UNLOCK(bsel)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10659)
+                      "%s: Thread unlock failed for adding worker",
+                      bsel->s->name);
+    }
+    if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01203)
+                      "%s: Unlock failed for adding worker", bsel->s->name);
+    }
+#endif
+    return status;
+}
+
+/*
  * Process the paramters and add or update the worker of the
  * balancer.  Must only be called if the nonce has been validated to
  * match, to avoid XSS attacks.
@@ -1132,7 +1312,6 @@ static int balancer_process_balancer_worker(request_rec *r, proxy_server_conf *c
                                             apr_table_t *params)
 
 {
-    apr_status_t rv;
     /* First set the params */
     if (wsel) {
         const char *val;
@@ -1296,97 +1475,31 @@ static int balancer_process_balancer_worker(request_rec *r, proxy_server_conf *c
         if ((val = apr_table_get(params, "b_wyes")) &&
             (*val == '1' && *(val+1) == '\0') &&
             (val = apr_table_get(params, "b_nwrkr"))) {
-            char *ret;
-            proxy_worker *nworker;
-            nworker = ap_proxy_get_worker(r->pool, bsel, conf, val);
-            if (!nworker && storage->num_free_slots(bsel->wslot)) {
-#if APR_HAS_THREADS
-                if ((rv = PROXY_GLOBAL_LOCK(bsel)) != APR_SUCCESS) {
-                    ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01194)
-                                  "%s: Lock failed for adding worker",
-                                  bsel->s->name);
+            const char *flags = apr_table_get(params, "b_nwrkr_flags");
+            int rc;
+
+            /* mod_proxy_beacon's mark is the only status flag that a worker
+             * can be created with (balancer_handler() drops b_nwrkr_flags
+             * from the balancer-manager's requests).
+             */
+            if (flags) {
+                const char *f;
+                for (f = flags; *f; ++f) {
+                    if (*f != PROXY_WORKER_BEACON_FLAG) {
+                        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10704)
+                                      "%s: refusing to add worker %s with "
+                                      "status flags \"%s\" (only '%c' is "
+                                      "allowed)", bsel->s->name, val, flags,
+                                      PROXY_WORKER_BEACON_FLAG);
+                        return HTTP_BAD_REQUEST;
+                    }
                 }
-#endif
-                ret = ap_proxy_define_worker(conf->pool, &nworker, bsel, conf, val, 0);
-                if (!ret) {
-                    unsigned int index;
-                    proxy_worker_shared *shm;
-                    PROXY_COPY_CONF_PARAMS(nworker, conf);
-                    if ((rv = storage->grab(bsel->wslot, &index)) != APR_SUCCESS) {
-                        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01195)
-                                      "worker slotmem_grab failed");
-#if APR_HAS_THREADS
-                        if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
-                            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01196)
-                                          "%s: Unlock failed for adding worker",
-                                          bsel->s->name);
-                        }
-#endif
-                        return HTTP_BAD_REQUEST;
-                    }
-                    if ((rv = storage->dptr(bsel->wslot, index, (void *)&shm)) != APR_SUCCESS) {
-                        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01197)
-                                      "worker slotmem_dptr failed");
-#if APR_HAS_THREADS
-                        if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
-                            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01198)
-                                          "%s: Unlock failed for adding worker",
-                                          bsel->s->name);
-                        }
-#endif
-                        return HTTP_BAD_REQUEST;
-                    }
-                    if ((rv = ap_proxy_share_worker(nworker, shm, index)) != APR_SUCCESS) {
-                        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01199)
-                                      "Cannot share worker");
-#if APR_HAS_THREADS
-                        if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
-                            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01200)
-                                          "%s: Unlock failed for adding worker",
-                                          bsel->s->name);
-                        }
-#endif
-                        return HTTP_BAD_REQUEST;
-                    }
-                    if ((rv = ap_proxy_initialize_worker(nworker, r->server, conf->pool)) != APR_SUCCESS) {
-                        ap_log_rerror(APLOG_MARK, APLOG_EMERG, rv, r, APLOGNO(01201)
-                                      "Cannot init worker");
-#if APR_HAS_THREADS
-                        if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
-                            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01202)
-                                          "%s: Unlock failed for adding worker",
-                                          bsel->s->name);
-                        }
-#endif
-                        return HTTP_BAD_REQUEST;
-                    }
-                    /* sync all timestamps */
-                    bsel->wupdated = bsel->s->wupdated = nworker->s->updated = apr_time_now();
-                    /* by default, all new workers are disabled */
-                    ap_proxy_set_wstatus(PROXY_WORKER_DISABLED_FLAG, 1, nworker);
-                } else {
-                            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10163)
-                                  "%s: failed to add worker %s",
-                                  bsel->s->name, val);
-#if APR_HAS_THREADS
-                    PROXY_GLOBAL_UNLOCK(bsel);
-#endif
-                    return HTTP_BAD_REQUEST;
-                }
-#if APR_HAS_THREADS
-                if ((rv = PROXY_GLOBAL_UNLOCK(bsel)) != APR_SUCCESS) {
-                    ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01203)
-                                  "%s: Unlock failed for adding worker",
-                                  bsel->s->name);
-                }
-#endif
-            } else {
-                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10164)
-                                  "%s: failed to add worker %s",
-                                  bsel->s->name, val);
-                return HTTP_BAD_REQUEST;
             }
 
+            rc = balancer_add_worker(r, bsel, conf, val, flags);
+            if (rc != APR_SUCCESS) {
+                return rc;
+            }
         }
 
     }
@@ -1417,7 +1530,7 @@ static apr_status_t balancer_manage(request_rec *r, apr_table_t *params)
     if ((name = apr_table_get(params, "w"))) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, "balancer_manage "
                   "worker: %s", name);
-        wsel = ap_proxy_get_worker(r->pool, bsel, conf, name);
+        wsel = get_balancer_worker(r, bsel, conf, name);
     }
     if (bsel) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, "balancer_manage "
@@ -1441,6 +1554,7 @@ static void balancer_display_page(request_rec *r, proxy_server_conf *conf,
     proxy_balancer *balancer;
     proxy_worker *worker;
     proxy_worker **workers;
+    const apr_array_header_t *members;
     int i, n;
     action = ap_construct_url(r->pool, r->uri, r);
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01204) "genning page");
@@ -1481,8 +1595,9 @@ static void balancer_display_page(request_rec *r, proxy_server_conf *conf,
             }
             /* End proxy_balancer */
             ap_rputs("      <httpd:workers>\n", r);
-            workers = (proxy_worker **)balancer->workers->elts;
-            for (n = 0; n < balancer->workers->nelts; n++) {
+            members = ap_proxy_balancer_snap_workers(balancer, r->pool);
+            workers = (proxy_worker **)members->elts;
+            for (n = 0; n < members->nelts; n++) {
                 worker = *workers;
                 /* Start proxy_worker */
                 ap_rputs("        <httpd:worker>\n", r);
@@ -1717,8 +1832,9 @@ static void balancer_display_page(request_rec *r, proxy_server_conf *conf,
             }
             ap_rputs("</tr>\n", r);
 
-            workers = (proxy_worker **)balancer->workers->elts;
-            for (n = 0; n < balancer->workers->nelts; n++) {
+            members = ap_proxy_balancer_snap_workers(balancer, r->pool);
+            workers = (proxy_worker **)members->elts;
+            for (n = 0; n < members->nelts; n++) {
                 char fbuf[50];
                 worker = *workers;
                 ap_rvputs(r, "<tr>\n<td><a href=\"",
@@ -1968,6 +2084,11 @@ static int balancer_handler(request_rec *r)
         apr_brigade_flatten(ib, buf, &len);
         buf[len] = '\0';
         push2table(buf, params, NULL, r->pool);
+
+        /* The status flags of a new worker are for balancer_manage()'s
+         * callers only: the balancer-manager creates it disabled.
+         */
+        apr_table_unset(params, "b_nwrkr_flags");
     }
 
     /* Ignore parameters if this looks like XSRF */
@@ -1985,7 +2106,7 @@ static int balancer_handler(request_rec *r)
             apr_pstrcat(r->pool, BALANCER_PREFIX, name, NULL), 0);
 
     if ((name = apr_table_get(params, "w"))) {
-        wsel = ap_proxy_get_worker(r->pool, bsel, conf, name);
+        wsel = get_balancer_worker(r, bsel, conf, name);
     }
 
 
@@ -2014,6 +2135,18 @@ static int balancer_handler(request_rec *r)
 
 static void balancer_child_init(apr_pool_t *p, server_rec *s)
 {
+#if APR_HAS_THREADS
+    /* The copies of a balancer that the vhosts inherit (merge_balancers())
+     * share its workers array.  An array that can grow at run time
+     * (balancer-manager, ap_proxy_sync_balancer()) is walked under the
+     * balancer's thread mutex: give all the copies of such an array the same
+     * mutex, keyed by the array.  An ungrowable array never changes, its
+     * copies keep the mutex that ap_proxy_initialize_balancer() creates for
+     * each.
+     */
+    apr_hash_t *tmutexes = apr_hash_make(p);
+#endif
+
     while (s) {
         proxy_balancer *balancer;
         int i;
@@ -2033,6 +2166,16 @@ static void balancer_child_init(apr_pool_t *p, server_rec *s)
 
         balancer = (proxy_balancer *)conf->balancers->elts;
         for (i = 0; i < conf->balancers->nelts; i++, balancer++) {
+#if APR_HAS_THREADS
+            apr_thread_mutex_t *tmutex = NULL;
+            if (!balancer->ungrowable) {
+                tmutex = apr_hash_get(tmutexes, &balancer->workers,
+                                      sizeof(balancer->workers));
+            }
+            if (tmutex) {
+                balancer->tmutex = tmutex;
+            }
+#endif
             rv = ap_proxy_initialize_balancer(balancer, s, p);
 
             if (rv != APR_SUCCESS) {
@@ -2041,6 +2184,12 @@ static void balancer_child_init(apr_pool_t *p, server_rec *s)
                              balancer->s->name);
                 exit(1); /* Ugly, but what else? */
             }
+#if APR_HAS_THREADS
+            if (!tmutex && !balancer->ungrowable) {
+                apr_hash_set(tmutexes, &balancer->workers, sizeof(balancer->workers),
+                             balancer->tmutex);
+            }
+#endif
             init_balancer_members(p, s, balancer);
         }
         s = s->next;
