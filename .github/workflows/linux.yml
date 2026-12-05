@@ -372,8 +372,8 @@ jobs:
           # -------------------------------------------------------------------------
           # In each OpenSSL version job curl is built against that OpenSSL
           # and mod_md against that libcurl; the system libcurl links
-          # against the system OpenSSL.  mod_md is built but not tested:
-          # its tests need pebble.  curl 8.17.0 is the last release which
+          # against the system OpenSSL.  TEST_MD installs pebble for the
+          # modules/md tests.  curl 8.17.0 is the last release which
           # builds against OpenSSL 1.1.1.
           - name: OpenSSL 1.1.1 -Werror
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -387,7 +387,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.0 LTS
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -400,7 +401,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 -Werror
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -414,7 +416,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 no-engine
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -428,7 +431,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.5 no-engine -Werror
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -443,7 +447,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 4.0
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -458,7 +463,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 4.1
             config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
@@ -473,7 +479,8 @@ jobs:
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYTEST_ARGS=modules/ssl modules/http2
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
     runs-on: ${{ matrix.os == '' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 30
