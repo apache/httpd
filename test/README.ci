@@ -80,6 +80,14 @@ The CI scripts use the following environment variables:
   HTTP/2 workflow to test against nghttp2 versions other than the one
   packaged for the runner image.
 
+* TEST_CURL - if set to a version string (e.g. "8.23.0"), that release
+  of curl is built from source, against the TEST_OPENSSL build if
+  there is one, and mod_md is built against its libcurl via
+  --with-curl; the job fails if mod_md does not link against it.  Used
+  by the OpenSSL version jobs, since the runner's libcurl links against
+  the system OpenSSL.  curl 8.18.0 and later need OpenSSL 3.0.  The
+  tests still run the runner's curl.
+
 * TEST_CURL_H3 - if set to a version string (e.g. "8.18.0"), that
   release of curl is built with HTTP/3 (OpenSSL QUIC and libnghttp3)
   and used by the pytest suites through $CURL.  Used by the mod_http3
@@ -112,7 +120,8 @@ Caching
 Two directories are cached.
 
 ~/root (key "cache-libs-<serial>-<image>-<arch>-$ROOTID") holds the
-APR, APR-util and OpenSSL installs.  gha-resolve-deps.sh computes
+APR, APR-util, OpenSSL and other library installs.
+gha-resolve-deps.sh computes
 $ROOTID before the cache is restored, hashing only what determines
 those installs: the versions, their configure arguments and $CC.  The
 job's own configuration is deliberately not included, so jobs building
@@ -294,5 +303,7 @@ was built, so the scripts check for themselves.  APR and APR-util are
 rebuilt unless $HOME/root/.key-apr (.key-apr-util) names the same
 version, commit, configuration and $CC; OpenSSL is rebuilt unless
 $HOME/root/openssl-is-$TEST_OPENSSL exists and, for a branch, names its
-current commit; the CPAN modules are rebuilt when the output of
+current commit; curl is rebuilt along with OpenSSL, or unless
+$HOME/root/curl/.is-<version> exists; the CPAN modules are rebuilt
+when the output of
 "perl -V" differs from the one saved in $HOME/perl5/.perlver.
