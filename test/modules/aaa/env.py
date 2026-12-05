@@ -20,7 +20,7 @@ class AAATestSetup(HttpdTestSetup):
         self.add_source_dir(os.path.dirname(inspect.getfile(AAATestSetup)))
         self.add_modules(["auth_digest", "authn_file", "authn_core",
                           "authz_core", "authz_user", "proxy", "proxy_http",
-                          "authn_socache", "socache_shmcb"])
+                          "authn_socache", "socache_shmcb", "socache_dbm"])
         self.add_optional_modules(["dbd", "authn_dbd"])
         self.add_cgi_module()
 
