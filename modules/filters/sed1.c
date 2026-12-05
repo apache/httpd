@@ -177,7 +177,12 @@ static apr_status_t appendmem_to_linebuf(sed_eval_t *eval, const char* sz, apr_s
             return rc;
         }
     }
-    memcpy(eval->lspend, sz, len);
+    /* sz may point into eval->linebuf itself: the 'D' command calls
+     * copy_to_linebuf(eval, linebuf + offset, ...) to shift the remaining
+     * pattern space to the start of the buffer. memcpy() with overlapping
+     * ranges is undefined behaviour; use memmove().
+     */
+    memmove(eval->lspend, sz, len);
     eval->lspend += len;
     return APR_SUCCESS;
 }
