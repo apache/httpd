@@ -1,0 +1,3 @@
+  *) mod_sed: Reject malformed scripts which were accepted before, and handle
+     bytes with the high bit set as delimiters and in y commands.
+     [Joe Orton]

@@ -7,7 +7,8 @@ from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 # for the cases a server without the change gets wrong
-COMPILE_CHECKS = not_backported("r1938962", "mod_sed expression compile checks")
+COMPILE_CHECKS = not_backported("r1938962", "mod_sed expression compile checks",
+                                backported_in="2.4.72")
 
 # mod_sed implements the Solaris 10 sed language over the response (OutputSed)
 # or the request body (InputSed).  Almost none of it was covered before, so
@@ -452,7 +453,8 @@ class TestSed:
         r"s/\(\{1\}a\)/X/",
         r"s/a\{1\}\{2,30\}/X/",
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks",
+                    backported_in="2.4.72")
     def test_filters_003_32(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "not allowed here" in err, err
@@ -471,7 +473,8 @@ class TestSed:
         assert "out of range" in err, err
 
     # A backreference to a closed group, even with a later group still open.
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks",
+                    backported_in="2.4.72")
     def test_filters_003_36(self, env):
         assert self.body(env, r"s/\(\(mo\)n\2*\)day/[\2]/").decode() == \
             "one [mo] two\nthree sunday four\n[mo] monday monday\n"
@@ -485,7 +488,8 @@ class TestSed:
             .decode() == "one MON two\nthree sunday four\nMON monday monday\n"
 
     # Any deeper is rejected.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks",
+                    backported_in="2.4.72")
     def test_filters_003_38(self, env):
         err = self.configure(env, ["{" * 21 + "p"] + ["}"] * 21, fails=True)
         assert "too many {'s" in err, err
@@ -510,7 +514,8 @@ class TestSed:
         ["s/a"],
         ["s/aaaa/b/", "s/a"],
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks",
+                    backported_in="2.4.72")
     def test_filters_003_40(self, env, exprs):
         err = self.configure(env, exprs, fails=True)
         assert "missing delimiter" in err, err
@@ -519,7 +524,8 @@ class TestSed:
 
     # Any byte other than backslash and newline can be the delimiter,
     # including one with the high bit set.
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks",
+                    backported_in="2.4.72")
     def test_filters_003_41(self, env):
         assert self.body(env, [b"s\xe9monday\xe9MON\xe9",
                                b"\\\xe9sunday\xe9s\xe9u\xe9U\xe9"]).decode() \
@@ -527,13 +533,15 @@ class TestSed:
 
     # An s or y command which ends before its delimiter is rejected.
     @pytest.mark.parametrize("expr", ["s", "/monday/s", "y", "/monday/y"])
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks",
+                    backported_in="2.4.72")
     def test_filters_003_42(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "command garbled" in err, err
 
     # y maps bytes with the high bit set like any other.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks",
+                    backported_in="2.4.72")
     def test_filters_003_43(self, env):
         self.write_bytes(env, "latin1.html", b"caf\xe9 na\xefve\n")
         assert self.body(env, [b"y/\xe9\xef/ei/"], path="/latin1.html") == \
@@ -562,7 +570,8 @@ class TestSed:
     # A line number too large for a 64-bit count is rejected rather than
     # wrapping around; one which fits, but which no document reaches, is
     # accepted.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks",
+                    backported_in="2.4.72")
     def test_filters_003_46(self, env):
         err = self.configure(env, "99999999999999999999p", fails=True)
         assert "command garbled" in err, err
