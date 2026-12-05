@@ -949,8 +949,10 @@ static apr_status_t store_headers(cache_handle_t *h, request_rec *r,
         apr_size_t flat;
 
         apr_brigade_length(sobj->body, 1, &blen);
-        if (blen < 0 || (apr_uint64_t)slider + (apr_uint64_t)blen
-                > (apr_uint64_t)sobj->buffer_len) {
+        if (blen < 0
+                || (apr_uint64_t)blen > (apr_uint64_t)sobj->buffer_len
+                || (apr_uint64_t)slider
+                        > (apr_uint64_t)sobj->buffer_len - (apr_uint64_t)blen) {
             ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO()
                     "revalidated body does not fit in buffer, ignoring: %s",
                     sobj->name);
