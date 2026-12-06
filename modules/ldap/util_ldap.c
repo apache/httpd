@@ -1038,8 +1038,10 @@ static int uldap_cache_comparedn(request_rec *r, util_ldap_connection_t *ldc,
         /* is it in the compare cache? */
         newnode.reqdn = (char *)reqdn;
         node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
-        if (node != NULL) {
-            /* If it's in the cache, it's good */
+        if (node != NULL && strcmp(dn, node->dn) == 0) {
+            /* The cached entry records the DN that reqdn resolved to on
+             * the server; it only applies to a caller with that same DN.
+             * Otherwise fall through to the server side compare. */
             ldap_cache_unlock(st, r);
             ldc->reason = "DN Comparison TRUE (cached)";
             return LDAP_COMPARE_TRUE;
