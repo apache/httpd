@@ -839,13 +839,18 @@ static apr_status_t gen_rsa(md_pkey_t **ppkey, apr_pool_t *p, unsigned int bits)
     *ppkey = make_pkey(p);
     ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_RSA, NULL);
     if (ctx 
-        && EVP_PKEY_keygen_init(ctx) >= 0
-        && EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, (int)bits) >= 0
-        && EVP_PKEY_keygen(ctx, &(*ppkey)->pkey) >= 0) {
+        && EVP_PKEY_keygen_init(ctx) > 0
+        && EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, (int)bits) > 0
+        && EVP_PKEY_keygen(ctx, &(*ppkey)->pkey) > 0) {
         rv = APR_SUCCESS;
     }
     else {
-        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, 0, p, "error generate pkey RSA %d", bits); 
+        unsigned long err = ERR_get_error();
+
+        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, 0, p,
+                      "error generate pkey RSA %d: %s", bits,
+                      ERR_error_string(err, NULL));
+        ERR_clear_error();
         *ppkey = NULL;
         rv = APR_EGENERAL;
     }
