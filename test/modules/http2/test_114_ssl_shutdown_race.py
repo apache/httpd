@@ -75,11 +75,11 @@ class TestSslShutdownRace:
             ssock.sendall(self._frame(0x01, 0x05, 1, headers))   # HEADERS, END_STREAM
             # let the worker get into the handler's 2s sleep
             time.sleep(0.5)
-            # write a bogus plaintext TLS record on the raw fd, below
+            # send a bogus plaintext TLS record on the socket, below
             # the TLS layer: the master thread's SSL_read sees a protocol
             # violation and takes a fatal error while the worker still runs
-            os.write(ssock.fileno(), bytes([0x16, 0x03, 0x03, 0x00, 0x04,
-                                            0x00, 0x00, 0x00, 0x00]))
+            socket.socket.send(ssock, bytes([0x16, 0x03, 0x03, 0x00, 0x04,
+                                             0x00, 0x00, 0x00, 0x00]))
             # wait past the handler sleep so the worker reaches log time
             time.sleep(2.5)
         finally:
