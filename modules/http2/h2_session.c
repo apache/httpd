@@ -880,7 +880,11 @@ static apr_status_t session_cleanup(h2_session *session, const char *trigger)
                       "cleanup, resetting %d streams in ready-to-process"),
                       h2_iq_count(session->ready_to_process));
         while ((sid = h2_iq_shift(session->ready_to_process)) > 0) {
-          h2_mplx_c1_client_rst(session->mplx, sid, get_stream(session, sid));
+          h2_stream *stream = get_stream(session, sid);
+          /* Clear nghttp2 user_data before cleanup so no callback can
+           * retrieve a dangling pointer to this stream. */
+          nghttp2_session_set_stream_user_data(session->ngh2, sid, NULL);
+          h2_mplx_c1_client_rst(session->mplx, sid, stream);
         }
     }
 
@@ -1777,6 +1781,8 @@ static void on_stream_state_enter(void *ctx, h2_stream *stream)
             ev_stream_closed(session, stream);
             break;
         case H2_SS_CLEANUP:
+            /* Clear nghttp2 user_data so no callback can retrieve a dangling
+             * pointer to this stream after it is cleaned up. */
             nghttp2_session_set_stream_user_data(session->ngh2, stream->id, NULL);
             if (!session->mplx->in_stream_cleanup) {
                 update_child_status(session, SERVER_BUSY_WRITE, "done", stream);
