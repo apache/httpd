@@ -812,6 +812,33 @@ cleanup:
     return rv;
 }
 
+/* Duplicate a connection address object into the given pool, so that the
+ * copy no longer shares the source object's pool. A NULL source is left as
+ * a NULL destination.
+ */
+static void h2_c2_copy_sockaddr(apr_sockaddr_t **dst, apr_sockaddr_t *src,
+                                apr_pool_t *pool)
+{
+    if (src == NULL) {
+        *dst = NULL;
+        return;
+    }
+#if APR_VERSION_AT_LEAST(1,6,0)
+    if (apr_sockaddr_info_copy(dst, src, pool) == APR_SUCCESS) {
+        return;
+    }
+#endif
+    /* Fallback for APR < 1.6.0, or if the copy failed: duplicate the
+     * leading address object and retarget its pool. The hostname/servname
+     * strings are only ever read, and the resolved name is written into
+     * this fresh pool, so a shallow copy of the first element is enough to
+     * take the object out of the shared pool. */
+    *dst = (apr_sockaddr_t *)apr_pmemdup(pool, src, sizeof(*src));
+    (*dst)->pool = pool;
+    (*dst)->next = NULL;
+    (*dst)->hostname = NULL;
+}
+
 conn_rec *h2_c2_create(conn_rec *c1, apr_pool_t *parent,
                        apr_bucket_alloc_t *buckt_alloc)
 {
@@ -833,6 +860,15 @@ conn_rec *h2_c2_create(conn_rec *c1, apr_pool_t *parent,
 
     c2 = (conn_rec *) apr_palloc(pool, sizeof(conn_rec));
     memcpy(c2, c1, sizeof(conn_rec));
+
+    /* The address objects carry a pool reference that a later name lookup
+     * (ap_get_remote_host() and friends) writes the resolved name back into.
+     * They must not remain shared with c1, whose pool allocator is used
+     * concurrently by the master connection thread and is not thread-safe;
+     * give this connection its own copies allocated from its own pool.
+     */
+    h2_c2_copy_sockaddr(&c2->client_addr, c1->client_addr, pool);
+    h2_c2_copy_sockaddr(&c2->local_addr, c1->local_addr, pool);
 
     c2->master                 = c1;
     c2->pool                   = pool;
