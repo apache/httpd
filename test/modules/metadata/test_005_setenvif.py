@@ -90,3 +90,45 @@ class TestSetEnvIfExprNoCapture:
         body = r.response["body"].decode("utf-8", errors="replace")
         assert "SEI_NOCAP=[&lt;|&gt;]" in body, body
         assert "SEI_ESC=[a&amp;b$1c]" in body, body
+
+
+class TestSetEnvIfSameVariable:
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        doc_dir = os.path.join(env.server_dir, "htdocs", "test1")
+        os.makedirs(doc_dir, exist_ok=True)
+        with open(os.path.join(doc_dir, "setenvif-same.shtml"), "w") as f:
+            for name in ["SEI_SAME", "SEI_NEXT", "SEI_BOTH"]:
+                f.write(f'{name}=[<!--#echo var="{name}" -->]\n')
+        # Consecutive rules testing the variable the first one sets: the
+        # second rule must see the new value (BZ 60580).
+        conf = HttpdConf(env, extras={
+            'base': f"""
+            SetEnvIf SEI_SAME ^$ SEI_SAME=1
+            SetEnvIf SEI_SAME ^$ SEI_SAME=2
+            SetEnvIf SEI_NEXT ^$ SEI_NEXT=1
+            SetEnvIf SEI_NEXT ^1$ SEI_NEXT=2
+            SetEnvIf SEI_UNSET ^$ SEI_BOTH=1
+            SetEnvIf SEI_UNSET ^$ SEI_BOTH=2
+            <Directory "{doc_dir}">
+                Options +Includes
+                AddType text/html .shtml
+                AddOutputFilter INCLUDES .shtml
+            </Directory>
+            """,
+        })
+        conf.add_vhost_test1()
+        conf.install()
+        assert env.apache_restart() == 0
+
+    def test_metadata_005_03_rule_sets_tested_variable(self, env):
+        url = env.mkurl("http", "test1", "/setenvif-same.shtml")
+        r = env.curl_get(url)
+        assert r.response["status"] == 200
+        body = r.response["body"].decode("utf-8")
+        assert "SEI_SAME=[1]" in body, body
+        assert "SEI_NEXT=[2]" in body, body
+        # the tested variable is untouched, both rules apply
+        assert "SEI_BOTH=[2]" in body, body
