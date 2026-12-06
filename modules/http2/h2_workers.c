@@ -432,6 +432,7 @@ h2_workers *h2_workers_create(server_rec *s, apr_pool_t *pchild,
     h2_workers *workers;
     apr_pool_t *pool;
     apr_allocator_t *allocator;
+    apr_thread_mutex_t *allocator_mutex;
     int locked = 0;
     apr_uint32_t i;
 
@@ -499,6 +500,16 @@ h2_workers *h2_workers_create(server_rec *s, apr_pool_t *pchild,
     if (rv != APR_SUCCESS) goto cleanup;
     rv = apr_thread_cond_create(&workers->prod_done, workers->pool);
     if (rv != APR_SUCCESS) goto cleanup;
+
+    /* A worker thread's own pool may be a subpool of its slot pool,
+     * and is then destroyed in apr_thread_exit() after slot_run() has
+     * released workers->lock. The allocator therefore needs a mutex of
+     * its own to synchronize that with pool operations done under
+     * workers->lock. */
+    rv = apr_thread_mutex_create(&allocator_mutex, APR_THREAD_MUTEX_DEFAULT,
+                                 workers->pool);
+    if (rv != APR_SUCCESS) goto cleanup;
+    apr_allocator_mutex_set(allocator, allocator_mutex);
 
     apr_thread_mutex_lock(workers->lock);
     locked = 1;
