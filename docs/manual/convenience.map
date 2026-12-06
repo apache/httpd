@@ -188,6 +188,7 @@ davbasepath	mod/mod_dav.html#davbasepath
 davdepthinfinity	mod/mod_dav.html#davdepthinfinity
 davgenericlockdb	mod/mod_dav_lock.html#davgenericlockdb
 davlockdb	mod/mod_dav_fs.html#davlockdb
+davlockdbtype	mod/mod_dav_fs.html#davlockdbtype
 davlockdiscovery	mod/mod_dav_fs.html#davlockdiscovery
 davmintimeout	mod/mod_dav.html#davmintimeout
 dbdexptime	mod/mod_dbd.html#dbdexptime
@@ -414,6 +415,7 @@ mdcontactemail	mod/mod_md.html#mdcontactemail
 mddrivemode	mod/mod_md.html#mddrivemode
 mdexternalaccountbinding	mod/mod_md.html#mdexternalaccountbinding
 mdhttpproxy	mod/mod_md.html#mdhttpproxy
+mdhttpproxycacertificatefile	mod/mod_md.html#mdhttpproxycacertificatefile
 mdinitialdelay	mod/mod_md.html#mdinitialdelay
 mdmatchnames	mod/mod_md.html#mdmatchnames
 mdmember	mod/mod_md.html#mdmember
@@ -496,6 +498,7 @@ proxyhtmlextended	mod/mod_proxy_html.html#proxyhtmlextended
 proxyhtmlfixups	mod/mod_proxy_html.html#proxyhtmlfixups
 proxyhtmlinterp	mod/mod_proxy_html.html#proxyhtmlinterp
 proxyhtmllinks	mod/mod_proxy_html.html#proxyhtmllinks
+proxyhtmlmaxbufsize	mod/mod_proxy_html.html#proxyhtmlmaxbufsize
 proxyhtmlmeta	mod/mod_proxy_html.html#proxyhtmlmeta
 proxyhtmlstripcomments	mod/mod_proxy_html.html#proxyhtmlstripcomments
 proxyhtmlurlmap	mod/mod_proxy_html.html#proxyhtmlurlmap
@@ -610,6 +613,7 @@ sessionheader	mod/mod_session.html#sessionheader
 sessioninclude	mod/mod_session.html#sessioninclude
 sessionmaxage	mod/mod_session.html#sessionmaxage
 setenv	mod/mod_env.html#setenv
+setenvfromfile	mod/mod_env.html#setenvfromfile
 setenvif	mod/mod_setenvif.html#setenvif
 setenvifexpr	mod/mod_setenvif.html#setenvifexpr
 setenvifnocase	mod/mod_setenvif.html#setenvifnocase
