@@ -25,12 +25,14 @@
 #include <httpd.h>
 #include <http_core.h>
 
+#include <openssl/bn.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include <openssl/pem.h>
 #include <openssl/rand.h>
 #include <openssl/rsa.h>
+#include <openssl/ssl.h>
 #include <openssl/x509v3.h>
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
 #include <openssl/core_names.h>
@@ -474,7 +476,7 @@ md_pkey_spec_t *md_pkey_spec_from_json(struct md_json_t *json, apr_pool_t *p)
                 spec->params.rsa.bits = (unsigned int)l;
             }
             else {
-                spec->params.rsa.bits = MD_PKEY_RSA_BITS_DEF;
+                spec->params.rsa.bits = md_pkey_rsa_bits_default();
             }
         }
         else if (!apr_cstr_casecmp("EC", s)) {
@@ -1002,12 +1004,44 @@ leave:
     return rv;
 }
 
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+/* The type of an SSL security callback, which OpenSSL does not name. */
+typedef int md_ssl_security_cb(const SSL *s, const SSL_CTX *ctx, int op,
+                               int bits, int nid, void *other, void *ex);
+#endif
+
+unsigned int md_pkey_rsa_bits_default(void)
+{
+    unsigned int bits = MD_PKEY_RSA_BITS_DEF;
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+    /* Ask the SSL library, as it is configured by default, for the
+     * smallest of these sizes it accepts for the key of a certificate. */
+    static const unsigned int sizes[] = { 3072, 4096, 7680, 15360 };
+    SSL_CTX *ctx = SSL_CTX_new(TLS_server_method());
+
+    if (ctx) {
+        md_ssl_security_cb *allowed = SSL_CTX_get_security_callback(ctx);
+        void *ex = SSL_CTX_get0_security_ex_data(ctx);
+        apr_size_t i = 0;
+
+        while (allowed && i < sizeof(sizes) / sizeof(sizes[0])
+               && !allowed(NULL, ctx, SSL_SECOP_EE_KEY,
+                           BN_security_bits((int)bits, -1), 0, NULL, ex)) {
+            bits = sizes[i++];
+        }
+        SSL_CTX_free(ctx);
+    }
+    ERR_clear_error();
+#endif
+    return bits;
+}
+
 apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *spec)
 {
     md_pkey_type_t ptype = spec? spec->type : MD_PKEY_TYPE_DEFAULT;
     switch (ptype) {
         case MD_PKEY_TYPE_DEFAULT:
-            return gen_rsa(ppkey, p, MD_PKEY_RSA_BITS_DEF);
+            return gen_rsa(ppkey, p, md_pkey_rsa_bits_default());
         case MD_PKEY_TYPE_RSA:
             return gen_rsa(ppkey, p, spec->params.rsa.bits);
         case MD_PKEY_TYPE_EC:

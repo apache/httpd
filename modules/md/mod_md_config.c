@@ -1045,7 +1045,7 @@ static const char *md_config_set_pkeys(cmd_parms *cmd, void *dc,
         }
         else if (!apr_cstr_casecmp("RSA", ptype)) {
             if (i+1 >= argc || !isdigit(argv[i+1][0])) {
-                bits = MD_PKEY_RSA_BITS_DEF;
+                bits = md_pkey_rsa_bits_default();
             }
             else {
                 ++i;

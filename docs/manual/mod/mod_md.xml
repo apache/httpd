@@ -733,6 +733,12 @@ MDPrivateKeys secp256r1 rsa3072
                 The EC types supported depend on the CA you use. For Let's encrypt
                 the supported curves include 'secp256r1' and 'secp384r1'.
             </p><p>
+                An RSA key for which no size is given has 2048 bits, or the
+                next larger size which the OpenSSL configuration of the system
+                accepts where it does not accept a key of 2048 bits. This
+                applies in version 2.5.1 and later; earlier versions always
+                use 2048 bits.
+            </p><p>
                 Each key and certificate type is stored in its own file in the
                 MD store. The key type is part of the file name with some backward
                 compatible naming for RSA certificates. So you may continue sharing

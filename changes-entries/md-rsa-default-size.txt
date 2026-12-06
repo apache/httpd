@@ -1,0 +1,3 @@
+  *) mod_md: Generate a larger RSA key by default where the OpenSSL
+     configuration of the system does not accept a 2048 bit key, rather
+     than failing to start.  [Joe Orton]

@@ -100,6 +100,13 @@ struct md_json_t *md_pkeys_spec_to_json(const md_pkeys_spec_t *pks, apr_pool_t *
 md_pkeys_spec_t *md_pkeys_spec_from_json(struct md_json_t *json, apr_pool_t *p);
 
 
+/**
+ * The size in bits of an RSA key generated when none is configured:
+ * MD_PKEY_RSA_BITS_DEF, or more where the SSL library as configured by
+ * default does not accept a key of that size in a certificate.
+ */
+unsigned int md_pkey_rsa_bits_default(void);
+
 apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *key_props);
 void md_pkey_free(md_pkey_t *pkey);
 
