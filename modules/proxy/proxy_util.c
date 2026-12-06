@@ -73,7 +73,43 @@ static int lb_workers_limit = 0;
 const apr_strmatch_pattern PROXY_DECLARE_DATA *ap_proxy_strmatch_path;
 const apr_strmatch_pattern PROXY_DECLARE_DATA *ap_proxy_strmatch_domain;
 
-extern apr_global_mutex_t *proxy_mutex;
+#if APR_HAS_THREADS
+/* Serializes, within a process, the definition, initialization and sync of
+ * the run-time workers.  Those are per-process data (the workers and
+ * balancers, and the pools they are allocated from), so it is a thread
+ * mutex, created at post_config for each child to inherit unlocked.
+ */
+static apr_thread_mutex_t *proxy_mutex = NULL;
+
+static APR_INLINE void proxy_mutex_lock(void)
+{
+    apr_thread_mutex_lock(proxy_mutex);
+}
+
+static APR_INLINE void proxy_mutex_unlock(void)
+{
+    apr_thread_mutex_unlock(proxy_mutex);
+}
+#else
+#define proxy_mutex_lock()      ((void)0)
+#define proxy_mutex_unlock()    ((void)0)
+#endif
+
+int proxy_util_post_config(apr_pool_t *pconf, apr_pool_t *plog,
+                           apr_pool_t *ptemp, server_rec *main_s)
+{
+#if APR_HAS_THREADS
+    apr_status_t rv = apr_thread_mutex_create(&proxy_mutex,
+                                              APR_THREAD_MUTEX_DEFAULT,
+                                              pconf);
+    if (rv != APR_SUCCESS) {
+        ap_log_perror(APLOG_MARK, APLOG_CRIT, rv, plog, APLOGNO(02478)
+                      "failed to create proxy mutex");
+        return HTTP_INTERNAL_SERVER_ERROR;
+    }
+#endif
+    return OK;
+}
 
 static const apr_time_t *proxy_start_time; /* epoch for expiring addresses */
 
@@ -923,7 +959,7 @@ PROXY_DECLARE(const char *) ap_proxy_location_reverse_map(request_rec *r,
         if (ap_proxy_valid_balancer_name((char *)real, 0) &&
             (balancer = ap_proxy_get_balancer(r->pool, sconf, real, 1))) {
             int n, l3 = 0;
-            proxy_worker **worker = (proxy_worker **)balancer->workers->elts;
+            proxy_worker **worker;
             const char *urlpart = ap_strchr_c(real + sizeof(BALANCER_PREFIX) - 1, '/');
             if (urlpart) {
                 if (!urlpart[1])
@@ -935,7 +971,14 @@ PROXY_DECLARE(const char *) ap_proxy_location_reverse_map(request_rec *r,
              *   BalancerMember balancer://alias http://example.com/foo
              *   ProxyPassReverse /bash balancer://alias/bar
              * translate url http://example.com/foo/bar/that to /bash/that
+             *
+             * The workers array grows at run time (balancer-manager, sync of
+             * the workers other children added) under the balancer's thread
+             * lock: walk it under that lock, unless no worker can be added.
              */
+            u = NULL;
+            PROXY_WORKERS_LOCK(balancer);
+            worker = (proxy_worker **)balancer->workers->elts;
             for (n = 0; n < balancer->workers->nelts; n++) {
                 l2 = strlen((*worker)->s->name_ex);
                 if (urlpart) {
@@ -947,7 +990,7 @@ PROXY_DECLARE(const char *) ap_proxy_location_reverse_map(request_rec *r,
                             && strncmp(urlpart, url + l2, l3) == 0) {
                         u = apr_pstrcat(r->pool, ent[i].fake, &url[l2 + l3],
                                         NULL);
-                        return ap_is_url(u) ? u : ap_construct_url(r->pool, u, r);
+                        break;
                     }
                 }
                 else if (l1 >= l2 && strncasecmp((*worker)->s->name_ex, url, l2) == 0) {
@@ -957,9 +1000,13 @@ PROXY_DECLARE(const char *) ap_proxy_location_reverse_map(request_rec *r,
                     } else {
                         u = apr_pstrcat(r->pool, ent[i].fake, &url[l2], NULL);
                     }
-                    return ap_is_url(u) ? u : ap_construct_url(r->pool, u, r);
+                    break;
                 }
                 worker++;
+            }
+            PROXY_WORKERS_UNLOCK(balancer);
+            if (u) {
+                return ap_is_url(u) ? u : ap_construct_url(r->pool, u, r);
             }
         }
         else {
@@ -1331,9 +1378,7 @@ PROXY_DECLARE(apr_status_t) ap_proxy_share_balancer(proxy_balancer *balancer,
 
 PROXY_DECLARE(apr_status_t) ap_proxy_initialize_balancer(proxy_balancer *balancer, server_rec *s, apr_pool_t *p)
 {
-#if APR_HAS_THREADS
     apr_status_t rv = APR_SUCCESS;
-#endif
     ap_slotmem_provider_t *storage = balancer->storage;
     apr_size_t size;
     unsigned int num;
@@ -1955,6 +2000,20 @@ PROXY_DECLARE(proxy_worker *) ap_proxy_get_worker(apr_pool_t *p,
     return ap_proxy_get_worker_ex(p, balancer, conf, url, 0);
 }
 
+PROXY_DECLARE(const apr_array_header_t *) ap_proxy_balancer_snap_workers(proxy_balancer *balancer,
+                                                                         apr_pool_t *p)
+{
+    apr_array_header_t *workers;
+
+    if (balancer->ungrowable) {
+        return balancer->workers;
+    }
+    PROXY_THREAD_LOCK(balancer);
+    workers = apr_array_copy(p, balancer->workers);
+    PROXY_THREAD_UNLOCK(balancer);
+    return workers;
+}
+
 /*
  * To create a worker from scratch first we define the
  * specifics of the worker; this is all local data.
@@ -1962,12 +2021,9 @@ PROXY_DECLARE(proxy_worker *) ap_proxy_get_worker(apr_pool_t *p,
  * shared. This allows for dynamic addition during
  * config and runtime.
  */
-PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
-                                             proxy_worker **worker,
-                                             proxy_balancer *balancer,
-                                             proxy_server_conf *conf,
-                                             const char *url,
-                                             unsigned int mask)
+static char *define_worker(apr_pool_t *p, proxy_worker **worker,
+                           proxy_balancer *balancer, proxy_server_conf *conf,
+                           const char *url, unsigned int mask)
 {
     apr_status_t rv;
     proxy_worker_shared *wshared;
@@ -2074,31 +2130,18 @@ PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
     }
     ptr = apr_uri_unparse(p, &uri, APR_URI_UNP_REVEALPASSWORD);
 
-    /*
-     * Workers can be associated w/ balancers or on their
-     * own; ie: the generic reverse-proxy or a worker
-     * in a simple ProxyPass statement. eg:
-     *
-     *      ProxyPass / http://www.example.com
-     *
-     * in which case the worker goes in the conf slot.
-     */
-    if (balancer) {
-        proxy_worker **runtime;
-        /* recall that we get a ptr to the ptr here */
-        runtime = apr_array_push(balancer->workers);
-        *worker = *runtime = apr_palloc(p, sizeof(proxy_worker));   /* right to left baby */
-        /* we've updated the list of workers associated with
-         * this balancer *locally* */
-        balancer->wupdated = apr_time_now();
-    } else if (conf) {
-        *worker = apr_array_push(conf->workers);
-    } else {
-        /* we need to allocate space here */
-        *worker = apr_palloc(p, sizeof(proxy_worker));
+    /* Reject names that cannot be stored before allocating anything for them:
+     * the allocation below is from p, which for runtime workers is the
+     * long-lived configuration pool, so a failed definition must not leave a
+     * proxy_worker_shared behind.  (These are the same limits PROXY_STRNCPY()
+     * enforces below.) */
+    if (strlen(uri.hostname) >= PROXY_RFC1035_HOSTNAME_SIZE) {
+        return apr_psprintf(p, "worker hostname (%s) too long", uri.hostname);
     }
-    memset(*worker, 0, sizeof(proxy_worker));
-    
+    if (sockpath && strlen(sockpath) >= PROXY_WORKER_MAX_NAME_SIZE) {
+        return apr_psprintf(p, "worker uds path (%s) too long", sockpath);
+    }
+
     /* right here we just want to tuck away the worker info.
      * if called during config, we don't have shm setup yet,
      * so just note the info for later. */
@@ -2121,7 +2164,16 @@ PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf, APLOGNO(010117)
         "Alert! worker scheme (%s) too long; truncated to: %s", uri.scheme, wshared->scheme);
     }
+    /*
+     * Everything that can fail is checked before the worker is added to the
+     * balancer's (or conf's) worker array below: an entry appended here and then
+     * abandoned on error would stay in the array with no shared data (->s is
+     * NULL) for every later walk of the array to trip over.
+     */
     if (PROXY_STRNCPY(wshared->hostname_ex, uri.hostname) != APR_SUCCESS) {
+        if (mask & AP_PROXY_WORKER_IS_MALLOCED) {
+            free(wshared);
+        }
         return apr_psprintf(p, "worker hostname (%s) too long", uri.hostname);
     }
     if (PROXY_STRNCPY(wshared->hostname, uri.hostname) != APR_SUCCESS) {
@@ -2170,6 +2222,9 @@ PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
     }
     if (sockpath) {
         if (PROXY_STRNCPY(wshared->uds_path, sockpath) != APR_SUCCESS) {
+            if (mask & AP_PROXY_WORKER_IS_MALLOCED) {
+                free(wshared);
+            }
             return apr_psprintf(p, "worker uds path (%s) too long", sockpath);
         }
 
@@ -2177,6 +2232,26 @@ PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
     else {
         *wshared->uds_path = '\0';
     }
+
+    /*
+     * Workers can be associated w/ balancers or on their
+     * own; ie: the generic reverse-proxy or a worker
+     * in a simple ProxyPass statement. eg:
+     *
+     *      ProxyPass / http://www.example.com
+     *
+     * in which case the worker goes in the conf slot.
+     */
+    if (balancer) {
+        /* Added to the balancer's array only once it is complete (below). */
+        *worker = apr_palloc(p, sizeof(proxy_worker));
+    } else if (conf) {
+        *worker = apr_array_push(conf->workers);
+    } else {
+        /* we need to allocate space here */
+        *worker = apr_palloc(p, sizeof(proxy_worker));
+    }
+    memset(*worker, 0, sizeof(proxy_worker));
     if (!balancer) {
         wshared->status |= PROXY_WORKER_IGNORE_ERRORS;
     }
@@ -2187,7 +2262,41 @@ PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
     (*worker)->balancer = balancer;
     (*worker)->s = wshared;
 
+    if (balancer) {
+        proxy_worker **runtime = apr_array_push(balancer->workers);
+        *runtime = *worker;
+        /* we've updated the list of workers associated with
+         * this balancer *locally* */
+        balancer->wupdated = apr_time_now();
+    }
+
     return NULL;
+}
+
+PROXY_DECLARE(char *) ap_proxy_define_worker_ex(apr_pool_t *p,
+                                             proxy_worker **worker,
+                                             proxy_balancer *balancer,
+                                             proxy_server_conf *conf,
+                                             const char *url,
+                                             unsigned int mask)
+{
+    char *err;
+
+    /* A worker added to a balancer at run time is allocated from the main
+     * server's configuration pool, which all the balancers share (the vhosts'
+     * ones too), and the balancer's workers array grows from pconf, while the
+     * caller holds only that balancer's locks: allocate under proxy_mutex, as
+     * ap_proxy_sync_balancer() and ap_proxy_initialize_worker() do. Workers
+     * defined without a balancer or before the MPM runs don't race with
+     * those.
+     */
+    if (!balancer || ap_state_query(AP_SQ_MAIN_STATE) != AP_SQ_MS_RUN_MPM) {
+        return define_worker(p, worker, balancer, conf, url, mask);
+    }
+    proxy_mutex_lock();
+    err = define_worker(p, worker, balancer, conf, url, mask);
+    proxy_mutex_unlock();
+    return err;
 }
 
 PROXY_DECLARE(char *) ap_proxy_define_worker(apr_pool_t *p,
@@ -2333,7 +2442,7 @@ PROXY_DECLARE(apr_status_t) ap_proxy_initialize_worker(proxy_worker *worker, ser
                      ap_proxy_worker_name(p, worker));
     }
     else {
-        apr_global_mutex_lock(proxy_mutex);
+        proxy_mutex_lock();
         /* Check again after we got the lock if we are still uninitialized */
         if (!(AP_VOLATILIZE_T(unsigned int, worker->local_status) & PROXY_WORKER_INITIALIZED)) {
             ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, s, APLOGNO(00927)
@@ -2346,7 +2455,7 @@ PROXY_DECLARE(apr_status_t) ap_proxy_initialize_worker(proxy_worker *worker, ser
                 if (rv != APR_SUCCESS) {
                     ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, APLOGNO(00928)
                                  "can not create worker thread mutex");
-                    apr_global_mutex_unlock(proxy_mutex);
+                    proxy_mutex_unlock();
                     return rv;
                 }
             }
@@ -2356,7 +2465,7 @@ PROXY_DECLARE(apr_status_t) ap_proxy_initialize_worker(proxy_worker *worker, ser
             if (worker->cp == NULL) {
                 ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(00929)
                              "can not create connection pool");
-                apr_global_mutex_unlock(proxy_mutex);
+                proxy_mutex_unlock();
                 return APR_EGENERAL;
             }
 
@@ -2393,11 +2502,11 @@ PROXY_DECLARE(apr_status_t) ap_proxy_initialize_worker(proxy_worker *worker, ser
                 worker->local_status |= (PROXY_WORKER_INITIALIZED);
             }
         }
-        apr_global_mutex_unlock(proxy_mutex);
+        proxy_mutex_unlock();
 
     }
     if (rv == APR_SUCCESS) {
-        worker->s->status |= (PROXY_WORKER_INITIALIZED);
+        ap_proxy_set_wstatus(PROXY_WORKER_INITIALIZED_FLAG, 1, worker);
     }
     return rv;
 }
@@ -2416,7 +2525,7 @@ static int ap_proxy_retry_worker(const char *proxy_function, proxy_worker *worke
         if ((worker->s->status & PROXY_WORKER_IGNORE_ERRORS)
             || apr_time_now() > worker->s->error_time + worker->s->retry) {
             ++worker->s->retries;
-            worker->s->status &= ~PROXY_WORKER_IN_ERROR;
+            ap_proxy_set_wstatus(PROXY_WORKER_IN_ERROR_FLAG, 0, worker);
             ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, s, APLOGNO(00932)
                          "%s: worker for (%s:%d) has been marked for retry",
                          proxy_function, worker->s->hostname_ex,
@@ -4034,7 +4143,7 @@ PROXY_DECLARE(int) ap_proxy_connect_backend(const char *proxy_function,
         if (rv != APR_SUCCESS) {
             if (!(worker->s->status & PROXY_WORKER_IGNORE_ERRORS)) {
                 worker->s->error_time = apr_time_now();
-                worker->s->status |= PROXY_WORKER_IN_ERROR;
+                ap_proxy_set_wstatus(PROXY_WORKER_IN_ERROR_FLAG, 1, worker);
                 ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(00959)
                     "ap_proxy_connect_backend disabling worker for (%s:%d) "
                     "for %" APR_TIME_T_FMT "s",
@@ -4321,15 +4430,23 @@ ap_proxy_hashfunc(const char *str, proxy_hash_t method)
 
 PROXY_DECLARE(apr_status_t) ap_proxy_set_wstatus(char c, int set, proxy_worker *w)
 {
-    unsigned int *status = &w->s->status;
+    volatile apr_uint32_t *status = (volatile apr_uint32_t *)&w->s->status;
     char flag = toupper(c);
     proxy_wstat_t *pwt = proxy_wstat_tbl;
     while (pwt->bit) {
         if (flag == pwt->flag) {
-            if (set)
-                *status |= pwt->bit;
-            else
-                *status &= ~(pwt->bit);
+            /*
+             * The status word is shared by every process and thread, and is
+             * changed from several places at once (balancer-manager, health
+             * checks, ...), each setting only its own bit.
+             * A plain |= / &= can lose another one's change in between its
+             * read and its write.
+             */
+            apr_uint32_t old, upd;
+            do {
+                old = *status;
+                upd = set ? (old | pwt->bit) : (old & ~(apr_uint32_t)pwt->bit);
+            } while (apr_atomic_cas32(status, upd, old) != old);
             return APR_SUCCESS;
         }
         pwt++;
@@ -4412,11 +4529,20 @@ PROXY_DECLARE(apr_status_t) ap_proxy_sync_balancer(proxy_balancer *b, server_rec
         }
         if (!found) {
             proxy_worker **runtime;
-            /* XXX: a thread mutex is maybe enough here */
-            apr_global_mutex_lock(proxy_mutex);
+            /* An ungrowable balancer's workers array is walked without its
+             * lock (PROXY_WORKERS_LOCK()), so it must never grow: refuse a
+             * worker it doesn't know rather than push it.
+             */
+            if (b->ungrowable) {
+                ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(10703)
+                             "%s: not adding shm[%d] worker %s to a balancer "
+                             "that can't grow", b->s->name, index, shm->name);
+                continue;
+            }
+            proxy_mutex_lock();
             runtime = apr_array_push(b->workers);
             *runtime = apr_pcalloc(conf->pool, sizeof(proxy_worker));
-            apr_global_mutex_unlock(proxy_mutex);
+            proxy_mutex_unlock();
             (*runtime)->hash = shm->hash;
             (*runtime)->balancer = b;
             (*runtime)->s = shm;
