@@ -1,5 +1,6 @@
 import os
 import re
+import sys
 import pytest
 
 from pyhttpd.certs import CertificateSpec
@@ -44,8 +45,10 @@ class TestSslSecondaryShared:
         docs = f"{env.server_dir}/htdocs"
         users = f"{env.gen_dir}/c2-shared.passwd"
         with open(users, "w") as f:
-            # the password FakeBasicAuth always supplies, pre-hashed
-            f.write(f"{self.oneline_dn(client_creds)}:xxj31ZMTZzkVA\n")
+            # the password FakeBasicAuth always supplies ("password"), as a
+            # {SHA} hash: unlike crypt(), that validates on every platform
+            f.write(f"{self.oneline_dn(client_creds)}:"
+                    "{SHA}W6ph5Mm5Pz8GgiULbPgzG37mj9g=\n")
         conf = H2Conf(env, extras={
             'base': [
                 f"SSLCACertificateFile \"{env.ca.cert_file}\"",
@@ -89,8 +92,13 @@ class TestSslSecondaryShared:
             f.write("depth\n")
         env.mkpath(f"{docs}/fakebasic")
         # a CGI reporting the authenticated user
+        # written here, so not adjusted for Windows as the scripts copied
+        # from htdocs are
+        shebang = "/usr/bin/env python3"
+        if sys.platform == "win32":
+            shebang = sys.executable.replace("\\", "/")
         with open(f"{docs}/fakebasic/user.py", "w") as f:
-            f.write("#!/usr/bin/env python3\n"
+            f.write(f"#!{shebang}\n"
                     "import os\n"
                     "print('Content-Type: text/plain\\n')\n"
                     "print(os.environ.get('REMOTE_USER', ''))\n")
