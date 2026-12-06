@@ -34,7 +34,8 @@ DISTCLEAN_TARGETS  = include/ap_config_auto.h include/ap_config_layout.h \
 	build/pkg/pkginfo build/config_vars.sh bsd_converted
 EXTRACLEAN_TARGETS = configure include/ap_config_auto.h.in generated_lists \
 	httpd.spec
-PHONY_TARGETS := check check-conf check-dirs check-include check-pytest check-all-pytest unittest-objdir
+PHONY_TARGETS := check check-conf check-dirs check-include check-pytest check-all-pytest unittest-objdir \
+	allocate-aplogno
 
 TESTS =
 TEST_CONFIG =
@@ -328,6 +329,33 @@ x-local-distclean:
 update-log-tags update-log-msg-tags:
 	find server modules os -name \*.c|xargs perl \
 		docs/log-message-tags/update-log-msg-tags
+
+# Reserve APLOGNO() numbers by advancing next-number, by one or by
+# N if given: "make allocate-aplogno N=3".  In a git checkout the
+# bump is committed, on its own.
+allocate-aplogno:
+	@f=$(top_srcdir)/docs/log-message-tags/next-number; n=$${N:-1}; \
+	case $$n in ''|0|*[!0-9]*) \
+		echo "allocate-aplogno: N must be a positive integer" >&2; exit 1;; \
+	esac; \
+	cur=`cat $$f` || exit 1; \
+	case $$cur in ''|*[!0-9]*) \
+		echo "allocate-aplogno: bad number in $$f" >&2; exit 1;; \
+	esac; \
+	next=`expr $$cur + $$n` || exit 1; \
+	echo $$next > $$f || exit 1; \
+	if test $$n -eq 1; then what="APLOGNO($$cur)"; \
+	else what="APLOGNO($$cur) to APLOGNO(`expr $$next - 1`)"; fi; \
+	echo "Allocated $$what"; \
+	echo "next-number is now $$next"; \
+	if test -z "$(GIT)"; then :; \
+	elif test -d $(top_srcdir)/.git || test -f $(top_srcdir)/.git; then \
+		(cd $(top_srcdir) && $(GIT) commit -q \
+			-m "* docs/log-message-tags/next-number: Allocate $$what." \
+			-m "[skip ci]" \
+			-- docs/log-message-tags/next-number) || exit 1; \
+		echo "Committed next-number"; \
+	fi
 
 # XXX: This looks awfully platform-specific [read: bad form and style]
 include $(top_srcdir)/os/os2/core.mk
