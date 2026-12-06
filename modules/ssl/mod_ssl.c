@@ -493,7 +493,7 @@ static SSLConnRec *ssl_init_connection_ctx(conn_rec *c,
 
     if (need_setup) {
         sslconn->server = c->base_server;
-        sslconn->verify_depth = UNSET;
+        sslconn->verified_depth = UNSET;
         if (c->outgoing) {
             sslconn->cipher_suite = sslconn->dc->proxy->auth.cipher_suite;
         }
