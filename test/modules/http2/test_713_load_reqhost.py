@@ -1,3 +1,4 @@
+import os
 import re
 
 import pytest
@@ -6,6 +7,8 @@ from .env import H2Conf, H2TestEnv
 
 
 @pytest.mark.skipif(condition=H2TestEnv.is_unsupported(), reason="mod_http2 not supported here")
+@pytest.mark.skipif(condition='STRESS_TEST' not in os.environ,
+                    reason="STRESS_TEST not set in env")
 @H2TestEnv.needs_h2load("1.41.0", reason="h2load misses --connect-to option")
 class TestLoadReqHost:
 
