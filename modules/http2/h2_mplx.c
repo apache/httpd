@@ -729,7 +729,10 @@ static apr_status_t c1_process_stream(h2_mplx *m,
         rv = APR_ECONNABORTED;
         goto cleanup;
     }
-    if (!stream->request) {
+    if (!stream->request || !stream->request->method) {
+        /* A request whose header fields failed the limits is processed
+         * to send the error response, and may be incomplete. Without a
+         * method, nothing can be processed. */
         rv = APR_EINVAL;
         goto cleanup;
     }
