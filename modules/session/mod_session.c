@@ -81,6 +81,19 @@ static int session_included(request_rec * r, session_dir_conf * conf)
 }
 
 /**
+ * Empty the session in place, the load/save providers keep pointers to it.
+ * The session can outlive the request it is emptied in, so keep its pool.
+ */
+static void session_clear(session_rec * z)
+{
+    apr_pool_t *pool = z->pool;
+
+    memset(z, 0, sizeof(session_rec));
+    z->pool = pool;
+    z->entries = apr_table_make(pool, 10);
+}
+
+/**
  * Load the session.
  *
  * If the session doesn't exist, a blank one will be created.
@@ -137,17 +150,19 @@ static apr_status_t ap_session_load(request_rec * r, session_rec ** z)
             ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01817)
                     "error while decoding the session, "
                     "session not loaded: %s", r->uri);
-            zz = NULL;
+            session_clear(zz);
         }
 
        /* invalidate session if session is expired */
         if (zz && zz->expiry && zz->expiry < now) {
             ap_log_rerror(APLOG_MARK, APLOG_TRACE2, 0, r, "session is expired");
-            zz = NULL;
+            session_clear(zz);
         }
     }
 
-    /* no luck, create a blank session */
+    /* no luck, create a blank session. Note that the included session_load 
+     * providers will return new sessions during session_load when configured.
+     */
     if (!zz) {
         zz = (session_rec *) apr_pcalloc(r->pool, sizeof(session_rec));
         zz->pool = r->pool;
