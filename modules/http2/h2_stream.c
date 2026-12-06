@@ -533,6 +533,15 @@ apr_status_t h2_stream_recv_DATA(h2_stream *stream, uint8_t flags,
     apr_status_t status = APR_SUCCESS;
     
     H2_STRM_ASSERT_MAGIC(stream, H2_STRM_MAGIC_OK);
+    if (stream->input_closed) {
+        /* The input side of this stream is already closed, e.g. because the
+         * stream was reset after an invalid request header. Discard the DATA
+         * rather than appending it; the caller accounts it to the flow
+         * control window. */
+        ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
+                      H2_STRM_MSG(stream, "DATA after input closed, discarded"));
+        return APR_EINVAL;
+    }
     stream->in_data_frames++;
     if (len > 0) {
         if (APLOGctrace3(session->c1)) {
