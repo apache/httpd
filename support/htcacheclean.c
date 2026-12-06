@@ -47,6 +47,21 @@
 #include <stdlib.h>
 #endif
 
+/* Switching user with -u, and refusing to run as root, is supported
+ * on Unix platforms only. */
+#if APR_HAVE_UNISTD_H && !defined(WIN32) && !defined(NETWARE) && !defined(OS2)
+#define HTCC_UNIX_USER 1
+#include <sys/types.h>
+#include <errno.h>
+#include <pwd.h>
+#include <grp.h>
+#define USER_OPT        "u:"
+#define USER_SYNOPSIS   " [-uUSER]"
+#else
+#define USER_OPT        ""
+#define USER_SYNOPSIS   ""
+#endif
+
 /* define the following for debugging */
 #undef DEBUG
 
@@ -1282,9 +1297,11 @@ static void usage(const char *error)
     }
     apr_file_printf(errfile,
     "%s -- program for cleaning the disk cache."                             NL
-    "Usage: %s [-Dvtrn] -pPATH [-lLIMIT] [-LLIMIT] [-PPIDFILE]"              NL
-    "       %s [-nti] -dINTERVAL -pPATH [-lLIMIT] [-LLIMIT] [-PPIDFILE]"     NL
-    "       %s [-Dvt] -pPATH URL ..."                                        NL
+    "Usage: %s [-Dvtrn] -pPATH [-lLIMIT] [-LLIMIT] [-PPIDFILE]"
+                                                               USER_SYNOPSIS NL
+    "       %s [-nti] -dINTERVAL -pPATH [-lLIMIT] [-LLIMIT] [-PPIDFILE]"
+                                                               USER_SYNOPSIS NL
+    "       %s [-Dvt] -pPATH" USER_SYNOPSIS " URL ..."                       NL
                                                                              NL
     "Options:"                                                               NL
     "  -d   Daemonize and repeat cache cleaning every INTERVAL minutes."     NL
@@ -1317,6 +1334,13 @@ static void usage(const char *error)
                                                                              NL
     "  -R   Specify amount to round sizes up to."                            NL
                                                                              NL
+#ifdef HTCC_UNIX_USER
+    "  -u   Specify USER as the user name (or #uid) to switch to when"       NL
+    "       started as root; this should be the user which the Apache web"   NL
+    "       server runs as. The cache cannot be processed as root, so this"  NL
+    "       option is required when started as root."                        NL
+                                                                             NL
+#endif
     "  -l   Specify LIMIT as the total disk cache size limit. Attach 'K',"   NL
     "       'M' or 'G' to the number for specifying KBytes, MBytes or"       NL
     "        GBytes."                                                        NL
@@ -1380,6 +1404,94 @@ static void log_pid(apr_pool_t *pool, const char *pidfilename, apr_file_t **pidf
     }
 }
 
+#ifdef HTCC_UNIX_USER
+static int switch_user;         /* flag: true if privileges must be dropped */
+static uid_t switch_uid;        /* uid to switch to */
+static gid_t switch_gid;        /* gid to switch to */
+static const char *switch_name; /* user name to switch to */
+
+/*
+ * The cache tree is writable by the user the server runs as, so cannot
+ * be safely traversed with root privileges. Refuse to run as root unless
+ * a user to switch to was specified, and validate that user.
+ */
+static void check_user(apr_pool_t *pool, const char *username)
+{
+    struct passwd *pw;
+    int isroot = (getuid() == 0 || geteuid() == 0);
+
+    if (!username) {
+        if (isroot) {
+            usage("The cache must not be processed as root, use option -u "
+                  "to specify the user to switch to");
+        }
+        return;
+    }
+
+    if (username[0] == '#') {
+        char *end;
+        apr_int64_t id;
+
+        errno = 0;
+        id = apr_strtoi64(username + 1, &end, 10);
+        if (errno || !username[1] || *end || id < 0
+            || (apr_int64_t)(uid_t)id != id) {
+            usage(apr_psprintf(pool, "Invalid user id: %s", username));
+        }
+        pw = getpwuid((uid_t)id);
+    }
+    else {
+        pw = getpwnam(username);
+    }
+
+    if (!pw) {
+        usage(apr_psprintf(pool, "Unknown user: %s", username));
+    }
+
+    if (pw->pw_uid == 0) {
+        usage("Option -u must not specify the root user");
+    }
+
+    if (!isroot) {
+        if (pw->pw_uid != geteuid()) {
+            usage(apr_psprintf(pool, "Only root can switch to user %s",
+                               username));
+        }
+        return;
+    }
+
+    switch_user = 1;
+    switch_uid = pw->pw_uid;
+    switch_gid = pw->pw_gid;
+    switch_name = apr_pstrdup(pool, pw->pw_name);
+}
+
+/*
+ * Permanently drop root privileges, if required. This must be called
+ * before the cache is accessed.
+ */
+static void drop_privileges(void)
+{
+    if (!switch_user) {
+        return;
+    }
+    switch_user = 0;
+
+    if (initgroups(switch_name, switch_gid) == -1
+        || setgid(switch_gid) == -1
+        || setuid(switch_uid) == -1
+        || getuid() != switch_uid || geteuid() != switch_uid
+        || getgid() != switch_gid || getegid() != switch_gid
+        || setuid(0) != -1) {
+        if (errfile) {
+            apr_file_printf(errfile, "%s error: Could not switch to user "
+                            "%s" APR_EOL_STR, shortname, switch_name);
+        }
+        exit(1);
+    }
+}
+#endif /* HTCC_UNIX_USER */
+
 /*
  * main
  */
@@ -1396,6 +1508,9 @@ int main(int argc, const char * const argv[])
     char opt;
     const char *arg;
     char *proxypath, *path, *pidfilename;
+#ifdef HTCC_UNIX_USER
+    const char *username = NULL;
+#endif
 
     interrupted = 0;
     repeat = 0;
@@ -1436,7 +1551,7 @@ int main(int argc, const char * const argv[])
     apr_getopt_init(&o, pool, argc, argv);
 
     while (1) {
-        status = apr_getopt(o, "iDnvrtd:l:L:p:P:R:aA", &opt, &arg);
+        status = apr_getopt(o, "iDnvrtd:l:L:p:P:R:aA" USER_OPT, &opt, &arg);
         if (status == APR_EOF) {
             break;
         }
@@ -1593,6 +1708,15 @@ int main(int argc, const char * const argv[])
                 pidfilename = apr_pstrdup(pool, arg);
                 break;
 
+#ifdef HTCC_UNIX_USER
+            case 'u':
+                if (username) {
+                    usage_repeated_arg(pool, opt);
+                }
+                username = apr_pstrdup(pool, arg);
+                break;
+
+#endif
             case 'R':
                 if (round) {
                     usage_repeated_arg(pool, opt);
@@ -1626,6 +1750,10 @@ int main(int argc, const char * const argv[])
          usage("Option -p must be specified");
     }
 
+#ifdef HTCC_UNIX_USER
+    check_user(pool, username);
+#endif
+
     if (o->ind < argc) {
         int deleted = 0;
         int error = 0;
@@ -1638,6 +1766,9 @@ int main(int argc, const char * const argv[])
         if (limit_found) {
             usage("Option -l and -L cannot be used with URL arguments, aborting");
         }
+#ifdef HTCC_UNIX_USER
+        drop_privileges();
+#endif
         while (o->ind < argc) {
             status = delete_url(pool, proxypath, argv[o->ind]);
             if (APR_SUCCESS == status) {
@@ -1693,6 +1824,9 @@ int main(int argc, const char * const argv[])
     }
 
     if (listurls) {
+#ifdef HTCC_UNIX_USER
+        drop_privileges();
+#endif
         list_urls(path, pool, round);
         return (interrupted != 0);
     }
@@ -1709,6 +1843,12 @@ int main(int argc, const char * const argv[])
             log_pid(pool, pidfilename, &pidfile);
         }
     }
+#endif
+
+#ifdef HTCC_UNIX_USER
+    /* The pid file is written before privileges are dropped, so may
+     * be in a directory which only root can write to. */
+    drop_privileges();
 #endif
 
     do {
