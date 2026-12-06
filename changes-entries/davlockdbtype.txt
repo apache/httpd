@@ -1,3 +1,0 @@
-  *) mod_dav_fs: Add DavLockDBType directive; add global mutex to fix
-     locking problems seen particularly with an LMDB backend.
-     PR 69110, 70196.  [Joe Orton, Arturo Bernal]

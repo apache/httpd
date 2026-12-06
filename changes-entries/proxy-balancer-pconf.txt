@@ -1,3 +1,0 @@
-  *) mod_proxy_balancer: Keep the balancers and their members set up until
-     the child process exits, for threads that may still use them.
-     [Jim Jagielski]

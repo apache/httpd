@@ -1,6 +1,0 @@
-  *) mod_sed: Fix undefined behavior (memcpy() with overlapping source
-     and destination) when the "D" command shifts the pattern space,
-     reachable with any script that builds a multi-line pattern space
-     before "D", such as "N;D". This aborts an AddressSanitizer build and
-     could corrupt the output on a libc whose memcpy() does not happen to
-     copy forward. PR 70387.  [Vitaly <listratenko1998@mail.ru>]

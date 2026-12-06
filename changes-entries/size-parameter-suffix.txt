@@ -1,3 +1,0 @@
-  *) core: LimitRequestBody, LimitXMLRequestBody, CacheMaxFileSize and
-     other size directives now accept a "b", "k", "m" or "g" suffix; any
-     other text after the number is now an error at startup.  [Joe Orton]
