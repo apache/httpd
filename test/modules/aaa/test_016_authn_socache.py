@@ -141,10 +141,10 @@ class _SocacheBase:
 
 class TestAuthnSocache(_SocacheBase):
     """Run for the default socache provider, when no AuthnCacheSOCache
-    is given, and for shmcb by name."""
+    is given, and for shmcb and dbm by name."""
 
-    @pytest.fixture(autouse=True, scope='class', params=[None, "shmcb"],
-                    ids=["default", "shmcb"])
+    @pytest.fixture(autouse=True, scope='class', params=[None, "shmcb", "dbm"],
+                    ids=["default", "shmcb", "dbm"])
     @classmethod
     def _class_scope(cls, env, request, basic_pwfile, basic_pwfile2,
                      digest_pwfile):
