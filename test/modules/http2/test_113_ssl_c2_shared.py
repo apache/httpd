@@ -105,30 +105,31 @@ class TestSslSecondaryShared:
             "--cert", client_creds.cert_file,
             "--key", client_creds.pkey_file] + options)
 
-    # Control: over HTTP/1.1 this configuration renegotiates (AH02221) and the
-    # client certificate satisfies it, so the h2 case below would otherwise
-    # take the same renegotiation path.
+    # Control: over HTTP/1.1 the client certificate satisfies the lower
+    # depth.  Its chain was verified in the handshake, so the request is
+    # decided from that and served without a renegotiation (AH02221).
     def test_h2_113_01_depth_h1_reneg(self, env, client_creds):
         r = self._depth_request(env, client_creds, ["--http1.1"] + self.TLS12)
         assert r.response, f"{r}"
         assert 200 == r.response["status"]
-        assert env.httpd_error_log.scan_recent(re.compile(r'.*AH02221.*'))
+        with pytest.raises(TimeoutError):
+            env.httpd_error_log.scan_recent(re.compile(r'.*AH02221.*'), timeout=1)
 
     # A reduced SSLVerifyDepth must not renegotiate on a secondary connection
     # (which would drive a handshake on the master connection's SSL* from the
-    # worker thread). The h2 stream has to be refused with HTTP_1_1_REQUIRED
-    # (curl then retries over HTTP/1.1, which renegotiates and succeeds); no
-    # renegotiation is attempted on the master SSL*.
+    # worker thread).  The chain verified in the handshake satisfies the
+    # lower depth, so the h2 stream is served as it is; no renegotiation is
+    # attempted on the master SSL*.
     def test_h2_113_02_depth_no_reneg(self, env, client_creds):
-        env.require(not env.curl_is_8_1_x(), "need curl != 8.1.x version",
-                    dep="curl != 8.1.x",
-                    detected=f"curl {env.curl_version_str()}")
-        r = self._depth_request(env, client_creds, ["-vvv", "--http2"] + self.TLS12)
-        assert re.search(r'HTTP_1_1_REQUIRED', r.stderr), f"{r.stderr}"
-        # no renegotiation was driven from the worker thread: a reneg
-        # attempt on the (shared) master SSL* fails with AH02261.
+        r = self._depth_request(env, client_creds, ["--http2"] + self.TLS12)
+        assert r.response, f"{r}"
+        assert 200 == r.response["status"]
+        assert r.response["protocol"] == "HTTP/2", f"{r.response}"
+        # a reneg attempt would log AH02221, and fail on the (shared)
+        # master SSL* with AH02261.
         with pytest.raises(TimeoutError):
-            env.httpd_error_log.scan_recent(re.compile(r'.*AH02261.*'), timeout=1)
+            env.httpd_error_log.scan_recent(
+                re.compile(r'.*(AH02221|AH02261).*'), timeout=1)
 
     # FakeBasicAuth caches the client DN on the (master) connection; it must
     # not be allocated from the secondary connection's pool, which is gone
