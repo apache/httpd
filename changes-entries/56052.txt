@@ -1,0 +1,4 @@
+  *) mod_session: Save a session created in a request that came in with an
+     expired session, or with one that cannot be decoded. A login through
+     mod_auth_form was lost in that case. PR 56052.
+     [Eric Covener, Arturo Bernal]
