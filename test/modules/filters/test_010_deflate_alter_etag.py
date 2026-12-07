@@ -17,6 +17,9 @@ class TestDeflateAlterEtag:
 
     @pytest.fixture(autouse=True, scope='class')
     def _class_scope(self, env):
+        env.require(env.has_shared_module("deflate"),
+                    "mod_deflate not available", dep="mod_deflate",
+                    detected=f"no mod_deflate.so in {env.libexec_dir}")
         # The ScriptSock path warning is harmless; it fires when the
         # working-tree path is long (e.g. in CI worktrees).
         env.httpd_error_log.add_ignored_lognos(["AH01254"])
