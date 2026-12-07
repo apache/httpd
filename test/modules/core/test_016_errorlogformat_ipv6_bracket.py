@@ -22,15 +22,25 @@ def _has_ipv6():
         s = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
         s.bind(('::1', 0))
         s.close()
-        return True
-    except (socket.error, OSError):
+    except OSError:
         return False
+    # httpd must be able to resolve "Listen [::1]:port" too. APR does that
+    # with AI_ADDRCONFIG, and AIX then fails with EAI_NONAME when only the
+    # loopback interface has an IPv6 address. APR retries without the flag
+    # on the errors below, but not on that one.
+    try:
+        socket.getaddrinfo('::1', None, socket.AF_UNSPEC, socket.SOCK_STREAM,
+                           0, socket.AI_ADDRCONFIG)
+    except socket.gaierror as e:
+        return e.errno in (getattr(socket, 'EAI_BADFLAGS', None),
+                           getattr(socket, 'EAI_ADDRFAMILY', None))
+    return True
 
 
 @pytest.fixture(autouse=True, scope='class')
 def _class_scope(env):
     if not _has_ipv6():
-        pytest.skip('IPv6 (::1) not available in this environment')
+        pytest.skip('httpd cannot listen on IPv6 (::1) in this environment')
 
     conf = HttpdConf(env)
     conf.add([
