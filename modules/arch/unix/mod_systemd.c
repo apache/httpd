@@ -76,13 +76,16 @@ static const char *watchdog_ping(void)
 static int systemd_pre_config(apr_pool_t *pconf, apr_pool_t *plog,
                               apr_pool_t *ptemp)
 {
-    apr_uint64_t usec = monotonic_usec(), wd_usec;
+    apr_uint64_t usec = monotonic_usec();
+#ifdef HAVE_SD_WATCHDOG_ENABLED
+    apr_uint64_t wd_usec;
 
     /* Read afresh on each configuration load, since a restart unloads and
      * loads the module again, and without unsetting it as server/listen.c
      * does for $LISTEN_FDS, which would stop the keep-alive at the first
      * reload. */
     watchdog_usec = sd_watchdog_enabled(0, &wd_usec) > 0 ? wd_usec : 0;
+#endif
 
     /* A Type=notify-reload service ignores a reload notification which
      * does not say when it was sent. */
