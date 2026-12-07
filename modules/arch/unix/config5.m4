@@ -20,6 +20,19 @@ APACHE_MODULE(privileges, Per-virtualhost Unix UserIDs and enhanced security for
   fi
 ])
 
+APACHE_MODULE(landlock, Landlock filesystem sandbox for unprivileged processes (Linux), , , no, [
+  AC_CACHE_CHECK([for Landlock support], [ac_cv_landlock], [
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/syscall.h>
+#include <linux/landlock.h>]], [[
+      return __NR_landlock_create_ruleset + __NR_landlock_add_rule
+             + __NR_landlock_restrict_self + LANDLOCK_CREATE_RULESET_VERSION;
+    ]])], [ac_cv_landlock=yes], [ac_cv_landlock=no])])
+  if test "$ac_cv_landlock" = "no"; then
+    AC_MSG_WARN([Your system does not support Landlock.])
+    enable_landlock="no"
+  fi
+])
+
 APACHE_MODULE(systemd, Systemd support, , , no, [
   if test "${ac_cv_header_systemd_sd_daemon_h}" = "no" || test -z "${SYSTEMD_LIBS}"; then
     AC_MSG_WARN([Your system does not support systemd.])
