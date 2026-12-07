@@ -64,6 +64,13 @@ class TestEnv:
                   "keeps only its last value")
         assert e["HTTP_X_MULTI"] == "1, 2"
 
+    def test_h3_102_08_empty_cookie_crumbs(self, env):
+        e = cgi_env(env.h3_client(), headers=[
+            ("cookie", ""), ("cookie", "a=1"), ("cookie", ""),
+            ("cookie", "b=2"), ("cookie", ""),
+        ])
+        assert e.get("HTTP_COOKIE") == "a=1; b=2", e
+
 
 class TestNoTickets:
 
