@@ -1,4 +1,5 @@
 import importlib
+import contextlib
 import inspect
 import logging
 import re
@@ -1156,14 +1157,31 @@ class HttpdTestEnv:
         self._apachectl_stderr = None
         # tests change the environment of the server between starts
         self.instance.env = self._server_env()
+        log_pos = self._error_log.current_pos()
         try:
             self.instance.start()
         except HttpdStartError as e:
             self._apachectl_stderr = e.stderr
-            log.debug(f"httpd did not start: {e}")
+            self._log_start_failure(str(e), log_pos)
             return e.returncode if e.returncode else -1
         self._apachectl_stderr = self.instance.stderr_text()
-        return 0 if self.is_live(self._http_base, timeout=timedelta(seconds=10)) else -1
+        if self.is_live(self._http_base, timeout=timedelta(seconds=10)):
+            return 0
+        self._log_start_failure(f"started, but {self._http_base} does not answer",
+                                log_pos)
+        return -1
+
+    def _log_start_failure(self, reason: str, log_pos: int):
+        """Log why the server did not start, as an error so that pytest shows
+        it with the "assert env.apache_restart() == 0" which then fails."""
+        errors = ""
+        with contextlib.suppress(OSError):
+            with open(self._error_log.path, errors='replace') as fd:
+                fd.seek(log_pos)
+                errors = ''.join(fd.readlines()[-50:])
+        log.error(f"httpd did not start: {reason}\n"
+                  f"---- stderr:\n{self._apachectl_stderr}\n"
+                  f"---- {self._error_log.path}:\n{errors}")
 
     def apache_reload(self):
         return 0 if self.instance.restart(graceful=True) else -1
@@ -1187,10 +1205,7 @@ class HttpdTestEnv:
                     self.is_live(self._http_base, timeout=timedelta(seconds=10)):
                 return 0
             log.debug("fast restart failed, doing a full one")
-        rv = self.apache_restart()
-        if rv != 0:
-            log.error(f"httpd did not start: {self._apachectl_stderr}")
-        return rv
+        return self.apache_restart()
 
     def apache_stop(self):
         return 0 if self.instance.stop() else -1
