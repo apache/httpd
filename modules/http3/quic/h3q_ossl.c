@@ -44,6 +44,8 @@ h3q_engine* h3q_engine_create(const h3q_config* cfg, int udp_fd, char* err, size
         return NULL;
     }
     engine->peer_addr_ex_index = -1;
+    engine->local_addr_ex_index = -1;
+    engine->udp_fd = udp_fd;
 
     if (!cfg->pool || apr_pool_create(&engine->pool, cfg->pool) != APR_SUCCESS)
     {
@@ -78,10 +80,12 @@ h3q_engine* h3q_engine_create(const h3q_config* cfg, int udp_fd, char* err, size
     }
 
     engine->current_peer_addr = BIO_ADDR_new();
+    engine->current_local_addr = BIO_ADDR_new();
     engine->peer_addr_ex_index = SSL_get_ex_new_index(0, NULL, NULL, NULL, h3q_peer_addr_ex_free);
-    if (!engine->current_peer_addr || engine->peer_addr_ex_index < 0)
+    engine->local_addr_ex_index = SSL_get_ex_new_index(0, NULL, NULL, NULL, h3q_peer_addr_ex_free);
+    if (!engine->current_peer_addr || !engine->current_local_addr || engine->peer_addr_ex_index < 0 || engine->local_addr_ex_index < 0)
     {
-        h3q_tls_error(err, errlen, "initializing peer address recovery failed");
+        h3q_tls_error(err, errlen, "initializing peer and local address recovery failed");
         h3q_engine_destroy(engine);
         return NULL;
     }
@@ -143,6 +147,10 @@ void h3q_engine_destroy(h3q_engine* engine)
     if (engine->current_peer_addr)
     {
         BIO_ADDR_free(engine->current_peer_addr);
+    }
+    if (engine->current_local_addr)
+    {
+        BIO_ADDR_free(engine->current_local_addr);
     }
     if (engine->peer_addr_bio_method)
     {
@@ -236,6 +244,40 @@ h3q_conn* h3q_engine_accept_conn(h3q_engine* engine)
     return NULL;
 }
 
+/* OpenSSL does not hand out the sockaddr inside a BIO_ADDR. */
+static int h3q_addr_to_sockaddr(const BIO_ADDR* bio_addr, struct sockaddr_storage* addr, socklen_t* addr_len)
+{
+    size_t rawlen = 0;
+    int family = BIO_ADDR_family(bio_addr);
+
+    memset(addr, 0, sizeof(*addr));
+    if (family == AF_INET)
+    {
+        struct sockaddr_in* sin = (struct sockaddr_in*)addr;
+        if (!BIO_ADDR_rawaddress(bio_addr, &sin->sin_addr, &rawlen) || rawlen != sizeof(sin->sin_addr))
+        {
+            return 0;
+        }
+        sin->sin_family = AF_INET;
+        sin->sin_port = BIO_ADDR_rawport(bio_addr);
+        *addr_len = sizeof(*sin);
+        return 1;
+    }
+    if (family == AF_INET6)
+    {
+        struct sockaddr_in6* sin6 = (struct sockaddr_in6*)addr;
+        if (!BIO_ADDR_rawaddress(bio_addr, &sin6->sin6_addr, &rawlen) || rawlen != sizeof(sin6->sin6_addr))
+        {
+            return 0;
+        }
+        sin6->sin6_family = AF_INET6;
+        sin6->sin6_port = BIO_ADDR_rawport(bio_addr);
+        *addr_len = sizeof(*sin6);
+        return 1;
+    }
+    return 0;
+}
+
 int h3q_engine_peer_addr(h3q_engine* engine, h3q_conn* conn, struct sockaddr_storage* addr, socklen_t* addr_len)
 {
     /* Report it: losing a client address is not worth aborting the child. */
@@ -254,33 +296,35 @@ int h3q_engine_peer_addr(h3q_engine* engine, h3q_conn* conn, struct sockaddr_sto
     {
         return 0;
     }
+    return h3q_addr_to_sockaddr(peer, addr, addr_len);
+}
 
+int h3q_engine_local_addr(h3q_engine* engine, h3q_conn* conn, struct sockaddr_storage* addr, socklen_t* addr_len)
+{
+    socklen_t bound_len;
+
+    if (!engine || !conn || !addr || !addr_len)
+    {
+        return 0;
+    }
+
+    /* Recorded with the peer address where OpenSSL asked the socket for it. */
+    if (engine->local_addr_ex_index >= 0)
+    {
+        const BIO_ADDR* local = SSL_get_ex_data((SSL*)conn, engine->local_addr_ex_index);
+        if (local && h3q_addr_to_sockaddr(local, addr, addr_len))
+        {
+            return 1;
+        }
+    }
+
+    /* Else the bound address: the wildcard, unless Listen names an address. */
+    bound_len = (socklen_t)sizeof(*addr);
     memset(addr, 0, sizeof(*addr));
-    size_t rawlen = 0;
-    int family = BIO_ADDR_family(peer);
-    if (family == AF_INET)
+    if (getsockname(engine->udp_fd, (struct sockaddr*)addr, &bound_len) != 0)
     {
-        struct sockaddr_in* sin = (struct sockaddr_in*)addr;
-        if (!BIO_ADDR_rawaddress(peer, &sin->sin_addr, &rawlen) || rawlen != sizeof(sin->sin_addr))
-        {
-            return 0;
-        }
-        sin->sin_family = AF_INET;
-        sin->sin_port = BIO_ADDR_rawport(peer);
-        *addr_len = sizeof(*sin);
-        return 1;
+        return 0;
     }
-    if (family == AF_INET6)
-    {
-        struct sockaddr_in6* sin6 = (struct sockaddr_in6*)addr;
-        if (!BIO_ADDR_rawaddress(peer, &sin6->sin6_addr, &rawlen) || rawlen != sizeof(sin6->sin6_addr))
-        {
-            return 0;
-        }
-        sin6->sin6_family = AF_INET6;
-        sin6->sin6_port = BIO_ADDR_rawport(peer);
-        *addr_len = sizeof(*sin6);
-        return 1;
-    }
-    return 0;
+    *addr_len = bound_len;
+    return 1;
 }
