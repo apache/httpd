@@ -12,6 +12,9 @@ class TestCacheSocache:
                 'CacheSocache shmcb',
                 'CacheSocacheMaxSize 102400',
                 'CacheEnable socache /socache_body.py',
+                # mod_cache_socache only stores a response whose length is
+                # known up front, so keep the script's Content-Length.
+                'SetEnv ap_trust_cgilike_cl 1',
             ],
         })
         conf.add_vhost_cgi()
