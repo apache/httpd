@@ -1,0 +1,3 @@
+  *) mod_systemd: Fix failure to load with "undefined symbol:
+     sd_watchdog_enabled" when built against systemd older than 209.
+     Watchdog support is left out of such a build.  [Arturo Bernal]

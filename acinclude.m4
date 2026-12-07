@@ -631,6 +631,11 @@ case $host in
         AC_MSG_WARN([Your system does not support systemd.])
       else
         AC_DEFINE(HAVE_SYSTEMD, 1, [Define if systemd is supported])
+        dnl sd_watchdog_enabled() is new in systemd 209.
+        saved_LIBS="$LIBS"
+        LIBS="$LIBS $SYSTEMD_LIBS"
+        AC_CHECK_FUNCS([sd_watchdog_enabled])
+        LIBS="$saved_LIBS"
       fi
    fi
    ;;
