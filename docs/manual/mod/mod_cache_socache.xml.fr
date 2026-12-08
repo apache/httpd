@@ -153,7 +153,7 @@ Apache</compatibility>
 <name>CacheSocacheMaxSize</name>
 <description>La taille maximale d'une entrée pouvant être placée dans le
 cache</description>
-<syntax>CacheSocacheMaxSize <var>octets</var></syntax>
+<syntax>CacheSocacheMaxSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheSocacheMaxSize 102400</default>
 <contextlist><context>server config</context>
   <context>virtual host</context>
@@ -161,7 +161,9 @@ cache</description>
   <context>.htaccess</context>
 </contextlist>
 <compatibility>Disponible à partir de la version 2.4.5 du serveur HTTP
-Apache</compatibility>
+Apache. Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive>CacheSocacheMaxSize</directive> définit la taille
@@ -178,6 +180,13 @@ Apache</compatibility>
     la taille est trop importante pour pouvoir être mises en cache par
     <module>mod_cache_socache</module>.</p>
 
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>100K</code> est équivalent à
+    <code>102400</code>.</p>
+
     <highlight language="config">
       CacheSocacheMaxSize 102400
     </highlight>
@@ -188,7 +197,7 @@ Apache</compatibility>
 <name>CacheSocacheReadSize</name>
 <description>La quantité minimale de données du document à lire et
 mettre en cache avant envoi au client</description>
-<syntax>CacheSocacheReadSize <var>octets</var></syntax>
+<syntax>CacheSocacheReadSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheSocacheReadSize 0</default>
 <contextlist><context>server config</context>
     <context>virtual host</context>
@@ -196,7 +205,9 @@ mettre en cache avant envoi au client</description>
     <context>.htaccess</context>
 </contextlist>
 <compatibility>Disponible à partir de la version 2.4.5 du serveur HTTP
-Apache</compatibility>
+Apache. Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive>CacheSocacheReadSize</directive>
@@ -212,6 +223,13 @@ Apache</compatibility>
     <p>Cette directive n'a d'effet qu'au moment où les données sont
     stockées dans le cache, et non lorsqu'elles sont servies depuis le
     cache.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>100K</code> est équivalent à
+    <code>102400</code>.</p>
 
     <highlight language="config">
       CacheSocacheReadSize 102400

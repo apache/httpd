@@ -55,11 +55,12 @@
     <p><code><strong>htcacheclean</strong>
     [ -<strong>D</strong> ]
     [ -<strong>v</strong> ]
-    [ -<strong>t</strong> ]
+    [-<strong>t</strong> ]
     [ -<strong>r</strong> ]
     [ -<strong>n</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>l</strong><var>limite</var> ]
     [ -<strong>L</strong><var>limite</var> ]</code></p>
 
@@ -71,6 +72,7 @@
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>d</strong><var>intervalle</var>
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>l</strong><var>limite</var> ]
     [ -<strong>L</strong><var>limite</var> ]</code></p>
 
@@ -78,6 +80,7 @@
     [ -<strong>v</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>a</strong> ]
     [ -<strong>A</strong> ]</code></p>
 
@@ -87,6 +90,7 @@
     [ -<strong>t</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     <var>url</var></code></p>
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
@@ -142,6 +146,19 @@
     <dd>Permet de sp&eacute;cifier <var>fichier-pid</var> comme nom du fichier
     dans le lequel sera enregistr&eacute; l'identifiant du processus en mode
     d&eacute;mon.</dd>
+
+    <dt><code>-u<var>utilisateur</var></code></dt>
+    <dd>Sp&eacute;cifier <var>utilisateur</var> comme le nom (ou <code>#</code> suivi
+    de l&rsquo;identifiant num&eacute;rique) de l&rsquo;utilisateur sous lequel passer lorsque
+    <code>htcacheclean</code> est d&eacute;marr&eacute; en tant que root. Il doit s&rsquo;agir du
+    nom d&rsquo;utilisateur sous lequel le serveur s&rsquo;ex&eacute;cute, tel que sp&eacute;cifi&eacute; par la
+    directive <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code>. Le cache &eacute;tant
+    accessible en &eacute;criture pour cet utilisateur, <code>htcacheclean</code> ne le
+    g&egrave;rera pas avec les privil&egrave;ges de root&nbsp;: dans le cas d&rsquo;un d&eacute;marrage en tant
+    que root, cette option est requise et ne peut pas sp&eacute;cifier l&rsquo;utilisateur
+    root. Le fichier pid, s&rsquo;il est utilis&eacute;, est &eacute;crit avant de changer
+    d&rsquo;utilisateur. Cette option n&rsquo;est disponible que sur les plateformes
+    Unix.</dd>
 
     <dt><code>-R<var>round</var></code></dt>
     <dd>Permet de sp&eacute;cifier le plus petit commun multiple de la taille

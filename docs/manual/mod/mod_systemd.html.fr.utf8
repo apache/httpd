@@ -133,7 +133,8 @@ KillMode=mixed</pre></div>
     de <code>Restart=</code> appropri&eacute;e. La notification est envoy&eacute;e pendant la
     lecture de la configuration et &agrave; nouveau une fois qu&rsquo;elle a &eacute;t&eacute; charg&eacute;e, de
     sorte qu&rsquo;un rechargement soit pris en compte p&eacute;riodiquement par le processus
-    parent pendant l&rsquo;ex&eacute;cution du serveur.</p>
+    parent pendant l&rsquo;ex&eacute;cution du serveur. Pour cette prise en charge, httpd
+    doit &ecirc;tre compil&eacute; avec systemd version 209 ou ult&eacute;rieure.</p>
 
     <p>Cette notification p&eacute;riodique est envoy&eacute;e environ toutes les dix
     secondes, ce qui correspond &agrave; la p&eacute;riodicit&eacute; avec laquelle le processus

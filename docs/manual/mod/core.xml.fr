@@ -3195,14 +3195,16 @@ sous-requêtes imbriquées</description>
 <name>LimitRequestBody</name>
 <description>limite la taille maximale du corps de la requête HTTP
 envoyée par le client</description>
-<syntax>LimitRequestBody <var>octets</var></syntax>
+<syntax>LimitRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitRequestBody 1073741824</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context>
 </contextlist>
 <override>All</override>
 <compatibility>Dans les versions 2.4.53 et antérieures du serveur HTTP Apache,
-la valeur par défaut était 0 (aucune limite)</compatibility>
+la valeur par défaut était 0 (aucune limite).
+Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et <code>G</code>
+sont disponibles depuis la version 2.4.72 du serveur HTTP Apache.</compatibility>
 
 <usage>
     <p>Cette directive permet de spécifier la taille maximale d'un corps de
@@ -3235,6 +3237,12 @@ la valeur par défaut était 0 (aucune limite)</compatibility>
     :</p>
 
     <highlight language="config">LimitRequestBody 102400</highlight>
+
+    <p>La valeur peut être suivie de <code>K</code>, <code>M</code> ou
+    <code>G</code>, en capitales ou en minuscules, pour la spécifier en Ko, Mo
+    ou Go, sous la forme d’un multiple de 1024 ; <code>B</code> est aussi
+    accepté pour spécifier une valeur en octets. Par exemple, <code>100K</code>
+    est identique à <code>102400</code>.</p>
 
 </usage>
 </directivesynopsis>
@@ -3379,11 +3387,14 @@ HTTP</description>
 <name>LimitXMLRequestBody</name>
 <description>Définit la taille maximale du corps d'une requête au format
 XML</description>
-<syntax>LimitXMLRequestBody <var>octets</var></syntax>
+<syntax>LimitXMLRequestBody <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitXMLRequestBody 1000000</default>
 <contextlist><context>server config</context><context>virtual host</context>
 <context>directory</context><context>.htaccess</context></contextlist>
 <override>All</override>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles depuis la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>Taille maximale (en octets) du corps d'une requête au format XML.  Une
@@ -3394,6 +3405,12 @@ XML</description>
     pas compte de la mémoire consommée ailleurs et des requêtes simultanées, ce
     qui pourrait provoquer un dépassement de mémoire global du système.
     </p>
+
+    <p>La valeur peut être suivie de <code>K</code>, <code>M</code> ou
+    <code>G</code>, en capitales ou en minuscules, pour la spécifier en Ko, Mo
+    ou Go, sous la forme d’un multiple de 1024 ; <code>B</code> est aussi
+    accepté pour spécifier une valeur en octets. Par exemple, <code>1M</code>
+    est identique à <code>1048576</code>.</p>
 
     <p>Exemple :</p>
 

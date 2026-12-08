@@ -147,6 +147,61 @@ documents via le web (<a href="http://www.webdav.org/">WebDAV</a>)</td></tr>
     des fichiers de tr&egrave;s grande taille. Etant donn&eacute; qu'il n'existe aucun
     moyen direct d'&eacute;viter ce genre d'attaque dans Apache, vous ne devez
     accorder des acc&egrave;s DAV qu'&agrave; des utilisateurs de confiance.</p>
+
+    <h3 id="security-collections">Contr&ocirc;le d&rsquo;acc&egrave;s et collections</h3>
+
+    <p>Le contr&ocirc;le d&rsquo;acc&egrave;s s&rsquo;applique &agrave; la ressource indiqu&eacute;e par l&rsquo;URI de la
+    requ&ecirc;te et, pour <code>COPY</code> et <code>MOVE</code>, &agrave; la ressource
+    indiqu&eacute;e par l&rsquo;en-t&ecirc;te <code>Destination</code> qui est consult&eacute; en
+    utilisant la m&eacute;thode de la requ&ecirc;te. Cet en-t&ecirc;te est toujours r&eacute;solu au sein
+    du serveur virtuel qui a re&ccedil;u la requ&ecirc;te&nbsp;; un nom d&rsquo;h&ocirc;te diff&eacute;rent dans cet
+    en-t&ecirc;te ne s&eacute;lectionne pas un autre serveur virtuel.</p>
+
+    <p>Le contr&ocirc;le d&rsquo;acc&egrave;s ne s&rsquo;applique <em>pas</em> s&eacute;par&eacute;ment &agrave; chaque membre
+    d&rsquo;une collection. La <code>COPY</code>, <code>MOVE</code> ou
+    <code>DELETE</code> d&rsquo;une collection, et un <code>PROPFIND</code> avec une
+    <code>Depth</code> (profondeur) diff&eacute;rente de <code>0</code>, agissent sur
+    chaque ressource descendant de cette collection sans &eacute;valuer les
+    authentification et autorisation configur&eacute;es pour ces ressources. Un
+    utilisateur autoris&eacute; &agrave; utiliser ces m&eacute;thodes sur une collection pourra
+    donc&nbsp;:</p>
+
+    <ul>
+      <li>lister les noms et propri&eacute;t&eacute;s de tous ses membres en utilisant
+      <code>PROPFIND</code>&nbsp;;</li>
+      <li>lire le contenu de tous les membres en copiant ou d&eacute;pla&ccedil;ant la
+      collection vers un emplacement qu&rsquo;il pourra lire&nbsp;;</li>
+      <li>remplacer ou supprimer tout membre en copiant ou d&eacute;pla&ccedil;ant une autre
+      collection sur lui, ou en le supprimant.</li>
+    </ul>
+
+    <p>Cela s&rsquo;applique quelle que soit la mani&egrave;re dont la restriction impos&eacute;e au
+    membre est configur&eacute;e&nbsp;: une section <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>, <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> ou <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code> imbriqu&eacute;e, ou un fichier
+    <code>.htaccess</code>. Une telle restriction ne concerne que les requ&ecirc;tes
+    qui indiquent le membre lui-m&ecirc;me.</p>
+
+    <p>L&rsquo;acc&egrave;s &agrave; une collection doit par cons&eacute;quent &ecirc;tre g&eacute;r&eacute; de la m&ecirc;me mani&egrave;re
+    que l&rsquo;acc&egrave;s &agrave; tous ses descendants. Ne placez pas de contenu qui n&eacute;cessite
+    une protection plus stricte dans une collection &agrave; laquelle des utilisateurs
+    non autoris&eacute;s pourront acc&eacute;der avec les m&eacute;thodes DAV. Placez plut&ocirc;t de tels
+    contenus dans des arborescences de r&eacute;pertoires s&eacute;par&eacute;es, et configurez le
+    contr&ocirc;le d&rsquo;acc&egrave;s au sommet de chacune de ces arborescences, comme dans
+    l&rsquo;exemple suivant&nbsp;:</p>
+
+    <pre class="prettyprint lang-config"># Les membres de &laquo;&nbsp;staff&nbsp;&raquo; peuvent utiliser les m&eacute;thodes DAV sur
+# tous les descendants de /shared/
+&lt;Directory "/usr/local/apache2/dav/shared"&gt;
+    Dav On
+    Require group staff
+&lt;/Directory&gt;
+
+# Un jumeau de /shared/ qui n&rsquo;est pas un de ses sous-r&eacute;pertoires
+&lt;Directory "/usr/local/apache2/dav/private"&gt;
+    Dav On
+    Require user admin
+&lt;/Directory&gt;</pre>
+
+    
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
 <h2 id="complex">Configurations complexes <a title="Lien permanent" href="#complex" class="permalink">&para;</a></h2>
