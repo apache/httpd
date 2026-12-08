@@ -646,8 +646,19 @@ apr_status_t md_acme_acct_register(md_acme_t *acme, md_store_t *store,
     if (!acme->acct_key) {
         spec.type = MD_PKEY_TYPE_RSA;
         spec.params.rsa.bits = MD_ACME_ACCT_PKEY_BITS;
-        
-        if (APR_SUCCESS != (rv = md_pkey_gen(&pkey, acme->p, &spec))) goto out;
+
+        rv = md_pkey_gen(&pkey, acme->p, &spec);
+        if (APR_SUCCESS != rv) {
+            /* libcrypto may refuse RSA keygen by policy; fall back to EC. */
+            md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, rv, p,
+                          "unable to generate an RSA %d account key, "
+                          "falling back to EC %s",
+                          MD_ACME_ACCT_PKEY_BITS, "secp384r1");
+            spec.type = MD_PKEY_TYPE_EC;
+            spec.params.ec.curve = "secp384r1";
+            rv = md_pkey_gen(&pkey, acme->p, &spec);
+            if (APR_SUCCESS != rv) goto out;
+        }
         acme->acct_key = pkey;
         md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, rv, p, "created new account key");
     }

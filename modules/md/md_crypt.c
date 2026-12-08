@@ -27,6 +27,8 @@
 
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include <openssl/ec.h>
+#include <openssl/ecdsa.h>
 #include <openssl/hmac.h>
 #include <openssl/pem.h>
 #include <openssl/rand.h>
@@ -1032,6 +1034,14 @@ static void RSA_get0_key(const RSA *r,
         *d = r->d;
 }
 
+static void ECDSA_SIG_get0(const ECDSA_SIG *sig, const BIGNUM **pr, const BIGNUM **ps)
+{
+    if (pr != NULL)
+        *pr = sig->r;
+    if (ps != NULL)
+        *ps = sig->s;
+}
+
 #endif
 
 static const char *bn64(const BIGNUM *b, apr_pool_t *p) 
@@ -1046,6 +1056,41 @@ static const char *bn64(const BIGNUM *b, apr_pool_t *p)
         }
     }
     return NULL;
+}
+
+/* Fixed-width zero-padded BIGNUM encoding, required for EC JOSE/JWS (RFC 7518). */
+static apr_status_t bn2bin_pad(const BIGNUM *b, unsigned char *buf, int bytes)
+{
+    int n;
+
+    if (!b) {
+        return APR_EINVAL;
+    }
+    n = BN_num_bytes(b);
+    if (n > bytes) {
+        return APR_EGENERAL;
+    }
+    memset(buf, 0, (size_t)bytes);
+    BN_bn2bin(b, buf + (bytes - n));
+    return APR_SUCCESS;
+}
+
+static const char *bn64_pad(const BIGNUM *b, int bytes, apr_pool_t *p)
+{
+    md_data_t buffer;
+
+    md_data_pinit(&buffer, (apr_size_t)bytes, p);
+    if (buffer.data && APR_SUCCESS == bn2bin_pad(b, (unsigned char *)buffer.data, bytes)) {
+        return md_util_base64url_encode(&buffer, p);
+    }
+    return NULL;
+}
+
+/* Octet length of an EC key's coordinates/signature components, per its
+ * curve's field size (e.g. 32/48/66 bytes for P-256/P-384/P-521). */
+static int ec_coord_bytes(md_pkey_t *pkey)
+{
+    return (EVP_PKEY_bits(pkey->pkey) + 7) / 8;
 }
 
 const char *md_pkey_get_rsa_e64(md_pkey_t *pkey, apr_pool_t *p)
@@ -1110,43 +1155,254 @@ const char *md_pkey_get_rsa_n64(md_pkey_t *pkey, apr_pool_t *p)
     return n64;
 }
 
+int md_pkey_is_ec(md_pkey_t *pkey)
+{
+    return pkey && pkey->pkey && (EVP_PKEY_EC == EVP_PKEY_id(pkey->pkey));
+}
+
+/* The curve NID, distinguishing e.g. secp256k1/brainpoolP256r1 from the
+ * NIST P-256 our JOSE/JWS support is built for -- EVP_PKEY_bits() alone
+ * cannot tell these apart, as several curves share a bit size. */
+static int md_pkey_ec_nid(md_pkey_t *pkey)
+{
+    int nid = NID_undef;
+
+    if (!md_pkey_is_ec(pkey)) {
+        return NID_undef;
+    }
+
+#if OPENSSL_VERSION_NUMBER < 0x30000000L
+    {
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+        EC_KEY *ec = EVP_PKEY_get1_EC_KEY(pkey->pkey);
+#else
+        const EC_KEY *ec = EVP_PKEY_get0_EC_KEY(pkey->pkey);
+#endif
+        if (ec) {
+            const EC_GROUP *group = EC_KEY_get0_group(ec);
+
+            if (group) {
+                nid = EC_GROUP_get_curve_name(group);
+            }
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+            EC_KEY_free(ec);
+#endif
+        }
+    }
+#else /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
+    {
+        char name[80];
+        size_t len = 0;
+
+        if (EVP_PKEY_get_utf8_string_param(pkey->pkey, OSSL_PKEY_PARAM_GROUP_NAME,
+                                            name, sizeof(name), &len)) {
+            nid = OBJ_sn2nid(name);
+        }
+    }
+#endif
+
+    return nid;
+}
+
+const char *md_pkey_get_ec_crv(md_pkey_t *pkey)
+{
+    switch (md_pkey_ec_nid(pkey)) {
+        case NID_X9_62_prime256v1: return "P-256";
+        case NID_secp384r1:        return "P-384";
+        case NID_secp521r1:        return "P-521";
+        default:                   return NULL;
+    }
+}
+
+const char *md_pkey_jws_alg(md_pkey_t *pkey)
+{
+    switch (md_pkey_ec_nid(pkey)) {
+        case NID_X9_62_prime256v1: return "ES256";
+        case NID_secp384r1:        return "ES384";
+        case NID_secp521r1:        return "ES512";
+        default: break;
+    }
+    return (pkey && pkey->pkey && EVP_PKEY_RSA == EVP_PKEY_id(pkey->pkey))? "RS256" : NULL;
+}
+
+static const EVP_MD *md_pkey_jws_md(md_pkey_t *pkey)
+{
+    switch (md_pkey_ec_nid(pkey)) {
+        case NID_X9_62_prime256v1: return EVP_sha256();
+        case NID_secp384r1:        return EVP_sha384();
+        case NID_secp521r1:        return EVP_sha512();
+        default: break;
+    }
+    return (pkey && pkey->pkey && EVP_PKEY_RSA == EVP_PKEY_id(pkey->pkey))? EVP_sha256() : NULL;
+}
+
+const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p)
+{
+    const char *x64 = NULL;
+
+    if (!md_pkey_is_ec(pkey)) {
+        return NULL;
+    }
+
+    {
+        int bytes = ec_coord_bytes(pkey);
+#if OPENSSL_VERSION_NUMBER < 0x30000000L
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+        EC_KEY *ec = EVP_PKEY_get1_EC_KEY(pkey->pkey);
+#else
+        const EC_KEY *ec = EVP_PKEY_get0_EC_KEY(pkey->pkey);
+#endif
+        if (ec) {
+            const EC_GROUP *group = EC_KEY_get0_group(ec);
+            const EC_POINT *point = EC_KEY_get0_public_key(ec);
+            BIGNUM *x = BN_new();
+            BIGNUM *y = BN_new();
+
+            if (group && point && x && y
+                && EC_POINT_get_affine_coordinates_GFp(group, point, x, y, NULL)) {
+                x64 = bn64_pad(x, bytes, p);
+            }
+            if (x) BN_free(x);
+            if (y) BN_free(y);
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+            EC_KEY_free(ec);
+#endif
+        }
+#else /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
+        BIGNUM *x = NULL;
+
+        if (EVP_PKEY_get_bn_param(pkey->pkey, OSSL_PKEY_PARAM_EC_PUB_X, &x)) {
+            x64 = bn64_pad(x, bytes, p);
+            BN_free(x);
+        }
+#endif
+    }
+
+    return x64;
+}
+
+const char *md_pkey_get_ec_y64(md_pkey_t *pkey, apr_pool_t *p)
+{
+    const char *y64 = NULL;
+
+    if (!md_pkey_is_ec(pkey)) {
+        return NULL;
+    }
+
+    {
+        int bytes = ec_coord_bytes(pkey);
+#if OPENSSL_VERSION_NUMBER < 0x30000000L
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+        EC_KEY *ec = EVP_PKEY_get1_EC_KEY(pkey->pkey);
+#else
+        const EC_KEY *ec = EVP_PKEY_get0_EC_KEY(pkey->pkey);
+#endif
+        if (ec) {
+            const EC_GROUP *group = EC_KEY_get0_group(ec);
+            const EC_POINT *point = EC_KEY_get0_public_key(ec);
+            BIGNUM *x = BN_new();
+            BIGNUM *y = BN_new();
+
+            if (group && point && x && y
+                && EC_POINT_get_affine_coordinates_GFp(group, point, x, y, NULL)) {
+                y64 = bn64_pad(y, bytes, p);
+            }
+            if (x) BN_free(x);
+            if (y) BN_free(y);
+#if OPENSSL_VERSION_NUMBER < 0x10101000L
+            EC_KEY_free(ec);
+#endif
+        }
+#else /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
+        BIGNUM *y = NULL;
+
+        if (EVP_PKEY_get_bn_param(pkey->pkey, OSSL_PKEY_PARAM_EC_PUB_Y, &y)) {
+            y64 = bn64_pad(y, bytes, p);
+            BN_free(y);
+        }
+#endif
+    }
+
+    return y64;
+}
+
 apr_status_t md_crypt_sign64(const char **psign64, md_pkey_t *pkey, apr_pool_t *p, 
                              const char *d, size_t dlen)
 {
     EVP_MD_CTX *ctx = NULL;
     md_data_t buffer;
-    unsigned int blen;
+    unsigned char *der_sig;
+    unsigned int der_len;
+    const EVP_MD *md;
     const char *sign64 = NULL;
-    apr_status_t rv = APR_ENOMEM;
+    apr_status_t rv = APR_ENOTIMPL;
 
-    md_data_pinit(&buffer, (apr_size_t)EVP_PKEY_size(pkey->pkey), p);
-    if (buffer.data) {
+    md = md_pkey_jws_md(pkey);
+    if (!md) {
+        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, rv, p,
+                      "signing: unsupported key type/curve for JWS");
+        *psign64 = NULL;
+        return rv;
+    }
+
+    rv = APR_ENOMEM;
+    der_sig = apr_palloc(p, (apr_size_t)EVP_PKEY_size(pkey->pkey));
+    if (der_sig) {
         ctx = EVP_MD_CTX_create();
         if (ctx) {
             rv = APR_ENOTIMPL;
-            if (EVP_SignInit_ex(ctx, EVP_sha256(), NULL)) {
+            if (EVP_SignInit_ex(ctx, md, NULL)) {
                 rv = APR_EGENERAL;
                 if (EVP_SignUpdate(ctx, d, dlen)) {
-                    if (EVP_SignFinal(ctx, (unsigned char*)buffer.data, &blen, pkey->pkey)) {
-                        buffer.len = blen;
-                        sign64 = md_util_base64url_encode(&buffer, p);
-                        if (sign64) {
-                            rv = APR_SUCCESS;
-                        }
+                    if (EVP_SignFinal(ctx, der_sig, &der_len, pkey->pkey)) {
+                        rv = APR_SUCCESS;
                     }
                 }
             }
         }
-        
+
         if (ctx) {
             EVP_MD_CTX_destroy(ctx);
         }
     }
-    
-    if (rv != APR_SUCCESS) {
-        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, rv, p, "signing"); 
+
+    if (APR_SUCCESS == rv) {
+        if (md_pkey_is_ec(pkey)) {
+            /* JWS requires the raw, fixed-width R||S encoding (RFC 7518 3.4),
+             * not the DER ECDSA-Sig-Value sequence EVP_SignFinal produced. */
+            int coord_bytes = ec_coord_bytes(pkey);
+            const unsigned char *in = der_sig;
+            ECDSA_SIG *sig = d2i_ECDSA_SIG(NULL, &in, (long)der_len);
+
+            rv = APR_EGENERAL;
+            if (sig) {
+                const BIGNUM *r = NULL, *s = NULL;
+                md_data_t rs;
+
+                ECDSA_SIG_get0(sig, &r, &s);
+                md_data_pinit(&rs, (apr_size_t)(2 * coord_bytes), p);
+                if (rs.data
+                    && APR_SUCCESS == bn2bin_pad(r, (unsigned char*)rs.data, coord_bytes)
+                    && APR_SUCCESS == bn2bin_pad(s, (unsigned char*)rs.data + coord_bytes,
+                                                  coord_bytes)) {
+                    sign64 = md_util_base64url_encode(&rs, p);
+                    rv = sign64? APR_SUCCESS : APR_EGENERAL;
+                }
+                ECDSA_SIG_free(sig);
+            }
+        }
+        else {
+            buffer.data = (const char*)der_sig;
+            buffer.len = der_len;
+            sign64 = md_util_base64url_encode(&buffer, p);
+            rv = sign64? APR_SUCCESS : APR_EGENERAL;
+        }
     }
-    
+
+    if (rv != APR_SUCCESS) {
+        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, rv, p, "signing");
+    }
+
     *psign64 = sign64;
     return rv;
 }
