@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE manualpage SYSTEM "../style/manualpage.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1933948 -->
+<!-- English Revision: -->
+<!-- $LastChangedRevision$ -->
 <!-- French translation : Lucien GENTIS -->
 <!-- Reviewed by : Vincent Deffontaines -->
 
@@ -52,6 +53,7 @@
     [ -<strong>n</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>l</strong><var>limite</var> ]
     [ -<strong>L</strong><var>limite</var> ]</code></p>
 
@@ -63,6 +65,7 @@
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>d</strong><var>intervalle</var>
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>l</strong><var>limite</var> ]
     [ -<strong>L</strong><var>limite</var> ]</code></p>
 
@@ -70,6 +73,7 @@
     [ -<strong>v</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     [ -<strong>a</strong> ]
     [ -<strong>A</strong> ]</code></p>
 
@@ -79,6 +83,7 @@
     [ -<strong>t</strong> ]
     [ -<strong>R</strong><var>arrondi</var> ]
     -<strong>p</strong><var>chemin</var>
+    [ -<strong>u</strong><var>utilisateur</var> ]
     <var>url</var></code></p>
 </section>
 
@@ -135,6 +140,19 @@
     <dd>Permet de spécifier <var>fichier-pid</var> comme nom du fichier
     dans le lequel sera enregistré l'identifiant du processus en mode
     démon.</dd>
+
+    <dt><code>-u<var>utilisateur</var></code></dt>
+    <dd>Spécifier <var>utilisateur</var> comme le nom (ou <code>#</code> suivi
+    de l’identifiant numérique) de l’utilisateur sous lequel passer lorsque
+    <code>htcacheclean</code> est démarré en tant que root. Il doit s’agir du
+    nom d’utilisateur sous lequel le serveur s’exécute, tel que spécifié par la
+    directive <directive module="mod_unixd">User</directive>. Le cache étant
+    accessible en écriture pour cet utilisateur, <code>htcacheclean</code> ne le
+    gèrera pas avec les privilèges de root : dans le cas d’un démarrage en tant
+    que root, cette option est requise et ne peut pas spécifier l’utilisateur
+    root. Le fichier pid, s’il est utilisé, est écrit avant de changer
+    d’utilisateur. Cette option n’est disponible que sur les plateformes
+    Unix.</dd>
 
     <dt><code>-R<var>round</var></code></dt>
     <dd>Permet de spécifier le plus petit commun multiple de la taille

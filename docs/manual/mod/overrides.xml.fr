@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE overrideindex SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1809882:1807765 (outdated) -->
+<!-- English Revision: -->
+<!-- $LastChangedRevision$ -->
 <!-- French translation : Lucien GENTIS -->
 
 <!--
