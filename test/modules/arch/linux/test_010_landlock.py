@@ -6,6 +6,7 @@ import textwrap
 import pytest
 
 from pyhttpd.conf import HttpdConf
+from pyhttpd.depends import needs_dependency
 from pyhttpd.env import HttpdTestEnv
 
 SECRET = "landlock test secret\n"
@@ -76,10 +77,11 @@ def child_pids(parent: int):
     return pids
 
 
-@pytest.mark.skipif(not HttpdTestEnv.has_shared_module("landlock"),
-                    reason="mod_landlock is not built")
-@pytest.mark.skipif(landlock_abi() < 1,
-                    reason="the kernel does not support Landlock")
+@needs_dependency("mod_landlock", HttpdTestEnv.has_shared_module("landlock"),
+                  reason="mod_landlock is not built")
+@needs_dependency("Landlock", landlock_abi() >= 1,
+                  reason="the kernel does not support Landlock",
+                  detected="landlock_create_ruleset() failed")
 class TestLandlock:
 
     def test_landlock_010_01(self, env):

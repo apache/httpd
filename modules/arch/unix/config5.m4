@@ -30,6 +30,8 @@ APACHE_MODULE(landlock, Landlock filesystem sandbox for unprivileged processes (
   if test "$ac_cv_landlock" = "no"; then
     AC_MSG_WARN([Your system does not support Landlock.])
     enable_landlock="no"
+  else
+    AC_DEFINE(HAVE_LANDLOCK, 1, [Defined if mod_landlock is built])
   fi
 ])
 
