@@ -131,8 +131,9 @@ jobs:
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
           # -------------------------------------------------------------------------
-          # Runs every pytest-based test suite via `make check-all-pytest`.
-          # See TEST_PYTEST/TEST_MD in test/travis_run_linux.sh.
+          # Runs every pytest-based test suite via `make check-all-pytest`,
+          # other than modules/md, which the OpenSSL version jobs cover.
+          # See TEST_PYTEST in test/travis_run_linux.sh.
           - name: Python pytest test suites
             config: --enable-mods-shared=reallyall --with-mpm=event --enable-mpms-shared=all
             pkgs: nghttp2-client
@@ -142,7 +143,6 @@ jobs:
               APU_CONFIG="--with-crypto"
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
-              TEST_MD=1
           # -------------------------------------------------------------------------
           # As above, on a 64-bit ARM runner.
           - name: Python pytest test suites, 64-bit ARM
@@ -155,7 +155,6 @@ jobs:
               APU_CONFIG="--with-crypto"
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
-              TEST_MD=1
           # -------------------------------------------------------------------------
           # The classic pytest suite against the motorz MPM (the other suites
           # assume event), plus the restart tests: MPM= selects it for those.
