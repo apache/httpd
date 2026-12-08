@@ -29,8 +29,6 @@
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_proxy_html.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_html.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
-<div class="outofdate">Cette traduction peut &ecirc;tre p&eacute;rim&eacute;e. V&eacute;rifiez la version
-            anglaise pour les changements r&eacute;cents.</div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>R&eacute;&eacute;crit les liens HTML afin de s'assurer qu'ils soient bien
 adressables depuis les r&eacute;seaux des clients dans un contexte de
 mandataire.</td></tr>
@@ -171,6 +169,11 @@ toutes les erreurs, mais il va supprimer les &eacute;l&eacute;ments et attributs
 conformes. Il peut aussi journaliser les autres erreurs si la directive
 <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code> est d&eacute;finie &agrave;
 Debug.</p>
+<div class="note">La premi&egrave;re forme s&rsquo;appuie sur la description de HTML 4 que fournissait
+libxml2 jusqu&rsquo;&agrave; la version 2.13. Si <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code> est compil&eacute;
+avec libxml2 2.14 ou ult&eacute;rieure, la premi&egrave;re forme n&rsquo;est pas disponible et
+rejet&eacute;e en tant qu&rsquo;erreur de configuration. Pour d&eacute;clarer un tel type de
+document sans le nettoyage (clean-up), fournissez le sous la seconde forme.</div>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -352,17 +355,28 @@ ProxyHTMLLinks  script     src for</pre>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="proxyhtmlmaxbufsize">Directive <span id="ProxyHTMLMaxBufSize">ProxyHTMLMaxBufSize</span> <a title="Lien permanent" href="#proxyhtmlmaxbufsize" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Sets the maximum size of an inline script, stylesheet or
-comment which is rewritten.</td></tr>
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>D&eacute;finit la taille maximale d&rsquo;un script, d&rsquo;une feuille de style ou
+d&rsquo;un commentaire en ligne qui est r&eacute;&eacute;crit.</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ProxyHTMLMaxBufSize <var>bytes</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>ProxyHTMLMaxBufSize 1M</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Base</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_proxy_html</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Available in version 2.4.72 and later.</td></tr>
-</table><p>La documentation de cette directive
-	n'a pas encore &eacute;t&eacute; traduite. Veuillez vous reporter &agrave; la version
-	en langue anglaise.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Disponible &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
+</table>
+<p>Si la directive <code class="directive"><a href="#proxyhtmlextended">ProxyHTMLExtended</a></code> est activ&eacute;e,
+<code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code> transf&egrave;re enti&egrave;rement en m&eacute;moire chaque script,
+feuille de style ou commentaire en ligne avant de le r&eacute;&eacute;crire. Cette directive
+permet de limiter la taille de ce tampon. Un script, feuille de style ou
+commentaire dont la taille est sup&eacute;rieure &agrave; <var>bytes</var> sera transmis tel
+qu&rsquo;il est re&ccedil;u du serveur dorsal, sans qu&rsquo;aucune r&egrave;gle <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code> ne lui soit appliqu&eacute;e, et un avertissement sera
+consign&eacute;.</p>
+<p>La valeur peut &ecirc;tre suivie de <code>K</code>, <code>M</code> ou
+<code>G</code> pour Ko, Mo ou Go. Une valeur de <code>0</code> supprime toute
+limite.</p>
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="proxyhtmlmeta">Directive <span id="ProxyHTMLMeta">ProxyHTMLMeta</span> <a title="Lien permanent" href="#proxyhtmlmeta" class="permalink">&para;</a></h2>
 <table class="directive">

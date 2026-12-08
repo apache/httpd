@@ -152,7 +152,9 @@ graceful-stop</code>.</dd>
 Avec cette option, le script parcourt le fichier de configuration et
 renvoie soit <code>Syntax Ok</code>, soit des informations d&eacute;taill&eacute;es &agrave;
 propos des &eacute;ventuelles erreurs de syntaxe. Equivalent &agrave; <code>apachectl
--t</code>.</dd>
+-t</code>. Les arguments suivants sont transmis &agrave; <code class="program"><a href="../programs/httpd.html">httpd</a></code>, de
+sorte que <code>apachectl configtest -f <var>file</var></code> teste le
+fichier de configuration donn&eacute;.</dd>
 
 </dl>
 
