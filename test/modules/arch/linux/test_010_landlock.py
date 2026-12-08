@@ -10,6 +10,9 @@ from pyhttpd.env import HttpdTestEnv
 
 SECRET = "landlock test secret\n"
 
+# This package's conftest otherwise requires mod_systemd.
+NEEDS_MOD_SYSTEMD = False
+
 
 def landlock_abi() -> int:
     """The Landlock ABI version of the running kernel, or -1 without
@@ -79,7 +82,7 @@ def child_pids(parent: int):
                     reason="the kernel does not support Landlock")
 class TestLandlock:
 
-    def test_core_019_01(self, env):
+    def test_landlock_010_01(self, env):
         """Off by default: the module loaded alone confines nothing."""
         install_conf(env, "")
         assert env.apache_restart() == 0
@@ -88,7 +91,7 @@ class TestLandlock:
         assert r.response["status"] == 200
         assert r.response["body"].decode() == SECRET
 
-    def test_core_019_02(self, env):
+    def test_landlock_010_02(self, env):
         """On: the DocumentRoot is served, a file outside it is not."""
         install_conf(env, "LandlockSandbox On")
         assert env.apache_restart() == 0
@@ -100,7 +103,7 @@ class TestLandlock:
         assert SECRET.encode() not in r.response["body"]
         env.httpd_error_log.ignore_recent(matches=[r".*Permission denied.*"])
 
-    def test_core_019_03(self, env):
+    def test_landlock_010_03(self, env):
         """LandlockReadPath makes a file outside the DocumentRoot
         readable again."""
         outside = outside_dir(env)
@@ -114,7 +117,7 @@ class TestLandlock:
         assert r.response["status"] == 200
         assert r.response["body"].decode() == SECRET
 
-    def test_core_019_04(self, env):
+    def test_landlock_010_04(self, env):
         """Only the children are confined, and they have no_new_privs."""
         install_conf(env, "LandlockSandbox On")
         assert env.apache_restart() == 0
@@ -126,7 +129,7 @@ class TestLandlock:
         for pid in children:
             assert no_new_privs(pid) == 1
 
-    def test_core_019_05(self, env):
+    def test_landlock_010_05(self, env):
         """A path that does not exist is reported once and skipped."""
         install_conf(env, textwrap.dedent("""
             LandlockSandbox On
@@ -138,7 +141,7 @@ class TestLandlock:
         env.httpd_error_log.ignore_recent(
             matches=[r".*Landlock: cannot access /nonexistent/landlock/path.*"])
 
-    def test_core_019_06(self, env):
+    def test_landlock_010_06(self, env):
         """The sandbox is a global setting, not allowed in a
         <VirtualHost>."""
         conf = HttpdConf(env, extras={
