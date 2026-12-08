@@ -1034,11 +1034,74 @@ apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *spec)
     }
     else {
         rv = gen_rsa(ppkey, p, bits);
+        if (APR_SUCCESS != rv && MD_PKEY_TYPE_DEFAULT == ptype) {
+            /* The linked libcrypto may refuse RSA key generation by
+             * policy. Fall back to EC rather than fail the MD outright. */
+            md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, rv, p,
+                          "unable to generate a default RSA %u key, "
+                          "falling back to EC %s", bits, MD_PKEY_EC_CURVE_DEF);
+            name = apr_psprintf(p, "EC %s", MD_PKEY_EC_CURVE_DEF);
+            rv = gen_ec(ppkey, p, MD_PKEY_EC_CURVE_DEF);
+        }
     }
     md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, rv, p,
                   "generating %s key took %" APR_TIME_T_FMT " ms",
                   name, apr_time_as_msec(apr_time_now() - start));
     return rv;
+}
+
+static const char *evp_pkey_name(EVP_PKEY *evp, apr_pool_t *p)
+{
+    int pkey_id;
+
+    if (!evp) return "unknown";
+    pkey_id = EVP_PKEY_id(evp);
+    if (EVP_PKEY_RSA == pkey_id) {
+        return "rsa";
+    }
+    if (EVP_PKEY_EC == pkey_id) {
+#if OPENSSL_VERSION_NUMBER < 0x30000000L
+        const EC_KEY *ec = EVP_PKEY_get0_EC_KEY(evp);
+        const EC_GROUP *group = ec? EC_KEY_get0_group(ec) : NULL;
+        int curve_nid = group? EC_GROUP_get_curve_name(group) : NID_undef;
+        return (NID_undef == curve_nid)? "ec" : OBJ_nid2sn(curve_nid);
+#else
+        char name[80];
+        size_t len;
+        if (EVP_PKEY_get_utf8_string_param(evp, OSSL_PKEY_PARAM_GROUP_NAME,
+                                           name, sizeof(name), &len)) {
+            return apr_pstrndup(p, name, len);
+        }
+        return "ec";
+#endif
+    }
+    return OBJ_nid2sn(pkey_id);
+}
+
+const char *md_pkey_name(const md_pkey_spec_t *spec, md_pkey_t *pkey, apr_pool_t *p)
+{
+    if (!spec || MD_PKEY_TYPE_DEFAULT != spec->type) {
+        /* Nothing but MD_PKEY_TYPE_DEFAULT can end up with an actual key
+         * whose type differs from what was configured. */
+        return md_pkey_spec_name(spec);
+    }
+    if (!pkey || !pkey->pkey) return md_pkey_spec_name(spec);
+    return evp_pkey_name(pkey->pkey, p);
+}
+
+const char *md_cert_pkey_name(const md_pkey_spec_t *spec, const md_cert_t *cert, apr_pool_t *p)
+{
+    EVP_PKEY *pub;
+    const char *name;
+
+    if (!spec || MD_PKEY_TYPE_DEFAULT != spec->type || !cert) {
+        return md_pkey_spec_name(spec);
+    }
+    pub = X509_get_pubkey((X509 *)md_cert_get_X509(cert));
+    if (!pub) return md_pkey_spec_name(spec);
+    name = evp_pkey_name(pub, p);
+    EVP_PKEY_free(pub);
+    return name;
 }
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000L \

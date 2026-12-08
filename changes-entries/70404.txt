@@ -1,0 +1,6 @@
+  *) mod_md: A private key of type "Default" or plain "RSA" (no size given)
+     now generates a 3072-bit RSA key instead of 2048-bit, following current
+     CA recommendations. If the linked OpenSSL refuses to generate an RSA
+     key at all, mod_md now generates an EC key instead for the "Default"
+     type, rather than failing to provision the certificate.  PR 70404.
+     [Arturo Bernal]
