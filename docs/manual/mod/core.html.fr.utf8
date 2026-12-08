@@ -3131,16 +3131,14 @@ sous-requ&ecirc;tes imbriqu&eacute;es</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>limite la taille maximale du corps de la requ&ecirc;te HTTP
 envoy&eacute;e par le client</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>LimitRequestBody <var>bytes</var>[B|K|M|G]</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>LimitRequestBody <var>octets</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>LimitRequestBody 1073741824</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Override">Surcharges autoris&eacute;es:</a></th><td>All</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Noyau httpd</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>core</td></tr>
 <tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Dans les versions 2.4.53 et ant&eacute;rieures du serveur HTTP Apache,
-la valeur par d&eacute;faut &eacute;tait 0 (aucune limite).
-Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et <code>G</code>
-sont disponibles depuis la version 2.4.72 du serveur HTTP Apache.</td></tr>
+la valeur par d&eacute;faut &eacute;tait 0 (aucune limite)</td></tr>
 </table>
     <p>Cette directive permet de sp&eacute;cifier la taille maximale d'un corps de
     requ&ecirc;te, en <var>octets</var>. Une valeur de <var>0</var> signifie &laquo;&nbsp;sans
@@ -3173,12 +3171,6 @@ sont disponibles depuis la version 2.4.72 du serveur HTTP Apache.</td></tr>
 
     <pre class="prettyprint lang-config">LimitRequestBody 102400</pre>
 
-
-    <p>La valeur peut &ecirc;tre suivie de <code>K</code>, <code>M</code> ou
-    <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier en Ko, Mo
-    ou Go, sous la forme d&rsquo;un multiple de 1024&nbsp;; <code>B</code> est aussi
-    accept&eacute; pour sp&eacute;cifier une valeur en octets. Par exemple, <code>100K</code>
-    est identique &agrave; <code>102400</code>.</p>
 
 
 </div>
@@ -3329,15 +3321,12 @@ HTTP</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>D&eacute;finit la taille maximale du corps d'une requ&ecirc;te au format
 XML</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>LimitXMLRequestBody <var>bytes</var>[B|K|M|G]</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>LimitXMLRequestBody <var>octets</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>LimitXMLRequestBody 1000000</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Override">Surcharges autoris&eacute;es:</a></th><td>All</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Noyau httpd</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>core</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
-<code>G</code> sont disponibles depuis la version 2.4.72 du serveur HTTP
-Apache.</td></tr>
 </table>
     <p>Taille maximale (en octets) du corps d'une requ&ecirc;te au format XML.  Une
     valeur de <code>0</code> appliquera une limite physique (diff&eacute;rente selon
@@ -3347,12 +3336,6 @@ Apache.</td></tr>
     pas compte de la m&eacute;moire consomm&eacute;e ailleurs et des requ&ecirc;tes simultan&eacute;es, ce
     qui pourrait provoquer un d&eacute;passement de m&eacute;moire global du syst&egrave;me.
     </p>
-
-    <p>La valeur peut &ecirc;tre suivie de <code>K</code>, <code>M</code> ou
-    <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier en Ko, Mo
-    ou Go, sous la forme d&rsquo;un multiple de 1024&nbsp;; <code>B</code> est aussi
-    accept&eacute; pour sp&eacute;cifier une valeur en octets. Par exemple, <code>1M</code>
-    est identique &agrave; <code>1048576</code>.</p>
 
     <p>Exemple :</p>
 
