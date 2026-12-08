@@ -763,12 +763,14 @@ trafic</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>La taille maximale en octets du formulaire dont seront
 extraites les informations de connexion</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>AuthFormSize <var>taille</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>AuthFormSize <var>size</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>AuthFormSize 8192</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>r&eacute;pertoire</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Base</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_auth_form</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Disponible depuis la version 2.3.0 du serveur HTTP Apache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Disponible depuis la version 2.3.0 du serveur HTTP Apache.
+Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et <code>G</code>
+sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP Apache.</td></tr>
 </table>
     <p>La directive <code class="directive">AuthFormSize</code> sp&eacute;cifie
     la taille maximale du corps de la requ&ecirc;te qui sera utilis&eacute;e pour
@@ -781,6 +783,12 @@ extraites les informations de connexion</td></tr>
     <p>Si vous avez ajout&eacute; au formulaire des champs d&eacute;crits dans <code class="directive"><a href="#authformmethod">AuthFormMethod</a></code>, <code class="directive"><a href="#authformmimetype">AuthFormMimetype</a></code> et <code class="directive"><a href="#authformbody">AuthFormBody</a></code>, il est recommand&eacute;
     de d&eacute;finir cette directive &agrave; une valeur similaire &agrave; celle de la
     directive <code class="directive"><a href="../mod/mod_request.html#keptbodysize">KeptBodySize</a></code>.</p>
+
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>8K</code> est &eacute;quivalent &agrave; <code>8192</code>.</p>
 
 
 </div>
