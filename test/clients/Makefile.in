@@ -27,10 +27,11 @@ h2ws: $(h2ws_OBJECTS)
 
 # An LD_PRELOAD shim used only by test_121_reg_ec_fallback.py, to make RSA
 # key generation fail and exercise mod_md's RSA-to-EC account key fallback.
-# It only needs openssl/evp.h for type declarations (ALL_CPPFLAGS already
-# carries OpenSSL's include path, see APACHE_CHECK_OPENSSL in acinclude.m4);
-# it resolves the real function via dlsym() at runtime, so it links against
-# no OpenSSL library.
+# It only needs openssl/evp.h for type declarations, which it gets from the
+# mod_http2 MOD_CFLAGS borrowed above (config2.m4 runs APACHE_CHECK_OPENSSL
+# for mod_http2 too, adding OpenSSL's include path there); it resolves the
+# real function via dlsym() at runtime, so it links against no OpenSSL
+# library.
 fail_rsa_keygen.so: fail_rsa_keygen.c
 	$(CC) $(ALL_CFLAGS) $(ALL_CPPFLAGS) $(ALL_INCLUDES) -shared -fPIC \
 	    -o $@ $< -ldl
