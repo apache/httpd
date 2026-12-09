@@ -20,6 +20,7 @@
  * build/policy that refuses RSA keygen. */
 
 #include <dlfcn.h>
+#include <stdlib.h>
 #include <openssl/evp.h>
 
 EVP_PKEY_CTX *EVP_PKEY_CTX_new_id(int id, ENGINE *e)
@@ -28,6 +29,7 @@ EVP_PKEY_CTX *EVP_PKEY_CTX_new_id(int id, ENGINE *e)
 
     if (!real) {
         real = dlsym(RTLD_NEXT, "EVP_PKEY_CTX_new_id");
+        if (!real) abort();
     }
     if (id == EVP_PKEY_RSA) {
         return NULL;

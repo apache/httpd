@@ -14,10 +14,6 @@ MOD_CFLAGS    := $(shell sed -n 's/^MOD_CFLAGS *= *//p' $(H2_MODULES_MK) 2>/dev/
 MOD_CPPFLAGS  := $(shell sed -n 's/^MOD_CPPFLAGS *= *//p' $(H2_MODULES_MK) 2>/dev/null)
 MOD_LDFLAGS   := $(shell sed -n 's/^MOD_LDFLAGS *= *//p' $(H2_MODULES_MK) 2>/dev/null)
 
-# Borrow the openssl flags configure found for mod_md
-MD_MODULES_MK := $(top_builddir)/modules/md/modules.mk
-MD_LDFLAGS    := $(shell sed -n 's/^MOD_LDFLAGS *= *//p' $(MD_MODULES_MK) 2>/dev/null)
-
 include $(top_builddir)/build/rules.mk
 
 h2ws.lo: h2ws.c
@@ -31,6 +27,10 @@ h2ws: $(h2ws_OBJECTS)
 
 # An LD_PRELOAD shim used only by test_121_reg_ec_fallback.py, to make RSA
 # key generation fail and exercise mod_md's RSA-to-EC account key fallback.
+# It only needs openssl/evp.h for type declarations (ALL_CPPFLAGS already
+# carries OpenSSL's include path, see APACHE_CHECK_OPENSSL in acinclude.m4);
+# it resolves the real function via dlsym() at runtime, so it links against
+# no OpenSSL library.
 fail_rsa_keygen.so: fail_rsa_keygen.c
 	$(CC) $(ALL_CFLAGS) $(ALL_CPPFLAGS) $(ALL_INCLUDES) -shared -fPIC \
-	    -o $@ $< $(MD_LDFLAGS) -ldl
+	    -o $@ $< -ldl
