@@ -1236,9 +1236,16 @@ static const EVP_MD *md_pkey_jws_md(md_pkey_t *pkey)
     return (pkey && pkey->pkey && EVP_PKEY_RSA == EVP_PKEY_id(pkey->pkey))? EVP_sha256() : NULL;
 }
 
-const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p)
+/* Which affine coordinate of an EC public point to extract. */
+typedef enum {
+    MD_EC_COORD_X,
+    MD_EC_COORD_Y
+} md_ec_coord_t;
+
+static const char *md_pkey_get_ec_coord64(md_pkey_t *pkey, apr_pool_t *p,
+                                          md_ec_coord_t which)
 {
-    const char *x64 = NULL;
+    const char *s64 = NULL;
 
     if (!md_pkey_is_ec(pkey)) {
         return NULL;
@@ -1260,7 +1267,7 @@ const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p)
 
             if (group && point && x && y
                 && EC_POINT_get_affine_coordinates_GFp(group, point, x, y, NULL)) {
-                x64 = bn64_pad(x, bytes, p);
+                s64 = bn64_pad((MD_EC_COORD_X == which)? x : y, bytes, p);
             }
             if (x) BN_free(x);
             if (y) BN_free(y);
@@ -1269,61 +1276,28 @@ const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p)
 #endif
         }
 #else /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
-        BIGNUM *x = NULL;
+        BIGNUM *coord = NULL;
+        const char *param = (MD_EC_COORD_X == which)?
+            OSSL_PKEY_PARAM_EC_PUB_X : OSSL_PKEY_PARAM_EC_PUB_Y;
 
-        if (EVP_PKEY_get_bn_param(pkey->pkey, OSSL_PKEY_PARAM_EC_PUB_X, &x)) {
-            x64 = bn64_pad(x, bytes, p);
-            BN_free(x);
+        if (EVP_PKEY_get_bn_param(pkey->pkey, param, &coord)) {
+            s64 = bn64_pad(coord, bytes, p);
+            BN_free(coord);
         }
 #endif
     }
 
-    return x64;
+    return s64;
+}
+
+const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p)
+{
+    return md_pkey_get_ec_coord64(pkey, p, MD_EC_COORD_X);
 }
 
 const char *md_pkey_get_ec_y64(md_pkey_t *pkey, apr_pool_t *p)
 {
-    const char *y64 = NULL;
-
-    if (!md_pkey_is_ec(pkey)) {
-        return NULL;
-    }
-
-    {
-        int bytes = ec_coord_bytes(pkey);
-#if OPENSSL_VERSION_NUMBER < 0x30000000L
-#if OPENSSL_VERSION_NUMBER < 0x10101000L
-        EC_KEY *ec = EVP_PKEY_get1_EC_KEY(pkey->pkey);
-#else
-        const EC_KEY *ec = EVP_PKEY_get0_EC_KEY(pkey->pkey);
-#endif
-        if (ec) {
-            const EC_GROUP *group = EC_KEY_get0_group(ec);
-            const EC_POINT *point = EC_KEY_get0_public_key(ec);
-            BIGNUM *x = BN_new();
-            BIGNUM *y = BN_new();
-
-            if (group && point && x && y
-                && EC_POINT_get_affine_coordinates_GFp(group, point, x, y, NULL)) {
-                y64 = bn64_pad(y, bytes, p);
-            }
-            if (x) BN_free(x);
-            if (y) BN_free(y);
-#if OPENSSL_VERSION_NUMBER < 0x10101000L
-            EC_KEY_free(ec);
-#endif
-        }
-#else /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
-        BIGNUM *y = NULL;
-
-        if (EVP_PKEY_get_bn_param(pkey->pkey, OSSL_PKEY_PARAM_EC_PUB_Y, &y)) {
-            y64 = bn64_pad(y, bytes, p);
-            BN_free(y);
-        }
-#endif
-    }
-
-    return y64;
+    return md_pkey_get_ec_coord64(pkey, p, MD_EC_COORD_Y);
 }
 
 apr_status_t md_crypt_sign64(const char **psign64, md_pkey_t *pkey, apr_pool_t *p, 
