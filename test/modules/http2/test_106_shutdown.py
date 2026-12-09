@@ -79,23 +79,29 @@ class TestShutdown:
         conf.install()
         assert env.apache_restart() == 0
         url = env.mkurl("https", "test1", "/index.html")
-        for i in range(7):
-            r = env.curl_get(url, options=['-v'])
-            # requests should succeed, but rarely connections get closed
-            # before the response is received
-            if r.exit_code in [16, 55]:
-                # curl send error
-                assert r.response is None
-            else:
-                assert r.exit_code == 0, f"failed on {i}. request: {r.stdout} {r.stderr}"
-                assert r.response["status"] == 200
-                assert "HTTP/2" == r.response["protocol"]
-        #
-        env.httpd_error_log.ignore_recent(
-            lognos = [
-                "AH03490",  # scoreboard is full, not at MaxRequestWorkers
-                # MaxRequestWorkers lowered to fit the ServerLimit, as logged
-                # by prefork, worker and event
-                "AH00181", "AH00319", "AH00516",
-            ]
-        )
+        try:
+            for i in range(7):
+                r = env.curl_get(url, options=['-v'])
+                # requests should succeed, but rarely connections get closed
+                # before the response is received
+                if r.exit_code in [16, 55]:
+                    # curl send error
+                    assert r.response is None
+                else:
+                    assert r.exit_code == 0, f"failed on {i}. request: {r.stdout} {r.stderr}"
+                    assert r.response["status"] == 200
+                    assert "HTTP/2" == r.response["protocol"]
+        finally:
+            # Stop this ServerLimit=2 server even if a request assertion
+            # above raised: left running, it can go on logging AH03490
+            # (no "report once" latch, unlike its MaxRequestWorkers
+            # siblings) and blame a later, unrelated test (BZ 70266).
+            env.httpd_error_log.ignore_recent(
+                lognos = [
+                    "AH03490",  # scoreboard is full, not at MaxRequestWorkers
+                    # MaxRequestWorkers lowered to fit the ServerLimit, as
+                    # logged by prefork, worker and event
+                    "AH00181", "AH00319", "AH00516",
+                ]
+            )
+            assert env.apache_stop() == 0
