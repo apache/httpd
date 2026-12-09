@@ -78,6 +78,11 @@ then configure and build:
 make -j$(nproc)
 ```
 
+Header dependencies are tracked only from `make depend`, which records
+them as they are when it runs: run it before editing a header, and again
+after changing a file's `#include`s or reconfiguring, or touch the files
+which include the header.
+
 Every `Makefile` in the tree is generated from a `Makefile.in`. Editing
 `Makefile.in` alone does nothing — `make` reads the generated `Makefile`,
 which is stale until regenerated. After editing any `Makefile.in`,
