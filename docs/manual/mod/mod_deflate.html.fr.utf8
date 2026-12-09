@@ -346,10 +346,10 @@ sortie</td></tr>
     d'un argument de la directive. Vous pouvez utiliser cette note &agrave; des
     fins statistiques en enregistrant sa valeur dans votre <a href="../logs.html#accesslog">journal des acc&egrave;s</a>.</p>
 
-    <div class="example"><h3>Exemple</h3><pre class="prettyprint lang-config">      DeflateFilterNote ratio
+    <div class="example"><h3>Exemple</h3><pre class="prettyprint lang-config">DeflateFilterNote ratio
 
-      LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' deflate
-      CustomLog "logs/deflate_log" deflate</pre>
+LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' deflate
+CustomLog "logs/deflate_log" deflate</pre>
 </div>
 
     <p>Pour extraire des informations plus pr&eacute;cises de vos journaux,

@@ -129,7 +129,8 @@ KillMode=mixed</pre></div>
     <code>Restart=</code> setting, restarted.  The notification is sent
     while the configuration is being read and again once it is loaded, so
     that a reload is covered, and periodically from the parent process
-    while the server runs.</p>
+    while the server runs.  This needs httpd to be built against systemd
+    209 or later.</p>
 
     <p>That periodic notification is sent about every ten seconds, which
     is how often the parent process runs the hook it is sent from.  A
