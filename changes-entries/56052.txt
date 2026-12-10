@@ -1,0 +1,3 @@
+  *) mod_session: Fix a crash when an expired session, or one that cannot
+     be decoded, is first loaded in a subrequest. PR 56052.
+     [Arturo Bernal]
