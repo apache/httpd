@@ -1001,18 +1001,21 @@ AP_DECLARE(apr_status_t) ap_pcfg_openfile(ap_configfile_t **ret_cfg,
     status = apr_file_open(&file, name,
                            APR_READ | APR_BUFFERED | APR_FOPEN_NONBLOCK,
                            APR_OS_DEFAULT, p);
-#else
-    /* No non-blocking open: reject what is not a regular file before
-     * opening it, the check after the open below is still needed for a
-     * file replaced in between.
-     */
-    status = apr_stat(&finfo, name, APR_FINFO_TYPE, p);
-    if (status == APR_SUCCESS && !cfg_filetype_ok(name, finfo.filetype)) {
-        return APR_EBADF;
-    }
-    status = apr_file_open(&file, name, APR_READ | APR_BUFFERED,
-                           APR_OS_DEFAULT, p);
+    if (APR_STATUS_IS_ENOTIMPL(status))  /* e.g. Windows */
 #endif
+    {
+        /* No non-blocking open: reject what is not a regular file before
+         * opening it, the check after the open below is still needed for
+         * a file replaced in between.
+         */
+        status = apr_stat(&finfo, name, APR_FINFO_TYPE, p);
+        if (status == APR_SUCCESS
+            && !cfg_filetype_ok(name, finfo.filetype)) {
+            return APR_EBADF;
+        }
+        status = apr_file_open(&file, name, APR_READ | APR_BUFFERED,
+                               APR_OS_DEFAULT, p);
+    }
 #ifdef DEBUG
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, NULL, APLOGNO(00553)
                 "Opening config file %s (%s)",
