@@ -958,6 +958,23 @@ static apr_status_t cfg_getstr(void *buf, apr_size_t bufsiz, void *param)
     return apr_file_gets(buf, bufsiz, param);
 }
 
+/* Only a regular file, or the null device, may be read as a config file */
+static int cfg_filetype_ok(const char *name, apr_filetype_e filetype)
+{
+    if (filetype != APR_REG &&
+#if defined(WIN32) || defined(OS2) || defined(NETWARE)
+        ap_cstr_casecmp(apr_filepath_name_get(name), "nul") != 0) {
+#else
+        strcmp(name, "/dev/null") != 0) {
+#endif /* WIN32 || OS2 */
+        ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(00554)
+                     "Access to file %s denied by server: not a regular file",
+                     name);
+        return 0;
+    }
+    return 1;
+}
+
 /* Open a ap_configfile_t as FILE, return open ap_configfile_t struct pointer */
 AP_DECLARE(apr_status_t) ap_pcfg_openfile(ap_configfile_t **ret_cfg,
                                           apr_pool_t *p, const char *name)
@@ -976,8 +993,26 @@ AP_DECLARE(apr_status_t) ap_pcfg_openfile(ap_configfile_t **ret_cfg,
         return APR_EBADF;
     }
 
+#ifdef APR_FOPEN_NONBLOCK
+    /* Opening a FIFO without a writer, or some devices, blocks before the
+     * file type can be checked below, so do not wait in the open.  The
+     * flag has no effect on reads from a regular file.
+     */
+    status = apr_file_open(&file, name,
+                           APR_READ | APR_BUFFERED | APR_FOPEN_NONBLOCK,
+                           APR_OS_DEFAULT, p);
+#else
+    /* No non-blocking open: reject what is not a regular file before
+     * opening it, the check after the open below is still needed for a
+     * file replaced in between.
+     */
+    status = apr_stat(&finfo, name, APR_FINFO_TYPE, p);
+    if (status == APR_SUCCESS && !cfg_filetype_ok(name, finfo.filetype)) {
+        return APR_EBADF;
+    }
     status = apr_file_open(&file, name, APR_READ | APR_BUFFERED,
                            APR_OS_DEFAULT, p);
+#endif
 #ifdef DEBUG
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, NULL, APLOGNO(00553)
                 "Opening config file %s (%s)",
@@ -988,18 +1023,12 @@ AP_DECLARE(apr_status_t) ap_pcfg_openfile(ap_configfile_t **ret_cfg,
         return status;
 
     status = apr_file_info_get(&finfo, APR_FINFO_TYPE, file);
-    if (status != APR_SUCCESS)
+    if (status != APR_SUCCESS) {
+        apr_file_close(file);
         return status;
+    }
 
-    if (finfo.filetype != APR_REG &&
-#if defined(WIN32) || defined(OS2) || defined(NETWARE)
-        ap_cstr_casecmp(apr_filepath_name_get(name), "nul") != 0) {
-#else
-        strcmp(name, "/dev/null") != 0) {
-#endif /* WIN32 || OS2 */
-        ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(00554)
-                     "Access to file %s denied by server: not a regular file",
-                     name);
+    if (!cfg_filetype_ok(name, finfo.filetype)) {
         apr_file_close(file);
         return APR_EBADF;
     }
