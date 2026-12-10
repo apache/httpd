@@ -1,0 +1,4 @@
+  *) mod_proxy: Fix a reused backend connection keeping the ProxyTimeout
+     of whichever worker/vhost last used it, instead of the timeout
+     configured for the request that is now reusing it. PR 65655
+     [Arturo Bernal]
