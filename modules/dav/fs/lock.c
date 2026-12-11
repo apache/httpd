@@ -651,7 +651,11 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
             ip->key.dptr = apr_pmemdup(p, val.dptr + offset, ip->key.dsize);
             offset += ip->key.dsize;
 
-            if (!dav_fs_lock_expired(ip->timeout)) {
+            /* Drop an indirect lock whose direct lock's record is gone:
+             * before the timeout was inherited (PR 50773), a resource
+             * created under a lock kept its indirect lock forever. */
+            if (!dav_fs_lock_expired(ip->timeout)
+                && dav_dbm_exists(lockdb->info->db, ip->key)) {
                 ip->next = *indirect;
                 *indirect = ip;
             }
@@ -1086,6 +1090,7 @@ static dav_error * dav_fs_get_locks(dav_lockdb *lockdb,
         else {
             /* DAV_GETLOCKS_PARTIAL */
             newlock->rectype = DAV_LOCKREC_INDIRECT_PARTIAL;
+            newlock->timeout = ip->timeout;
         }
 
         /* hook into the result list */
