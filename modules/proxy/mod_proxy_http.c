@@ -17,6 +17,7 @@
 /* HTTP routines for Apache proxy */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "ap_regex.h"
 #include "ap_mpm.h"
 
@@ -2010,14 +2011,8 @@ static int proxy_http_handler(request_rec *r, proxy_worker *worker,
         if (req->can_go_async && dconf->async_idle_timeout_set) {
             req->idle_timeout = dconf->async_idle_timeout;
         }
-        else if (worker->s->timeout_set) {
-            req->idle_timeout = worker->s->timeout;
-        }
-        else if (conf->timeout_set) {
-            req->idle_timeout = conf->timeout;
-        }
         else {
-            req->idle_timeout = r->server->timeout;
+            req->idle_timeout = ap_proxy_worker_timeout(worker, conf, r->server);
         }
     }
 

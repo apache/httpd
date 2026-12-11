@@ -113,6 +113,18 @@ PROXY_DECLARE(apr_status_t) ap_proxy_decrement_busy_count(void *worker_);
  */
 PROXY_DECLARE(void) ap_proxy_increment_busy_count(proxy_worker *worker);
 
+/*
+ * Timeout for a backend socket, worker overriding ProxyTimeout overriding
+ * the server-wide Timeout.
+ *
+ * @param worker Worker the socket belongs to.
+ * @param conf   The proxy's server config.
+ * @param server The virtual host proxying the request.
+ * @return      the timeout to use.
+ */
+PROXY_DECLARE(apr_interval_time_t) ap_proxy_worker_timeout(const proxy_worker *worker,
+                                                           const proxy_server_conf *conf,
+                                                           const server_rec *server);
 
 /*
  * interpolate an env str in a configuration string
