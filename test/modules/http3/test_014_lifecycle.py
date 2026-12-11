@@ -40,6 +40,7 @@ class TestLifecycle:
         assert len(pids) >= 2, f"the port never changed hands: {pids}"
 
     def test_h3_014_04_stop_cleanly(self, env):
+        env.require_curl_http3()
         H3Conf(env).add_h3_vhost().install()
         log = env.httpd_error_log
         start = log.current_pos()
