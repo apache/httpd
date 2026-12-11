@@ -17,6 +17,10 @@ def pytest_report_header(config, start_path):
 
 @pytest.fixture(scope="package")
 def env(pytestconfig) -> SystemdTestEnv:
+    # Nothing in this package applies anywhere else; skip before
+    # setting anything up.
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux only")
     level = logging.INFO
     console = logging.StreamHandler()
     console.setLevel(level)
@@ -27,15 +31,18 @@ def env(pytestconfig) -> SystemdTestEnv:
     env.setup_httpd()
     env.apache_access_log_clear()
     env.httpd_error_log.clear_log()
-    env.start_notify_listener()
+    # $NOTIFY_SOCKET is only of use to mod_systemd.
+    if env.has_systemd_module:
+        env.start_notify_listener()
     yield env
     env.stop_notify_listener()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def _require_systemd(request, env):
     # Every module here tests mod_systemd except those that set
-    # NEEDS_MOD_SYSTEMD = False (test_010_landlock.py).
+    # NEEDS_MOD_SYSTEMD = False (test_010_landlock.py).  Module scope,
+    # so that this skips before any class-scoped fixture runs.
     if getattr(request.module, "NEEDS_MOD_SYSTEMD", True):
         env.require(env.has_systemd_module,
                     "mod_systemd is not built, configure with --enable-systemd",
