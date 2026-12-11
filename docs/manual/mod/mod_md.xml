@@ -740,7 +740,9 @@ MDPrivateKeys secp256r1 rsa3072
             </p><p>
                 Please note that this setting only has an effect on new keys. Any existing
                 private key you have remains unaffected. Also, this only affects private keys
-                generated for certificates. ACME account keys are unaffected by this.
+                generated for certificates. ACME account keys are unaffected by this: they
+                are always RSA, unless the linked OpenSSL refuses to generate an RSA key,
+                in which case an EC key is generated instead.
             </p>
         </usage>
     </directivesynopsis>

@@ -106,6 +106,32 @@ void md_pkey_free(md_pkey_t *pkey);
 const char *md_pkey_get_rsa_e64(md_pkey_t *pkey, apr_pool_t *p);
 const char *md_pkey_get_rsa_n64(md_pkey_t *pkey, apr_pool_t *p);
 
+/**
+ * Determine if the key is an EC (elliptic curve) key, as opposed to RSA.
+ */
+int md_pkey_is_ec(md_pkey_t *pkey);
+
+/**
+ * Get the JOSE curve name ("P-256", "P-384", "P-521") of an EC key, or
+ * NULL if the key is not EC or its curve is not a JOSE/JWS curve.
+ */
+const char *md_pkey_get_ec_crv(md_pkey_t *pkey);
+
+/**
+ * Get the public point's x/y coordinate of an EC key, base64url encoded
+ * as fixed-width, zero-padded octets per RFC 7518 6.2.1.2. Returns NULL
+ * if the key is not EC or the coordinate could not be extracted.
+ */
+const char *md_pkey_get_ec_x64(md_pkey_t *pkey, apr_pool_t *p);
+const char *md_pkey_get_ec_y64(md_pkey_t *pkey, apr_pool_t *p);
+
+/**
+ * Get the JWS "alg" identifier to use for signing with this key
+ * ("RS256" for RSA, "ES256"/"ES384"/"ES512" for EC), or NULL if the key
+ * type/curve has no defined JWS algorithm.
+ */
+const char *md_pkey_jws_alg(md_pkey_t *pkey);
+
 apr_status_t md_pkey_fload(md_pkey_t **ppkey, apr_pool_t *p, 
                            const char *pass_phrase, apr_size_t pass_len,
                            const char *fname);
