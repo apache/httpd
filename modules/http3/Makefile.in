@@ -28,3 +28,34 @@ LT_COMPILE = $(LIBTOOL) --mode=compile $(COMPILE) $(LTCFLAGS) $(H3_CC99) -c $< -
 # The QUIC transport sources live in subdirectories; let the stock
 # .c.lo (static) and .c.slo (shared) rules find them.
 vpath %.c $(top_srcdir)/modules/http3/quic $(top_srcdir)/modules/http3/quic/detail
+
+# make depend passes the compiler only ALL_CPPFLAGS and ALL_INCLUDES;
+# the module's include paths are in MOD_CFLAGS, where the compile line
+# puts them ahead of the user's CPPFLAGS.
+local-depend depend-quic: MOD_INCLUDES += $(MOD_CFLAGS)
+
+# make depend scans only $(srcdir)/*.c; once it has written .deps, add
+# the sources of the objects in H3_OBJS (from modules.mk) which the
+# vpath above finds in subdirectories.  Sources of the QUIC transport
+# not configured are left out: their headers may not be installed.
+depend: depend-quic
+depend-quic: depend-recursive
+	@rm -f .deps.quic; \
+	for o in $(H3_OBJS); do \
+		for d in quic quic/detail; do \
+			i=$(srcdir)/$$d/`basename $$o .lo`.c; \
+			if test -f $$i; then \
+				$(MKDEP) $(ALL_CPPFLAGS) $(ALL_INCLUDES) $$i > .deps.one || \
+					{ rm -f .deps.one .deps.quic; exit 1; }; \
+				sed 's/\.o:/.lo:/; s, $(builddir)/, ,' < .deps.one >> .deps.quic; \
+			fi; \
+		done; \
+	done; \
+	rm -f .deps.one; \
+	if test -f .deps.quic; then \
+		cat .deps.quic >> .deps; \
+		sed 's/\.lo:/.slo:/' < .deps.quic >> .deps; \
+		rm -f .deps.quic; \
+	fi
+
+.PHONY: depend-quic
