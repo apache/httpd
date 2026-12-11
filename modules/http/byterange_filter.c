@@ -144,7 +144,7 @@ static int ap_set_byterange(request_rec *r, apr_off_t clength,
             ++cur;
         /* blast trailing whitespace */
         end_cur = &cur[strlen(cur)];
-        while (--end_cur >= cur && apr_isspace(*end_cur))
+        while (end_cur > cur && apr_isspace(*--end_cur))
             *end_cur = '\0';
 
         if (!*cur)
