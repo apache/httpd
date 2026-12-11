@@ -3576,7 +3576,12 @@ AP_DECLARE(apr_status_t) ap_password_validate(request_rec *r,
 
     cache = (struct pw_cache *)apr_table_get(r->connection->notes, pw_cache_note_name);
     if (cache != NULL) {
-        if (strncmp(passwd, cache->vb.buf, cache->pwlen) == 0
+        /* The cached password is stored without its terminating NUL, the
+         * hash follows it right away, so compare the lengths too: a
+         * password which only starts with the cached one is not it.
+         */
+        if (strlen(passwd) == cache->pwlen
+            && memcmp(passwd, cache->vb.buf, cache->pwlen) == 0
             && strcmp(hash, cache->vb.buf + cache->pwlen) == 0) {
             return cache->result;
         }
