@@ -1,0 +1,3 @@
+  *) mod_setenvif: Fix consecutive SetEnvIf rules testing an environment
+     variable set by the first of them: the following rule now sees the
+     new value.  PR 60580.  [Arturo Bernal]
