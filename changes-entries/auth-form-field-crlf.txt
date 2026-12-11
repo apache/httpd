@@ -1,0 +1,3 @@
+  *) mod_auth_form: Refuse a login whose location, method or mimetype form
+     field holds a line break, which could otherwise add headers of the
+     client's choosing to the redirect sent back.  [arshiya tabasum]
