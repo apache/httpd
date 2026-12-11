@@ -4122,6 +4122,66 @@ static APR_INLINE int compare_lexicography(char *a, char *b)
 }
 
 /*
+ * Integer Compare: compare two strings as decimal integers of any
+ * magnitude, so that a value too large for an int cannot wrap round.
+ * Each string is read as atoi() reads it: leading whitespace, an
+ * optional sign, then digits up to the first non-digit; a string with
+ * no digits is zero.
+ */
+static const char *integer_digits(const char *s, apr_size_t *len, int *neg)
+{
+    const char *digits;
+
+    while (apr_isspace(*s)) {
+        ++s;
+    }
+
+    *neg = (*s == '-');
+    if (*s == '-' || *s == '+') {
+        ++s;
+    }
+
+    while (*s == '0') {
+        ++s;
+    }
+
+    digits = s;
+    while (*s >= '0' && *s <= '9') {
+        ++s;
+    }
+
+    *len = s - digits;
+    if (*len == 0) {
+        *neg = 0;
+    }
+
+    return digits;
+}
+
+static int compare_integer(const char *a, const char *b)
+{
+    apr_size_t lena, lenb;
+    int nega, negb, rc;
+
+    a = integer_digits(a, &lena, &nega);
+    b = integer_digits(b, &lenb, &negb);
+
+    if (nega != negb) {
+        return nega ? -1 : 1;
+    }
+
+    if (lena != lenb) {
+        rc = (lena > lenb) ? 1 : -1;
+    }
+    else {
+        rc = strncmp(a, b, lena);
+        rc = (rc > 0) - (rc < 0);
+    }
+
+    return nega ? -rc : rc;
+}
+
+/*
  * Apply a single rewriteCond
  */
 static cond_return_type apply_rewrite_cond(rewritecond_entry *p, rewrite_ctx *ctx, apr_pool_t *pool)
@@ -4271,13 +4331,13 @@ test_str_l:
         }
         break;
 
-    case CONDPAT_INT_GE: rc = (atoi(input) >= atoi(p->pattern)); break;
-    case CONDPAT_INT_GT: rc = (atoi(input) > atoi(p->pattern));  break;
+    case CONDPAT_INT_GE: rc = (compare_integer(input, p->pattern) >= 0); break;
+    case CONDPAT_INT_GT: rc = (compare_integer(input, p->pattern) > 0);  break;
 
-    case CONDPAT_INT_LE: rc = (atoi(input) <= atoi(p->pattern)); break;
-    case CONDPAT_INT_LT: rc = (atoi(input) < atoi(p->pattern));  break;
+    case CONDPAT_INT_LE: rc = (compare_integer(input, p->pattern) <= 0); break;
+    case CONDPAT_INT_LT: rc = (compare_integer(input, p->pattern) < 0);  break;
 
-    case CONDPAT_INT_EQ: rc = (atoi(input) == atoi(p->pattern)); break;
+    case CONDPAT_INT_EQ: rc = (compare_integer(input, p->pattern) == 0); break;
 
     case CONDPAT_AP_EXPR:
         {
