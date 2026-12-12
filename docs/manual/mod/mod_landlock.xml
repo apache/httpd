@@ -1,0 +1,230 @@
+<?xml version="1.0"?>
+<!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
+<?xml-stylesheet type="text/xsl" href="../style/manual.en.xsl"?>
+<!-- $LastChangedRevision$ -->
+
+<!--
+ Licensed to the Apache Software Foundation (ASF) under one or more
+ contributor license agreements.  See the NOTICE file distributed with
+ this work for additional information regarding copyright ownership.
+ The ASF licenses this file to You under the Apache License, Version 2.0
+ (the "License"); you may not use this file except in compliance with
+ the License.  You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+
+<modulesynopsis metafile="mod_landlock.xml.meta">
+
+<name>mod_landlock</name>
+<description>Confine the filesystem access of the unprivileged server
+processes with the Linux Landlock security module</description>
+<status>Extension</status>
+<sourcefile>mod_landlock.c</sourcefile>
+<identifier>landlock_module</identifier>
+<compatibility>Available in Apache HTTP Server 2.5.1 and later, on Linux
+5.13 and later with Landlock enabled</compatibility>
+
+<summary>
+<p>After the server drops its privileges, a child process can still open
+any file that the <directive module="mod_unixd">User</directive> account
+can open. On many systems that includes much more than the content the
+server is meant to deliver: application configuration and credentials
+owned by the same account, the files of other sites on the machine, the
+server configuration, and every program it could execute. A memory
+safety bug in a module or a library would give an attacker all of
+that.</p>
+
+<p><module>mod_landlock</module> uses
+<a href="https://docs.kernel.org/userspace-api/landlock.html">Landlock</a>,
+a Linux security module that lets an unprivileged process restrict its
+own filesystem access, to limit every process that drops privileges to
+an allow-list of files and directories. This covers the children of
+every MPM, the <module>mod_cgid</module> daemon and therefore the CGI
+scripts it starts. The parent process is not restricted: it still reads
+the configuration, opens the logs and listening sockets, and handles
+restarts.</p>
+
+<p>The restriction is applied right after <module>mod_unixd</module> has
+switched to the unprivileged user, before any thread is created, so it
+applies to all threads and to every process started from there. Files
+that were opened before, such as the logs, the listening sockets and
+the TLS keys already loaded, keep working, since Landlock only checks
+files when they are opened.</p>
+</summary>
+
+<seealso><module>mod_unixd</module></seealso>
+<seealso><directive module="mod_unixd">ChrootDir</directive></seealso>
+
+<section id="allowed"><title>What the sandboxed processes may access</title>
+
+<p>When <directive module="mod_landlock">LandlockSandbox</directive> is
+<code>On</code>, the following are allowed automatically:</p>
+<ul>
+<li>reading the <directive module="core">DocumentRoot</directive> of the
+    main server and of every virtual host;</li>
+<li>reading shared libraries and the files that the C library needs at
+    run time: <code>/lib</code>, <code>/lib64</code>, <code>/usr/lib</code>,
+    <code>/usr/lib64</code>, <code>/usr/libexec</code>,
+    <code>/etc/ld.so.cache</code>, <code>/etc/localtime</code>,
+    <code>/usr/share/zoneinfo</code>, <code>/etc/hosts</code>,
+    <code>/etc/host.conf</code>, <code>/etc/resolv.conf</code>,
+    <code>/etc/gai.conf</code>, <code>/etc/nsswitch.conf</code>,
+    <code>/etc/services</code>, <code>/etc/protocols</code>,
+    <code>/etc/passwd</code>, <code>/etc/group</code>,
+    <code>/dev/urandom</code> and <code>/dev/random</code>;</li>
+<li>reading and writing <code>/dev/null</code>;</li>
+<li>executing the dynamic loader, but only when a
+    <directive module="mod_landlock">LandlockExecPath</directive> is
+    configured.</li>
+</ul>
+
+<p>Everything else must be allowed with
+<directive module="mod_landlock">LandlockReadPath</directive>,
+<directive module="mod_landlock">LandlockWritePath</directive> or
+<directive module="mod_landlock">LandlockExecPath</directive>.
+This includes files that modules open while handling requests, for
+example password files of <module>mod_authn_file</module>,
+<code>txt:</code> and <code>dbm:</code> maps of
+<module>mod_rewrite</module>,
+<directive module="core">ErrorDocument</directive> files and
+<directive module="mod_alias">Alias</directive> targets outside a
+DocumentRoot, <module>mod_dav</module> collections and lock databases,
+and <module>mod_cache_disk</module> cache roots. Access to anything
+else fails with <code>EACCES</code>, which is reported in the error log
+and usually answered with a 403 or 500 response.</p>
+
+<p>Rules apply to the file or directory that a path finally resolves
+to. If a program in <code>/usr/bin</code> is a symbolic link to another
+directory, that directory must be allowed too.</p>
+
+<p>Each process resolves the listed paths when it starts. If a listed
+path is a symbolic link that is later switched to another target, as in
+deployments that repoint <code>current</code> to a new release
+directory, running processes keep the old target until they are
+replaced, for example by a graceful restart. Allowing the directory that
+contains both the link and the release directories avoids this.</p>
+
+<example><title>Example</title>
+<highlight language="config">
+LandlockSandbox On
+LandlockReadPath /etc/apache2/htpasswd /usr/share/apache2/icons
+LandlockWritePath /var/lib/apache2/dav /var/lib/apache2/davlock
+LandlockExecPath /usr/lib/cgi-bin /usr/bin
+</highlight>
+</example>
+</section>
+
+<section id="limits"><title>Limitations</title>
+<ul>
+<li>By default the sandbox is applied after the switch to the
+    unprivileged user, which requires the <code>no_new_privs</code>
+    process attribute, so setuid programs cannot raise their privileges
+    in a sandboxed process. In particular,
+    <a href="../suexec.html">suEXEC</a> cannot switch to another user;
+    see <directive module="mod_landlock">LandlockSuexec</directive>.</li>
+<li>There is a single allow-list for all sandboxed processes, including
+    the <module>mod_cgid</module> daemon.</li>
+<li>The kernel decides which Landlock rights are supported. The module
+    handles every filesystem right that the running kernel knows, so
+    anything that is not explicitly allowed is denied.</li>
+</ul>
+</section>
+
+<directivesynopsis>
+<name>LandlockSandbox</name>
+<description>Confine the unprivileged server processes with
+Landlock</description>
+<syntax>LandlockSandbox On|Off</syntax>
+<default>LandlockSandbox Off</default>
+<contextlist><context>server config</context></contextlist>
+
+<usage>
+<p>With <code>On</code>, every process that drops privileges restricts
+its filesystem access to the allow-list described above.</p>
+<p>The sandbox fails closed: when it is <code>On</code> and the kernel
+does not support Landlock, the server refuses to start, and a child
+process that cannot apply the restriction exits instead of serving
+requests. A listed path that does not exist is reported once at startup
+and skipped.</p>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>LandlockSuexec</name>
+<description>Apply the sandbox before the switch to the unprivileged user,
+so that suEXEC keeps working</description>
+<syntax>LandlockSuexec On|Off</syntax>
+<default>LandlockSuexec Off</default>
+<contextlist><context>server config</context></contextlist>
+
+<usage>
+<p>With <code>On</code>, the sandbox is applied just before
+<module>mod_unixd</module> switches to the
+<directive module="mod_unixd">User</directive>, while the process still
+runs as root. Landlock then does not need <code>no_new_privs</code>, so
+<a href="../suexec.html">suEXEC</a> can still switch to the target user.
+The programs it starts remain in the same sandbox, so the directories of
+the CGI scripts must be allowed with
+<directive module="mod_landlock">LandlockExecPath</directive>, and the
+suEXEC log file with
+<directive module="mod_landlock">LandlockWritePath</directive>. The
+suexec binary itself is added automatically.</p>
+<p>The server must be started as root, and the directive cannot be
+combined with <directive module="mod_unixd">ChrootDir</directive>.</p>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>LandlockReadPath</name>
+<description>Files or directories that the sandboxed processes may
+read</description>
+<syntax>LandlockReadPath <var>path</var> [<var>path</var>] ...</syntax>
+<contextlist><context>server config</context></contextlist>
+
+<usage>
+<p>Allows reading the given files, and listing and reading everything
+below the given directories. Relative paths are taken relative to
+<directive module="core">ServerRoot</directive>. The directive can be
+used several times.</p>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>LandlockWritePath</name>
+<description>Files or directories that the sandboxed processes may read,
+write, create and remove</description>
+<syntax>LandlockWritePath <var>path</var> [<var>path</var>] ...</syntax>
+<contextlist><context>server config</context></contextlist>
+
+<usage>
+<p>In addition to the rights of
+<directive module="mod_landlock">LandlockReadPath</directive>, allows
+writing and truncating files, and creating, renaming and removing files
+and directories below the given directories.</p>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>LandlockExecPath</name>
+<description>Files or directories that the sandboxed processes may read
+and execute</description>
+<syntax>LandlockExecPath <var>path</var> [<var>path</var>] ...</syntax>
+<contextlist><context>server config</context></contextlist>
+
+<usage>
+<p>In addition to the rights of
+<directive module="mod_landlock">LandlockReadPath</directive>, allows
+executing the given programs or the programs below the given
+directories. CGI scripts need their directory and the interpreters
+they use, such as <code>/bin/sh</code>.</p>
+</usage>
+</directivesynopsis>
+
+</modulesynopsis>
