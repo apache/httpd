@@ -55,8 +55,7 @@ class TestEnv:
         # RFC 9114 4.2.1: split cookie fields are joined with "; "
         e = cgi_env(env.h3_client(), headers=[("cookie", "a=1"),
                                               ("cookie", "b=2")])
-        known_bug(e.get("HTTP_COOKIE") != "a=1; b=2",
-                  f"cookie crumbs joined as {e.get('HTTP_COOKIE')!r}")
+        assert e.get("HTTP_COOKIE") == "a=1; b=2", e
 
     def test_h3_102_07_repeated_header(self, env):
         e = cgi_env(env.h3_client(), headers=[("x-multi", "1"),
@@ -64,6 +63,13 @@ class TestEnv:
         known_bug(e["HTTP_X_MULTI"] == "2", "a repeated request header "
                   "keeps only its last value")
         assert e["HTTP_X_MULTI"] == "1, 2"
+
+    def test_h3_102_08_empty_cookie_crumbs(self, env):
+        e = cgi_env(env.h3_client(), headers=[
+            ("cookie", ""), ("cookie", "a=1"), ("cookie", ""),
+            ("cookie", "b=2"), ("cookie", ""),
+        ])
+        assert e.get("HTTP_COOKIE") == "a=1; b=2", e
 
 
 class TestNoTickets:
