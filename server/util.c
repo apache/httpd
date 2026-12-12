@@ -1912,9 +1912,15 @@ static int unescape_url(char *url, const char *forbid, const char *reserved,
             else {
                 char decoded;
                 decoded = x2c(y + 1);
-                if ((decoded == '\0')
-                    || (forbid_slashes && AP_IS_SLASH(decoded))
-                    || (forbid && ap_strchr_c(forbid, decoded))) {
+                if (decoded == '\0') {
+                    /* The request is rejected below; stop decoding so that
+                     * nothing past this point is written, in case a caller
+                     * uses the string without checking the return value. */
+                    badpath = 1;
+                    break;
+                }
+                else if ((forbid_slashes && AP_IS_SLASH(decoded))
+                         || (forbid && ap_strchr_c(forbid, decoded))) {
                     badpath = 1;
                     *x = decoded;
                     y += 2;
