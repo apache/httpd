@@ -1,3 +1,4 @@
+import glob
 import os
 import re
 
@@ -25,12 +26,18 @@ LOCK_BODY = (
 class TestLockTimeoutOverflow:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         dav_dir = os.path.join(env.gen_dir, 'dav-timeout-overflow')
         os.makedirs(dav_dir, exist_ok=True)
         for name in ('file1.txt', 'file2.txt', 'file3.txt'):
             with open(os.path.join(dav_dir, name), 'w') as fd:
                 fd.write('hello\n')
+
+        # the locks outlive the server: file1.txt stays locked for 2^32-1
+        # seconds, so a lock database left by an earlier run answers 423
+        for f in glob.glob(f"{env.gen_dir}/davlock-timeout-overflow*"):
+            os.remove(f)
 
         conf = HttpdConf(env, extras={
             'base': f"""

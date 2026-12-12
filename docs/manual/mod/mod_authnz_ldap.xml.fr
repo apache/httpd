@@ -1212,7 +1212,7 @@ pour effectuer les comparaisons pour l'attribution des autorisations</descriptio
 <name>AuthLDAPCompareDNOnServer</name>
 <description>Utilise le serveur LDAP pour comparer les DNs</description>
 <syntax>AuthLDAPCompareDNOnServer on|off</syntax>
-<default>AuthLDAPCompareDNOnServer on</default>
+<default>AuthLDAPCompareDNOnServer off</default>
 <contextlist><context>directory</context><context>.htaccess</context>
 </contextlist>
 <override>AuthConfig</override>

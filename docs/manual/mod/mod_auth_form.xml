@@ -527,11 +527,13 @@ lower level modules</description>
 <directivesynopsis>
 <name>AuthFormSize</name>
 <description>The largest size of the form in bytes that will be parsed for the login details</description>
-<syntax>AuthFormSize <var>size</var></syntax>
+<syntax>AuthFormSize <var>size</var>[B|K|M|G]</syntax>
 <default>AuthFormSize 8192</default>
 <contextlist><context>directory</context>
 </contextlist>
-<compatibility>Available in Apache HTTP Server 2.3.0 and later</compatibility>
+<compatibility>Available in Apache HTTP Server 2.3.0 and later.
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>The <directive module="mod_auth_form">AuthFormSize</directive> directive specifies
@@ -546,6 +548,12 @@ lower level modules</description>
     <directive module="mod_auth_form">AuthFormBody</directive>, you probably want to set this
     field to a similar size as the <directive module="mod_request">KeptBodySize</directive>
     directive.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>8K</code> is the same
+    as <code>8192</code>.</p>
 
 </usage>
 </directivesynopsis>

@@ -216,9 +216,14 @@ typedef struct event_conn_state_t event_conn_state_t;
 
 /*
  * The chain of connections to be shutdown by a worker thread (deferred),
- * linked list updated atomically.
+ * linked list updated atomically. Pushing is lock-free, but popping must be
+ * serialized by defer_linger_mutex: with concurrent poppers the head entry
+ * could be popped, closed, recycled and pushed again (same address) between
+ * another popper's read of head->chain and its CAS, which would then succeed
+ * and install a stale ->chain.
  */
 static event_conn_state_t *volatile defer_linger_chain;
+static apr_thread_mutex_t *defer_linger_mutex;
 
 struct event_conn_state_t {
     /** APR_RING of expiration timeouts */
@@ -2414,14 +2419,21 @@ static void *APR_THREAD_FUNC worker_thread(apr_thread_t * thd, void *dummy)
 
         /* If there are deferred lingering closes, handle them now. */
         while (!apr_atomic_read32(&workers_may_exit)) {
-            cs = defer_linger_chain;
-            if (!cs) {
+            if (!defer_linger_chain) {
                 break;
             }
-            if (apr_atomic_casptr((void *)&defer_linger_chain, cs->chain,
-                                  cs) != cs) {
-                /* Race lost, try again */
-                continue;
+            apr_thread_mutex_lock(defer_linger_mutex);
+            for (;;) {
+                cs = defer_linger_chain;
+                if (!cs || apr_atomic_casptr((void *)&defer_linger_chain,
+                                             cs->chain, cs) == cs) {
+                    break;
+                }
+                /* Raced with a push, try again */
+            }
+            apr_thread_mutex_unlock(defer_linger_mutex);
+            if (!cs) {
+                break;
             }
             cs->chain = NULL;
             AP_DEBUG_ASSERT(cs->pub.state == CONN_STATE_LINGER);
@@ -2549,6 +2561,13 @@ static void setup_threads_runtime(void)
                      "creation of the timeout mutex failed.");
         clean_child_exit(APEXIT_CHILDFATAL);
     }
+    rv = apr_thread_mutex_create(&defer_linger_mutex,
+                                 APR_THREAD_MUTEX_DEFAULT, pruntime);
+    if (rv != APR_SUCCESS) {
+        ap_log_error(APLOG_MARK, APLOG_ERR, rv, ap_server_conf, APLOGNO(10707)
+                     "creation of the deferred linger mutex failed.");
+        clean_child_exit(APEXIT_CHILDFATAL);
+    }
 
     /* Create the main pollset. When APR_POLLSET_WAKEABLE is asked we account
      * for the wakeup pipe explicitely with pollset_size+1 because some pollset
@@ -2556,7 +2575,7 @@ static void setup_threads_runtime(void)
      */
     pollset_flags = APR_POLLSET_THREADSAFE | APR_POLLSET_NOCOPY |
                     APR_POLLSET_WAKEABLE | APR_POLLSET_NODEFAULT;
-    for (i = 0; i < sizeof(good_methods) / sizeof(good_methods[0]); i++) {
+    for (i = 0; i < AP_ARRAY_LEN(good_methods); i++) {
         rv = apr_pollset_create_ex(&event_pollset, pollset_size + 1, pruntime,
                                    pollset_flags, good_methods[i]);
         if (rv == APR_SUCCESS) {

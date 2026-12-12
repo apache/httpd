@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1933180 -->
+<!-- English Revision: -->
+<!-- $LastChangedRevision$ -->
 <!-- French translation : Lucien GENTIS -->
 
 <!--
@@ -308,6 +309,11 @@ toutes les erreurs, mais il va supprimer les éléments et attributs non
 conformes. Il peut aussi journaliser les autres erreurs si la directive
 <directive module="core">LogLevel</directive> est définie à
 Debug.</p>
+<note>La première forme s’appuie sur la description de HTML 4 que fournissait
+libxml2 jusqu’à la version 2.13. Si <module>mod_proxy_html</module> est compilé
+avec libxml2 2.14 ou ultérieure, la première forme n’est pas disponible et
+rejetée en tant qu’erreur de configuration. Pour déclarer un tel type de
+document sans le nettoyage (clean-up), fournissez le sous la seconde forme.</note>
 </usage>
 </directivesynopsis>
 
@@ -419,6 +425,34 @@ leur ensemble), il sera plus efficace de définir une taille de
 tampon initiale plus grande afin d'éviter d'avoir à le redimensionner
 dynamiquement au cours du traitement d'une requête.
 </p>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>ProxyHTMLMaxBufSize</name>
+<description>Définit la taille maximale d’un script, d’une feuille de style ou
+d’un commentaire en ligne qui est réécrit.</description>
+<syntax>ProxyHTMLMaxBufSize <var>bytes</var></syntax>
+<default>ProxyHTMLMaxBufSize 1M</default>
+<contextlist><context>server config</context>
+<context>virtual host</context><context>directory</context>
+</contextlist>
+<compatibility>Disponible à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
+<usage>
+<p>Si la directive <directive
+module="mod_proxy_html">ProxyHTMLExtended</directive> est activée,
+<module>mod_proxy_html</module> transfère entièrement en mémoire chaque script,
+feuille de style ou commentaire en ligne avant de le réécrire. Cette directive
+permet de limiter la taille de ce tampon. Un script, feuille de style ou
+commentaire dont la taille est supérieure à <var>bytes</var> sera transmis tel
+qu’il est reçu du serveur dorsal, sans qu’aucune règle <directive
+module="mod_proxy_html"
+>ProxyHTMLURLMap</directive> ne lui soit appliquée, et un avertissement sera
+consigné.</p>
+<p>La valeur peut être suivie de <code>K</code>, <code>M</code> ou
+<code>G</code> pour Ko, Mo ou Go. Une valeur de <code>0</code> supprime toute
+limite.</p>
 </usage>
 </directivesynopsis>
 

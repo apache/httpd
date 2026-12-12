@@ -513,6 +513,9 @@ static int m_stream_cancel_iter(void *ctx, void *val) {
     h2_stream_set_monitor(stream, NULL);
     /* Reset, should transit to CLOSED state */
     h2_stream_rst(stream, H2_ERR_NO_ERROR);
+    /* Clear nghttp2 user_data so on_stream_close_cb cannot retrieve
+     * a dangling pointer to this stream after it is cleaned up. */
+    nghttp2_session_set_stream_user_data(stream->session->ngh2, stream->id, NULL);
     /* All connection data has been sent, simulate cleanup */
     m->in_stream_cleanup = 1;
     h2_stream_dispatch(stream, H2_SEV_EOS_SENT);
@@ -726,7 +729,10 @@ static apr_status_t c1_process_stream(h2_mplx *m,
         rv = APR_ECONNABORTED;
         goto cleanup;
     }
-    if (!stream->request) {
+    if (!stream->request || !stream->request->method) {
+        /* A request whose header fields failed the limits is processed
+         * to send the error response, and may be incomplete. Without a
+         * method, nothing can be processed. */
         rv = APR_EINVAL;
         goto cleanup;
     }
@@ -1200,6 +1206,9 @@ apr_status_t h2_mplx_c1_client_rst(h2_mplx *m, int stream_id, h2_stream *stream)
                     H2_STRM_MSG(stream, "very early RST, drop"));
       h2_stream_set_monitor(stream, NULL);
       h2_stream_rst(stream, H2_ERR_STREAM_CLOSED);
+      /* Clear nghttp2 user_data so on_stream_close_cb cannot retrieve
+       * a dangling pointer to this stream after it is cleaned up. */
+      nghttp2_session_set_stream_user_data(stream->session->ngh2, stream_id, NULL);
       m->in_stream_cleanup = 1;
       h2_stream_dispatch(stream, H2_SEV_EOS_SENT);
       m_stream_cleanup(m, stream);

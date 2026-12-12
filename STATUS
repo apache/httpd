@@ -12,7 +12,8 @@ Release history:
     [NOTE that x.{odd}.z versions are strictly Alpha/Beta releases,
           while x.{even}.z versions are Stable/GA releases.]
 
-    2.4.72  : In development
+    2.4.73  : In development
+    2.4.72  : Released on December 09, 2026
     2.4.71  : Released on November 11, 2026
     2.4.70  : Released on November 06, 2026
     2.4.69  : Released on October 01, 2026
@@ -145,39 +146,6 @@ RELEASE SHOWSTOPPERS:
 
 PATCHES APPROVED TO BACKPORT FROM TRUNK:
 
-  *) mod_systemd: Add watchdog support, send STOPPING=1 on shutdown and
-     MONOTONIC_USEC on reload, fix graceful restart with socket
-     activation and the status line; add a systemd test suite.
-     trunk patch: https://svn.apache.org/r1909769
-                  https://svn.apache.org/r1928356
-                  https://svn.apache.org/r1937596
-                  https://svn.apache.org/r1937597
-                  https://svn.apache.org/r1937598
-                  https://svn.apache.org/r1937599
-                  https://svn.apache.org/r1937600
-                  https://svn.apache.org/r1937601
-                  https://svn.apache.org/r1937602
-                  https://svn.apache.org/r1937635
-                  https://svn.apache.org/r1937644
-                  https://svn.apache.org/r1937646
-                  https://svn.apache.org/r1937647
-     2.4.x patch: https://github.com/apache/httpd/pull/773.patch
-     +1: jorton, covener, jim
-
-  *) mod_remoteip: Various fixes and improvements from trunk.
-     trunk patch: https://svn.apache.org/r1874344
-                  https://svn.apache.org/r1933436
-                  https://svn.apache.org/r1936258
-                  https://svn.apache.org/r1936357
-                  https://svn.apache.org/r1936366
-                  https://svn.apache.org/r1938292
-                  https://svn.apache.org/r1938908
-                  https://svn.apache.org/r1938909
-                  https://svn.apache.org/r1938927
-                  https://svn.apache.org/r1938928
-     2.4.x patch: https://github.com/apache/httpd/pull/819.patch
-     +1: jorton, covener, jim
-
 
 PATCHES PROPOSED TO BACKPORT FROM TRUNK:
 
@@ -192,64 +160,36 @@ PATCHES PROPOSED TO BACKPORT FROM TRUNK:
  Open PRs for 2.4.x with passing CI:
  -> https://github.com/apache/httpd/pulls?q=is%3Apr+state%3Aopen+base%3A2.4.x+draft%3Afalse+status%3Asuccess
 
-HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
-
   *) mod_proxy_beacon: Add new module. Reverse-proxy UDP member
      announcement -- backends self-register as balancer members over UDP.
      Also adds the PROXY_WORKER_BEACON worker status bit (MMN minor bump) and
      lets the balancer-manager create a worker with initial status flags.
      Includes the "Update the shared worker status word atomically" and
      "Don't leave a half-defined worker" mod_proxy proposals below.
-     trunk patch: https://svn.apache.org/r1934995
-                  https://svn.apache.org/r1935040
-                  https://svn.apache.org/r1935556
-                  https://svn.apache.org/r1938135
-                  https://svn.apache.org/r1938912
-                  https://svn.apache.org/r1939350
-                  https://svn.apache.org/r1939351
-                  https://svn.apache.org/r1939362
-                  https://svn.apache.org/r1939364
-                  https://svn.apache.org/r1939391
-                  https://svn.apache.org/r1939436
-                  https://svn.apache.org/r1939482
-                  https://svn.apache.org/r1939484
-                  https://svn.apache.org/r1939487
-                  https://svn.apache.org/r1939493
-     2.4.x patch: https://github.com/apache/httpd/pull/994.patch
-     +1: jim,
+
+     2.4.x patch:: https://github.com/apache/httpd/pull/994
 
   *) mpm_motorz: Add the MotorZ MPM to 2.4.x as a self-contained port
      (multi-poller scale-out with new PollersPerChild directive, async
      keep-alive/HTTP/2 handoff, graceful drain, ServerLimit and
      AsyncRequestWorkerFactor, concurrency hardening, motorz test suite).
      Leaves out the trunk-only core features trunk's motorz also uses.
-     trunk patch: https://svn.apache.org/r1934868
-                  https://svn.apache.org/r1934888
-                  https://svn.apache.org/r1934890
-                  https://svn.apache.org/r1938134
-                  https://svn.apache.org/r1939355
-                  https://svn.apache.org/r1939361
-                  https://svn.apache.org/r1939366
-                  https://svn.apache.org/r1939392
-                  https://svn.apache.org/r1939435
-                  https://svn.apache.org/r1939466
-                  https://svn.apache.org/r1939477
-                  https://svn.apache.org/r1939479
-                  https://svn.apache.org/r1939480
-                  https://svn.apache.org/r1939483
-                  https://svn.apache.org/r1939486
-     2.4.x patch: https://github.com/apache/httpd/pull/995.patch
-     +1: jim, 
 
-  *) mod_dav_fs: Add DAVLockDBType directive to select the lock database
-     type, and serialize lock database access with a global mutex since
-     apr_dbm does not provide thread-safe locking.
-     trunk patch: https://svn.apache.org/r1912571
-                  https://svn.apache.org/r1912718
-                  https://svn.apache.org/r1914438
-     2.4.x patch: https://github.com/apache/httpd/pull/399.patch
-     +1: jorton, covener
-     covener: docs need fixup for "2.5.1" 
+     2.4.x patch: https://github.com/apache/httpd/pull/995
+
+  *) mod_proxy_balancer: Set up the balancers in each child before the
+     watchdogs of mod_proxy_hcheck and mod_proxy_beacon use them.
+     trunk patch: https://github.com/apache/httpd/commit/039706610c
+
+     2.4.x patch: https://github.com/apache/httpd/pull/1145
+
+  *) mod_proxy_balancer: Keep the balancers and their members set up until
+     the child process exits, for threads that may still use them.
+     trunk patch: https://svn.apache.org/r1912463 (mod_proxy_balancer.c only)
+
+     2.4.x patch: https://github.com/apache/httpd/pull/1146
+
+HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
 
   *) mod_proxy: Update the shared worker status word atomically, so a
      change to one status bit (error, initialized, ...) can't be lost to a

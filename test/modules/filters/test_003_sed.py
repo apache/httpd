@@ -7,7 +7,7 @@ from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 # for the cases a server without the change gets wrong
-COMPILE_CHECKS = not_backported("r1938962", "mod_sed expression compile checks")
+COMPILE_CHECKS = not_backported("r1938962", "mod_sed expression compile checks", backported_in="2.4.72")
 
 # mod_sed implements the Solaris 10 sed language over the response (OutputSed)
 # or the request body (InputSed).  Almost none of it was covered before, so
@@ -35,28 +35,34 @@ BOUNDED = ["--max-time", "30"]
 class TestSed:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
-        self.docdir = os.path.join(env.server_dir, "htdocs", "test1")
-        self.write(env, "sed.html", DOC)
+    @classmethod
+    def _class_scope(cls, env):
+        cls.docdir = os.path.join(env.server_dir, "htdocs", "test1")
+        cls.write(env, "sed.html", DOC)
         # Same text with no newline after the last line.
-        self.write(env, "nonl.html", DOC[:-1])
-        self.write(env, "empty.html", "")
+        cls.write(env, "nonl.html", DOC[:-1])
+        cls.write(env, "empty.html", "")
         # One line per 4 KB, well past MODSED_OUTBUF_SIZE and past the 50
         # transient buckets mod_sed flushes at.
-        self.write(env, "big.html",
+        cls.write(env, "big.html",
                    "".join(f"line {i:06d} monday {'x' * 4000}\n"
                            for i in range(500)))
         # A byte from each interesting class for the l command: printable,
         # tab, DEL and three high-bit bytes.
-        self.write_bytes(env, "bytes.html", b"a\tb\x7fc\xffd\x80e\xa9f\n")
-        self.write(env, "insert.txt", "INSERTED\n")
+        cls.write_bytes(env, "bytes.html", b"a\tb\x7fc\xffd\x80e\xa9f\n")
+        cls.write(env, "insert.txt", "INSERTED\n")
         # First line has nothing for \(a*\) to capture, second has "aa".
-        self.write(env, "backref.html", "b\naab\n")
+        cls.write(env, "backref.html", "b\naab\n")
+        # For the D command shifting the pattern space to the start of
+        # linebuf (BZ 70387): each line must be longer than the one before
+        # it, or a shift happens to land exactly where the two copied
+        # ranges touch but do not overlap.
+        cls.write(env, "nd.html", "A\n" + "B" * 12 + "\n" + "C" * 25 + "\n")
         head = "".join(
             f"line {i:06d} monday ".ljust(HUGE_LINE_LEN, "y") + "\n"
             for i in range(HUGE_HEAD_LINES))
         assert len(head) == HUGE_HEAD_LEN
-        self.write(env, "huge.html", head + "z" * HUGE_TAIL_LEN + "\n")
+        cls.write(env, "huge.html", head + "z" * HUGE_TAIL_LEN + "\n")
 
     @staticmethod
     def write(env, name, text):
@@ -271,7 +277,7 @@ class TestSed:
     # in trans[], everything else non-printable as a three-digit octal escape.
     # Bytes with the top bit set used to come out as nonsense ("\/77" for 0xff)
     # because the shift was done on a signed char.
-    @not_backported("r1938487", "mod_sed l command sign extension")
+    @not_backported("r1938487", "mod_sed l command sign extension", backported_in="2.4.72")
     def test_filters_003_22(self, env):
         body = self.body(env, "l;d", path="/bytes.html")
         assert body == b"a\\11b\\177c\\377d\\200e\\251f\n", body
@@ -300,7 +306,7 @@ class TestSed:
     # what it is: a truncated 200.  mod_sed used to skip both the final flush
     # and the pass because of the error status, dropping the EOS with them, and
     # the client was left waiting on a response that never ended.
-    @not_backported("r1938485", "mod_sed EOS on an evaluation error")
+    @not_backported("r1938485", "mod_sed EOS on an evaluation error", backported_in="2.4.72")
     def test_filters_003_24(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH02998", "AH10394"])
         self.configure(env, "s/monday/MON/")
@@ -319,7 +325,7 @@ class TestSed:
     # Filling it exactly used to write the terminating NULL one past the end
     # of eval->abuf, over eval->aptr itself, and the next line then wrote
     # through that NULL pointer.
-    @skip_not_backported("r1938486", "mod_sed r and w command buffer overflow (SIGSEGV)")
+    @skip_not_backported("r1938486", "mod_sed r and w command buffer overflow (SIGSEGV)", backported_in="2.4.72")
     def test_filters_003_25(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH02998"])
         path = self.sed_path(env, "insert.txt")
@@ -349,7 +355,7 @@ class TestSed:
     # answering: pyhttpd gives curl --connect-timeout but no overall limit, so
     # without one of our own a failure hangs the whole run rather than failing
     # it.  Note the worker keeps spinning after curl gives up.
-    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)")
+    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)", backported_in="2.4.72")
     def test_filters_003_27(self, env):
         self.configure(env, r"s/\(a*\)\1*/X/")
         r = self.get(env, "/backref.html", options=BOUNDED)
@@ -360,7 +366,7 @@ class TestSed:
     # --- input filter -----------------------------------------------------
 
     # The same expression on a request body, which runs the same matcher.
-    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)")
+    @skip_not_backported("r1938489", "mod_sed starred backreference loop (hangs a worker)", backported_in="2.4.72")
     def test_filters_003_28(self, env):
         self.configure(env, r"s/\(a*\)\1*/X/", input_sed=True)
         r = env.curl_post_data(env.mkurl("http", "test1", "/cgi/echo.py"),
@@ -388,7 +394,7 @@ class TestSed:
 
     # A handler which reads the request body with AP_MODE_GETLINE, not
     # AP_MODE_READBYTES, still gets it filtered.
-    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling")
+    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling", backported_in="2.4.72")
     def test_filters_003_33(self, env):
         self.configure(env, "s/monday/MON/g", input_sed=True, extra="""
             <Location "/getline">
@@ -405,7 +411,7 @@ class TestSed:
     # The request Content-Length is the length of the body before it was
     # filtered, so once mod_sed has started reading the body it is removed:
     # a handler must not find the original length.
-    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling")
+    @not_backported("r1938963, r1938964", "mod_sed InputSed GETLINE and Content-Length handling", backported_in="2.4.72")
     def test_filters_003_34(self, env):
         self.configure(env, "s/monday/MONDAYMONDAY/g", input_sed=True,
                        extra="""
@@ -446,7 +452,7 @@ class TestSed:
         r"s/\(\{1\}a\)/X/",
         r"s/a\{1\}\{2,30\}/X/",
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks", backported_in="2.4.72")
     def test_filters_003_32(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "not allowed here" in err, err
@@ -465,7 +471,7 @@ class TestSed:
         assert "out of range" in err, err
 
     # A backreference to a closed group, even with a later group still open.
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks", backported_in="2.4.72")
     def test_filters_003_36(self, env):
         assert self.body(env, r"s/\(\(mo\)n\2*\)day/[\2]/").decode() == \
             "one [mo] two\nthree sunday four\n[mo] monday monday\n"
@@ -479,7 +485,7 @@ class TestSed:
             .decode() == "one MON two\nthree sunday four\nMON monday monday\n"
 
     # Any deeper is rejected.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks", backported_in="2.4.72")
     def test_filters_003_38(self, env):
         err = self.configure(env, ["{" * 21 + "p"] + ["}"] * 21, fails=True)
         assert "too many {'s" in err, err
@@ -504,7 +510,7 @@ class TestSed:
         ["s/a"],
         ["s/aaaa/b/", "s/a"],
     ])
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks", backported_in="2.4.72")
     def test_filters_003_40(self, env, exprs):
         err = self.configure(env, exprs, fails=True)
         assert "missing delimiter" in err, err
@@ -513,7 +519,7 @@ class TestSed:
 
     # Any byte other than backslash and newline can be the delimiter,
     # including one with the high bit set.
-    @not_backported("r1938962", "mod_sed expression compile checks")
+    @not_backported("r1938962", "mod_sed expression compile checks", backported_in="2.4.72")
     def test_filters_003_41(self, env):
         assert self.body(env, [b"s\xe9monday\xe9MON\xe9",
                                b"\\\xe9sunday\xe9s\xe9u\xe9U\xe9"]).decode() \
@@ -521,13 +527,13 @@ class TestSed:
 
     # An s or y command which ends before its delimiter is rejected.
     @pytest.mark.parametrize("expr", ["s", "/monday/s", "y", "/monday/y"])
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks", backported_in="2.4.72")
     def test_filters_003_42(self, env, expr):
         err = self.configure(env, expr, fails=True)
         assert "command garbled" in err, err
 
     # y maps bytes with the high bit set like any other.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks", backported_in="2.4.72")
     def test_filters_003_43(self, env):
         self.write_bytes(env, "latin1.html", b"caf\xe9 na\xefve\n")
         assert self.body(env, [b"y/\xe9\xef/ei/"], path="/latin1.html") == \
@@ -556,10 +562,26 @@ class TestSed:
     # A line number too large for a 64-bit count is rejected rather than
     # wrapping around; one which fits, but which no document reaches, is
     # accepted.
-    @not_backported("r1938965", "mod_sed depth and delimiter checks")
+    @not_backported("r1938965", "mod_sed depth and delimiter checks", backported_in="2.4.72")
     def test_filters_003_46(self, env):
         err = self.configure(env, "99999999999999999999p", fails=True)
         assert "command garbled" in err, err
 
     def test_filters_003_47(self, env):
         assert self.body(env, "9223372036854775807d").decode() == DOC
+
+    # --- multi-line pattern space (N, D) -----------------------------------
+
+    # N;P;D is the classic "sliding window": N appends the next line to the
+    # pattern space, P prints its first line, and D then deletes that line
+    # and restarts the cycle on what is left, without reading a new line.
+    # mod_sed copies that remainder to the start of its line buffer with
+    # memcpy(), even though the source still points into the same buffer
+    # (BZ 70387); each line of nd.html is longer than the one before it so
+    # every shift actually overlaps. The output shows the shift kept the
+    # right bytes, not just that it did not crash: the last line is never
+    # reached, since N finds no further input once it is the only one left,
+    # which this sed engine ends without printing.
+    def test_filters_003_48(self, env):
+        assert self.body(env, "N;P;D", path="/nd.html").decode() == \
+            "A\n" + "B" * 12 + "\n"

@@ -74,7 +74,7 @@ static int h2_blist_count(h2_blist *blist)
     do { \
         if (APLOG_C_IS_LEVEL((c),(level))) { \
             char buffer[4 * 1024]; \
-            apr_size_t len, bmax = sizeof(buffer)/sizeof(buffer[0]); \
+            apr_size_t len, bmax = AP_ARRAY_LEN(buffer); \
             len = bb? h2_util_bb_print(buffer, bmax, "", "", bb) : 0; \
             ap_log_cerror(APLOG_MARK, (level), rv, (c), \
                           "BEAM[%s,%s%sdata=%ld,buckets(send/consumed)=%d/%d]: %s %s", \
@@ -473,7 +473,11 @@ static apr_status_t append_bucket(h2_bucket_beam *beam,
         can_beam = !beam->copy_files && (bf->refcount.refcount == 1);
     }
     else if (bucket_is_mmap(b)) {
-        can_beam = !beam->copy_files;
+        /* Never beam MMAP buckets, copy their data instead (as with
+         * H2CopyFiles on). All copies of an apr_mmap_t are linked in an
+         * unsynchronized ring, so they must only be created and destroyed
+         * by the one thread that owns the pools involved. */
+        can_beam = 0;
     }
 
     if (b->length == 0) {
@@ -665,15 +669,6 @@ transfer:
         else if (bsender->length == 0) {
             /* nop */
         }
-#if APR_HAS_MMAP
-        else if (APR_BUCKET_IS_MMAP(bsender)) {
-            apr_bucket_mmap *bmmap = bsender->data;
-            apr_mmap_t *mmap;
-            rv = apr_mmap_dup(&mmap, bmmap->mmap, bb->p);
-            if (rv != APR_SUCCESS) goto leave;
-            brecv = apr_bucket_mmap_create(mmap, bsender->start, bsender->length, bb->bucket_alloc);
-        }
-#endif
         else if (APR_BUCKET_IS_FILE(bsender)) {
             /* This is setaside into the target brigade pool so that
              * any read operation messes with that pool and not

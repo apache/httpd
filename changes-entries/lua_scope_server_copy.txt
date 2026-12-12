@@ -1,3 +1,0 @@
-  *) mod_lua: Inline <LuaHook...> blocks, and LuaPackagePath/LuaPackageCPath
-     set in .htaccess, now work together with "LuaScope server".
-     [Eric Covener]

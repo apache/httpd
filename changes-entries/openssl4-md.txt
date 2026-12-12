@@ -1,2 +1,0 @@
-  *) mod_md: Fix the build with OpenSSL 4.0.
-     [Michiel W. Beijen <mb x14.nl>]

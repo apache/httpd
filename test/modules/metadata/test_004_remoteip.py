@@ -58,8 +58,7 @@ class TestRemoteIp:
         if scope == "vhost":
             conf.add(lines)
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
         log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
         open(log_path, 'w').close()
@@ -116,9 +115,8 @@ class TestRemoteIp:
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], doc_root="htdocs/test1")
         conf.add([d.format(**paths) for d in vhost])
         conf.end_vhost()
-        conf.install()
         pos = env.httpd_error_log.current_pos()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
         warned = env.httpd_error_log.wait_for(re.compile(self.WARNING), pos, timeout=1)
         assert warned == warning
         if warned:
@@ -168,8 +166,7 @@ class TestRemoteIp:
         conf.add(["RemoteIPProxyProtocol On",
                   f'CustomLog logs/{self.LOG_FILE} "%a"'])
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        assert conf.install_conf_fast() == 0
 
     def pp_request(self, env, header, request=True):
         """Send a PROXY protocol header, then a request unless told not to;
@@ -278,8 +275,10 @@ class TestRemoteIp:
         conf.add(["RemoteIPHeader X-Forwarded-For",
                   f"RemoteIPInternalProxy {self.PEER}"] + exposed)
         conf.end_vhost()
-        conf.install()
-        assert env.apache_restart() == 0
+        # drop what an earlier test logged, so that remote_port_clear_log()
+        # waits for the probe of this restart and not for a stale line
+        open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
+        assert conf.install_conf_fast() == 0
 
     def remote_port_logged(self, env):
         log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
@@ -293,7 +292,15 @@ class TestRemoteIp:
         return lines[0]
 
     def remote_port_clear_log(self, env):
-        open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
+        # The readiness probe of apache_restart() is logged after its
+        # response is sent, so it can land after the restart returned:
+        # wait for that line, or it would be taken for the test's own.
+        log_path = os.path.join(env.server_logs_dir, self.LOG_FILE)
+        for _ in range(20):
+            if os.path.getsize(log_path) > 0:
+                break
+            time.sleep(0.1)
+        open(log_path, 'w').close()
 
     # PROXY protocol: the client's port is known (4321 in PP2_ADDRS) and
     # every place must report it, not the proxy's TCP source port.
@@ -333,3 +340,55 @@ class TestRemoteIp:
         assert self.remote_port_logged(env) == f"{self.CLIENT} 0"
         assert r.response["header"]["x-remote-port"] == "0"
         assert r.response["body"].decode().strip() == "0"
+
+    # --- PROXY protocol parsing robustness -------------------------------
+
+    # An oversized v1 line, well past the 108-byte limit, is refused: the
+    # connection is closed without an answer (AH10185).
+    def test_metadata_004_09_oversized_v1_long(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(env, ("PROXY" + "a" * 262 +
+                                               "\r\n").encode())
+        assert status is None, "an oversized v1 header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10185"])
+
+    # The same just over the limit: also refused, not answered.
+    def test_metadata_004_10_oversized_v1_short(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(env, ("PROXY" + "a" * 131 +
+                                               "\r\n").encode())
+        assert status is None, "an oversized v1 header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10185"])
+
+    # A PROXY command naming TCPv4 but carrying no address block: the
+    # length does not match the family, so the header is refused rather
+    # than read past (r1936357).
+    def test_metadata_004_11_v2_tc4_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_PROXY, self.PP2_TCP4))
+        assert status is None, "a zero-length TCPv4 address block was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*address length.*too short.*"])
+
+    # A LOCAL command with a TCPv4 family and no address block: the
+    # addresses of a LOCAL header are not read, so the request is served
+    # as the connection's own.
+    def test_metadata_004_12_v2_local_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_LOCAL, self.PP2_TCP4))
+        assert (status, logged) == (200, self.PEER)
+
+    # A PROXY command with an UNSPEC family: an unsupported protocol, so
+    # the header is refused and the connection closed.
+    def test_metadata_004_13_v2_unspec_zero_addrs(self, env):
+        self.pp_install(env)
+        status, logged = self.pp_request(
+            env, self.pp2_header(self.PP2_PROXY, self.PP2_UNSPEC))
+        assert status is None, "an UNSPEC family header was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH10183"])

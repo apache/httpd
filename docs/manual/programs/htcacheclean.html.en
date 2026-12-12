@@ -17,7 +17,7 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossary</a> | <a href="../sitemap.html">Sitemap</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Programs</a></div><div id="page-content"><div id="preamble"><h1>htcacheclean - Clean up the disk cache</h1>
@@ -57,6 +57,7 @@
     [ -<strong>n</strong> ]
     [ -<strong>R</strong><var>round</var> ]
     -<strong>p</strong><var>path</var>
+    [ -<strong>u</strong><var>user</var> ]
     [ -<strong>l</strong><var>limit</var> ]
     [ -<strong>L</strong><var>limit</var> ]</code></p>
 
@@ -68,6 +69,7 @@
     [ -<strong>R</strong><var>round</var> ]
     -<strong>d</strong><var>interval</var>
     -<strong>p</strong><var>path</var>
+    [ -<strong>u</strong><var>user</var> ]
     [ -<strong>l</strong><var>limit</var> ]
     [ -<strong>L</strong><var>limit</var> ]</code></p>
 
@@ -75,6 +77,7 @@
     [ -<strong>v</strong> ]
     [ -<strong>R</strong><var>round</var> ]
     -<strong>p</strong><var>path</var>
+    [ -<strong>u</strong><var>user</var> ]
     [ -<strong>a</strong> ]
     [ -<strong>A</strong> ]</code></p>
 
@@ -84,6 +87,7 @@
     [ -<strong>t</strong> ]
     [ -<strong>R</strong><var>round</var> ]
     -<strong>p</strong><var>path</var>
+    [ -<strong>u</strong><var>user</var> ]
     <var>url</var></code></p>
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
@@ -133,6 +137,16 @@
     <dt><code>-P<var>pidfile</var></code></dt>
     <dd>Specify <var>pidfile</var> as the name of the file to write the
     process ID to when daemonized.</dd>
+
+    <dt><code>-u<var>user</var></code></dt>
+    <dd>Specify <var>user</var> as the name (or <code>#</code> followed by
+    the numeric id) of the user to switch to when
+    <code>htcacheclean</code> is started as root. This should be the user
+    which the server runs as, as specified with the <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> directive. The cache is writable
+    by that user, so <code>htcacheclean</code> will not process it with
+    root privileges: when started as root this option is required, and
+    cannot name the root user. The pid file, if any, is written before
+    switching user. This option is only available on Unix platforms.</dd>
 
     <dt><code>-R<var>round</var></code></dt>
     <dd>Specify <var>round</var> as the amount to round sizes up to, to

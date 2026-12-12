@@ -1,7 +1,8 @@
 <?xml version="1.0" ?>
 <!DOCTYPE manualpage SYSTEM "../style/manualpage.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1933948 -->
+<!-- English Revision: -->
+<!-- $LastChangedRevision$ -->
 <!-- French translation : Lucien GENTIS -->
 <!-- Reviewed by : Vincent Deffontaines -->
 
@@ -150,7 +151,9 @@ graceful-stop</code>.</dd>
 Avec cette option, le script parcourt le fichier de configuration et
 renvoie soit <code>Syntax Ok</code>, soit des informations détaillées à
 propos des éventuelles erreurs de syntaxe. Equivalent à <code>apachectl
--t</code>.</dd>
+-t</code>. Les arguments suivants sont transmis à <program>httpd</program>, de
+sorte que <code>apachectl configtest -f <var>file</var></code> teste le
+fichier de configuration donné.</dd>
 
 </dl>
 

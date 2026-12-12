@@ -109,6 +109,8 @@ typedef struct {
     const char *etag;
     unsigned int flags;
     int bufsz;
+    apr_size_t maxbufsz;
+    int maxbufsz_set;
     apr_hash_t *links;
     apr_array_header_t *events;
     const char *charset_out;
@@ -129,9 +131,38 @@ typedef struct {
     char rbuf[4];
     apr_size_t rlen;
     apr_size_t rmin;
+    int overflow;       /* buffered text went over the limit */
 } saxctxt;
 
 #define DEFAULT_BUFSZ (8192)
+
+/* Cleaning up documents to HTML 4.01 or XHTML 1.0 relies on the element
+ * and attribute tables which libxml2 2.14 no longer has.
+ */
+#if LIBXML_VERSION < 21400
+#define PROXY_HTML_ENFORCE 1
+#endif
+
+#ifndef PROXY_HTML_ENFORCE
+/* Elements which have no content and no end tag. */
+static const char *const empty_elts[] = {
+    "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame",
+    "hr", "img", "input", "isindex", "keygen", "link", "meta", "param",
+    "source", "track", "wbr", NULL
+};
+
+static int is_empty_elt(const char *name)
+{
+    const char *const *e;
+
+    for (e = empty_elts; *e; e++) {
+        if (!ap_cstr_casecmp(name, *e))
+            return 1;
+    }
+    return 0;
+}
+#endif
+#define DEFAULT_MAXBUFSZ (1024 * 1024)
 
 #define NORM_LC 0x1
 #define NORM_MSSLASH 0x2
@@ -140,6 +171,7 @@ static htmlSAXHandler sax;
 
 typedef enum { ATTR_IGNORE, ATTR_URI, ATTR_EVENT } rewrite_t;
 
+#ifdef PROXY_HTML_ENFORCE
 static const char *const fpi_html =
         "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\">\n";
 static const char *const fpi_html_legacy =
@@ -148,6 +180,7 @@ static const char *const fpi_xhtml =
         "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n";
 static const char *const fpi_xhtml_legacy =
         "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n";
+#endif
 static const char *const fpi_html5 = "<!DOCTYPE html>\n";
 static const char *const html_etag = ">";
 static const char *const xhtml_etag = " />";
@@ -328,12 +361,40 @@ static void dump_content(saxctxt *ctx)
     AP_fwrite(ctx, ctx->vb.buf, ctx->vb.strlen, 1);
     ap_varbuf_free(&temp);
 }
+
+/* Buffer text which is rewritten when the element ends.  If the buffer
+ * would grow beyond ProxyHTMLMaxBufSize, write out what it holds and
+ * pass through the rest of the text up to the end of the element,
+ * none of it rewritten.
+ */
+static void buffer_text(saxctxt *ctx, const char *chars, apr_size_t length)
+{
+    apr_size_t max = ctx->cfg->maxbufsz;
+
+    if (!ctx->overflow && max
+        && (ctx->vb.strlen > max || length > max - ctx->vb.strlen)) {
+        ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, ctx->f->r, APLOGNO(10706)
+                      "Inline script, stylesheet or comment larger than "
+                      "ProxyHTMLMaxBufSize (%" APR_SIZE_T_FMT
+                      " bytes), not rewritten", max);
+        AP_fwrite(ctx, ctx->vb.buf, ctx->vb.strlen, 0);
+        ctx->vb.strlen = 0;
+        ctx->overflow = 1;
+    }
+    if (ctx->overflow) {
+        AP_fwrite(ctx, chars, length, 0);
+    }
+    else {
+        ap_varbuf_strmemcat(&ctx->vb, chars, length);
+    }
+}
+
 static void pcdata(void *ctxt, const xmlChar *uchars, int length)
 {
     const char *chars = (const char*) uchars;
     saxctxt *ctx = (saxctxt*) ctxt;
     if (ctx->cfg->extfix) {
-        ap_varbuf_strmemcat(&ctx->vb, chars, length);
+        buffer_text(ctx, chars, length);
     }
     else {
         /* not sure if this should force-flush
@@ -350,9 +411,9 @@ static void pcomment(void *ctxt, const xmlChar *uchars)
         return;
 
     if (ctx->cfg->extfix) {
-        ap_varbuf_strcat(&ctx->vb, "<!--");
-        ap_varbuf_strcat(&ctx->vb, chars);
-        ap_varbuf_strcat(&ctx->vb, "-->");
+        buffer_text(ctx, "<!--", 4);
+        buffer_text(ctx, chars, strlen(chars));
+        buffer_text(ctx, "-->", 3);
     }
     else {
         ap_fputs(ctx->f->next, ctx->bb, "<!--");
@@ -360,11 +421,14 @@ static void pcomment(void *ctxt, const xmlChar *uchars)
         ap_fputs(ctx->f->next, ctx->bb, "-->");
     }
 }
+
 static void pendElement(void *ctxt, const xmlChar *uname)
 {
     saxctxt *ctx = (saxctxt*) ctxt;
     const char *name = (const char*) uname;
+#ifdef PROXY_HTML_ENFORCE
     const htmlElemDesc* desc = htmlTagLookup(uname);
+    int empty = desc && desc->empty;
 
     if ((ctx->cfg->doctype == fpi_html) || (ctx->cfg->doctype == fpi_xhtml)) {
         /* enforce html */
@@ -378,6 +442,9 @@ static void pendElement(void *ctxt, const xmlChar *uname)
         if (!desc)
             return;
     }
+#else
+    int empty = is_empty_elt(name);
+#endif
     /* TODO - implement HTML "allowed here" using the stack */
     /* nah.  Keeping the stack is too much overhead */
 
@@ -385,7 +452,8 @@ static void pendElement(void *ctxt, const xmlChar *uname)
         dump_content(ctx);
         ctx->vb.strlen = 0;     /* having dumped it, we can re-use the memory */
     }
-    if (!desc || !desc->empty) {
+    ctx->overflow = 0;
+    if (!empty) {
         ap_fprintf(ctx->f->next, ctx->bb, "</%s>", name);
     }
 }
@@ -393,7 +461,10 @@ static void pendElement(void *ctxt, const xmlChar *uname)
 static void pstartElement(void *ctxt, const xmlChar *uname,
                           const xmlChar** uattrs)
 {
+#ifdef PROXY_HTML_ENFORCE
     int required_attrs;
+    int enforce = 0;
+#endif
     int num_match;
     size_t offs, len;
     rewrite_t is_uri;
@@ -412,13 +483,21 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
     int i;
     const char *name = (const char*) uname;
     const char** attrs = (const char**) uattrs;
+#ifdef PROXY_HTML_ENFORCE
     const htmlElemDesc* desc = htmlTagLookup(uname);
+    int empty = desc && desc->empty;
+#else
+    int empty = is_empty_elt(name);
+#endif
     urlmap *themap = ctx->map;
+    const char *accept_charset = NULL;
     struct ap_varbuf temp;
+
+
 #ifdef HAVE_STACK
     const void** descp;
 #endif
-    int enforce = 0;
+#ifdef PROXY_HTML_ENFORCE
     if ((ctx->cfg->doctype == fpi_html) || (ctx->cfg->doctype == fpi_xhtml)) {
         /* enforce html */
         if (!desc || desc->depr) {
@@ -438,25 +517,44 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
         }
         enforce = 1;
     }
+#endif
 #ifdef HAVE_STACK
     descp = apr_array_push(ctx->stack);
     *descp = desc;
     /* TODO - implement HTML "allowed here" */
 #endif
 
+    /* PR#64443: for <FORM>, insert accept-charset attribute if necessary
+     * It's necessary if we've changed the charset (i.e. input not UTF-8)
+     *  UNLESS someone has taken charge.
+     * If there's already an accept-charset, then the backend is in charge.
+     * If ProxyHTMLCharsetOut is set, the sysop has taken charge.
+     */
+    if ((xml2enc_charset != NULL) && (ctx->cfg->charset_out == NULL)
+        && !strcasecmp(name, "FORM")) {
+        xmlCharEncoding enc;
+        if ((xml2enc_charset(ctx->f->r, &enc, &accept_charset) != APR_SUCCESS)
+            || (enc == XML_CHAR_ENCODING_UTF8)) {
+            accept_charset = NULL;  /* Now pay attention if not NULL */
+        }
+    }
+
     ap_varbuf_init(ctx->f->r->pool, &temp, 0);
 
     ap_fputc(ctx->f->next, ctx->bb, '<');
     ap_fputs(ctx->f->next, ctx->bb, name);
 
+#ifdef PROXY_HTML_ENFORCE
     required_attrs = 0;
     if ((enforce > 0) && (desc != NULL) && (desc->attrs_req != NULL))
         for (a = desc->attrs_req; *a; a++)
             ++required_attrs;
+#endif
 
     if (attrs) {
         linkattrs = apr_hash_get(ctx->cfg->links, name, APR_HASH_KEY_STRING);
         for (a = attrs; *a; a += 2) {
+#ifdef PROXY_HTML_ENFORCE
             if (desc && enforce > 0) {
                 switch (htmlAttrAllowed(desc, (xmlChar*)*a, 2-enforce)) {
                 case HTML_INVALID:
@@ -476,6 +574,7 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
                     break;
                 }
             }
+#endif
             ctx->vb.strlen = 0;
             ctx->vb.buf[0] = '\0';
             if (a[1]) {
@@ -687,20 +786,32 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
                 pcharacters(ctx, (const xmlChar*)ctx->vb.buf, ctx->vb.strlen);
                 ap_fputc(ctx->f->next, ctx->bb, '"');
             }
+            /* PR#64443: watch for accept-charset from backend */
+            if (accept_charset && !strcasecmp(a[0], "accept-charset")) {
+                accept_charset = NULL;
+            }
         }
     }
+    /* PR#64443: we've seen all we need, so add accept-charset if necessary */
+    if (accept_charset != NULL) {
+        ap_fprintf(ctx->f->next, ctx->bb, " accept-charset=\"%s\"",
+                   accept_charset);
+    }
     ctx->vb.strlen = 0;
-    if (desc && desc->empty)
+    ctx->overflow = 0;
+    if (empty)
         ap_fputs(ctx->f->next, ctx->bb, ctx->cfg->etag);
     else
         ap_fputc(ctx->f->next, ctx->bb, '>');
 
+#ifdef PROXY_HTML_ENFORCE
     if ((enforce > 0) && (required_attrs > 0)) {
         /* if there are more required attributes than we found then complain */
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, ctx->f->r, APLOGNO(01420)
                       "HTML element %s is missing %d required attributes",
                       name, required_attrs);
     }
+#endif
     ap_varbuf_free(&temp);
 }
 
@@ -723,7 +834,12 @@ static meta *metafix(request_rec *r, const char *buf, apr_size_t len)
         while (!apr_isalpha(*++p));
         for (q = p; apr_isalnum(*q) || (*q == '-'); ++q);
         header = apr_pstrmemdup(r->pool, p, q-p);
-        if (ap_cstr_casecmpn(header, "Content-", 8)) {
+        if (!ap_cstr_casecmpn(header, "Content-Type", 12)) {
+            ret = apr_palloc(r->pool, sizeof(meta));
+            ret->start = offs+pmatch[0].rm_so;
+            ret->end = offs+pmatch[0].rm_eo;
+        }
+        else {
             /* find content=... string */
             p = apr_strmatch(seek_content, buf+offs+pmatch[0].rm_so,
                               pmatch[0].rm_eo - pmatch[0].rm_so);
@@ -750,11 +866,6 @@ static meta *metafix(request_rec *r, const char *buf, apr_size_t len)
                     break;
                 }
             }
-        }
-        else if (!ap_cstr_casecmpn(header, "Content-Type", 12)) {
-            ret = apr_palloc(r->pool, sizeof(meta));
-            ret->start = offs+pmatch[0].rm_so;
-            ret->end = offs+pmatch[0].rm_eo;
         }
         if (header && content) {
 #ifndef GO_FASTER
@@ -813,15 +924,30 @@ static const char *interpolate_vars(request_rec *r, const char *str)
     }
     return str;
 }
+/* Whether any rule has a regex which is compiled per request. */
+static int has_request_regex(const urlmap *map)
+{
+    for (; map; map = map->next) {
+        if ((map->flags & M_REGEX) && (map->flags & M_INTERPOLATE_FROM))
+            return 1;
+    }
+    return 0;
+}
+
+/* Build the map for this request.  Conditions and interpolation only
+ * apply with ProxyHTMLInterp on; without it the pattern of a regex rule
+ * flagged for interpolation is compiled as written.
+ */
 static void fixup_rules(saxctxt *ctx)
 {
     urlmap *newp;
     urlmap *p;
     urlmap *prev = NULL;
     request_rec *r = ctx->f->r;
+    int interp = ctx->cfg->interp;
 
     for (p = ctx->cfg->map; p; p = p->next) {
-        if (p->cond != NULL) {
+        if (interp && p->cond != NULL) {
             const char *err;
             int ok = ap_expr_exec(r, p->cond, &err);
             if (err) {
@@ -836,15 +962,23 @@ static void fixup_rules(saxctxt *ctx)
         newp = apr_pmemdup(r->pool, p, sizeof(urlmap));
 
         if (newp->flags & M_INTERPOLATE_FROM) {
-            newp->from.c = interpolate_vars(r, newp->from.c);
+            if (interp)
+                newp->from.c = interpolate_vars(r, newp->from.c);
             if (!newp->from.c || !*newp->from.c)
                 continue;        /* don't use empty from-pattern */
             if (newp->flags & M_REGEX) {
-                newp->from.r = ap_pregcomp(r->pool, newp->from.c,
-                                           newp->regflags);
+                const char *pattern = newp->from.c;
+
+                newp->from.r = ap_pregcomp(r->pool, pattern, newp->regflags);
+                if (!newp->from.r) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10705)
+                                  "ProxyHTMLURLMap: could not compile "
+                                  "regex '%s', rule ignored", pattern);
+                    continue;
+                }
             }
         }
-        if (newp->flags & M_INTERPOLATE_TO) {
+        if (interp && (newp->flags & M_INTERPOLATE_TO)) {
             newp->to = interpolate_vars(r, newp->to);
         }
         /* evaluate p->cond; continue if unsatisfied */
@@ -896,7 +1030,6 @@ static saxctxt *check_filter_init (ap_filter_t *f)
 #ifndef GO_FASTER
             ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, f->r, "%s", errmsg);
 #endif
-            ap_remove_output_filter(f);
             return NULL;
         }
 
@@ -909,7 +1042,7 @@ static saxctxt *check_filter_init (ap_filter_t *f)
         ap_varbuf_init(f->r->pool, &fctx->vb, bufsz);
         apr_table_unset(f->r->headers_out, "Content-Length");
 
-        if (cfg->interp)
+        if (cfg->interp || has_request_regex(cfg->map))
             fixup_rules(fctx);
         else
             fctx->map = cfg->map;
@@ -933,41 +1066,42 @@ static void prepend_rbuf(saxctxt *ctxt, apr_bucket_brigade *bb)
 
 static apr_status_t proxy_html_filter(ap_filter_t *f, apr_bucket_brigade *bb)
 {
-    apr_bucket* b;
-    meta *m = NULL;
     xmlCharEncoding enc;
-    const char *buf = 0;
-    apr_size_t bytes = 0;
+    const char *buf;
+    apr_size_t bytes;
 #ifndef USE_OLD_LIBXML2
     int xmlopts = XML_PARSE_RECOVER | XML_PARSE_NONET |
                   XML_PARSE_NOBLANKS | XML_PARSE_NOERROR | XML_PARSE_NOWARNING;
 #endif
 
     saxctxt *ctxt = check_filter_init(f);
-    if (!ctxt)
+    if (!ctxt) {
+        ap_remove_output_filter(f);
         return ap_pass_brigade(f->next, bb);
-    for (b = APR_BRIGADE_FIRST(bb);
-         b != APR_BRIGADE_SENTINEL(bb);
-         b = APR_BUCKET_NEXT(b)) {
+    }
+
+    while (!APR_BRIGADE_EMPTY(bb)) {
+        apr_bucket *b = APR_BRIGADE_FIRST(bb);
+
         if (APR_BUCKET_IS_METADATA(b)) {
             if (APR_BUCKET_IS_EOS(b)) {
                 if (ctxt->parser != NULL) {
                     consume_buffer(ctxt, "", 0, 1);
+                    APR_BRIGADE_PREPEND(bb, ctxt->bb);
                 }
                 else {
-                    prepend_rbuf(ctxt, ctxt->bb);
+                    prepend_rbuf(ctxt, bb);
                 }
-                APR_BRIGADE_INSERT_TAIL(ctxt->bb,
-                    apr_bucket_eos_create(ctxt->bb->bucket_alloc));
-                ap_pass_brigade(ctxt->f->next, ctxt->bb);
-                apr_brigade_cleanup(ctxt->bb);
+                ap_remove_output_filter(f);
+                return ap_pass_brigade(f->next, bb);
             }
             else if (APR_BUCKET_IS_FLUSH(b)) {
                 /* pass on flush, except at start where it would cause
                  * headers to be sent before doc sniffing
                  */
                 if (ctxt->parser != NULL) {
-                    ap_fflush(ctxt->f->next, ctxt->bb);
+                    ap_fflush(f->next, ctxt->bb);
+                    apr_brigade_cleanup(ctxt->bb);
                 }
             }
         }
@@ -984,6 +1118,7 @@ static apr_status_t proxy_html_filter(ap_filter_t *f, apr_bucket_brigade *bb)
                 if (ctxt->rmin < sizeof(ctxt->rbuf)) {
                     memcpy(ctxt->rbuf + ctxt->rlen, buf, bytes);
                     ctxt->rlen += bytes;
+                    apr_bucket_delete(b);
                     continue;
                 }
                 if (ctxt->rlen && ctxt->rlen < sizeof(ctxt->rbuf)) {
@@ -1047,27 +1182,28 @@ static apr_status_t proxy_html_filter(ap_filter_t *f, apr_bucket_brigade *bb)
                     ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, f->r, APLOGNO(01423)
                                   "Unsupported parser opts %x", xmlopts);
 #endif
-                if (ctxt->cfg->metafix)
-                    m = metafix(f->r, buf, bytes);
-                if (m) {
-                    consume_buffer(ctxt, buf, m->start, 0);
-                    consume_buffer(ctxt, buf+m->end, bytes-m->end, 0);
-                }
-                else {
-                    consume_buffer(ctxt, buf, bytes, 0);
+                if (ctxt->cfg->metafix) {
+                    meta *m = metafix(f->r, buf, bytes);
+                    if (m) {
+                        consume_buffer(ctxt, buf, m->start, 0);
+                        buf += m->end;
+                        bytes -= m->end;
+                    }
                 }
             }
-            else {
-                consume_buffer(ctxt, buf, bytes, 0);
-            }
+            consume_buffer(ctxt, buf, bytes, 0);
         }
         else {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, f->r, APLOGNO(01424)
                           "Error in bucket read");
         }
+
+        apr_bucket_delete(b);
     }
-    /*ap_fflush(ctxt->f->next, ctxt->bb);        // uncomment for debug */
-    apr_brigade_cleanup(bb);
+#if 0  /* uncomment for debug */
+    ap_fflush(f->next, ctxt->bb);
+    apr_brigade_cleanup(ctxt->bb);
+#endif
     return APR_SUCCESS;
 }
 
@@ -1077,6 +1213,7 @@ static void *proxy_html_config(apr_pool_t *pool, char *x)
     ret->doctype = DEFAULT_DOCTYPE;
     ret->etag = DEFAULT_ETAG;
     ret->bufsz = DEFAULT_BUFSZ;
+    ret->maxbufsz = DEFAULT_MAXBUFSZ;
     /* ret->interp = 1; */
     /* don't initialise links and events until they get set/used */
     return ret;
@@ -1116,6 +1253,8 @@ static void *proxy_html_merge(apr_pool_t *pool, void *BASE, void *ADD)
                     ? base->doctype : add->doctype;
     conf->etag = (add->etag == DEFAULT_ETAG) ? base->etag : add->etag;
     conf->bufsz = add->bufsz;
+    conf->maxbufsz = add->maxbufsz_set ? add->maxbufsz : base->maxbufsz;
+    conf->maxbufsz_set = add->maxbufsz_set | base->maxbufsz_set;
     if (add->flags & NORM_RESET) {
         conf->flags = add->flags ^ NORM_RESET;
         conf->metafix = add->metafix;
@@ -1153,18 +1292,22 @@ static const char *comp_urlmap(cmd_parms *cmd, urlmap *newmap,
         | REGFLAG(M_INTERPOLATE_TO,flags,'V')
         | REGFLAG(M_INTERPOLATE_FROM,flags,'v');
 
+    newmap->regflags
+        = REGFLAG(AP_REG_EXTENDED,flags,'x')
+        | REGFLAG(AP_REG_ICASE,flags,'i')
+        | REGFLAG(AP_REG_NOSUB,flags,'n')
+        | REGFLAG(AP_REG_NEWLINE,flags,'s');
+    newmap->to = to;
+
     if ((newmap->flags & M_INTERPOLATE_FROM) || !(newmap->flags & M_REGEX)) {
         newmap->from.c = from;
-        newmap->to = to;
     }
     else {
-        newmap->regflags
-            = REGFLAG(AP_REG_EXTENDED,flags,'x')
-            | REGFLAG(AP_REG_ICASE,flags,'i')
-            | REGFLAG(AP_REG_NOSUB,flags,'n')
-            | REGFLAG(AP_REG_NEWLINE,flags,'s');
         newmap->from.r = ap_pregcomp(cmd->pool, from, newmap->regflags);
-        newmap->to = to;
+        if (!newmap->from.r) {
+            return apr_pstrcat(cmd->pool, "ProxyHTMLURLMap: could not "
+                               "compile regex '", from, "'", NULL);
+        }
     }
     if (cond != NULL) {
         /* back-compatibility: support old-style ENV expressions
@@ -1234,6 +1377,7 @@ static const char *set_doctype(cmd_parms *cmd, void *CFG,
                                const char *t, const char *l)
 {
     proxy_html_conf *cfg = (proxy_html_conf *)CFG;
+#ifdef PROXY_HTML_ENFORCE
     if (!strcasecmp(t, "xhtml")) {
         cfg->etag = xhtml_etag;
         if (l && !strcasecmp(l, "legacy"))
@@ -1248,6 +1392,12 @@ static const char *set_doctype(cmd_parms *cmd, void *CFG,
         else
             cfg->doctype = fpi_html;
     }
+#else
+    if (!strcasecmp(t, "xhtml") || !strcasecmp(t, "html")) {
+        return "ProxyHTMLDocType HTML and XHTML are not available "
+               "with libxml2 2.14 or later";
+    }
+#endif
     else if (!strcasecmp(t, "html5")) {
         cfg->etag = html_etag;
         cfg->doctype = fpi_html5;
@@ -1273,6 +1423,25 @@ static const char *set_flags(cmd_parms *cmd, void *CFG, const char *arg)
         else if (!strcasecmp(arg, "reset"))
             cfg->flags |= NORM_RESET;
     }
+    return NULL;
+}
+
+static const char *set_maxbufsz(cmd_parms *cmd, void *CFG, const char *arg)
+{
+    proxy_html_conf *cfg = CFG;
+    apr_off_t max;
+    apr_status_t rv;
+
+    rv = ap_size_parameter_parse(arg, &max);
+    if (rv == APR_ERANGE) {
+        return "ProxyHTMLMaxBufSize value too large";
+    }
+    if (rv != APR_SUCCESS || max < 0) {
+        return "ProxyHTMLMaxBufSize must be a non-negative integer "
+               "optionally suffixed with 'b', 'k', 'm' or 'g'";
+    }
+    cfg->maxbufsz = (apr_size_t)max;
+    cfg->maxbufsz_set = 1;
     return NULL;
 }
 
@@ -1334,6 +1503,10 @@ static const command_rec proxy_html_cmds[] = {
     AP_INIT_TAKE1("ProxyHTMLBufSize", ap_set_int_slot,
                   (void*)APR_OFFSETOF(proxy_html_conf, bufsz),
                   RSRC_CONF|ACCESS_CONF, "Buffer size"),
+    AP_INIT_TAKE1("ProxyHTMLMaxBufSize", set_maxbufsz, NULL,
+                  RSRC_CONF|ACCESS_CONF,
+                  "Maximum size of a script, stylesheet or comment which "
+                  "is rewritten, 0 for no limit"),
     AP_INIT_TAKE1("ProxyHTMLCharsetOut", ap_set_string_slot,
                   (void*)APR_OFFSETOF(proxy_html_conf, charset_out),
                   RSRC_CONF|ACCESS_CONF, "Usage: ProxyHTMLCharsetOut charset"),

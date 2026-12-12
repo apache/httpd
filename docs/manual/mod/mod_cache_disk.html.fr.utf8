@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Modules</a></div>
@@ -50,7 +50,7 @@ cache HTTP.</td></tr>
     support&eacute;e actuellement par ce module.</p>
 
     <p>Les mises &agrave; jour atomiques du cache pour les fichiers d'en-t&ecirc;te
-    et de corps peuvent &ecirc;tre effectu&eacute;es sans verrouillage en
+    et de corps peuvent &ecirc;tre effectu&eacute;es sans verrouillageen
     enregistrant les num&eacute;ros d'inode et de p&eacute;riph&eacute;rique du fichier de
     corps dans le fichier d'en-t&ecirc;te. Ceci implique que les entr&eacute;es du
     cache d&eacute;plac&eacute;es manuellement dans le cache seront ignor&eacute;es.</p>
@@ -160,15 +160,25 @@ cache.</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>&gt;La taille maximale (en octets) d'un document pour pouvoir
 &ecirc;tre stock&eacute; dans le cache</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheMaxFileSize <var>octets</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheMaxFileSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>CacheMaxFileSize 1000000</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
 </table>
     <p>La directive <code class="directive">CacheMaxFileSize</code> permet de
     d&eacute;finir la taille maximale d'un document, en octets, pour que
     celui-ci puisse faire l'objet d'un stockage dans le cache.</p>
+
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets, sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>10M</code> est &eacute;quivalent &agrave;
+    <code>10485760</code>.</p>
 
     <pre class="prettyprint lang-config">CacheMaxFileSize 64000</pre>
 
@@ -179,15 +189,25 @@ cache.</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>La taille minimale (en octets) d'un document pour pouvoir
 &ecirc;tre stock&eacute; dans le cache</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheMinFileSize <var>octets</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheMinFileSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>CacheMinFileSize 1</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
 </table>
     <p>La directive <code class="directive">CacheMinFileSize</code> permet de
     d&eacute;finir la taille minimale d'un document, en octets, pour que
     celui-ci puisse faire l'objet d'un stockage dans le cache.</p>
+
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets, sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>1K</code> est &eacute;quivalent &agrave;
+    <code>1024</code>.</p>
 
     <pre class="prettyprint lang-config">CacheMinFileSize 64</pre>
 
@@ -198,11 +218,14 @@ cache.</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>La quantit&eacute; minimale (en octets) de donn&eacute;es &agrave; lire et &agrave;
 mettre en cache avant de les envoyer au client</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheReadSize <var>octets</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>CacheReadSize <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>CacheReadSize 0</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel, r&eacute;pertoire, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_cache_disk</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
 </table>
     <p>La directive <code class="directive">CacheReadSize</code> permet de
     d&eacute;finir la quantit&eacute; minimale de donn&eacute;es, en octets, &agrave; lire depuis le
@@ -217,6 +240,13 @@ mettre en cache avant de les envoyer au client</td></tr>
     <p>Cette directive ne prend effet que lorsque les donn&eacute;es sont
     enregistr&eacute;es dans le cache, et non lorsque les donn&eacute;es sont servies &agrave;
     partir du cache.</p>
+
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets, sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>100K</code> est &eacute;quivalent &agrave;
+    <code>102400</code>.</p>
   
     <pre class="prettyprint lang-config">CacheReadSize 102400</pre>
 

@@ -1,5 +1,490 @@
                                                          -*- coding: utf-8 -*-
+Changes with Apache 2.4.73
+
 Changes with Apache 2.4.72
+
+  *) SECURITY: CVE-2026-58577: mod_http2 Use-After-Free in nghttp2
+     user_data (cve.mitre.org)
+     Incomplete cleanup in mod_http2 in Apache HTTP Server 2.4.58
+     through 2.4.71 leaves a stale reference to an HTTP/2 stream
+     reset by the client before request processing starts.
+     This issue affects Apache HTTP Server: from 2.4.58 through
+     2.4.71. GitHub releases of mod_http2 from  v2.0.25 through
+     v2.0.42 are affected.
+     Credits: yuzi
+
+  *) SECURITY: CVE-2026-141404: mod_http2 assertion in stream setup
+     (cve.mitre.org)
+     Reachable assertion in mod_http2 in Apache HTTP Server 2.4.55
+     through 2.4.71 allows an unauthenticated client to cause a
+     denial of service (child process abort, dropping concurrent
+     connections) via a crafted HTTP/2 connection that sends DATA for
+     a stream reset after the client's own GOAWAY. GitHub releases of
+     mod_http2 from v2.0.8 through v2.0.42 are vulnerable to this
+     issue.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Aviral Srivastava
+
+  *) SECURITY: CVE-2026-140065: mod_ssl per-directory SSLVerifyDepth
+     bypass (cve.mitre.org)
+     Improper certificate validation in mod_ssl in Apache HTTP Server
+     2.4.20 through 2.4.71 allows a client holding a certificate
+     issued by a trusted CA to access a location restricted by a
+     lower per-directory SSLVerifyDepth via a certificate chain
+     longer than that depth allows.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Yuqi Qiu and Xiang Li, Nankai University, AOSP Lab
+
+  *) SECURITY: CVE-2026-138785: mod_http2 race condition in allocator
+     (cve.mitre.org)
+     Race condition in the mod_http2 worker pool in Apache HTTP
+     Server 2.4.55 through 2.4.71 allows a remote client to cause a
+     denial of service (memory corruption and child process crash)
+     via HTTP/2 request bursts timed to coincide with idle worker
+     thread exit. GitHub releases of mod_http2 from v2.0.5 through
+     v2.0.42 are affected.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: opopbear
+
+  *) SECURITY: CVE-2026-138782: mod_http2 method pseudo-header NULL
+     pointer dereference (cve.mitre.org)
+     NULL pointer dereference in mod_http2 in Apache HTTP Server
+     2.4.47 through 2.4.71 allows an unauthenticated client to cause
+     a denial of service (child process crash) via an HTTP/2 request
+     whose :method pseudo-header field exceeds LimitRequestLine and
+     is not the first field of the header block. GitHub releases of
+     mod_http2 from v1.15.17 through v2.0.42 are vulnerable to this
+     issue.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: yyanyan1211 (GitHub/yyanyan1211)
+
+  *) SECURITY: CVE-2026-137884: mod_http2 mmap() use-after-free
+     (cve.mitre.org)
+     Use after free (race condition on shared apr_mmap_t state) in
+     mod_http2 in Apache HTTP Server 2.4.55 through 2.4.71 on all
+     platforms allows an unauthenticated client to cause a denial of
+     service (child process crash) via crafted HTTP/2 requests for
+     content produced by an output filter such as mod_include, when
+     EnableMMAP is on and H2CopyFiles is off.
+     Users are recommended to upgrade to version 2.4.71, which fixes
+     this issue.
+     Credits: Craig Young
+
+  *) SECURITY: CVE-2026-137827: mod_http2 RCE via host name lookups
+     (cve.mitre.org)
+     Missing synchronization in mod_http2 in Apache HTTP Server
+     2.4.17 through 2.4.71 allows a remote attacker to corrupt heap
+     memory and crash a child process, possibly leading to remote
+     code execution, via concurrent HTTP/2 requests to a resource
+     that requires a reverse DNS lookup of the client address. Only
+     servers with HTTP/2 enabled in a configuration which performs
+     reverse DNS lookups of the client address (such as "Require
+     host" or "HostnameLookups On") are affected. All releases of
+     mod_http2 from GitHub are affected by this issue.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Bartlomiej Dmitruk at striga.ai
+
+  *) SECURITY: CVE-2026-136280: event MPM defer_linger_chain UAF
+     (cve.mitre.org)
+     Race condition in the event MPM of Apache Software Foundation
+     Apache HTTP Server 2.4.28 through 2.4.71 allows an
+     unauthenticated remote client to trigger a use after free and
+     crash a child process via sustained keep-alive connections that
+     are closed while all worker threads are busy.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Guy Moria, Factorial Security
+
+  *) SECURITY: CVE-2026-135118: mod_authnz_ldap incorrect
+     authorization with "AuthLDAPCompareDNOnServer  ON" and "Require
+     ldap-dn" (cve.mitre.org)
+     Incorrect authorization vulnerability in Apache HTTP Server's
+     mod_authnz_ldap with both of "AuthLDAPCompareDNOnServer  ON" and
+     "Require ldap-dn" configured.
+     This issue affects Apache HTTP Server: from 2.4.0 through 2.4.71.
+     Credits: The Apache Software Foundation
+
+  *) SECURITY: CVE-2026-130902: htcacheclean escalation of privileges
+     (cve.mitre.org)
+     Race condition enabling link following in htcacheclean in Apache
+     HTTP Server 2.4.71 and earlier on Unix platforms allows a local
+     user with write access to the cache directory to delete files
+     outside the cache directory if the htcacheclean process is run
+     as root.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: sungbyeongchan
+
+  *) SECURITY: CVE-2026-130807: mod_ssl UAF in connection shutdown
+     with HTTP/2 (cve.mitre.org)
+     Use after free in mod_ssl in Apache Software Foundation Apache
+     HTTP Server 2.4.17 through 2.4.71 on all platforms allows an
+     unauthenticated client to crash a child process or possibly
+     execute arbitrary code via a TLS protocol error sent on an
+     HTTP/2 connection while requests are in progress.
+     Credits: Simon Scannell and Anthony Weems of the Google Cloud
+     Vulnerability Research team
+
+  *) SECURITY: CVE-2026-128881: mod_authn_socache race conditions
+     (cve.mitre.org)
+     A race condition in the socache retrieval path of
+     mod_authn_socache in Apache HTTP Server 2.4.x through 2.4.71 on
+     all platforms allows an unauthenticated client to crash worker
+     processes, and probabilistically bypass Basic/Digest
+     authentication to protected resources, via concurrent requests
+     that are not serialised against cache stores to the
+     non-thread-safe shmcb or dbm socache providers.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Lee Hyojae
+
+  *) SECURITY: CVE-2026-121991: mod_ssl: use after free affecting
+     ssl_callback_SSLVerify with per-directory SSLVerifyClient
+     (cve.mitre.org)
+     Use after free in mod_ssl in Apache HTTP Server 2.4.26 through
+     2.4.71 allows a remote unauthenticated attacker to crash a child
+     process, or to have an unverified client certificate accepted
+     for the connection and so bypass access control based on the
+     certificate's identity, via a client certificate sent after the
+     HTTP/1.1 request that triggered a TLS 1.2 renegotiation or TLS
+     1.3 post-handshake authentication for a per-directory
+     SSLVerifyClient has completed.
+     Credits: Aviral Srivastava
+
+  *) SECURITY: CVE-2026-106165: mod_ssl HTTP/2 per-location
+     authentication bypass (cve.mitre.org)
+     Race condition in mod_ssl in Apache HTTP Server 2.4.23 through
+     2.4.71 allows an unauthenticated client to bypass a
+     per-directory or per-location SSLVerifyClient require setting,
+     or cause a denial of service, via concurrent HTTP/2 requests on
+     a single TLS 1.2 connection.
+     Users are recommended to upgrade to version 2.4.72, which fixes
+     this issue.
+     Credits: Tristran Jones and Phil Brass with Atredis Partners
+
+  *) mod_md: Fix the build with OpenSSL 4.0.
+     [Michiel W. Beijen <mb x14.nl>]
+
+  *) mod_autoindex: Stop reading (and writing) one byte past the end of a
+     file description when it ends inside an unterminated "&" entity or "<"
+     tag, as a ScanHTMLTitles title can.  [arshiya tabasum]
+
+  *) core: Fix the generic error page describing a non-error status (e.g.
+     a 2xx forced by mod_alias's "Redirect" directive) as "an error" when
+     it occurs while processing an ErrorDocument.
+     PR 69101 [Arturo Bernal]
+
+  *) mod_proxy_balancer: Set up the balancers in each child before the
+     watchdogs of mod_proxy_hcheck and mod_proxy_beacon use them.
+     [Jim Jagielski]
+
+  *) mod_md: Fix a race in md_asn1_time_get() that could report a
+     certificate's notBefore/notAfter time off by one second,
+     intermittently breaking exact-timestamp checks.
+
+  *) mod_session: Save a session created in a request that came in with an
+     expired session, or with one that cannot be decoded. A login through
+     mod_auth_form was lost in that case. PR 56052.
+     [Eric Covener, Arturo Bernal]
+
+  *) mod_ssl: Fail when parsing SSLProtocol if the configuration 
+     would prevent use of all protocols.
+     [Michael Kaufmann <mail michael-kaufmann.ch>]
+
+  *) mod_lua: Cap memory use of r:wsread(), r:requestbody(), r:regex()
+     and other request methods.  [Joe Orton]
+
+  *) core: Do not offer 'h2' via the Upgrade response header on TLS
+     connections. RFC 9113 requires HTTP/2 over TLS to be negotiated
+     via ALPN only. PR 59311
+
+  *) mod_dav: Do not list TRACE in the Allow field of an OPTIONS response when
+     TraceEnable is off. PR 70264
+
+  *) mod_ldap: Fix a memory leak: util_ald_create_caches() leaked the
+     three per-URL caches it had just created whenever the shared URL
+     cache was full and the purge could not free an entry. PR 70319
+     [Arturo Bernal]
+
+  *) mod_proxy_balancer: Keep the balancers and their members set up until
+     the child process exits, for threads that may still use them.
+     [Jim Jagielski]
+
+  *) mod_autoindex: Emit the charset given by "IndexOptions Charset=" in a
+     <meta> tag of the generated page for HTML 4.01 as well as XHTML, ahead
+     of the page title.  PR 69930.
+
+  *) mpm_event, mpm_worker: Show the current ServerLimit value in the
+     "scoreboard is full" error message.  PR 69462
+     [Arnab Mondal]
+
+  *) mod_http2: Internally identify as the httpd release version (2.4.x)
+     rather than carrying an independent version string.  [Joe Orton]
+
+  *) mod_auth_digest: Increase the default AuthDigestShmemSize to 8192
+     bytes, tracking around 140 clients rather than around 12.
+     [Joe Orton]
+
+  *) mod_ssl: Fix TLS connections failing after a read timeout when built
+     against OpenSSL 4.0, which broke uploads proxied by mod_proxy_http2.
+     [Joe Orton]
+
+  *) worker, event: Avoid possible hangs and crashes during shutdown of
+     child processes that fail to start their configured threads.
+     [Yann Ylavic, Eric Covener]
+
+  *) core: Add ap_size_parameter_parse() and use it to reject malformed
+     ScriptLogLength, ScriptLogBuffer, BufferSize, AuthFormSize, and
+     mod_cache_disk and mod_cache_socache size and time values.
+     [Arturo Bernal]
+
+  *) mod_proxy_html: Fix a crash if a ProxyHTMLURLMap regex using
+     interpolated variables was invalid, and fail at startup for any
+     other invalid regex.  [Joe Orton]
+
+  *) core: Fail startup or restart when a duplicated listening socket
+     cannot be initialized, instead of continuing with a broken listener.
+     PR 70106. [Xuqing Yang]
+
+  *) mod_ssl: Fix "Require ssl-verify-client" always denying a request on
+     an HTTP/2 secondary connection, even when the client presented a
+     valid certificate and the handshake itself already verified it.
+     PR 70284 [Arturo Bernal]
+
+  *) mod_ssl: Fix memory leak when PeerExtList() is evaluated for a
+     connection with no client certificate.
+     [Nathan Keys <professor.moody pm.me>]
+
+  *) mod_socache_redis: Fix the unit of the RedisTimeout passed to the Redis
+     client, which made the read/write timeout practically infinite.
+     PR 70193.  [Christophe JAILLET, Arturo Bernal]
+
+  *) mod_proxy_html: Add ProxyHTMLMaxBufSize, 1M by default; a larger
+     inline script, stylesheet or comment is passed through without
+     being rewritten by ProxyHTMLExtended.  [Joe Orton]
+
+  *) htdbm: Reject combinations of "-n" or "-l" with "-v", "-x", or each
+     other as a usage error, instead of crashing (SIGSEGV), printing
+     "(null)", or silently exiting 0. Also report "-l" database read
+     failures with a non-zero exit code instead of always exiting 0.
+     PR 69404 [Arturo Bernal]
+
+  *) ap_expr: Add SERVER_PROTOCOL_VERSION, ..._MAJOR, and ..._MINOR
+     variables. [Stefan Fritsch]
+
+  *) mod_auth_digest: With one-time nonces (AuthDigestNonceLifetime 0),
+     stop needlessly re-challenging a client after an error response.
+     [Joe Orton]
+
+  *) apachectl: Pass the arguments following "configtest" on to httpd, so that
+     for example -f is honoured. PR 69950
+     [Arturo Bernal]
+
+  *) core: Add AP_ARRAY_LEN() macro for determining the number of
+     elements in a fixed-size array. [Arturo Bernal]
+
+  *) mod_setenvif: SetEnvIfExpr no longer fills $N backreferences from a
+     previous rule's match, or from uninitialized memory, when its
+     expression captured nothing. $N is then empty.
+     PR 70369 [Arturo Bernal]
+
+  *) mod_dav: Escape the getcontenttype and getcontentlanguage
+     properties in PROPFIND responses.  [Joe Orton]
+
+  *) mod_ssl: Prevent Y2K bug in session handling on 32-bit platforms
+     with a 64-bit time_t.  [Daniel Ruf <daniel daniel-ruf.de>]
+
+  *) mod_lua: Inline <LuaHook...> blocks, and LuaPackagePath/LuaPackageCPath
+     set in .htaccess, now work together with "LuaScope server".
+     [Eric Covener]
+
+  *) mod_authn_dbd, mod_authn_socache: Preserve the extra AuthDBDUserPWQuery
+     and AuthDBDUserRealmQuery columns, exported as AUTHENTICATE_<NAME>
+     environment variables, on a login answered from the cache
+     (AuthBasicProvider/AuthDigestProvider "socache dbd"). Previously only
+     the first, uncached login for a user had them. A column which is
+     NULL now sets its variable to an empty value. PR 65172.
+     [Arturo Bernal]
+
+  *) mod_proxy_hcheck: Include the configured health check URI in the
+     "Health checking", "Health check ENABLING/DISABLING" and "Creating
+     hc worker" log messages, instead of only the worker's base URL.
+     PR 66042 [Arturo Bernal]
+
+  *) mod_http2: Send only HTTP/2 error codes in GOAWAY frames. The APR status
+     of a connection timeout or error was sent instead.
+     PR 70212.  [Arturo Bernal]
+
+  *) mod_macro: Fix empty or garbled "In file:" labels shown by mod_info
+     for directives expanded from a macro.  PR 70378.
+     [Leo Bicknell <bicknell@ufp.org>]
+
+  *) mod_sed: Fix undefined behavior (memcpy() with overlapping source
+     and destination) when the "D" command shifts the pattern space,
+     reachable with any script that builds a multi-line pattern space
+     before "D", such as "N;D". This aborts an AddressSanitizer build and
+     could corrupt the output on a libc whose memcpy() does not happen to
+     copy forward. PR 70387.  [Vitaly <listratenko1998@mail.ru>]
+
+  *) mod_sed: End the response properly when a sed script fails part-way
+     through it, rather than leaving the client waiting for a response
+     which never finishes.  [Joe Orton]
+
+  *) core: LimitRequestBody, LimitXMLRequestBody, CacheMaxFileSize and
+     other size directives now accept a "b", "k", "m" or "g" suffix; any
+     other text after the number is now an error at startup.  [Joe Orton]
+
+  *) mod_session_cookie: Fix mod_auth_form login not setting the session
+     cookie with SessionCookieRemove On. PR 70376 [Arturo Bernal]
+
+  *) core: Reject invalid non-numeric values of LimitXMLRequestBody, as
+     LimitRequestBody does.  PR 69975.  [Arturo Bernal]
+
+  *) core: Fix REMOTE_PORT in expressions and environment variables.
+     PR 70295. [Steve Bennett <S.Bennett lancaster.ac.uk>]
+
+  *) core: Ignore If-Modified-Since and If-Unmodified-Since for a resource
+     without a modification date, instead of comparing them to the current
+     time, which could answer 304 or 412 wrongly. PR 39287.
+
+  *) mod_substitute: Enforce SubstituteMaxLineLength on the unmatched tail
+     after substitutions.  [Robert McConnell]
+
+  *) mod_sed: Reject malformed scripts which were accepted before, handle
+     bytes with the high bit set as delimiters and in y commands, filter a
+     request body read a line at a time, and drop the request Content-Length
+     once InputSed alters the body.  [Joe Orton]
+
+  *) mod_ldap: Fix intermittent worker crashes under concurrent
+     LDAP-authenticated requests.  [Joe Orton]
+
+  *) core: Fix ListenCoresBucketsRatio with IPv6: a wildcard "Listen"
+     lost IPv6 on the additional listener buckets, and a link-local
+     "Listen [fe80::...%iface]" made httpd fail to start.
+     PR 69804 [Arturo Bernal]
+
+  *) mod_sed: Reject a y/// command whose two strings differ in length,
+     reporting the size mismatch rather than a missing delimiter.
+     [Ankit Prateek <ankit offbyquant.com>]
+
+  *) mod_mime_magic: Fix the content type and encoding derived from a
+     magic file entry being terminated with trailing whitespace.  Ignore
+     a content encoding which is not a valid token. [Joe Orton]
+
+  *) mod_ssl: Fix session tickets not being usable across restarts or
+     between servers sharing an SSLSessionTicketKeyFile when built
+     against OpenSSL 3.0 or later.  [Yann Ylavic]
+
+  *) mod_authn_socache: Fix a crash if AuthnCacheProvideFor is used in
+     an htaccess file while caching is not otherwise enabled.
+     [Joe Orton]
+
+  *) mod_lua: Fix websocket frame handling in r:wsread() and r:wspeek(),
+     r:requestbody() size limits, r:regex() with 25 capture groups and
+     r:set_document_root().  [Joe Orton]
+
+  *) mod_proxy_html: Reject "ProxyHTMLDocType HTML|XHTML" if built with
+     libxml2 2.14 or later, with which HTML 4 documents can no longer
+     be cleaned up.  [Joe Orton]
+
+  *) mod_dav: Do not accept a lock token given under "Not" in the If
+     header as submitting that token for a locked resource.  [Joe Orton]
+
+  *) mod_dav_fs: Add DavLockDBType directive; add global mutex to fix
+     locking problems seen particularly with an LMDB backend.
+     PR 69110, 70196.  [Joe Orton, Arturo Bernal]
+
+  *) core, mod_rewrite, mod_proxy_fcgi, mod_substitute, mod_proxy_html:
+     Fix backreferences ($N, %N) to groups that did not participate in
+     a match, or left over from a previous condition when an expression
+     is true without a capturing match, and fix regex patterns that can
+     match the empty string not making progress in mod_substitute and
+     mod_proxy_html.  [Eric Covener]
+
+  *) mod_sed: Fix the octal escapes the "l" command writes for bytes with
+     the high bit set, which came out as nonsense such as "\/77" for 0xff.
+     [Joe Orton]
+
+  *) mod_headers: Fix a possible infinite recursion with the edit* action and
+     empty matches.  [Yann Ylavic]
+
+  *) mod_env: Add the SetEnvFromFile directive to set internal environment
+     variables from a file of name=value lines, read at configuration time.
+     [Cornel Isbiceanu <cisbiceanu adobe.com>]
+
+  *) mod_systemd: Support the systemd watchdog, sending the keep-alive
+     notification if the service unit sets WatchdogSec=.  [Joe Orton]
+
+  *) mod_ssl: Fix per-directory "SSLVerifyClient require" failing on a TLSv1.3
+     connection when the virtual host had already requested a client
+     certificate.  PR 63096.  [Michael Kaufmann <mail michael-kaufmann.ch>]
+
+  *) mod_lua: Inline <LuaHook...> blocks now work when built against
+     Lua 5.5. [Eric Covener]
+
+  *) mod_md: Log the specific reason an ACME server request failed (e.g.
+     a bad or missing CA bundle file) at error level, instead of only at
+     debug level with just a generic "Internal error (specific
+     information not available)" visible otherwise. PR 70300
+     [Arturo Bernal]
+
+  *) core: Log the malformed header line sent by a CGI-style backend
+     (SCGI, FastCGI), instead of the last line of its output.
+     PR 69916 [Arturo Bernal]
+
+  *) mod_socache_dbm: Stop mod_authn_socache logging "Error accessing
+     authentication cache" for every user not yet in the cache.
+     [Joe Orton]
+
+  *) core: Add a "b" flag to the ErrorLogFormat "%a" and "%A" directives
+     (as "%{b}a" and "%{b}A") that writes an IPv6 address in brackets,
+     "[address]:port", per RFC 5952 section 6, instead of the existing
+     "address:port" that is ambiguous for IPv6. The default "%a"/"%A"
+     output is unchanged. PR 65696 [Arturo Bernal]
+
+  *) mpm_event, mpm_worker: Fix possible crashes of child processes on an
+     ungraceful stop or restart, or at exit in one-process mode (-X), and a
+     child never exiting on a graceful stop when its listener thread is stuck
+     (mpm_event). A child now exits at once on an ungraceful stop even when
+     its workers are blocked on clients, and no longer runs the parent
+     process' exit handlers (e.g. OpenSSL's).  [Yann Ylavic]
+
+  *) core: ap_die(): Use the actual status of a recursive ErrorDocument
+     lookup, instead of the original request's status, when reporting a
+     genuine recursive error. [Jean-Frederic Clere]
+
+  *) core: Fix conditional requests evaluating If-Modified-Since even
+     when a matching If-None-Match was present, and If-Unmodified-Since
+     even when a satisfied If-Match was present, to comply with RFC 9110.
+     PR 70310 [Arturo Bernal]
+
+  *) mod_md: Honour the Retry-After header of ACME responses, as RFC 8555
+     recommends, when polling orders and authorizations, after finalizing an
+     order and when a request is rate limited. PR 70282
+     [Arturo Bernal]
+
+  *) mod_setenvif: Fix a SetEnvIf rule being matched against the wrong
+     value when it follows a SetEnvIfExpr and an earlier rule for the same
+     header.  [arshiya tabasum <arshi bugqore.com>]
+
+  *) mod_deflate: Fix a missing Content-Encoding in the response, e.g. set
+     with AddEncoding, when the DEFLATE input filter is configured.
+     PR 66149.  [Arturo Bernal]
+
+  *) mpm_event: Fix a SIGTERM delivered to a child very early in
+     startup potentially hanging or corrupting that child, by making
+     its signal handler exit immediately instead of running
+     non-async-signal-safe cleanup. PR 70267 [Arturo Bernal]
+
+  *) mod_auth_digest: A child process that fails to attach to the shared
+     client table no longer destroys it for every other child; it now
+     just disables nonce-count/one-time-nonce tracking for itself.
+     PR 70272 [Arturo Bernal]
 
 Changes with Apache 2.4.71
 

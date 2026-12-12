@@ -245,12 +245,15 @@ unset</default>
 <directivesynopsis>
 <name>ScriptLogLength</name>
 <description>Size limit of the CGI script logfile</description>
-<syntax>ScriptLogLength <var>bytes</var></syntax>
+<syntax>ScriptLogLength <var>bytes</var>[B|K|M|G]</syntax>
 <default>ScriptLogLength 10385760</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
 <modulelist><module>mod_cgi</module><module>mod_cgid</module>
 </modulelist>
+
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p><directive>ScriptLogLength</directive> can be used to limit the
@@ -260,6 +263,12 @@ unset</default>
     growth, this directive can be used to set an maximum file-size for
     the CGI logfile. If the file exceeds this size, no more
     information will be written to it.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>10M</code> is the same
+    as <code>10485760</code>.</p>
 </usage>
 </directivesynopsis>
 
@@ -267,12 +276,15 @@ unset</default>
 <name>ScriptLogBuffer</name>
 <description>Maximum amount of PUT or POST requests that will be recorded
 in the scriptlog</description>
-<syntax>ScriptLogBuffer <var>bytes</var></syntax>
+<syntax>ScriptLogBuffer <var>bytes</var>[B|K|M|G]</syntax>
 <default>ScriptLogBuffer 1024</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
 <modulelist><module>mod_cgi</module><module>mod_cgid</module>
 </modulelist>
+
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>The size of any PUT or POST entity body that is logged to
@@ -280,6 +292,12 @@ in the scriptlog</description>
     too quickly if large bodies are being received. By default, up
     to 1024 bytes are logged, but this can be changed with this
     directive.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>4K</code> is the same
+    as <code>4096</code>.</p>
 </usage>
 </directivesynopsis>
 

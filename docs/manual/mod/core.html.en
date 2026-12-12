@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossary</a> | <a href="../sitemap.html">Sitemap</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Modules</a></div>
@@ -778,9 +778,13 @@ CGIVar REQUEST_URI current-uri</pre>
 
 
   <div class="note"><h3>Note</h3>
-  <p>The CGI environment variable <code>REQUEST_URI</code> (in either
-  mode) contains the full URI including the query string. This differs
-  from the server variable <code>%{REQUEST_URI}</code> used in
+  <p>In the default <code>original-uri</code> mode, the CGI environment
+  variable <code>REQUEST_URI</code> contains the original URI from the
+  request line, including the query string if one was sent. With
+  <code>current-uri</code>, <code>REQUEST_URI</code> is set from the
+  current URI being processed, and the query string remains available
+  separately in <code>QUERY_STRING</code>. This differs from the server
+  variable <code>%{REQUEST_URI}</code> used in
   <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> and <a href="../expr.html">ap_expr</a>,
   which contains only the path component (no query string).</p></div>
 
@@ -1680,8 +1684,17 @@ ErrorLogFormat "[%t] [%l] [pid %P] %F: %E: [client %a] %M"</pre>
 <tr><td><code>%{c}a</code></td>
         <td>Underlying peer IP address and port of the connection (see the
             <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> module)</td></tr>
-<tr class="odd"><td><code>%A</code></td>
+<tr class="odd"><td><code>%{b}a</code></td>
+        <td>Like <code>%a</code>, but an IPv6 address is written in
+            brackets, as <code>[address]:port</code>, per
+            <a href="https://www.rfc-editor.org/rfc/rfc5952#section-6">RFC
+            5952, section 6</a>. The <code>b</code> and <code>c</code>
+            flags can be combined, as in <code>%{bc}a</code></td></tr>
+<tr><td><code>%A</code></td>
         <td>Local IP-address and port</td></tr>
+<tr class="odd"><td><code>%{b}A</code></td>
+        <td>Like <code>%A</code>, but an IPv6 address is written in
+            brackets, as with <code>%{b}a</code></td></tr>
 <tr><td><code>%{<em>name</em>}e</code></td>
         <td>Request environment variable <em>name</em></td></tr>
 <tr class="odd"><td><code>%E</code></td>
@@ -2912,14 +2925,16 @@ subrequests</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Restricts the total size of the HTTP request body sent
 from the client</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>LimitRequestBody <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>LimitRequestBody <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>LimitRequestBody 1073741824</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Override">Override:</a></th><td>All</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Core</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>core</td></tr>
 <tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>In Apache HTTP Server 2.4.53 and earlier, the default value
-was 0 (unlimited)</td></tr>
+was 0 (unlimited).
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>This directive specifies the number of <var>bytes</var>
     that are allowed in a request body. A value of <var>0</var> means unlimited.</p>
@@ -2948,6 +2963,12 @@ was 0 (unlimited)</td></tr>
 
     <pre class="prettyprint lang-config">LimitRequestBody 102400</pre>
 
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
 
 
 </div>
@@ -3089,12 +3110,14 @@ from the client</td></tr>
 <div class="directive-section"><h2 id="limitxmlrequestbody"><span id="LimitXMLRequestBody">LimitXMLRequestBody</span> Directive <a title="Permanent link" href="#limitxmlrequestbody" class="permalink">&para;</a></h2>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Limits the size of an XML-based request body</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>LimitXMLRequestBody <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntax:</a></th><td><code>LimitXMLRequestBody <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Default:</a></th><td><code>LimitXMLRequestBody 1000000</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Context:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Override">Override:</a></th><td>All</td></tr>
 <tr><th><a href="directive-dict.html#Status">Status:</a></th><td>Core</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>core</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibility:</a></th><td>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</td></tr>
 </table>
     <p>Limit (in bytes) on the maximum size of an XML-based request
     body. A value of <code>0</code> will apply a hard limit (depending on
@@ -3104,6 +3127,13 @@ from the client</td></tr>
     elsewhere or concurrent requests, which might result in an overall
     system out-of-memory.
     </p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>1M</code> is the same
+    as <code>1048576</code>.</p>
+
     <p>Example:</p>
 
     <pre class="prettyprint lang-config"># Limit of 1 MiB

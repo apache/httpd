@@ -493,7 +493,7 @@ static SSLConnRec *ssl_init_connection_ctx(conn_rec *c,
 
     if (need_setup) {
         sslconn->server = c->base_server;
-        sslconn->verify_depth = UNSET;
+        sslconn->verified_depth = UNSET;
         if (c->outgoing) {
             sslconn->cipher_suite = sslconn->dc->proxy->auth.cipher_suite;
         }
@@ -636,7 +636,8 @@ int ssl_init_ssl_connection(conn_rec *c, request_rec *r)
     }
 
     SSL_set_app_data(ssl, c);
-    modssl_set_app_data2(ssl, NULL); /* will be request_rec */
+    /* app_data2 carries the request_rec while its access checks run (see
+     * ssl_hook_Access()), and is unset (NULL) otherwise. */
 
     SSL_set_verify_result(ssl, X509_V_OK);
 

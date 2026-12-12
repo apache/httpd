@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1906516 -->
+<!-- English Revision: -->
 <!-- French translation : Lucien GENTIS -->
-<!-- $LastChangedRevision: 2015053001 $ -->
+<!-- $LastChangedRevision$ -->
 
 <!--
  Licensed to the Apache Software Foundation (ASF) under one or more
@@ -65,8 +65,10 @@
     Si le chemin n'est pas absolu, il sera considéré comme relatif au
     répertoire défini par la directive <directive
     module="core">ServerRoot</directive>. L'implémentation de
-    <module>mod_dav_fs</module> utilise une base de données SDBM pour
-    surveiller les verrous utilisateurs.</p>
+    <module>mod_dav_fs</module> utilise une base de données pour
+    surveiller les verrous utilisateur. Le type de base de données peut être
+    modifié en utilisant la directive <directive
+    module="mod_dav_fs">DavLockDBType</directive>.</p>
 
     <!-- XXX: someone should add that tool to the support directory...
     The utility <code>modules/dav/util/lockview</code> can be used from
@@ -93,6 +95,24 @@
     <code>DavLock</code> suivi d'une extension choisie par le
     serveur.</p>
 
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
+<name>DavLockDBType</name>
+<description>Le type de base de données pour la base de données des verrous de
+DAV</description>
+<syntax>DavLockDBType <var>dbm-type</var></syntax>
+<default>DavLockDBType default</default>
+<contextlist><context>server config</context><context>virtual host</context>
+</contextlist>
+<compatibility>Disponible à partir de la version 2.4.72 du serveur HTTP Apache.</compatibility>
+<usage>
+    <p>La directive <directive>DavLockDBType</directive> permet de spécifier le
+    type du fichier de la base de données. Si elle n’est pas définie, c’est le
+    type de base de données par défaut codé en dur <code>apr_dbm</code> qui sera
+    utilisé, ce qui équivaut à spécifier <code>DavLockDBType default</code>.</p>
+    
 </usage>
 </directivesynopsis>
 

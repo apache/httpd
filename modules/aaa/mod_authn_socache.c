@@ -285,11 +285,33 @@ static const char *construct_key(request_rec *r, const char *context,
     }
     /* any other context value is literal */
 
-    if (realm == NULL) {                              /* basic auth */
-        return apr_pstrcat(r->pool, context, ":", user, NULL);
-    }
-    else {                                            /* digest auth */
-        return apr_pstrcat(r->pool, context, ":", user, ":", realm, NULL);
+    /* Each field is joined with its byte length prefixed so that the
+     * key is injective: a field that itself contains the ':' delimiter
+     * (a form-submitted or Digest username, a realm, or a context)
+     * cannot shift a field boundary and collide with a different
+     * (user, realm) tuple in another protection space.
+     */
+    {
+        const char *fields[3];
+        struct iovec vec[6];
+        apr_size_t i, n = 0;
+
+        fields[n++] = context;
+        fields[n++] = user;
+        if (realm != NULL) {
+            fields[n++] = realm;
+        }
+        for (i = 0; i < n; i++) {
+            apr_size_t len = strlen(fields[i]);
+            char *prefix = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":",
+                                        len);
+
+            vec[2 * i].iov_base = prefix;
+            vec[2 * i].iov_len = strlen(prefix);
+            vec[2 * i + 1].iov_base = (void *)fields[i];
+            vec[2 * i + 1].iov_len = len;
+        }
+        return apr_pstrcatv(r->pool, vec, 2 * n, NULL);
     }
 }
 
@@ -442,18 +464,45 @@ static void ap_authn_cache_store(request_rec *r, const char *module,
     ap_authn_cache_store_env(r, module, user, realm, data, NULL);
 }
 
+/* Retrieve a cached entry by key.  Providers flagged AP_SOCACHE_FLAG_NOTMPSAFE
+ * (shmcb, dbm) are not safe for concurrent access: they update shared state in
+ * place, even on retrieval, so a store running in another thread or process can
+ * leave a reader looking at an inconsistent index or data area.  Serialise such
+ * access with the same mutex used for storing.  Thread-safe providers need no
+ * lock.
+ */
+static apr_status_t authn_cache_retrieve(request_rec *r, const char *key,
+                                         unsigned char *val,
+                                         unsigned int *vallen)
+{
+    apr_status_t rv;
+    int locked = 0;
+
+    if (socache_provider->flags & AP_SOCACHE_FLAG_NOTMPSAFE) {
+        rv = apr_global_mutex_lock(authn_cache_mutex);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        locked = 1;
+    }
+
+    rv = socache_provider->retrieve(socache_instance, r->server,
+                                    (unsigned char*)key, strlen(key),
+                                    val, vallen, r->pool);
+
+    if (locked) {
+        apr_global_mutex_unlock(authn_cache_mutex);
+    }
+
+    return rv;
+}
+
 static authn_status check_password(request_rec *r, const char *user,
                                    const char *password)
 {
     /* construct key
      * look it up
      * if found, test password
-     *
-     * mutexing here would be a big performance drag.
-     * It's definitely unnecessary with some backends (like ndbm or gdbm)
-     * Is there a risk in the general case?  I guess the only risk we
-     * care about is a race condition that gets us a dangling pointer
-     * to no-longer-defined memory.  Hmmm ...
      */
     apr_status_t rv;
     const char *key;
@@ -465,9 +514,7 @@ static authn_status check_password(request_rec *r, const char *user,
         return AUTH_USER_NOT_FOUND;
     }
     key = construct_key(r, dcfg->context, user, NULL);
-    rv = socache_provider->retrieve(socache_instance, r->server,
-                                    (unsigned char*)key, strlen(key),
-                                    val, &vallen, r->pool);
+    rv = authn_cache_retrieve(r, key, val, &vallen);
 
     if (APR_STATUS_IS_NOTFOUND(rv)) {
         /* not found - just return */
@@ -510,9 +557,7 @@ static authn_status get_realm_hash(request_rec *r, const char *user,
         return AUTH_USER_NOT_FOUND;
     }
     key = construct_key(r, dcfg->context, user, realm);
-    rv = socache_provider->retrieve(socache_instance, r->server,
-                                    (unsigned char*)key, strlen(key),
-                                    val, &vallen, r->pool);
+    rv = authn_cache_retrieve(r, key, val, &vallen);
 
     if (APR_STATUS_IS_NOTFOUND(rv)) {
         /* not found - just return */

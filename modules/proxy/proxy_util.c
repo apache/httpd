@@ -3754,6 +3754,20 @@ PROXY_DECLARE(apr_status_t) ap_proxy_check_connection(const char *scheme,
     }
 
     if (rv == APR_SUCCESS) {
+        /* Reused as-is: refresh the timeout, it may be stale from whoever
+         * last used this pooled connection. */
+        proxy_server_conf *conf = (proxy_server_conf *)
+            ap_get_module_config(server->module_config, &proxy_module);
+        if (worker->s->timeout_set) {
+            apr_socket_timeout_set(conn->sock, worker->s->timeout);
+        }
+        else if (conf->timeout_set) {
+            apr_socket_timeout_set(conn->sock, conf->timeout);
+        }
+        else {
+            apr_socket_timeout_set(conn->sock, server->timeout);
+        }
+
         if (APLOGtrace2(server)) {
             apr_sockaddr_t *local_addr = NULL;
             apr_socket_addr_get(&local_addr, APR_LOCAL, conn->sock);

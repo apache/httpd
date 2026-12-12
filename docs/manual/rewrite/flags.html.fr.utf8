@@ -17,7 +17,7 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.4</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.4</a> &gt; <a href="./">Rewrite</a></div><div id="page-content"><div id="preamble"><h1>Les drapeaux de r&eacute;&eacute;criture</h1>
@@ -1168,15 +1168,14 @@ utiliser le drapeau <code>L</code> pour terminer la s&eacute;quence
     <p>Il est n&eacute;cessaire de d&eacute;finir ce drapeau pour permettre &agrave; une r&eacute;&eacute;criture
     de continuer si la requ&ecirc;te HTTP en cours d'&eacute;criture poss&egrave;de un point
     d'interrogation encod&eacute;, &laquo;&nbsp;%3f&nbsp;&raquo;, et si le r&eacute;sultat r&eacute;&eacute;crit
-    contient un &laquo;&nbsp;?&nbsp;&raquo; dans la substitution. Cela prot&egrave;ge d'une URL
-    malveillante tirant avantage d'une capture et d'une resubstitution du point
-    d'interrogation encod&eacute;.</p>
+    contient un &laquo;&nbsp;?&nbsp;&raquo; au cas o&ugrave; le premier point d&rsquo;interrogation
+    serait interpr&eacute;t&eacute; comme s&eacute;parant le chemin substitu&eacute; de la requ&ecirc;te
+    substitu&eacute;e. Cela prot&egrave;ge d'une URL malveillante tirant avantage d'une
+    capture et d'une resubstitution du point d'interrogation encod&eacute; pour
+    tronquer le chemin.</p>
 
-<pre class="prettyprint lang-config"># Un contr&ocirc;leur frontal PHP qui route toutes les requ&ecirc;tes via un &eacute;l&eacute;ment de la
-# cha&icirc;ne de param&egrave;tres.
-# Sans UnsafeAllow3F, une requ&ecirc;te comme /page%3Fname=test renverrait 403 Forbidden,
-# car le substitution r&eacute;&eacute;crite contient '?' alors que la requ&ecirc;te originelle
-# contient un caract&egrave;re encod&eacute; '%3F'.
+<pre class="prettyprint lang-config"># Sans UnsafeAllow3F, une requ&ecirc;te comme /page%3Fname=test serait
+# rejet&eacute;e, car le chemin serait tronqu&eacute;.
 RewriteCond "%{REQUEST_FILENAME}" !-f
 RewriteCond "%{REQUEST_FILENAME}" !-d
 RewriteRule "(.+)" "index.php?route=$1" [L,QSA,UnsafeAllow3F]</pre>

@@ -23,6 +23,7 @@
 #include "libsed.h"
 #include "sed.h"
 #include "apr_strings.h"
+#include "ap_config.h"
 #include "regexp.h"
 
 static const char *const trans[040]  = {
@@ -73,6 +74,8 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
                             step_vars_storage *step_vars);
 static apr_status_t wline(sed_eval_t *eval, char *buf, apr_size_t sz);
 static apr_status_t arout(sed_eval_t *eval);
+static void eval_errf(sed_eval_t *eval, const char *fmt, ...)
+                      __attribute__((format(printf,2,3)));
 
 static void eval_errf(sed_eval_t *eval, const char *fmt, ...)
 {
@@ -176,7 +179,12 @@ static apr_status_t appendmem_to_linebuf(sed_eval_t *eval, const char* sz, apr_s
             return rc;
         }
     }
-    memcpy(eval->lspend, sz, len);
+    /* sz may point into eval->linebuf itself: the 'D' command calls
+     * copy_to_linebuf(eval, linebuf + offset, ...) to shift the remaining
+     * pattern space to the start of the buffer. memcpy() with overlapping
+     * ranges is undefined behaviour; use memmove().
+     */
+    memmove(eval->lspend, sz, len);
     eval->lspend += len;
     return APR_SUCCESS;
 }
@@ -330,7 +338,7 @@ apr_status_t sed_reset_eval(sed_eval_t *eval, sed_commands_t *commands, sed_err_
     eval->hspend = eval->holdbuf;
     eval->lcomend = &eval->genbuf[71];
 
-    for (i = 0; i < sizeof(eval->abuf) / sizeof(eval->abuf[0]); i++)
+    for (i = 0; i < AP_ARRAY_LEN(eval->abuf); i++)
         eval->abuf[i] = NULL;
     eval->aptr = eval->abuf;
     eval->pending = NULL;
@@ -414,7 +422,7 @@ apr_status_t sed_eval_buffer(sed_eval_t *eval, const char *buf, apr_size_t bufsz
         /* Commands were not finalized properly. */
         const char* error = sed_get_finalize_error(eval->commands, eval->pool);
         if (error) {
-            eval_errf(eval, error);
+            eval_errf(eval, "%s", error);
             return APR_EGENERAL;
         }
     }
@@ -433,7 +441,7 @@ apr_status_t sed_eval_buffer(sed_eval_t *eval, const char *buf, apr_size_t bufsz
 
     while (bufsz) {
         apr_status_t rc = 0;
-        char *n;
+        const char *n;
         apr_size_t llen;
 
         n = memchr((char *)buf, '\n', bufsz);
@@ -777,7 +785,12 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
     switch(ipc->command) {
 
         case ACOM:
-            if (eval->aptr >= &eval->abuf[SED_ABUFSIZE]) {
+            /* One slot has to be left for the NULL which terminates abuf,
+             * or writing it runs off the end of the array and over aptr
+             * itself -- after which the next append writes through a NULL
+             * pointer.
+             */
+            if (eval->aptr >= &eval->abuf[SED_ABUFSIZE - 1]) {
                 eval_errf(eval, SEDERR_TMAMES, eval->lnum);
             } else {
                 *eval->aptr++ = ipc;
@@ -874,6 +887,13 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
                         continue;
                     }
                     if (!isprint(*p1 & 0377)) {
+                        /* The three octal digits have to come off the byte
+                         * value, not off a sign-extended char: 0xff is
+                         * \377, and shifting it as a negative number gave
+                         * "\/77".
+                         */
+                        unsigned char uc = (unsigned char)*p1;
+
                         *p2++ = '\\';
                         if (p2 >= eval->lcomend) {
                             *p2 = '\\';
@@ -883,7 +903,7 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
                                 return rv;
                             p2 = eval->genbuf;
                         }
-                        *p2++ = (*p1 >> 6) + '0';
+                        *p2++ = (uc >> 6) + '0';
                         if (p2 >= eval->lcomend) {
                             *p2 = '\\';
                             rv = wline(eval, eval->genbuf,
@@ -892,7 +912,7 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
                                 return rv;
                             p2 = eval->genbuf;
                         }
-                        *p2++ = ((*p1 >> 3) & 07) + '0';
+                        *p2++ = ((uc >> 3) & 07) + '0';
                         if (p2 >= eval->lcomend) {
                             *p2 = '\\';
                             rv = wline(eval, eval->genbuf,
@@ -901,7 +921,8 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
                                 return rv;
                             p2 = eval->genbuf;
                         }
-                        *p2++ = (*p1++ & 07) + '0';
+                        *p2++ = (uc & 07) + '0';
+                        p1++;
                         if (p2 >= eval->lcomend) {
                             *p2 = '\\';
                             rv = wline(eval, eval->genbuf,
@@ -993,7 +1014,8 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
             break;
 
         case RCOM:
-            if (eval->aptr >= &eval->abuf[SED_ABUFSIZE]) {
+            /* See ACOM: the terminating NULL needs a slot of its own. */
+            if (eval->aptr >= &eval->abuf[SED_ABUFSIZE - 1]) {
                 eval_errf(eval, SEDERR_TMRMES, eval->lnum);
             } else {
                 *eval->aptr++ = ipc;

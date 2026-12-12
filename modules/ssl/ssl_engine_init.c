@@ -137,7 +137,7 @@ static void init_dh_params(void)
 {
     unsigned n;
 
-    for (n = 0; n < sizeof(dhparams)/sizeof(dhparams[0]); n++)
+    for (n = 0; n < AP_ARRAY_LEN(dhparams); n++)
         dhparams[n].dh = make_dh_params(dhparams[n].prime);
 }
 
@@ -148,7 +148,7 @@ static void free_dh_params(void)
     /* DH_free() is a noop for a NULL parameter, so these are harmless
      * in the (unexpected) case where these variables are already
      * NULL. */
-    for (n = 0; n < sizeof(dhparams)/sizeof(dhparams[0]); n++) {
+    for (n = 0; n < AP_ARRAY_LEN(dhparams); n++) {
         DH_free(dhparams[n].dh);
         dhparams[n].dh = NULL;
     }
@@ -165,7 +165,7 @@ DH *modssl_get_dh_params(unsigned keylen)
 {
     unsigned n;
 
-    for (n = 0; n < sizeof(dhparams)/sizeof(dhparams[0]); n++)
+    for (n = 0; n < AP_ARRAY_LEN(dhparams); n++)
         if (keylen >= dhparams[n].min)
             return dhparams[n].dh;
         
@@ -1795,7 +1795,8 @@ static apr_status_t ssl_init_ticket_key(server_rec *s,
                                            ssl_callback_SessionTicket);
 #else
     ticket_key->mac_params[0] =
-        OSSL_PARAM_construct_octet_string(OSSL_MAC_PARAM_KEY, buf + 16, 16);
+        OSSL_PARAM_construct_octet_string(OSSL_MAC_PARAM_KEY,
+                                          apr_pmemdup(p, buf + 16, 16), 16);
     ticket_key->mac_params[1] =
         OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST, "sha256", 0);
     ticket_key->mac_params[2] =
@@ -1803,6 +1804,7 @@ static apr_status_t ssl_init_ticket_key(server_rec *s,
     res = SSL_CTX_set_tlsext_ticket_key_evp_cb(mctx->ssl_ctx,
                                                ssl_callback_SessionTicket);
 #endif
+    OPENSSL_cleanse(buf, sizeof(buf));
     if (!res) {
         ap_log_error(APLOG_MARK, APLOG_EMERG, 0, s, APLOGNO(01913)
                      "Unable to initialize TLS session ticket key callback "
