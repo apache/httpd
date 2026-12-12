@@ -5097,7 +5097,8 @@ static int core_map_to_storage(request_rec *r)
 {
     int access_status;
 
-    if ((access_status = ap_directory_walk(r))) {
+    if ((access_status = ap_directory_walk(r))
+        && !apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE)) {
         return access_status;
     }
 
@@ -5164,6 +5165,28 @@ static int core_override_type(request_rec *r)
     }
 
     return OK;
+}
+
+/* First point with the full per-dir config merged, so the first point
+ * ap_auth_type() can be trusted; no AuthType means nothing to wait for.
+ */
+static int core_defer_dirwalk_forbidden(request_rec *r)
+{
+    const char *status = apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE);
+
+    if (status && !ap_auth_type(r)) {
+        return atoi(status);
+    }
+
+    return DECLINED;
+}
+
+/* Re-asserts a Forbidden that core_map_to_storage() held back for auth. */
+static int core_reassert_dirwalk_forbidden(request_rec *r)
+{
+    const char *status = apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE);
+
+    return status ? atoi(status) : DECLINED;
 }
 
 static int default_handler(request_rec *r)
@@ -6182,7 +6205,11 @@ static void register_hooks(apr_pool_t *p)
     ap_hook_handler(default_handler,NULL,NULL,APR_HOOK_REALLY_LAST);
     /* FIXME: I suspect we can eliminate the need for these do_nothings - Ben */
     ap_hook_type_checker(do_nothing,NULL,NULL,APR_HOOK_REALLY_LAST);
+    ap_hook_type_checker(core_reassert_dirwalk_forbidden,NULL,NULL,
+                         APR_HOOK_REALLY_FIRST);
     ap_hook_fixups(core_override_type,NULL,NULL,APR_HOOK_REALLY_FIRST);
+    ap_hook_post_perdir_config(core_defer_dirwalk_forbidden,NULL,NULL,
+                               APR_HOOK_REALLY_FIRST);
     ap_hook_create_request(core_create_req, NULL, NULL, APR_HOOK_MIDDLE);
     APR_OPTIONAL_HOOK(proxy, create_req, core_create_proxy_req, NULL, NULL,
                       APR_HOOK_MIDDLE);
