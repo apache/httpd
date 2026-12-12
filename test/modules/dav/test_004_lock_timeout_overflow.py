@@ -32,7 +32,8 @@ class TestLockTimeoutOverflow:
     def _class_scope(cls, env):
         dav_dir = os.path.join(env.gen_dir, 'dav-timeout-overflow')
         os.makedirs(dav_dir, exist_ok=True)
-        for name in ('file1.txt', 'file2.txt', 'file3.txt', 'file4.txt'):
+        for name in ('file1.txt', 'file2.txt', 'file3.txt', 'file4.txt',
+                     'file5.txt', 'file6.txt', 'file7.txt'):
             with open(os.path.join(dav_dir, name), 'w') as fd:
                 fd.write('hello\n')
 
@@ -131,3 +132,25 @@ class TestLockTimeoutOverflow:
             conn.close()
         assert not bad, \
             f"{len(bad)} of {count} locks: {sorted(set(map(str, bad)))}"
+
+    # the boundaries of the RFC 4918 TimeOut maximum: 2^32 - 1 is used as
+    # asked for, 2^32 is clamped down to it, and a value which a signed
+    # 32-bit time_t can hold but whose absolute expiry it cannot is
+    # clamped to the largest expiry that fits
+    @pytest.mark.parametrize(["fname", "timeout_hdr", "secs"], [
+        ("file5.txt", "Second-4294967295", 4294967295),
+        ("file6.txt", "Second-4294967296", 4294967295),
+        ("file7.txt", "Second-2147483647", 2147483647),
+    ])
+    def test_dav_004_05(self, env, fname, timeout_hdr, secs):
+        r = self._lock(env, f"/dav-timeout-overflow/{fname}", timeout_hdr)
+        assert r.response["status"] == 200, r.response
+        m = re.search(r'<D:timeout>Second-(\d+)</D:timeout>', r.stdout)
+        assert m, f"no <D:timeout> in response: {r.stdout}"
+        got = int(m.group(1))
+        # a second may tick between the LOCK and its response, and where
+        # time_t is 32 bits wide the expiry is capped below the value
+        # asked for so that "now + timeout" still fits it
+        capped = 2**31 - 1 - int(time.time())
+        assert secs - 1 <= got <= secs or capped - 5 <= got <= capped, \
+            f"timeout: Second-{got}"
