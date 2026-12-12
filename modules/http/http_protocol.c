@@ -381,7 +381,13 @@ AP_DECLARE(ap_condition_e) ap_condition_if_unmodified_since(request_rec *r,
         mtime = apr_time_sec(apr_date_parse_http(
                         apr_table_get(headers, "Last-Modified")));
         if (mtime == APR_DATE_BAD) {
-            mtime = apr_time_sec(r->mtime ? r->mtime : apr_time_now());
+            if (!r->mtime) {
+                /* No modification date available, the condition must be
+                 * ignored (RFC 9110, section 13.1.4).
+                 */
+                return AP_CONDITION_NONE;
+            }
+            mtime = apr_time_sec(r->mtime);
         }
 
         reqtime = apr_time_sec(apr_date_parse_http(
@@ -470,7 +476,13 @@ AP_DECLARE(ap_condition_e) ap_condition_if_modified_since(request_rec *r,
         mtime = apr_time_sec(apr_date_parse_http(
                         apr_table_get(headers, "Last-Modified")));
         if (mtime == APR_DATE_BAD) {
-            mtime = apr_time_sec(r->mtime ? r->mtime : apr_time_now());
+            if (!r->mtime) {
+                /* No modification date available, the condition must be
+                 * ignored (RFC 9110, section 13.1.3).
+                 */
+                return AP_CONDITION_NONE;
+            }
+            mtime = apr_time_sec(r->mtime);
         }
 
         reqtime = apr_time_sec(apr_date_parse_http(
@@ -565,6 +577,7 @@ AP_DECLARE(int) ap_meets_conditions(request_rec *r)
 {
     int not_modified = -1; /* unset by default */
     ap_condition_e cond;
+    int has_if_match, has_if_none_match;
 
     /* Check for conditional requests --- note that we only want to do
      * this if we are successful so far and we are not processing a
@@ -587,6 +600,7 @@ AP_DECLARE(int) ap_meets_conditions(request_rec *r)
      *     respond with a status of 412 (Precondition Failed).
      */
     cond = ap_condition_if_match(r, r->headers_out);
+    has_if_match = (AP_CONDITION_NONE != cond);
     if (AP_CONDITION_NOMATCH == cond) {
         return HTTP_PRECONDITION_FAILED;
     }
@@ -595,13 +609,19 @@ AP_DECLARE(int) ap_meets_conditions(request_rec *r)
      * AND the requested resource has been modified since the time
      * specified in this field, then the server MUST
      *     respond with a status of 412 (Precondition Failed).
+     *
+     * A recipient MUST ignore If-Unmodified-Since if the request also
+     * carries an If-Match field (RFC 9110 13.1.4): If-Match is the more
+     * accurate condition and has already decided the outcome above.
      */
-    cond = ap_condition_if_unmodified_since(r, r->headers_out);
-    if (AP_CONDITION_NOMATCH == cond) {
-        not_modified = 0;
-    }
-    else if (cond >= AP_CONDITION_WEAK) {
-        return HTTP_PRECONDITION_FAILED;
+    if (!has_if_match) {
+        cond = ap_condition_if_unmodified_since(r, r->headers_out);
+        if (AP_CONDITION_NOMATCH == cond) {
+            not_modified = 0;
+        }
+        else if (cond >= AP_CONDITION_WEAK) {
+            return HTTP_PRECONDITION_FAILED;
+        }
     }
 
     /* If an If-None-Match request-header field was given
@@ -617,6 +637,7 @@ AP_DECLARE(int) ap_meets_conditions(request_rec *r)
      * strong comparison.  We can only use weak if it's not a range request.
      */
     cond = ap_condition_if_none_match(r, r->headers_out);
+    has_if_none_match = (AP_CONDITION_NONE != cond);
     if (AP_CONDITION_NOMATCH == cond) {
         not_modified = 0;
     }
@@ -637,15 +658,22 @@ AP_DECLARE(int) ap_meets_conditions(request_rec *r)
      * specified in this field, then the server MUST
      *    respond with a status of 304 (Not Modified).
      * A date later than the server's current request time is invalid.
+     *
+     * A recipient MUST ignore If-Modified-Since if the request also
+     * carries an If-None-Match field (RFC 9110 13.1.3): If-None-Match is
+     * the more accurate condition and has already decided the outcome
+     * above.
      */
-    cond = ap_condition_if_modified_since(r, r->headers_out);
-    if (AP_CONDITION_NOMATCH == cond) {
-        not_modified = 0;
-    }
-    else if (cond >= AP_CONDITION_WEAK) {
-        if (r->method_number == M_GET) {
-            if (not_modified) {
-                not_modified = 1;
+    if (!has_if_none_match) {
+        cond = ap_condition_if_modified_since(r, r->headers_out);
+        if (AP_CONDITION_NOMATCH == cond) {
+            not_modified = 0;
+        }
+        else if (cond >= AP_CONDITION_WEAK) {
+            if (r->method_number == M_GET) {
+                if (not_modified) {
+                    not_modified = 1;
+                }
             }
         }
     }
@@ -1365,7 +1393,7 @@ AP_DECLARE(void) ap_send_error_response(request_rec *r, int recursive_error)
                                  get_canned_error_string(status, r, location),
                                  NULL);
 
-        if (recursive_error) {
+        if (recursive_error && ap_is_HTTP_ERROR(recursive_error)) {
             ap_rvputs_proto_in_ascii(r, "<p>Additionally, a ",
                       status_lines[ap_index_of_response(recursive_error)],
                       "\nerror was encountered while trying to use an "

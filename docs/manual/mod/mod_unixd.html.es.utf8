@@ -1,0 +1,219 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_unixd - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_unixd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_unixd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_unixd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_unixd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../tr/mod/mod_unixd.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Seguridad b&aacute;sica (obligatoria) para plataformas de la familia Unix.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>unixd_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_unixd.c</td></tr></table>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#chrootdir">ChrootDir</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#group">Group</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#suexec">Suexec</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#user">User</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_unixd">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_unixd">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../suexec.html">Soporte de suEXEC</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="chrootdir">Directiva <span id="ChrootDir">ChrootDir</span> <a title="Enlace permanente" href="#chrootdir" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Directorio en el que apache ejecuta chroot(8) tras el arranque.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ChrootDir <var>/path/to/directory</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/mod_unixd.html">mod_unixd</a></code></td></tr>
+</table>
+    <p>Esta directiva indica al servidor que haga <var>chroot(8)</var> al
+    directorio especificado tras el arranque, pero antes de aceptar peticiones
+    de la red.</p>
+    <p>Tenga en cuenta que ejecutar el servidor bajo chroot no es sencillo,
+    y requiere una configuraci&oacute;n adicional, especialmente si est&aacute; ejecutando
+    scripts como CGI o PHP. Aseg&uacute;rese de estar bien
+    familiarizado con el funcionamiento de chroot antes de intentar usar
+    esta caracter&iacute;stica.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="group">Directiva <span id="Group">Group</span> <a title="Enlace permanente" href="#group" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Grupo bajo el cual el servidor responder&aacute; a las
+peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Group <var>unix-group</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Group #-1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_unixd</td></tr>
+</table>
+    <p>La directiva <code class="directive">Group</code> establece el grupo bajo el
+    cual el servidor responder&aacute; a las peticiones. Para usar esta
+    directiva, el servidor debe iniciarse inicialmente como <code>root</code>. Si
+    inicia el servidor como un usuario sin privilegios de root, no podr&aacute; cambiar al
+    grupo especificado y, en su lugar, seguir&aacute; ejecut&aacute;ndose con el grupo del
+    usuario original. <var>Unix-group</var> puede ser uno de:</p>
+
+    <dl>
+      <dt>Un nombre de grupo</dt>
+      <dd>Hace referencia al grupo indicado por su nombre.</dd>
+
+      <dt><code>#</code> seguido de un n&uacute;mero de grupo.</dt>
+      <dd>Hace referencia a un grupo por su n&uacute;mero.</dd>
+    </dl>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">Group www-group</pre>
+</div>
+
+    <p>Se recomienda configurar un nuevo grupo espec&iacute;ficamente para
+    ejecutar el servidor. Si el <code class="directive">User</code> configurado
+    es miembro de alg&uacute;n grupo suplementario, el proceso tambi&eacute;n
+    se convertir&aacute; en miembro de esos grupos.</p>
+
+    <div class="warning"><h3>Seguridad</h3>
+      <p>No establezca <code class="directive">Group</code> (ni <code class="directive"><a href="#user">User</a></code>) a <code>root</code> a menos que
+      sepa exactamente lo que est&aacute; haciendo y cu&aacute;les son los riesgos.
+      No se recomienda usar el grupo <code>nobody</code>,
+      que no est&aacute; pensado para su uso por demonios de ejecuci&oacute;n prolongada.</p>
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/mod_privileges.html#vhostgroup">VHostGroup</a></code></li>
+<li><code class="directive"><a href="../mod/mod_suexec.html#suexecusergroup">SuexecUserGroup</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="suexec">Directiva <span id="Suexec">Suexec</span> <a title="Enlace permanente" href="#suexec" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva la caracter&iacute;stica suEXEC</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Suexec On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>On si el binario suexec existe con el propietario y modo adecuados,
+Off en caso contrario</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_unixd</td></tr>
+</table>
+    <p>Cuando est&aacute; en On, el arranque fallar&aacute; si el binario suexec no existe
+    o tiene un propietario o modo de archivo no v&aacute;lido.</p>
+    <p>Cuando est&aacute; en Off, suEXEC se desactivar&aacute; aunque el binario suexec exista
+    y tenga un propietario y modo de archivo v&aacute;lidos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="user">Directiva <span id="User">User</span> <a title="Enlace permanente" href="#user" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El ID de usuario bajo el cual el servidor responder&aacute; a las
+peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>User <var>unix-userid</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>User #-1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_unixd</td></tr>
+</table>
+    <p>La directiva <code class="directive">User</code> establece el ID de usuario con el
+    que el servidor responder&aacute; a las peticiones. Para usar esta
+    directiva, el servidor debe iniciarse inicialmente como <code>root</code>.
+    Si inicia el servidor como un usuario sin privilegios de root, no podr&aacute; cambiar
+    al usuario con menos privilegios y, en su lugar, seguir&aacute; ejecut&aacute;ndose como
+    ese usuario original. Si inicia el servidor como <code>root</code>,
+    es normal que el proceso padre siga ejecut&aacute;ndose como root.
+    <var>Unix-userid</var> puede ser uno de:</p>
+
+    <dl>
+      <dt>Un nombre de usuario</dt>
+      <dd>Hace referencia al usuario indicado por su nombre.</dd>
+
+      <dt># seguido de un n&uacute;mero de usuario.</dt>
+      <dd>Hace referencia a un usuario por su n&uacute;mero.</dd>
+    </dl>
+
+    <p>El usuario no deber&iacute;a tener privilegios que le permitan
+    acceder a archivos que no est&aacute;n pensados para ser visibles desde el
+    exterior y, del mismo modo, el usuario no deber&iacute;a poder
+    ejecutar c&oacute;digo que no est&eacute; destinado a peticiones HTTP. Se
+    recomienda configurar un nuevo usuario y grupo espec&iacute;ficamente para
+    ejecutar el servidor.</p>
+
+    <div class="warning"><h3>Seguridad</h3>
+      <p>No establezca <code class="directive">User</code> (ni <code class="directive"><a href="#group">Group</a></code>) a <code>root</code> a menos que
+      sepa exactamente lo que est&aacute; haciendo y cu&aacute;les son los riesgos.
+      No se recomienda usar el usuario <code>nobody</code>,
+      que no est&aacute; pensado para su uso por demonios de ejecuci&oacute;n prolongada.</p>
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/mod_privileges.html#vhostuser">VHostUser</a></code></li>
+<li><code class="directive"><a href="../mod/mod_suexec.html#suexecusergroup">SuexecUserGroup</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_unixd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_unixd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_unixd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../tr/mod/mod_unixd.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

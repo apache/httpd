@@ -9,7 +9,8 @@ from .env import H2Conf, H2TestEnv
 class TestRfc9113:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         H2Conf(env).add_vhost_test1().install()
         assert env.apache_restart() == 0
         # test_h2_203_02 sends a response header with an illegal char on
@@ -72,6 +73,8 @@ class TestRfc9113:
             env.httpd_error_log.ignore_recent(lognos = lognos)
 
     # RFC 9113, ch. 8.3.1: an OPTIONS request in asterisk form carries ':path: *'
+    @pytest.mark.xfail(condition=not H2TestEnv().httpd_is_at_least("2.5.0"),
+                       reason="asterisk-form OPTIONS in mod_http2 not backported")
     def test_h2_203_03_options_asterisk(self, env):
         url = env.mkurl("https", "test1", "/")
         r = env.curl_get(url, options=['--http2', '-X', 'OPTIONS',

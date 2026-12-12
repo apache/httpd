@@ -243,8 +243,6 @@ int ssl_hook_ReadReq(request_rec *r)
         }
     }
 #endif
-    modssl_set_app_data2(ssl, r);
-
     /*
      * Log information about incoming HTTPS requests
      */
@@ -262,7 +260,8 @@ int ssl_hook_ReadReq(request_rec *r)
     /* SetEnvIf ssl-*-shutdown flags can only be per-server,
      * so they won't change across keepalive requests
      */
-    if (sslconn->shutdown_type == SSL_SHUTDOWN_TYPE_UNSET) {
+    if (!r->connection->master
+        && sslconn->shutdown_type == SSL_SHUTDOWN_TYPE_UNSET) {
         ssl_configure_env(r, sslconn);
     }
 
@@ -304,6 +303,98 @@ static void ssl_configure_env(request_rec *r, SSLConnRec *sslconn)
             break;
         }
     }
+}
+
+/* The depth of the certificate chain built for a verification. */
+static int modssl_verified_chain_depth(X509_STORE_CTX *ctx)
+{
+    STACK_OF(X509) *chain = X509_STORE_CTX_get1_chain(ctx);
+    int depth = UNSET;
+
+    if (chain) {
+        depth = sk_X509_num(chain) - 1;
+        sk_X509_pop_free(chain, X509_free);
+    }
+    return depth;
+}
+
+/*
+ * Build the chain of the connection's client certificate again, without
+ * a handshake, to learn its depth.  This is needed where no verification
+ * has run on the connection, as with a resumed session.  Returns UNSET if
+ * the chain cannot be built from what the session and the configured CA
+ * certificates provide; an incomplete chain only counts for
+ * "SSLVerifyClient optional_no_ca" (partial).
+ */
+static int modssl_client_chain_depth(SSL *ssl, X509 *cert, int partial)
+{
+    X509_STORE *store = SSL_CTX_get_cert_store(SSL_get_SSL_CTX(ssl));
+    X509_STORE_CTX *ctx;
+    int depth = UNSET;
+
+    if (!store || !(ctx = X509_STORE_CTX_new())) {
+        return UNSET;
+    }
+    if (X509_STORE_CTX_init(ctx, store, cert, SSL_get_peer_cert_chain(ssl))
+        && (X509_verify_cert(ctx) > 0 || partial)) {
+        depth = modssl_verified_chain_depth(ctx);
+    }
+    X509_STORE_CTX_free(ctx);
+    ERR_clear_error();
+    return depth;
+}
+
+/*
+ * Check the client certificate of the connection, if any, against the
+ * SSLVerifyDepth which applies to the request.  The depth of its chain is
+ * taken from the last verification which ran on the connection, so this
+ * needs no further handshake and does not depend on the client taking
+ * part in one.
+ */
+static int ssl_check_client_chain_depth(request_rec *r, SSLSrvConfigRec *sc,
+                                        SSLDirConfigRec *dc,
+                                        SSLConnRec *sslconn, SSL *ssl)
+{
+    int verify = (dc->nVerifyClient != SSL_CVERIFY_UNSET)
+                 ? dc->nVerifyClient : sc->server->auth.verify_mode;
+    int depth = (dc->nVerifyDepth != UNSET)
+                ? dc->nVerifyDepth : sc->server->auth.verify_depth;
+    int chain_depth = sslconn->verified_depth;
+    X509 *cert;
+
+    if (verify == SSL_CVERIFY_UNSET || verify == SSL_CVERIFY_NONE
+        || !(cert = SSL_get_peer_certificate(ssl))) {
+        return OK;
+    }
+
+    if (chain_depth == UNSET) {
+        chain_depth = modssl_client_chain_depth(ssl, cert,
+                                  verify == SSL_CVERIFY_OPTIONAL_NO_CA);
+        /* Not noted from an HTTP/2 secondary connection, which shares the
+         * master connection's SSLConnRec with other threads. */
+        if (!r->connection->master) {
+            sslconn->verified_depth = chain_depth;
+        }
+    }
+    X509_free(cert);
+
+    if (chain_depth == UNSET) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10710)
+                      "access to %s failed, reason: depth of the client "
+                      "certificate chain could not be determined",
+                      r->filename ? r->filename : r->uri);
+        return HTTP_FORBIDDEN;
+    }
+    if (chain_depth > depth) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10709)
+                      "access to %s failed, reason: client certificate "
+                      "chain too long (chain has %d certificates, but "
+                      "maximum allowed are only %d)",
+                      r->filename ? r->filename : r->uri,
+                      chain_depth, depth);
+        return HTTP_FORBIDDEN;
+    }
+    return OK;
 }
 
 static int ssl_check_post_client_verify(request_rec *r, SSLSrvConfigRec *sc, 
@@ -383,6 +474,63 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
         return DECLINED;
     }
 #endif
+
+    /*
+     * On a secondary connection (e.g. an HTTP/2 request stream) the SSL *
+     * belongs to the master connection, which another thread may be using
+     * for I/O concurrently; it must not be reconfigured or renegotiated
+     * here.  Determine read-only whether this request would require a
+     * renegotiation and, if so, refuse it with the same note the cipher
+     * and verify-client cases below use on the master connection (which
+     * mod_http2 turns into an HTTP_1_1_REQUIRED stream reset).  Otherwise
+     * there is nothing to reconfigure and we leave the SSL * untouched.
+     */
+    if (r->connection->master) {
+        ncipher_suite = (dc->szCipherSuite ? dc->szCipherSuite :
+                         (r->server != handshakeserver) ?
+                         sc->server->auth.cipher_suite : NULL);
+
+        if (ncipher_suite && (!sslconn->cipher_suite
+                              || strcmp(ncipher_suite, sslconn->cipher_suite))) {
+            apr_table_setn(r->notes, "ssl-renegotiate-forbidden", "cipher-suite");
+            return HTTP_FORBIDDEN;
+        }
+
+        if ((dc->nVerifyClient != SSL_CVERIFY_UNSET) ||
+            (sc->server->auth.verify_mode != SSL_CVERIFY_UNSET)) {
+            verify_old = SSL_get_verify_mode(ssl);
+            verify = SSL_VERIFY_NONE;
+
+            if ((dc->nVerifyClient == SSL_CVERIFY_REQUIRE) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_REQUIRE)) {
+                verify |= SSL_VERIFY_PEER_STRICT;
+            }
+
+            if ((dc->nVerifyClient == SSL_CVERIFY_OPTIONAL) ||
+                (dc->nVerifyClient == SSL_CVERIFY_OPTIONAL_NO_CA) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_OPTIONAL) ||
+                (sc->server->auth.verify_mode == SSL_CVERIFY_OPTIONAL_NO_CA)) {
+                verify |= SSL_VERIFY_PEER;
+            }
+
+            if (verify != verify_old) {
+                if (((verify_old == SSL_VERIFY_NONE) &&
+                     (verify     != SSL_VERIFY_NONE)) ||
+
+                    (!(verify_old & SSL_VERIFY_PEER) &&
+                      (verify     & SSL_VERIFY_PEER)) ||
+
+                    (!(verify_old & SSL_VERIFY_FAIL_IF_NO_PEER_CERT) &&
+                      (verify     & SSL_VERIFY_FAIL_IF_NO_PEER_CERT))) {
+                    apr_table_setn(r->notes, "ssl-renegotiate-forbidden",
+                                   "verify-client");
+                    return HTTP_FORBIDDEN;
+                }
+            }
+        }
+
+        return DECLINED;
+    }
 
     /*
      * Support for per-directory reconfigured SSL connection parameters.
@@ -624,35 +772,6 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
                               "%srenegotiation",
                               renegotiate_quick ? "quick " : "");
             }
-            else if (verify != SSL_VERIFY_NONE) {
-                /*
-                 * override of SSLVerifyDepth
-                 *
-                 * The depth checks are handled by us manually inside the
-                 * verify callback function and not by OpenSSL internally
-                 * (and our function is aware of both the per-server and
-                 * per-directory contexts). So we cannot ask OpenSSL about
-                 * the currently verify depth. Instead we remember it in our
-                 * SSLConnRec attached to the SSL* of OpenSSL.  We've to force
-                 * the renegotiation if the reconfigured/new verify depth is
-                 * less than the currently active/remembered verify depth
-                 * (because this means more restriction on the certificate
-                 * chain).
-                 */
-                n = (sslconn->verify_depth != UNSET)
-                    ? sslconn->verify_depth
-                    : hssc->server->auth.verify_depth;
-                /* determine the new depth */
-                sslconn->verify_depth = (dc->nVerifyDepth != UNSET)
-                                        ? dc->nVerifyDepth
-                                        : sc->server->auth.verify_depth;
-                if (sslconn->verify_depth < n) {
-                    renegotiate = TRUE;
-                    ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(02254)
-                                  "Reduced client verification depth will "
-                                  "force renegotiation");
-                }
-            }
         }
         /* If we're handling a request for a vhost other than the default one,
          * then we need to make sure that client authentication is properly
@@ -787,6 +906,9 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
             }
 
             SSL_set_verify_result(ssl, X509_STORE_CTX_get_error(cert_store_ctx));
+            /* ssl_callback_SSLVerify() does not run for this store
+             * context, so note the depth of the chain here. */
+            sslconn->verified_depth = modssl_verified_chain_depth(cert_store_ctx);
             X509_STORE_CTX_cleanup(cert_store_ctx);
             X509_STORE_CTX_free(cert_store_ctx);
 
@@ -888,6 +1010,10 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
          * Finally check for acceptable renegotiation results
          */
         if (OK != (rc = ssl_check_post_client_verify(r, sc, dc, sslconn, ssl))) {
+            /* Do not reuse a connection whose per-directory client
+             * verification was not satisfied: a certificate answered late
+             * would otherwise be processed against the next request. */
+            r->connection->keepalive = AP_CONN_CLOSE;
             return rc;
         }
 
@@ -926,7 +1052,7 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
         (sc->server->auth.verify_mode != SSL_CVERIFY_UNSET)) {
         int vmode_inplace, vmode_needed;
         int change_vmode = FALSE;
-        int n, rc;
+        int rc;
 
         vmode_inplace = SSL_get_verify_mode(ssl);
         vmode_needed = SSL_VERIFY_NONE;
@@ -958,36 +1084,6 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
                     && (vmode_needed & SSL_VERIFY_FAIL_IF_NO_PEER_CERT))) {
                 /* need to change the effective verify mode */
                 change_vmode = TRUE;
-            }
-            else {
-                /* FIXME: does this work with TLSv1.3? Is this more than re-inspecting
-                 * the certificate we should already have? */
-                /*
-                 * override of SSLVerifyDepth
-                 *
-                 * The depth checks are handled by us manually inside the
-                 * verify callback function and not by OpenSSL internally
-                 * (and our function is aware of both the per-server and
-                 * per-directory contexts). So we cannot ask OpenSSL about
-                 * the currently verify depth. Instead we remember it in our
-                 * SSLConnRec attached to the SSL* of OpenSSL.  We've to force
-                 * the renegotiation if the reconfigured/new verify depth is
-                 * less than the currently active/remembered verify depth
-                 * (because this means more restriction on the certificate
-                 * chain).
-                 */
-                n = (sslconn->verify_depth != UNSET)? 
-                    sslconn->verify_depth : sc->server->auth.verify_depth;
-                /* determine the new depth */
-                sslconn->verify_depth = (dc->nVerifyDepth != UNSET)
-                                        ? dc->nVerifyDepth
-                                        : sc->server->auth.verify_depth;
-                if (sslconn->verify_depth < n) {
-                    change_vmode = TRUE;
-                    ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(10128)
-                                  "Reduced client verification depth will "
-                                  "force renegotiation");
-                }
             }
         }
 
@@ -1024,15 +1120,15 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
                 apr_table_setn(r->notes, "error-notes",
                                "Reason: Cannot perform Post-Handshake Authentication.<br />");
                 SSL_set_verify(ssl, vmode_inplace, NULL);
+                r->connection->keepalive = AP_CONN_CLOSE;
                 return HTTP_FORBIDDEN;
             }
-            
-            modssl_set_app_data2(ssl, r);
 
             if(SSL_do_handshake(ssl) != 1) {
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10421)
                               "TLS handshake failure");
                 ssl_log_ssl_error(SSLLOG_MARK, APLOG_ERR, r->server);
+                r->connection->keepalive = AP_CONN_CLOSE;
                 return HTTP_FORBIDDEN;
             }
             /* Need to trigger renegotiation handshake by reading.
@@ -1041,13 +1137,16 @@ static int ssl_hook_Access_modern(request_rec *r, SSLSrvConfigRec *sc, SSLDirCon
              */
             SSL_peek(ssl, peekbuf, 0);
 
-            modssl_set_app_data2(ssl, NULL);
-
             /*
              * Finally check for acceptable renegotiation results
              */
             if (OK != (rc = ssl_check_post_client_verify(r, sc, dc, sslconn, ssl))) {
                 SSL_set_verify(ssl, vmode_inplace, NULL);
+                /* Do not reuse a connection whose per-directory client
+                 * verification was not satisfied: a certificate answered
+                 * late would otherwise be processed against the next
+                 * request. */
+                r->connection->keepalive = AP_CONN_CLOSE;
                 return rc;
             }
         }
@@ -1107,6 +1206,15 @@ int ssl_hook_Access(request_rec *r)
         return DECLINED;
     }
 
+    /* The checks below may ask the client for a certificate, so one is
+     * expected until they finish, and ssl_callback_SSLVerify() checks it
+     * against this request.  Not on an HTTP/2 secondary connection, which
+     * never asks and shares the master connection's SSL * and SSLConnRec. */
+    if (!r->connection->master) {
+        modssl_set_request_app_data(ssl, r);
+        sslconn->client_cert_expected = 1;
+    }
+
 #if SSL_HAVE_PROTOCOL_TLSV1_3
     /* TLSv1.3+ is less complicated here. Branch off into a new codeline
      * and avoid messing with the past. */
@@ -1119,7 +1227,18 @@ int ssl_hook_Access(request_rec *r)
         ret = ssl_hook_Access_classic(r, sc, dc, sslconn, ssl);
     }
 
+    if (!r->connection->master) {
+        sslconn->client_cert_expected = 0;
+        modssl_set_request_app_data(ssl, NULL);
+    }
+
     if (ret != DECLINED) {
+        return ret;
+    }
+
+    /* A per-directory SSLVerifyDepth is not applied by any handshake
+     * above; check the client certificate against it here. */
+    if (OK != (ret = ssl_check_client_chain_depth(r, sc, dc, sslconn, ssl))) {
         return ret;
     }
 
@@ -1210,6 +1329,7 @@ int ssl_hook_UserCheck(request_rec *r)
     SSLConnRec *sslconn;
     SSLDirConfigRec *dc = myDirConfig(r);
     const char *user, *auth_line, *username, *password;
+    const char *client_dn;
 
     /*
      * Additionally forbid access (again)
@@ -1267,11 +1387,24 @@ int ssl_hook_UserCheck(request_rec *r)
         return DECLINED;
     }
 
-    if (!sslconn->client_dn) {
+    if (r->connection->master) {
+        /* On a secondary connection the master connection's SSLConnRec is
+         * shared, so neither cache the DN there nor allocate it from this
+         * (secondary) connection's pool, which the master outlives: compute
+         * it into the request pool instead. */
         const X509_NAME *name = X509_get_subject_name(sslconn->client_cert);
         char *cp = X509_NAME_oneline(name, NULL, 0);
-        sslconn->client_dn = apr_pstrdup(r->connection->pool, cp);
+        client_dn = apr_pstrdup(r->pool, cp);
         OPENSSL_free(cp);
+    }
+    else {
+        if (!sslconn->client_dn) {
+            const X509_NAME *name = X509_get_subject_name(sslconn->client_cert);
+            char *cp = X509_NAME_oneline(name, NULL, 0);
+            sslconn->client_dn = apr_pstrdup(r->connection->pool, cp);
+            OPENSSL_free(cp);
+        }
+        client_dn = sslconn->client_dn;
     }
 
     /* use SSLUserName if defined, otherwise use the full client DN */
@@ -1285,7 +1418,7 @@ int ssl_hook_UserCheck(request_rec *r)
         }
     }
     else {
-        user = sslconn->client_dn;
+        user = client_dn;
     }
 
     if (ap_strchr_c(user, ':') != NULL) {
@@ -1518,11 +1651,16 @@ static authz_status ssl_authz_verify_client_check(request_rec *r,
                                                   const char *require_line,
                                                   const void *parsed)
 {
-    SSLConnRec *sslconn = myConnConfig(r->connection);
-    SSL *ssl = sslconn ? sslconn->ssl : NULL;
+    SSLConnRec *sslconn;
+    SSL *ssl;
 
-    if (!ssl)
+    /* On an HTTP/2 secondary connection, r->connection is a stream
+     * pseudo-connection with no SSLConnRec of its own; the handshake
+     * state lives on the master connection (see ssl_hook_Access()). */
+    if (!modssl_request_is_tls(r, &sslconn))
         return AUTHZ_DENIED;
+
+    ssl = sslconn->ssl;
 
     if (sslconn->verify_error == NULL &&
         sslconn->verify_info == NULL &&
@@ -1635,6 +1773,33 @@ int ssl_callback_SSLVerify(int ok, X509_STORE_CTX *ctx)
     int errdepth = X509_STORE_CTX_get_error_depth(ctx);
     int depth = UNSET;
     int verify = SSL_CVERIFY_UNSET;
+
+    /* The depth of the chain is noted below once the client certificate
+     * itself has passed; until then it is not known. */
+    if (!conn->outgoing) {
+        sslconn->verified_depth = UNSET;
+    }
+
+    /*
+     * On a server connection a client certificate is only expected during
+     * the initial handshake, or while the access checks of the request
+     * which asked for it are running.  Refuse one sent at any other time,
+     * when the settings it was requested under no longer apply.
+     */
+    if (!conn->outgoing && !sslconn->client_cert_expected) {
+        errnum = X509_V_ERR_APPLICATION_VERIFICATION;
+        ap_log_cerror(APLOG_MARK, APLOG_ERR, 0, conn, APLOGNO(10708)
+                      "Certificate Verification: client certificate "
+                      "received when none was expected, rejected");
+        X509_STORE_CTX_set_error(ctx, errnum);
+        if (sslconn->client_cert) {
+            X509_free(sslconn->client_cert);
+            sslconn->client_cert = NULL;
+        }
+        sslconn->client_dn = NULL;
+        sslconn->verify_error = X509_verify_cert_error_string(errnum);
+        return FALSE;
+    }
 
     /*
      * Log verification information
@@ -1785,6 +1950,10 @@ int ssl_callback_SSLVerify(int ok, X509_STORE_CTX *ctx)
         sslconn->verify_error = X509_verify_cert_error_string(errnum);
 
         ok = FALSE;
+    }
+
+    if (ok && errdepth == 0 && !conn->outgoing) {
+        sslconn->verified_depth = modssl_verified_chain_depth(ctx);
     }
 
     /*

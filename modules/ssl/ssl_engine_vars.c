@@ -1255,7 +1255,7 @@ static int dump_extn_value(BIO *bio, const ASN1_OCTET_STRING *str)
 
     /* This allows UTF8String, IA5String, VisibleString, or BMPString;
      * conversion to UTF-8 is forced. */
-    if (d2i_DISPLAYTEXT(&ret, &pp, ASN1_STRING_length(str))) {
+    if (d2i_DISPLAYTEXT(&ret, &pp, ASN1_STRING_get_length(str))) {
         ASN1_STRING_print_ex(bio, ret, ASN1_STRFLGS_UTF8_CONVERT);
         rv = 1;
     }
@@ -1293,6 +1293,7 @@ apr_array_header_t *ssl_ext_list(apr_pool_t *p, conn_rec *c, int peer,
 
     xs = peer ? SSL_get_peer_certificate(ssl) : SSL_get_certificate(ssl);
     if (xs == NULL) {
+        ASN1_OBJECT_free(oid);
         return NULL;
     }
 

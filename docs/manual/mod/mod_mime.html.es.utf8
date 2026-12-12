@@ -1,0 +1,1124 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_mime - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_mime</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_mime.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_mime.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Asocia las extensiones del nombre de archivo solicitado
+    con el comportamiento del archivo (handlers y filtros)
+    y su contenido (tipo mime, idioma, conjunto de caracteres y
+    codificaci&oacute;n)</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>mime_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_mime.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo se usa para asignar metadatos de contenido al contenido
+    seleccionado para una respuesta HTTP, relacionando patrones en la
+    URI o en los nombres de archivo con los valores de esos metadatos. Por ejemplo, las
+    extensiones de nombre de archivo de los archivos de contenido a menudo definen el tipo de medio de Internet,
+    el idioma, el conjunto de caracteres y la codificaci&oacute;n de contenido. Esta
+    informaci&oacute;n se env&iacute;a en los mensajes HTTP que contienen ese contenido y se
+    usa en la negociaci&oacute;n de contenido al elegir entre alternativas, de forma que
+    se respeten las preferencias del usuario al escoger uno de varios
+    contenidos posibles que servir. Consulte
+    <code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code> para m&aacute;s informaci&oacute;n
+    sobre la <a href="../content-negotiation.html">negociaci&oacute;n de contenido</a>.</p>
+
+    <p>Las directivas <code class="directive"><a href="#addcharset">AddCharset</a></code>, <code class="directive"><a href="#addencoding">AddEncoding</a></code>, <code class="directive"><a href="#addlanguage">AddLanguage</a></code> y <code class="directive"><a href="#addtype">AddType</a></code> se usan todas para relacionar
+    extensiones de archivo con los metadatos de ese archivo. Respectivamente,
+    establecen el conjunto de caracteres, la codificaci&oacute;n de contenido, el idioma de contenido
+    y el <a class="glossarylink" href="../glossary.html#tipo de medio" title="ver glosario">tipo de medio</a> (tipo de contenido) de los documentos. La directiva <code class="directive"><a href="#typesconfig">TypesConfig</a></code> se usa para especificar un
+    archivo que tambi&eacute;n relaciona extensiones con tipos de medio. </p>
+
+    <p>Adem&aacute;s, <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> puede definir el <a href="../handler.html">handler</a> y los <a href="../filter.html">filtros</a> que originan y procesan el
+    contenido. Las directivas <code class="directive"><a href="#addhandler">AddHandler</a></code>, <code class="directive"><a href="#addoutputfilter">AddOutputFilter</a></code> y <code class="directive"><a href="#addinputfilter">AddInputFilter</a></code> controlan los m&oacute;dulos
+    o scripts que sirven el documento. La directiva <code class="directive"><a href="#multiviewsmatch">MultiviewsMatch</a></code> permite que
+    <code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code> considere que estas extensiones de archivo
+    deben incluirse al comprobar coincidencias de Multiviews.</p>
+
+    <p>Mientras que <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> asocia metadatos
+    con extensiones de nombre de archivo, el servidor <code class="module"><a href="../mod/core.html">core</a></code>
+    proporciona directivas que se usan para asociar todos los archivos de un
+    contenedor dado (<em>p. ej.</em>, <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>, <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>, o <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>) con unos metadatos
+    concretos. Estas directivas incluyen <code class="directive"><a href="../mod/core.html#forcetype">ForceType</a></code>, <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code>, <code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code> y <code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code>. Las directivas del core
+    prevalecen sobre cualquier relaci&oacute;n por extensi&oacute;n de archivo definida en
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code>.</p>
+
+    <p>Tenga en cuenta que cambiar los metadatos de un archivo no
+    cambia el valor de la cabecera <code>Last-Modified</code>.
+    Por tanto, un cliente o un proxy pueden seguir usando copias cacheadas
+    previamente, con las cabeceras anteriores. Si cambia los
+    metadatos (idioma, tipo de contenido, conjunto de caracteres o
+    codificaci&oacute;n), puede que necesite hacer un 'touch' de los archivos afectados
+    (actualizando su fecha de &uacute;ltima modificaci&oacute;n) para garantizar que todos los visitantes
+    reciban las cabeceras de contenido corregidas.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#multipleext">Archivos con varias extensiones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#contentencoding">Codificaci&oacute;n de contenido</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#charset-lang">Conjuntos de caracteres e idiomas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#addcharset">AddCharset</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addencoding">AddEncoding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addhandler">AddHandler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addinputfilter">AddInputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addlanguage">AddLanguage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addoutputfilter">AddOutputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addtype">AddType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#defaultlanguage">DefaultLanguage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mimeoptions">MimeOptions</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#modmimeusepathinfo">ModMimeUsePathInfo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#multiviewsmatch">MultiviewsMatch</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removecharset">RemoveCharset</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removeencoding">RemoveEncoding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removehandler">RemoveHandler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removeinputfilter">RemoveInputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removelanguage">RemoveLanguage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removeoutputfilter">RemoveOutputFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#removetype">RemoveType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#typesconfig">TypesConfig</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_mime">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_mime">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_mime_magic.html#mimemagicfile">MimeMagicFile</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#adddefaultcharset">AddDefaultCharset</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#forcetype">ForceType</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="multipleext">Archivos con varias extensiones <a title="Enlace permanente" href="#multipleext" class="permalink">&para;</a></h2>
+    <p>Los archivos pueden tener m&aacute;s de una extensi&oacute;n; el orden de las
+    extensiones <em>normalmente</em> no es relevante. Por ejemplo, si el
+    archivo <code>welcome.html.fr</code> se relaciona con el tipo de contenido
+    <code>text/html</code> y el idioma franc&eacute;s, entonces el archivo
+    <code>welcome.fr.html</code> se relacionar&aacute; exactamente con la misma
+    informaci&oacute;n. Si se indica m&aacute;s de una extensi&oacute;n que se relacione con
+    el mismo tipo de metadato, se usar&aacute; la de m&aacute;s a la derecha,
+    excepto para idiomas y codificaciones de contenido. Por ejemplo,
+    si <code>.gif</code> se relaciona con el <a class="glossarylink" href="../glossary.html#tipo de medio" title="ver glosario">tipo de medio</a>
+    <code>image/gif</code> y <code>.html</code> se relaciona con el
+    tipo de medio <code>text/html</code>, entonces el archivo
+    <code>welcome.gif.html</code> se asociar&aacute; con el
+    tipo de medio <code>text/html</code>.</p>
+
+    <p>Los <a href="#charset-lang">idiomas</a> y las <a href="#contentencoding">codificaciones de contenido</a> se tratan de forma acumulativa, porque se puede asignar
+    m&aacute;s de un idioma o codificaci&oacute;n a un recurso concreto. Por ejemplo,
+    el archivo <code>welcome.html.en.de</code> se entregar&aacute; con
+    <code>Content-Language: en, de</code> y <code>Content-Type:
+    text/html</code>.</p>
+
+    <p>Hay que tener cuidado cuando un archivo con varias extensiones
+    se asocia a la vez con un <a class="glossarylink" href="../glossary.html#tipo de medio" title="ver glosario">tipo de medio</a>
+    y con un handler. Esto
+    normalmente har&aacute; que la petici&oacute;n la gestione el m&oacute;dulo asociado
+    con el handler. Por ejemplo, si la extensi&oacute;n <code>.imap</code>
+    se relaciona con el handler <code>imap-file</code> (de
+    <code class="module"><a href="../mod/mod_imagemap.html">mod_imagemap</a></code>) y la extensi&oacute;n <code>.html</code> se
+    relaciona con el tipo de medio <code>text/html</code>, entonces el archivo
+    <code>world.imap.html</code> se asociar&aacute; tanto con el
+    handler <code>imap-file</code> como con el tipo de medio <code>text/html</code>.
+    Al procesarse, se usar&aacute; el handler <code>imap-file</code>,
+    por lo que se tratar&aacute; como un archivo de mapa de imagen de
+    <code class="module"><a href="../mod/mod_imagemap.html">mod_imagemap</a></code>.</p>
+
+    <p>Si prefiere que solo la &uacute;ltima parte del nombre de archivo separada por puntos
+    se relacione con un metadato concreto, no use las
+    directivas <code>Add*</code>. Por ejemplo, si quiere
+    que el archivo <code>foo.html.asis</code> lo sirva el handler <code>send-as-is</code>
+    proporcionado por el script de <code class="module"><a href="../mod/mod_asis.html">mod_asis</a></code>,
+    pero no el archivo <code>bar.asis.html</code>, en lugar
+    de usar <code>AddHandler send-as-is .asis</code>, use</p>
+
+    <div class="example"><h3>Configurar el handler bas&aacute;ndose solo en la extensi&oacute;n final</h3><pre class="prettyprint lang-config">&lt;FilesMatch "[^.]+\.asis$"&gt;
+  SetHandler send-as-is
+&lt;/FilesMatch&gt;</pre>
+</div>
+
+    <div class="note"><h3>Archivos sin extensi&oacute;n</h3>
+    <p>Los archivos sin extensi&oacute;n (como <code>Makefile</code>) no se pueden
+    hacer coincidir con las directivas basadas en extensi&oacute;n de <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code>.
+    Para establecer el tipo de contenido o el charset de estos archivos, use en su lugar
+    una secci&oacute;n <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code> o
+    <code class="directive"><a href="../mod/core.html#filesmatch">&lt;FilesMatch&gt;</a></code>:</p>
+
+    <pre class="prettyprint lang-config"># For a specific file:
+&lt;Files "Makefile"&gt;
+    ForceType text/plain
+    AddDefaultCharset UTF-8
+&lt;/Files&gt;
+
+# For all files with no extension:
+&lt;FilesMatch "^[^.]+$"&gt;
+    ForceType text/plain
+    AddDefaultCharset UTF-8
+&lt;/FilesMatch&gt;</pre>
+
+    </div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="contentencoding">Codificaci&oacute;n de contenido <a title="Enlace permanente" href="#contentencoding" class="permalink">&para;</a></h2>
+    <p>Un archivo de un <a class="glossarylink" href="../glossary.html#tipo de medio" title="ver glosario">tipo de medio</a> concreto puede, adem&aacute;s, codificarse de una
+    forma determinada para simplificar su transmisi&oacute;n por Internet.
+    Aunque normalmente esto se refiere a compresi&oacute;n, como
+    <code>gzip</code>, tambi&eacute;n puede referirse a cifrado, como
+    <code>pgp</code>, o a una codificaci&oacute;n como UUencoding, que
+    est&aacute; dise&ntilde;ada para transmitir un archivo binario en un formato
+    ASCII (texto).</p>
+
+    <p>El RFC de HTTP/1.1 (<a href="https://www.rfc-editor.org/rfc/rfc2616">RFC 2616</a>), en su secci&oacute;n 14.11, lo expresa as&iacute;:</p>
+
+    <blockquote cite="https://www.rfc-editor.org/rfc/rfc2616">
+      <p>The Content-Encoding entity-header field is used as a modifier to
+      the media-type. When present, its value indicates what additional
+      content codings have been applied to the entity-body, and thus what
+      decoding mechanisms must be applied in order to obtain the media-type
+      referenced by the Content-Type header field. Content-Encoding is
+      primarily used to allow a document to be compressed without losing
+      the identity of its underlying media type.</p>
+    </blockquote>
+
+    <p>Usando m&aacute;s de una extensi&oacute;n de archivo (vea la <a href="#multipleext">secci&oacute;n anterior sobre varias
+    extensiones de archivo</a>), puede indicar que un archivo es de un
+    <em>tipo</em> concreto, y que adem&aacute;s tiene una
+    <em>codificaci&oacute;n</em> concreta. </p>
+
+    <p>Por ejemplo, puede tener un archivo que sea un documento de
+    Microsoft Word, comprimido con pkzip para reducir su tama&ntilde;o. Si la
+    extensi&oacute;n <code>.doc</code> est&aacute; asociada con el tipo de archivo de Microsoft
+    Word, y la extensi&oacute;n <code>.zip</code> est&aacute;
+    asociada con la codificaci&oacute;n de archivo pkzip, entonces se sabr&aacute; que el archivo
+    <code>Resume.doc.zip</code> es un documento de Word comprimido con
+    pkzip.</p>
+
+    <p>Apache env&iacute;a una cabecera <code>Content-encoding</code> con el
+    recurso, para indicar al navegador cliente el
+    m&eacute;todo de codificaci&oacute;n.</p>
+
+    <pre class="prettyprint lang-config">Content-encoding: pkzip</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="charset-lang">Conjuntos de caracteres e idiomas <a title="Enlace permanente" href="#charset-lang" class="permalink">&para;</a></h2>
+    <p>Adem&aacute;s del tipo de archivo y de su codificaci&oacute;n,
+    otro dato importante es en qu&eacute; idioma est&aacute; un
+    documento concreto, y en qu&eacute; conjunto de caracteres debe
+    mostrarse el archivo. Por ejemplo, el documento puede estar escrito
+    en el alfabeto vietnamita, o en cir&iacute;lico, y deber&iacute;a
+    mostrarse como tal. Esta informaci&oacute;n tambi&eacute;n se transmite en
+    las cabeceras HTTP.</p>
+
+    <p>El conjunto de caracteres, el idioma, la codificaci&oacute;n y el tipo mime se
+    usan todos en el proceso de negociaci&oacute;n de contenido (vea
+    <code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code>) para determinar
+    qu&eacute; documento entregar al cliente, cuando hay documentos
+    alternativos en m&aacute;s de un conjunto de caracteres, idioma,
+    codificaci&oacute;n o tipo mime. Todas las asociaciones de extensiones de archivo
+    creadas con las directivas <code class="directive"><a href="#addcharset">AddCharset</a></code>,
+    <code class="directive"><a href="#addencoding">AddEncoding</a></code>, <code class="directive"><a href="#addlanguage">AddLanguage</a></code> y <code class="directive"><a href="#addtype">AddType</a></code>
+    (y las extensiones listadas en <code class="directive"><a href="../mod/mod_mime_magic.html#mimemagicfile">MimeMagicFile</a></code>) participan en este proceso de selecci&oacute;n.
+    Las extensiones de archivo asociadas &uacute;nicamente mediante las directivas <code class="directive"><a href="#addhandler">AddHandler</a></code>, <code class="directive"><a href="#addinputfilter">AddInputFilter</a></code> o <code class="directive"><a href="#addoutputfilter">AddOutputFilter</a></code> pueden incluirse o excluirse
+    de la coincidencia usando la directiva <code class="directive"><a href="#multiviewsmatch">MultiviewsMatch</a></code>.</p>
+
+    <h3 id="charset">Charset</h3>
+      <p>Para transmitir esta informaci&oacute;n adicional, Apache puede enviar opcionalmente
+      una cabecera <code>Content-Language</code>, para indicar el idioma
+      en el que est&aacute; el documento, y puede a&ntilde;adir informaci&oacute;n
+      adicional a la cabecera <code>Content-Type</code> para indicar el
+      conjunto de caracteres concreto que debe usarse para procesar
+      correctamente la informaci&oacute;n.</p>
+
+      <div class="example"><p><code>
+Content-Language: en, fr
+Content-Type: text/plain; charset=ISO-8859-1
+      </code></p></div>
+
+      <p>El idioma se especifica con la abreviatura de dos letras
+      del idioma. El <code>charset</code> es el nombre del
+      conjunto de caracteres concreto que debe usarse.</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addcharset">Directiva <span id="AddCharset">AddCharset</span> <a title="Enlace permanente" href="#addcharset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona las extensiones de archivo indicadas con el charset de
+contenido especificado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddCharset <var>charset</var> <var>extension</var>
+[<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">AddCharset</code> relaciona las
+    extensiones de archivo indicadas con el charset de contenido especificado (el nombre
+    registrado en Internet para una codificaci&oacute;n de caracteres dada). <var>charset</var>
+    es el <a href="http://www.iana.org/assignments/character-sets">par&aacute;metro charset
+    del tipo de medio</a> para los recursos cuyos nombres de archivo contengan
+    <var>extension</var>. Esta relaci&oacute;n se a&ntilde;ade a las ya vigentes,
+    sobrescribiendo cualquier relaci&oacute;n que ya exista para la misma
+    <var>extension</var>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddLanguage ja .ja
+AddCharset EUC-JP .euc
+AddCharset ISO-2022-JP .jis
+AddCharset SHIFT_JIS .sjis</pre>
+</div>
+
+    <p>Entonces, el documento <code>xxxx.ja.jis</code> se tratar&aacute;
+    como un documento en japon&eacute;s cuyo charset es <code>ISO-2022-JP</code>
+    (igual que el documento <code>xxxx.jis.ja</code>). La directiva
+    <code class="directive">AddCharset</code> es &uacute;til tanto para
+    informar al cliente sobre la codificaci&oacute;n de caracteres del documento, de modo que
+    pueda interpretarse y mostrarse adecuadamente, como para la <a href="../content-negotiation.html">negociaci&oacute;n de contenido</a>,
+    donde el servidor devuelve uno entre varios documentos seg&uacute;n
+    la preferencia de charset del cliente.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#adddefaultcharset">AddDefaultCharset</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addencoding">Directiva <span id="AddEncoding">AddEncoding</span> <a title="Enlace permanente" href="#addencoding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona las extensiones de archivo indicadas con el tipo de
+codificaci&oacute;n especificado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddEncoding <var>encoding</var> <var>extension</var>
+[<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">AddEncoding</code> relaciona las
+    extensiones de archivo indicadas con la codificaci&oacute;n de contenido HTTP especificada.
+    <var>encoding</var> es la codificaci&oacute;n de contenido HTTP que se a&ntilde;ade al
+    valor del campo de cabecera Content-Encoding para los documentos con
+    la <var>extension</var> indicada. Esta relaci&oacute;n se a&ntilde;ade a las ya vigentes,
+    sobrescribiendo cualquier relaci&oacute;n que ya exista para la misma
+    <var>extension</var>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddEncoding x-gzip .gz
+AddEncoding x-compress .Z</pre>
+</div>
+
+    <p>Esto har&aacute; que los nombres de archivo que contengan la extensi&oacute;n <code>.gz</code>
+    se marquen como codificados usando la codificaci&oacute;n <code>x-gzip</code>, y que
+    los nombres de archivo que contengan la extensi&oacute;n <code>.Z</code> se marquen como
+    codificados con <code>x-compress</code>.</p>
+
+    <p>Los clientes antiguos esperan <code>x-gzip</code> y <code>x-compress</code>,
+    sin embargo, el est&aacute;ndar establece que son equivalentes a
+    <code>gzip</code> y <code>compress</code> respectivamente. Apache hace
+    las comparaciones de codificaci&oacute;n de contenido ignorando cualquier <code>x-</code> inicial.
+    Al responder con una codificaci&oacute;n, Apache usar&aacute; la forma que el
+    cliente haya solicitado (<em>i.e.</em>, <code>x-foo</code> o <code>foo</code>).
+    Si el cliente no solicit&oacute; espec&iacute;ficamente una forma
+    concreta, Apache usar&aacute; la forma indicada por la directiva
+    <code>AddEncoding</code>. Para resumir, siempre deber&iacute;a
+    usar <code>x-gzip</code> y <code>x-compress</code> para estas dos
+    codificaciones concretas. Las codificaciones m&aacute;s
+    recientes, como <code>deflate</code>, deber&iacute;an
+    especificarse sin el <code>x-</code>.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addhandler">Directiva <span id="AddHandler">AddHandler</span> <a title="Enlace permanente" href="#addhandler" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona las extensiones de archivo con el handler
+indicado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddHandler <var>handler-name</var> <var>extension</var>
+[<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>Los archivos con el nombre <var>extension</var> se servir&aacute;n con el
+    <var><a href="../handler.html">handler-name</a></var> indicado. Esta
+    relaci&oacute;n se a&ntilde;ade a las ya vigentes, sobrescribiendo cualquier relaci&oacute;n que
+    ya exista para la misma <var>extension</var>. Por ejemplo, para asociar
+    los archivos <code>.var</code> con el handler <code>type-map</code> proporcionado por
+    <code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code>, podr&iacute;a usar:</p>
+
+    <pre class="prettyprint lang-config">AddHandler type-map .var</pre>
+
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code></li>
+<li><code class="directive"><a href="../mod/mod_dir.html#fallbackresource">FallbackResource</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addinputfilter">Directiva <span id="AddInputFilter">AddInputFilter</span> <a title="Enlace permanente" href="#addinputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona extensiones de archivo con los filtros que procesar&aacute;n
+las peticiones de los clientes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddInputFilter <var>filter</var>[;<var>filter</var>...]
+<var>extension</var> [<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p><code class="directive">AddInputFilter</code> relaciona la extensi&oacute;n de archivo
+    <var>extension</var> con los <a href="../filter.html">filtros</a> que
+    procesar&aacute;n las peticiones de los clientes y la entrada POST cuando el servidor
+    los recibe. Esto se a&ntilde;ade a cualquier filtro definido en otro lugar,
+    incluida la directiva <code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code>.
+    Esta relaci&oacute;n se combina con cualquiera ya vigente, sobrescribiendo
+    cualquier relaci&oacute;n que ya exista para la misma <var>extension</var>.</p>
+
+    <p>Si se especifica m&aacute;s de un <var>filter</var>, deben separarse
+    con punto y coma en el orden en que deben procesar el
+    contenido. El <var>filter</var> no distingue may&uacute;sculas y min&uacute;sculas.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#removeinputfilter">RemoveInputFilter</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addlanguage">Directiva <span id="AddLanguage">AddLanguage</span> <a title="Enlace permanente" href="#addlanguage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona la extensi&oacute;n de archivo indicada con el idioma de
+contenido especificado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddLanguage <var>language-tag</var> <var>extension</var>
+[<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">AddLanguage</code> relaciona la
+    extensi&oacute;n de archivo indicada con el idioma de contenido especificado. A los archivos con la
+    <var>extension</var> indicada se les asigna un valor de Content-Language HTTP
+    de <var>language-tag</var>, correspondiente a los identificadores de idioma
+    definidos por RFC 3066.
+    Esta directiva sobrescribe cualquier relaci&oacute;n que ya exista para la misma
+    <var>extension</var>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddEncoding x-compress .Z
+AddLanguage en .en
+AddLanguage fr .fr</pre>
+</div>
+
+    <p>Entonces, el documento <code>xxxx.en.Z</code> se tratar&aacute; como
+    un documento en ingl&eacute;s comprimido (igual que el documento
+    <code>xxxx.Z.en</code>). Aunque el idioma de contenido se
+    informa al cliente, es poco probable que el navegador use esta
+    informaci&oacute;n. La directiva <code class="directive">AddLanguage</code> es
+    m&aacute;s &uacute;til para la <a href="../content-negotiation.html">negociaci&oacute;n
+    de contenido</a>, donde el servidor devuelve uno entre varios documentos
+    seg&uacute;n la preferencia de idioma del cliente.</p>
+
+    <p>Si se hacen varias asignaciones de idioma para la misma
+    extensi&oacute;n, se usa la &uacute;ltima que se encuentre.
+    Es decir, en el caso de:</p>
+
+    <pre class="prettyprint lang-config">AddLanguage en .en
+AddLanguage en-gb .en
+AddLanguage en-us .en</pre>
+
+
+    <p>los documentos con la extensi&oacute;n <code>.en</code> se tratar&iacute;an como si
+    fueran <code>en-us</code>.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addoutputfilter">Directiva <span id="AddOutputFilter">AddOutputFilter</span> <a title="Enlace permanente" href="#addoutputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona extensiones de archivo con los filtros que procesar&aacute;n
+las respuestas del servidor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddOutputFilter <var>filter</var>[;<var>filter</var>...]
+<var>extension</var> [<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">AddOutputFilter</code> relaciona la
+    extensi&oacute;n de archivo <var>extension</var> con los <a href="../filter.html">filtros</a> que procesar&aacute;n las respuestas
+    del servidor antes de enviarse al cliente. Esto se a&ntilde;ade
+    a cualquier filtro definido en otro lugar, incluidas las directivas <code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code> y <code class="directive"><a href="../mod/mod_filter.html#addoutputfilterbytype">AddOutputFilterByType</a></code>. Esta relaci&oacute;n se combina
+    con cualquiera ya vigente, sobrescribiendo cualquier relaci&oacute;n que ya exista
+    para la misma <var>extension</var>.</p>
+
+    <p>Por ejemplo, la siguiente configuraci&oacute;n procesar&aacute; todos los
+    archivos <code>.shtml</code> para server-side includes, y despu&eacute;s
+    comprimir&aacute; la salida usando <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code>.</p>
+
+    <pre class="prettyprint lang-config">AddOutputFilter INCLUDES;DEFLATE shtml</pre>
+
+
+    <p>Si se especifica m&aacute;s de un filtro, deben separarse
+    con punto y coma en el orden en que deben procesar el
+    contenido. El argumento <var>filter</var> no distingue may&uacute;sculas y min&uacute;sculas.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+    <p>Tenga en cuenta que al definir un conjunto de filtros usando la
+    directiva <code class="directive">AddOutputFilter</code>,
+    cualquier definici&oacute;n que haga sustituir&aacute; a cualquier definici&oacute;n anterior hecha con
+    la directiva <code class="directive">AddOutputFilter</code>.</p>
+
+    <pre class="prettyprint lang-config"># Effective filter "DEFLATE"
+AddOutputFilter DEFLATE shtml
+&lt;Location "/foo"&gt;
+  # Effective filter "INCLUDES", replacing "DEFLATE"
+  AddOutputFilter INCLUDES shtml
+&lt;/Location&gt;
+&lt;Location "/bar"&gt;
+  # Effective filter "INCLUDES;DEFLATE", replacing "DEFLATE"
+  AddOutputFilter INCLUDES;DEFLATE shtml
+&lt;/Location&gt;
+&lt;Location "/bar/baz"&gt;
+  # Effective filter "BUFFER", replacing "INCLUDES;DEFLATE"
+  AddOutputFilter BUFFER shtml
+&lt;/Location&gt;
+&lt;Location "/bar/baz/buz"&gt;
+  # No effective filter, replacing "BUFFER"
+  RemoveOutputFilter shtml
+&lt;/Location&gt;</pre>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#removeoutputfilter">RemoveOutputFilter</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addtype">Directiva <span id="AddType">AddType</span> <a title="Enlace permanente" href="#addtype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Relaciona las extensiones de archivo indicadas con el tipo de
+contenido especificado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddType <var>media-type</var> <var>extension</var>
+[<var>extension</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">AddType</code> relaciona las extensiones
+    de archivo indicadas con el tipo de
+    contenido especificado. <var>media-type</var> es el <a class="glossarylink" href="../glossary.html#media-type" title="ver glosario">tipo
+    de medio</a> que se usar&aacute; para los nombres de archivo que contengan
+    <var>extension</var>. Esta relaci&oacute;n se a&ntilde;ade a las ya
+    vigentes, sobrescribiendo cualquier relaci&oacute;n que ya exista para la misma
+    <var>extension</var>.</p>
+
+    <div class="note">
+      Se recomienda a&ntilde;adir los nuevos tipos de medio usando la
+      directiva <code class="directive">AddType</code> en lugar de modificar el
+      archivo <code class="directive"><a href="#typesconfig">TypesConfig</a></code>.
+    </div>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddType image/gif .gif</pre>
+</div>
+
+    <p>O, para indicar varias extensiones de archivo en una sola directiva:</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddType image/jpeg jpeg jpg jpe</pre>
+</div>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial. Los nombres de archivo pueden tener <a href="#multipleext">varias extensiones</a> y el argumento
+    <var>extension</var> se comparar&aacute; con cada una de
+    ellas.</p>
+
+    <p>Se puede lograr un efecto similar al de
+    <code class="directive"><a href="../mod/mod_negotiation.html#languagepriority">LanguagePriority</a></code> de
+    <code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code> calificando un <var>media-type</var> con
+    <code>qs</code>:</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">AddType application/rss+xml;qs=0.8 .xml</pre>
+</div>
+
+    <p>Esto es &uacute;til en situaciones, <em>p. ej.</em> cuando un cliente
+    que solicita <code>Accept: */*</code> en realidad no puede procesar
+    el contenido devuelto por el servidor.</p>
+
+    <p>Esta directiva configura principalmente los tipos de contenido generados para
+    los archivos est&aacute;ticos servidos desde el sistema de archivos. Para recursos que no son
+    archivos est&aacute;ticos, donde el generador de la respuesta normalmente indica
+    un Content-Type, esta directiva no tiene efecto.</p>
+
+
+    <div class="note"><h3>Nota</h3>
+    <p>Si no se establece expl&iacute;citamente un handler para una petici&oacute;n, el tipo de contenido
+    indicado tambi&eacute;n se usar&aacute; como nombre del handler. </p>
+
+    <p>Cuando directivas expl&iacute;citas como
+    <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code> o
+    <code class="directive"><a href="#addhandler">AddHandler</a></code> no se aplican
+    a la petici&oacute;n actual, el nombre interno de handler que normalmente establecen esas
+    directivas se sustituye en su lugar por el tipo de contenido indicado por esta directiva.
+    </p>
+    <p>
+    Este es un comportamiento hist&oacute;rico que pueden usar algunos m&oacute;dulos de terceros
+    (como mod_php) para asumir la responsabilidad de la petici&oacute;n correspondiente.
+    </p>
+
+    <p>Deber&iacute;an evitarse las configuraciones que dependen de estos tipos "sint&eacute;ticos".
+    Adem&aacute;s, las configuraciones que restringen el acceso a
+    <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code> o
+    <code class="directive"><a href="#addhandler">AddHandler</a></code> deber&iacute;an
+    restringir tambi&eacute;n el acceso a esta directiva.</p>
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#forcetype">ForceType</a></code></li>
+<li><code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="defaultlanguage">Directiva <span id="DefaultLanguage">DefaultLanguage</span> <a title="Enlace permanente" href="#defaultlanguage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define un language-tag por defecto que se enviar&aacute; en el campo de cabecera
+Content-Language para todos los recursos en el contexto actual a los que no se
+haya asignado un language-tag por otros medios.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DefaultLanguage <var>language-tag</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">DefaultLanguage</code> indica a Apache
+    que a todos los recursos dentro del &aacute;mbito de la directiva (<em>p. ej.</em>, todos los recursos
+    cubiertos por el contenedor <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code> actual) que no tengan una extensi&oacute;n de idioma expl&iacute;cita
+    (como <code>.fr</code> o <code>.de</code>, seg&uacute;n se configure
+    con <code class="directive"><a href="#addlanguage">AddLanguage</a></code>) se les
+    asigne un Content-Language de <var>language-tag</var>. Esto permite
+    marcar &aacute;rboles de directorios completos como contenido en neerland&eacute;s, por
+    ejemplo, sin tener que renombrar cada archivo. Tenga en cuenta que, a diferencia de usar
+    extensiones para indicar idiomas, <code class="directive">DefaultLanguage</code>
+    solo puede indicar un &uacute;nico idioma.</p>
+
+    <p>Si no hay en vigor ninguna directiva <code class="directive">DefaultLanguage</code>
+    y un archivo no tiene ninguna extensi&oacute;n de idioma seg&uacute;n lo configurado
+    con <code class="directive"><a href="#addlanguage">AddLanguage</a></code>, no se generar&aacute;
+    ning&uacute;n campo de cabecera Content-Language.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">DefaultLanguage en</pre>
+</div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimeoptions">Directiva <span id="MimeOptions">MimeOptions</span> <a title="Enlace permanente" href="#mimeoptions" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el comportamiento de mod_mime</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MimeOptions <var>option</var> [<var>option</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Apache HTTP Server 2.5.1 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">MimeOptions</code> configura determinados
+    comportamientos de <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code>. <var>Option</var> puede
+    ser uno de</p>
+
+    <dl>
+      <dt><code>TypesLastExtension</code></dt>
+      <dd>Esta opci&oacute;n solo considera la &uacute;ltima extensi&oacute;n de nombre de archivo (la de m&aacute;s a la derecha)
+      al determinar el Content-Type de un archivo.</dd>
+      <dt><code>NoTypesLastExtension</code></dt>
+      <dd>Esta opci&oacute;n puede usarse para volver al comportamiento por defecto de comprobar
+      todas las extensiones de nombre de archivo al determinar el Content-Type de un archivo.</dd>
+      <dt><code>AllLastExtension</code></dt>
+      <dd>Esta opci&oacute;n solo considera la &uacute;ltima extensi&oacute;n de nombre de archivo (la de m&aacute;s a la derecha)
+      al examinar los nombres de archivo.</dd>
+      <dt><code>NoAllLastExtension</code></dt>
+      <dd>Esta opci&oacute;n puede usarse para volver al comportamiento por defecto de examinar
+      todas las extensiones de nombre de archivo. Solo es &uacute;til si
+      <code>MimeOptions AllLastExtension</code> se ha usado en una secci&oacute;n de
+      configuraci&oacute;n de menor precedencia</dd>
+      <dt><code>Disable</code></dt>
+      <dd>Se omite toda asignaci&oacute;n de metadatos basada en el nombre de archivo.</dd>
+      <dt><code>Enable</code></dt>
+      <dd>Vuelve a activar la comprobaci&oacute;n de extensi&oacute;n de archivo por parte de este m&oacute;dulo. Solo es &uacute;til si una
+      secci&oacute;n de configuraci&oacute;n de menor precedencia ha especificado
+      <code>MimeOptions Disable</code>.</dd>
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="modmimeusepathinfo">Directiva <span id="ModMimeUsePathInfo">ModMimeUsePathInfo</span> <a title="Enlace permanente" href="#modmimeusepathinfo" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Indica a <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> que trate los componentes de
+<code>path_info</code> como parte del nombre de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ModMimeUsePathInfo On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ModMimeUsePathInfo Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">ModMimeUsePathInfo</code> se usa para
+    combinar el nombre de archivo con el componente de URL <code>path_info</code> para
+    aplicar las directivas de <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> a la petici&oacute;n. El valor
+    por defecto es <code>Off</code>; por tanto, se ignora el componente
+    <code>path_info</code>.</p>
+
+    <p>Se recomienda esta directiva cuando dispone de un sistema de archivos virtual.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ModMimeUsePathInfo On</pre>
+</div>
+
+    <p>Si tiene una petici&oacute;n para <code>/index.php/foo.shtml</code>,
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> tratar&aacute; ahora la
+    petici&oacute;n entrante como <code>/index.php/foo.shtml</code>, y directivas
+    como <code>AddOutputFilter INCLUDES .shtml</code> a&ntilde;adir&aacute;n el
+    filtro <code>INCLUDES</code> a la petici&oacute;n. Si <code class="directive">ModMimeUsePathInfo</code> no est&aacute; establecida, el
+    filtro <code>INCLUDES</code> no se a&ntilde;adir&aacute;. Esto funcionar&aacute; de forma
+    an&aacute;loga para rutas virtuales, como las definidas por
+    <code class="directive">&lt;Location&gt;</code></p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="multiviewsmatch">Directiva <span id="MultiviewsMatch">MultiviewsMatch</span> <a title="Enlace permanente" href="#multiviewsmatch" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Los tipos de archivo que se incluir&aacute;n al buscar
+un archivo coincidente con MultiViews</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MultiviewsMatch Any|NegotiatedOnly|Filters|Handlers
+[Handlers|Filters]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MultiviewsMatch NegotiatedOnly</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p><code class="directive">MultiviewsMatch</code> permite tres comportamientos
+    distintos para la funcionalidad Multiviews de <a href="mod_negotiation.html">mod_negotiation</a>. Multiviews permite que una petici&oacute;n de un archivo,
+    <em>p. ej.</em> <code>index.html</code>, coincida con cualquier
+    extensi&oacute;n negociada que siga a la petici&oacute;n base, <em>p. ej.</em>
+    <code>index.html.en</code>, <code>index.html.fr</code> o
+    <code>index.html.gz</code>.</p>
+
+    <p>La opci&oacute;n <code>NegotiatedOnly</code> establece que cada extensi&oacute;n
+    que siga al nombre base debe corresponder a una extensi&oacute;n de <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code>
+    reconocida para negociaci&oacute;n de contenido, <em>p. ej.</em>
+    Charset, Content-Type, Language o Encoding. Esta es la implementaci&oacute;n
+    m&aacute;s estricta, con menos efectos secundarios inesperados, y es el
+    comportamiento por defecto.</p>
+
+    <p>Para incluir extensiones asociadas con Handlers y/o Filtros,
+    establezca la directiva <code class="directive">MultiviewsMatch</code> a
+    <code>Handlers</code>, <code>Filters</code>, o ambas palabras clave.
+    Si todos los dem&aacute;s factores son iguales, se servir&aacute; el archivo m&aacute;s peque&ntilde;o,
+    <em>p. ej.</em> al decidir entre <code>index.html.cgi</code> de 500
+    bytes e <code>index.html.pl</code> de 1000 bytes, en este ejemplo ganar&iacute;a el archivo
+    <code>.cgi</code>. Quienes usen archivos <code>.asis</code>
+    pueden preferir usar la opci&oacute;n Handler, si los archivos <code>.asis</code> est&aacute;n
+    asociados con el handler <code>send-as-is</code>.</p>
+
+    <p>Por &uacute;ltimo, puede permitir que coincida <code>Any</code> extensi&oacute;n, aunque
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> no la reconozca. Esto puede provocar
+    resultados impredecibles, como servir archivos .old o .bak que el webmaster
+    nunca esper&oacute; que se sirvieran.</p>
+
+    <p>Por ejemplo, la siguiente configuraci&oacute;n permitir&aacute; que los handlers
+    y los filtros participen en MultiViews, pero excluir&aacute; los archivos
+    desconocidos:</p>
+
+    <pre class="prettyprint lang-config">MultiviewsMatch Handlers Filters</pre>
+
+
+    <p><code class="directive">MultiviewsMatch</code> no se permite en una secci&oacute;n
+    <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>.</p>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#options">Options</a></code></li>
+<li><code class="module"><a href="../mod/mod_negotiation.html">mod_negotiation</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removecharset">Directiva <span id="RemoveCharset">RemoveCharset</span> <a title="Enlace permanente" href="#removecharset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de conjunto de caracteres para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveCharset <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveCharset</code> elimina cualquier
+    asociaci&oacute;n de conjunto de caracteres para los archivos con las extensiones indicadas.
+    Esto permite que los archivos <code>.htaccess</code> en subdirectorios
+    deshagan cualquier asociaci&oacute;n heredada de directorios superiores o de los
+    archivos de configuraci&oacute;n del servidor.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">RemoveCharset .html .shtml</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removeencoding">Directiva <span id="RemoveEncoding">RemoveEncoding</span> <a title="Enlace permanente" href="#removeencoding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de codificaci&oacute;n de contenido para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveEncoding <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveEncoding</code> elimina cualquier
+    asociaci&oacute;n de codificaci&oacute;n para los archivos con las extensiones indicadas. Esto
+    permite que los archivos <code>.htaccess</code> en subdirectorios deshagan
+    cualquier asociaci&oacute;n heredada de directorios superiores o de los
+    archivos de configuraci&oacute;n del servidor. Un ejemplo de uso podr&iacute;a ser:</p>
+
+    <div class="example"><h3>/foo/.htaccess:</h3><pre class="prettyprint lang-config">AddEncoding x-gzip .gz
+AddType text/plain .asc
+&lt;Files "*.gz.asc"&gt;
+    RemoveEncoding .gz
+&lt;/Files&gt;</pre>
+</div>
+
+    <p>Esto har&aacute; que <code>foo.gz</code> se marque como codificado
+    con el m&eacute;todo gzip, pero <code>foo.gz.asc</code> como un
+    archivo de texto plano sin codificar.</p>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Las directivas <code class="directive">RemoveEncoding</code> se procesan
+      <em>despu&eacute;s</em> de cualquier directiva <code class="directive"><a href="#addencoding">AddEncoding</a></code>,
+      por lo que es posible que deshagan los efectos de esta &uacute;ltima
+      si ambas aparecen en la misma configuraci&oacute;n de directorio.</p>
+    </div>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removehandler">Directiva <span id="RemoveHandler">RemoveHandler</span> <a title="Enlace permanente" href="#removehandler" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de handler para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveHandler <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveHandler</code> elimina cualquier
+    asociaci&oacute;n de handler para los archivos con las extensiones indicadas. Esto permite que
+    los archivos <code>.htaccess</code> en subdirectorios deshagan cualquier
+    asociaci&oacute;n heredada de directorios superiores o de los archivos de
+    configuraci&oacute;n del servidor. Un ejemplo de uso podr&iacute;a ser:</p>
+
+    <div class="example"><h3>/foo/.htaccess:</h3><pre class="prettyprint lang-config">AddHandler server-parsed .html</pre>
+</div>
+
+    <div class="example"><h3>/foo/bar/.htaccess:</h3><pre class="prettyprint lang-config">RemoveHandler .html</pre>
+</div>
+
+    <p>Esto tiene el efecto de devolver los archivos <code>.html</code> del
+    directorio <code>/foo/bar</code> a tratarse como archivos
+    normales, en lugar de como candidatos a ser analizados (vea el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>).</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removeinputfilter">Directiva <span id="RemoveInputFilter">RemoveInputFilter</span> <a title="Enlace permanente" href="#removeinputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de filtro de entrada para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveInputFilter <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveInputFilter</code> elimina cualquier
+    asociaci&oacute;n de <a href="../filter.html">filtro</a> de entrada para los archivos con
+    las extensiones indicadas.
+    Esto permite que los archivos <code>.htaccess</code> en subdirectorios
+    deshagan cualquier asociaci&oacute;n heredada de directorios superiores o de los
+    archivos de configuraci&oacute;n del servidor.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#addinputfilter">AddInputFilter</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removelanguage">Directiva <span id="RemoveLanguage">RemoveLanguage</span> <a title="Enlace permanente" href="#removelanguage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de idioma para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveLanguage <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveLanguage</code> elimina cualquier
+    asociaci&oacute;n de idioma para los archivos con las extensiones indicadas. Esto
+    permite que los archivos <code>.htaccess</code> en subdirectorios deshagan
+    cualquier asociaci&oacute;n heredada de directorios superiores o de los
+    archivos de configuraci&oacute;n del servidor.</p>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removeoutputfilter">Directiva <span id="RemoveOutputFilter">RemoveOutputFilter</span> <a title="Enlace permanente" href="#removeoutputfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de filtro de salida para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveOutputFilter <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveOutputFilter</code> elimina cualquier
+    asociaci&oacute;n de <a href="../filter.html">filtro</a> de salida para los archivos con
+    las extensiones indicadas.
+    Esto permite que los archivos <code>.htaccess</code> en subdirectorios
+    deshagan cualquier asociaci&oacute;n heredada de directorios superiores o de los
+    archivos de configuraci&oacute;n del servidor.</p>
+
+    <p>El argumento <var>extension</var> no distingue entre may&uacute;sculas y
+    min&uacute;sculas, y puede especificarse con o sin el punto inicial.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">RemoveOutputFilter shtml</pre>
+</div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#addoutputfilter">AddOutputFilter</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="removetype">Directiva <span id="RemoveType">RemoveType</span> <a title="Enlace permanente" href="#removetype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina cualquier asociaci&oacute;n de tipo de contenido para un conjunto de
+extensiones de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RemoveType <var>extension</var> [<var>extension</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">RemoveType</code> elimina cualquier
+    asociaci&oacute;n de <a class="glossarylink" href="../glossary.html#media-type" title="ver glosario">tipo de medio</a> para los archivos con
+    las extensiones indicadas. Esto permite que los archivos <code>.htaccess</code> en
+    subdirectorios deshagan cualquier asociaci&oacute;n heredada de directorios
+    superiores o de los archivos de configuraci&oacute;n del servidor. Un ejemplo de uso
+    podr&iacute;a ser:</p>
+
+    <div class="example"><h3>/foo/.htaccess:</h3><pre class="prettyprint lang-config">RemoveType .cgi</pre>
+</div>
+
+    <p>Esto eliminar&aacute; cualquier tratamiento especial de los archivos
+    <code>.cgi</code> en el directorio <code>/foo/</code> y por debajo de &eacute;l,
+    haciendo que las respuestas que contengan esos archivos omitan el campo de cabecera
+    HTTP Content-Type.</p>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Las directivas <code class="directive">RemoveType</code> se procesan
+      <em>despu&eacute;s</em> de cualquier directiva <code class="directive"><a href="#addtype">AddType</a></code>,
+      por lo que es posible que deshagan los efectos de
+      esta &uacute;ltima si ambas aparecen en la misma configuraci&oacute;n de directorio.</p>
+    </div>
+
+    <p>El argumento <var>extension</var> no distingue may&uacute;sculas y min&uacute;sculas y puede
+    especificarse con o sin un punto inicial.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="typesconfig">Directiva <span id="TypesConfig">TypesConfig</span> <a title="Enlace permanente" href="#typesconfig" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La ubicaci&oacute;n del archivo <code>mime.types</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>TypesConfig <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>TypesConfig conf/mime.types</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime</td></tr>
+</table>
+    <p>La directiva <code class="directive">TypesConfig</code> establece la
+    ubicaci&oacute;n del archivo de configuraci&oacute;n de <a class="glossarylink" href="../glossary.html#media-type" title="ver glosario">tipos
+    de medio</a>. <var>File-path</var> es relativo a
+    <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>. Este archivo establece
+    la lista por defecto de relaciones entre extensiones de archivo y tipos
+    de contenido. La mayor&iacute;a de los administradores usan el archivo <code>mime.types</code>
+    proporcionado por su sistema operativo, que asocia extensiones de archivo
+    comunes con la lista oficial de tipos de medio registrados en IANA
+    y mantenida en <a href="http://www.iana.org/assignments/media-types/index.html">http://www.iana.org/assignments/media-types/index.html</a>,
+    as&iacute; como un gran n&uacute;mero de tipos no oficiales. Esto
+    simplifica el archivo <code>httpd.conf</code> proporcionando la
+    mayor&iacute;a de las definiciones de tipo de medio, y puede sobrescribirse mediante
+    directivas <code class="directive"><a href="#addtype">AddType</a></code> si es
+    necesario. No deber&iacute;a editar el archivo <code>mime.types</code>,
+    porque puede sustituirse al actualizar su servidor.</p>
+
+    <p>El archivo contiene l&iacute;neas con el formato de los argumentos de
+    una directiva <code class="directive"><a href="#addtype">AddType</a></code>:</p>
+
+    <div class="example"><p><code>
+      <var>media-type</var> [<var>extension</var>] ...
+    </code></p></div>
+
+    <p>Las may&uacute;sculas y min&uacute;sculas de la extensi&oacute;n no importan. Las l&iacute;neas en blanco, y las l&iacute;neas
+    que empiezan por un car&aacute;cter almohadilla (<code>#</code>), se ignoran.
+    Las l&iacute;neas vac&iacute;as est&aacute;n ah&iacute; por completitud (del archivo mime.types).
+    Apache httpd a&uacute;n puede determinar estos tipos con <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code>.
+    </p>
+
+    <div class="note">
+      Por favor, <strong>no</strong> env&iacute;e peticiones al Proyecto Apache HTTP
+      Server para a&ntilde;adir nuevas entradas en el archivo
+      <code>mime.types</code> distribuido, salvo que (1) ya est&eacute;n
+      registradas en IANA, y (2) usen extensiones de archivo ampliamente aceptadas
+      y sin conflictos entre plataformas.
+      Las peticiones de tipo <code>category/x-subtype</code> se
+      rechazar&aacute;n autom&aacute;ticamente, igual que cualquier nueva extensi&oacute;n de dos letras, ya que
+      probablemente entrar&aacute;n m&aacute;s adelante en conflicto con el ya abarrotado espacio de
+      nombres de idiomas y conjuntos de caracteres.
+    </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_mime.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_mime.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

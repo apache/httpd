@@ -4,6 +4,7 @@ from threading import Thread
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.depends import needs_dependency
 
 from pyhttpd.conf import HttpdConf
@@ -50,7 +51,8 @@ class SilentRedis:
 class TestSocacheRedis:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         # storing the session of a TLSv1.2 handshake waits for the redis reply
         env.httpd_error_log.add_ignored_lognos(["AH03478"])
         yield
@@ -60,10 +62,9 @@ class TestSocacheRedis:
     # positive value is rounded up, 0 does not wait at all
     @pytest.mark.parametrize(["timeout", "seconds"], [
         ["0", 0],
-        ["1ms", 1],
-        ["1s", 1],
-        ["1500ms", 2],
-    ])
+    ] + [pytest.param(timeout, seconds, marks=not_backported(
+        "r1938833", "RedisTimeout unit conversion", backported_in="2.4.72"))
+        for timeout, seconds in [["1ms", 1], ["1s", 1], ["1500ms", 2]]])
     def test_ssl_004_01(self, env, timeout, seconds):
         redis = SilentRedis()
         redis.start()

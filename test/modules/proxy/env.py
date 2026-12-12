@@ -53,10 +53,7 @@ Hello""".encode()
             try:
                 c, client_address = self._socket.accept()
                 try:
-                    data = c.recv(_read_buffer)
-                    # capture request to backend
-                    self._request = data
-                    c.sendall(self._make_response(data))
+                    self._handle_connection(c, _read_buffer)
                 finally:
                     c.close()
             except socket.timeout:
@@ -64,15 +61,38 @@ Hello""".encode()
             except ConnectionAbortedError:
                 self._done = True
 
+    def _handle_connection(self, c, read_buffer):
+        """Serve one accepted connection; override to read more than the
+        first request (e.g. to capture tunneled data) before it closes."""
+        data = c.recv(read_buffer)
+        # capture request to backend
+        self._request = data
+        c.sendall(self._make_response(data))
+        # Half-close for an orderly FIN instead of letting the
+        # OS tear the socket down under us. An abrupt close()
+        # right after sendall() can, depending on the platform's
+        # TCP stack and buffering, surface to the peer as a
+        # reset rather than a clean end of the response, which
+        # httpd's proxy and cache code treat as an aborted
+        # connection and a reason to discard the cache entry.
+        try:
+            c.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+
 
 class ProxyTestSetup(HttpdTestSetup):
 
     def __init__(self, env: 'HttpdTestEnv'):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(ProxyTestSetup)))
-        self.add_modules(["proxy", "proxy_http", "proxy_ajp", "proxy_balancer",
-                          "proxy_connect", "proxy_uwsgi", "lbmethod_byrequests",
-                          "remoteip"])
+        self.add_modules(["proxy", "proxy_http", "proxy_balancer",
+                          "proxy_connect", "lbmethod_byrequests", "remoteip"])
+        # Modules only some tests use: a build without one skips those
+        # tests (env.require()) instead of failing setup for the package.
+        self.add_optional_modules(["proxy_hcheck", "proxy_beacon",
+                                   "proxy_scgi", "proxy_ajp",
+                                   "proxy_uwsgi", "proxy_fcgi", "info"])
 
 
 class ProxyTestEnv(HttpdTestEnv):
@@ -85,9 +105,11 @@ class ProxyTestEnv(HttpdTestEnv):
         self._d_forward = f"forward.{self.http_tld}"
         self._d_mixed = f"mixed.{self.http_tld}"
 
-        self.add_httpd_log_modules(
-            ["proxy", "proxy_http", "proxy_balancer", "lbmethod_byrequests",
-             "ssl"])
+        log_modules = ["proxy", "proxy_http", "proxy_balancer",
+                       "lbmethod_byrequests", "ssl"]
+        if self.has_shared_module("proxy_hcheck"):
+            log_modules.append("proxy_hcheck")
+        self.add_httpd_log_modules(log_modules)
         self.add_cert_specs([
             CertificateSpec(domains=[
                 self._d_forward, self._d_reverse, self._d_mixed

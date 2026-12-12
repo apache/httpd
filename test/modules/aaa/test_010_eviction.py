@@ -29,6 +29,7 @@ import sys
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from . import digest_client as dc
 from .env import AAATestEnv
 
@@ -40,6 +41,9 @@ _WIN32 = sys.platform == "win32"
 # A location tracking clients for the nonce-count, and one tracking them for
 # one-time nonces: the two put different kinds of value in last_nonce_time.
 BOTH = ["nccheck", "onetime"]
+
+# on the tests that fail without it (the others pass there as well)
+NOT_BACKPORTED = not_backported("r1937713", "evicting never-authenticated clients first", backported_in="2.4.72")
 
 
 class TestDigestEviction:
@@ -86,6 +90,7 @@ class TestDigestEviction:
                         "mpm_winnt child is a separate process, "
                         "ap_retained_data does not survive restart")
     @pytest.mark.parametrize("location", BOTH)
+    @NOT_BACKPORTED
     def test_digest_100_authenticated_client_survives_a_flood(self, env, location):
         # The legitimate client authenticates, so its entry now records the
         # nonce it used.

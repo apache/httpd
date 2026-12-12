@@ -1,0 +1,380 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_vhost_alias - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_vhost_alias</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_vhost_alias.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_vhost_alias.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_vhost_alias.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../tr/mod/mod_vhost_alias.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona alojamiento virtual masivo configurado
+din&aacute;micamente</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>vhost_alias_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_vhost_alias.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo crea hosts virtuales configurados din&aacute;micamente,
+    permitiendo que la direcci&oacute;n IP y/o la cabecera <code>Host:</code>
+    de la petici&oacute;n HTTP se usen como parte del nombre de ruta para
+    determinar qu&eacute; archivos servir. Esto permite usar f&aacute;cilmente un
+    gran n&uacute;mero de hosts virtuales con configuraciones similares.</p>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Si se usan <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code> o <code class="module"><a href="../mod/mod_userdir.html">mod_userdir</a></code>
+      para traducir URIs a nombres de archivo, estos tendr&aacute;n prioridad
+      sobre las directivas de <code class="module"><a href="../mod/mod_vhost_alias.html">mod_vhost_alias</a></code> descritas
+      a continuaci&oacute;n. Por ejemplo, la siguiente configuraci&oacute;n asignar&aacute;
+      <code>/cgi-bin/script.pl</code> a <code>
+      /usr/local/apache2/cgi-bin/script.pl</code> en todos los casos:</p>
+
+      <pre class="prettyprint lang-config">ScriptAlias "/cgi-bin/" "/usr/local/apache2/cgi-bin/"
+VirtualScriptAlias "/never/found/%0/cgi-bin/"</pre>
+
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#interpol">Interpolaci&oacute;n del nombre de directorio</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#virtualdocumentroot">VirtualDocumentRoot</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#virtualdocumentrootip">VirtualDocumentRootIP</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#virtualscriptalias">VirtualScriptAlias</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#virtualscriptaliasip">VirtualScriptAliasIP</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_vhost_alias">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_vhost_alias">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code></li>
+<li><a href="../vhosts/mass.html">Alojamiento virtual masivo
+    configurado din&aacute;micamente</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="interpol">Interpolaci&oacute;n del nombre de directorio <a title="Enlace permanente" href="#interpol" class="permalink">&para;</a></h2>
+    
+
+    <p>Todas las directivas de este m&oacute;dulo interpolan una cadena en
+    un nombre de ruta. La cadena interpolada (en adelante llamada el
+    "nombre") puede ser el nombre del servidor (vea la directiva
+    <code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code>
+    para m&aacute;s detalles sobre c&oacute;mo se determina esto) o la direcci&oacute;n IP
+    del host virtual en el servidor, en formato decimal con puntos. La
+    interpolaci&oacute;n se controla mediante especificadores inspirados en
+    <code>printf</code>, que tienen varios formatos:</p>
+
+    <div class="note"><h3>Nota</h3>
+    <p>El directorio interpolado debe ser una ruta absoluta. El
+    valor especial <code>none</code> puede usarse para desactivar la
+    directiva.</p>
+    </div>
+
+<table>
+
+<tr><td><code>%%</code></td>
+<td>inserta un <code>%</code></td></tr>
+
+<tr><td><code>%p</code></td>
+<td>inserta el n&uacute;mero de puerto del host virtual</td></tr>
+
+<tr><td><code>%N.M</code></td>
+<td>inserta (parte de) el nombre</td></tr>
+
+</table>
+
+    <p><code>N</code> y <code>M</code> se usan para especificar
+    subcadenas del nombre. <code>N</code> selecciona entre los
+    componentes del nombre separados por puntos, y <code>M</code>
+    selecciona caracteres dentro de lo que <code>N</code> haya
+    seleccionado. <code>M</code> es opcional y toma el valor cero por
+    defecto si no est&aacute; presente; el punto debe estar presente si y
+    solo si <code>M</code> est&aacute; presente. La interpretaci&oacute;n es la
+    siguiente:</p>
+
+    <table>
+      
+      <tr><td><code>0</code></td>
+      <td>el nombre completo</td></tr>
+
+      <tr><td><code>1</code></td>
+      <td>la primera parte</td></tr>
+
+      <tr><td><code>2</code></td>
+      <td>la segunda parte</td></tr>
+
+      <tr><td><code>-1</code></td>
+      <td>la &uacute;ltima parte</td></tr>
+
+      <tr><td><code>-2</code></td>
+      <td>la pen&uacute;ltima parte</td></tr>
+
+      <tr><td><code>2+</code></td>
+      <td>la segunda parte y todas las siguientes</td></tr>
+
+      <tr><td><code>-2+</code></td>
+      <td>la pen&uacute;ltima parte y todas las anteriores</td></tr>
+
+      <tr><td><code>1+</code> y <code>-1+</code></td>
+      <td>lo mismo que <code>0</code></td></tr>
+    </table>
+
+    <p>Si <code>N</code> o <code>M</code> son mayores que el n&uacute;mero
+    de partes disponibles, se interpola un &uacute;nico guion bajo. </p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+    
+
+    <p>Para hosts virtuales simples basados en nombre podr&iacute;a usar
+    las siguientes directivas en el archivo de configuraci&oacute;n de su
+    servidor:</p>
+
+    <pre class="prettyprint lang-config">UseCanonicalName    Off
+VirtualDocumentRoot "/usr/local/apache/vhosts/%0"</pre>
+
+
+    <p>Una petici&oacute;n de
+    <code>http://www.example.com/directory/file.html</code> se
+    satisfar&aacute; con el archivo
+    <code>/usr/local/apache/vhosts/www.example.com/directory/file.html</code>.
+    </p>
+
+    <p>Para un n&uacute;mero muy grande de hosts virtuales es buena idea
+    organizar los archivos para reducir el tama&ntilde;o del directorio
+    <code>vhosts</code>. Para ello podr&iacute;a usar lo siguiente en su
+    archivo de configuraci&oacute;n:</p>
+
+    <pre class="prettyprint lang-config">UseCanonicalName    Off
+VirtualDocumentRoot "/usr/local/apache/vhosts/%3+/%2.1/%2.2/%2.3/%2"</pre>
+
+
+    <p>Una petici&oacute;n de
+    <code>http://www.domain.example.com/directory/file.html</code>
+    se satisfar&aacute; con el archivo
+    <code>/usr/local/apache/vhosts/example.com/d/o/m/domain/directory/file.html</code>.</p>
+
+    <p>Se puede lograr una distribuci&oacute;n m&aacute;s uniforme de los archivos
+    aplicando un hash desde el final del nombre, por ejemplo: </p>
+
+<pre class="prettyprint lang-config">VirtualDocumentRoot "/usr/local/apache/vhosts/%3+/%2.-1/%2.-2/%2.-3/%2"</pre>
+
+
+    <p>La petici&oacute;n del ejemplo provendr&iacute;a de
+    <code>/usr/local/apache/vhosts/example.com/n/i/a/domain/directory/file.html</code>.</p>
+
+    <p>Alternativamente podr&iacute;a usar: </p>
+
+<pre class="prettyprint lang-config">VirtualDocumentRoot "/usr/local/apache/vhosts/%3+/%2.1/%2.2/%2.3/%2.4+"</pre>
+
+
+    <p>La petici&oacute;n del ejemplo provendr&iacute;a de
+    <code>/usr/local/apache/vhosts/example.com/d/o/m/ain/directory/file.html</code>.</p>
+
+<p> Una petici&oacute;n muy habitual de los usuarios es poder dirigir varios dominios a varias
+ra&iacute;ces de documentos sin tener que preocuparse por la longitud o el n&uacute;mero de partes del
+nombre de host solicitado. Si el nombre de host solicitado es <code>sub.www.domain.example.com</code>
+en lugar de simplemente <code>www.domain.example.com</code>, entonces usar %3+ har&aacute; que la ra&iacute;z de
+documentos sea <code>/usr/local/apache/vhosts/domain.example.com/...</code> en lugar del
+directorio <code>example.com</code> deseado. En estos casos, puede ser conveniente usar
+la combinaci&oacute;n <code>%-2.0.%-1.0</code>, que siempre dar&aacute; el nombre de dominio y el
+tld, por ejemplo <code>example.com</code>, independientemente del n&uacute;mero de subdominios a&ntilde;adidos
+al nombre de host. De este modo, se puede crear una configuraci&oacute;n que dirija todos los subdominios
+de primer, segundo o tercer nivel al mismo directorio:
+</p>
+<pre class="prettyprint lang-config">VirtualDocumentRoot "/usr/local/apache/vhosts/%-2.0.%-1.0"</pre>
+
+<p>
+En el ejemplo anterior, tanto <code>www.example.com</code> como <code>www.sub.example.com</code>
+o <code>example.com</code> apuntar&aacute;n todos a <code>/usr/local/apache/vhosts/example.com</code>.
+</p>
+
+    <p>Para hosts virtuales basados en IP podr&iacute;a usar lo siguiente en
+    su archivo de configuraci&oacute;n:</p>
+
+    <pre class="prettyprint lang-config">UseCanonicalName DNS
+VirtualDocumentRootIP "/usr/local/apache/vhosts/%1/%2/%3/%4/docs"
+VirtualScriptAliasIP  "/usr/local/apache/vhosts/%1/%2/%3/%4/cgi-bin"</pre>
+
+
+    <p>Una petici&oacute;n de
+    <code>http://www.domain.example.com/directory/file.html</code>
+    se satisfar&iacute;a con el archivo
+    <code>/usr/local/apache/vhosts/10/20/30/40/docs/directory/file.html</code>
+    si la direcci&oacute;n IP de <code>www.domain.example.com</code> fuera
+    10.20.30.40. Una petici&oacute;n de
+    <code>http://www.domain.example.com/cgi-bin/script.pl</code> se
+    satisfar&iacute;a ejecutando el programa
+    <code>/usr/local/apache/vhosts/10/20/30/40/cgi-bin/script.pl</code>.</p>
+
+    <p>Si desea incluir el car&aacute;cter <code>.</code> en una directiva
+    <code>VirtualDocumentRoot</code>, pero entra en conflicto con
+    un especificador <code>%</code>, puede evitar el problema de la
+    siguiente manera:</p>
+
+    <pre class="prettyprint lang-config">VirtualDocumentRoot "/usr/local/apache/vhosts/%2.0.%3.0"</pre>
+
+
+    <p>Una petici&oacute;n de
+    <code>http://www.domain.example.com/directory/file.html</code>
+    se satisfar&aacute; con el archivo
+    <code>/usr/local/apache/vhosts/domain.example/directory/file.html</code>.</p>
+
+    <p>Las directivas <code class="directive"><a href="../mod/mod_log_config.html#logformat">LogFormat</a></code>
+    <code>%V</code> y <code>%A</code> son &uacute;tiles
+    junto con este m&oacute;dulo.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="virtualdocumentroot">Directiva <span id="VirtualDocumentRoot">VirtualDocumentRoot</span> <a title="Enlace permanente" href="#virtualdocumentroot" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura din&aacute;micamente la ubicaci&oacute;n de la ra&iacute;z de
+documentos de un host virtual dado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VirtualDocumentRoot <em>interpolated-directory</em>|none</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VirtualDocumentRoot none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_vhost_alias</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">VirtualDocumentRoot</code> le permite
+    determinar d&oacute;nde encontrar&aacute; Apache HTTP Server sus documentos en funci&oacute;n del
+    valor del nombre del servidor. El resultado de expandir
+    <em>interpolated-directory</em> se usa como ra&iacute;z del &aacute;rbol de
+    documentos de forma similar al argumento de la directiva
+    <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code>.
+    Si <em>interpolated-directory</em> es <code>none</code>, entonces
+    <code class="directive">VirtualDocumentRoot</code> se desactiva. Esta directiva
+    no puede usarse en el mismo contexto que <code class="directive"><a href="#virtualdocumentrootip">VirtualDocumentRootIP</a></code>.</p>
+
+<div class="warning"><h3>Nota</h3>
+<code class="directive">VirtualDocumentRoot</code> tendr&aacute; prioridad sobre cualquier directiva
+<code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code> que haya puesto en el mismo
+contexto o en contextos hijos. Poner <code class="directive">VirtualDocumentRoot</code>
+en el &aacute;mbito global del servidor tendr&aacute;, en la pr&aacute;ctica, prioridad sobre las directivas
+<code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code> en cualquier host virtual definido m&aacute;s
+adelante, a menos que establezca <code class="directive">VirtualDocumentRoot</code> a <code>None</code>
+en cada host virtual.
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="virtualdocumentrootip">Directiva <span id="VirtualDocumentRootIP">VirtualDocumentRootIP</span> <a title="Enlace permanente" href="#virtualdocumentrootip" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura din&aacute;micamente la ubicaci&oacute;n de la ra&iacute;z de
+documentos de un host virtual dado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VirtualDocumentRootIP <em>interpolated-directory</em>|none</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VirtualDocumentRootIP none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_vhost_alias</td></tr>
+</table>
+
+<p>La directiva <code class="directive">VirtualDocumentRootIP</code> es como la
+    directiva <code class="directive"><a href="#virtualdocumentroot">VirtualDocumentRoot</a></code>,
+    salvo que usa la direcci&oacute;n IP del extremo del servidor de la
+    conexi&oacute;n para la interpolaci&oacute;n del directorio en lugar del nombre
+    del servidor.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="virtualscriptalias">Directiva <span id="VirtualScriptAlias">VirtualScriptAlias</span> <a title="Enlace permanente" href="#virtualscriptalias" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura din&aacute;micamente la ubicaci&oacute;n del directorio CGI para
+un host virtual dado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VirtualScriptAlias <em>interpolated-directory</em>|none</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VirtualScriptAlias none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_vhost_alias</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">VirtualScriptAlias</code> le permite
+    determinar d&oacute;nde encontrar&aacute; Apache httpd los scripts CGI de forma
+    similar a como lo hace <code class="directive"><a href="#virtualdocumentroot">VirtualDocumentRoot</a></code> para otros documentos. Coincide con
+    las peticiones de URIs que empiezan por <code>/cgi-bin/</code>, de
+    forma similar a como lo har&iacute;a <code class="directive"><a href="../mod/mod_alias.html#scriptalias">ScriptAlias</a></code>
+    <code>/cgi-bin/</code>.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="virtualscriptaliasip">Directiva <span id="VirtualScriptAliasIP">VirtualScriptAliasIP</span> <a title="Enlace permanente" href="#virtualscriptaliasip" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura din&aacute;micamente la ubicaci&oacute;n del directorio CGI para
+un host virtual dado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>VirtualScriptAliasIP <em>interpolated-directory</em>|none</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>VirtualScriptAliasIP none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_vhost_alias</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">VirtualScriptAliasIP</code> es como la
+    directiva <code class="directive"><a href="#virtualscriptalias">VirtualScriptAlias</a></code>,
+    salvo que usa la direcci&oacute;n IP del extremo del servidor de la
+    conexi&oacute;n para la interpolaci&oacute;n del directorio en lugar del nombre
+    del servidor.</p>
+
+    
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_vhost_alias.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_vhost_alias.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_vhost_alias.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../tr/mod/mod_vhost_alias.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -1,0 +1,3 @@
+  *) mpm_motorz: A child that stopped accepting connections because its
+     workers were busy starts again as soon as it can, instead of up to half a
+     second later.  [Jim Jagielski]

@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_autoindex.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_autoindex.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_autoindex.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_autoindex.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_autoindex.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
@@ -707,6 +708,11 @@ r&eacute;pertoire</td></tr>
       <strong>Voir la section concernant <code class="directive"><a href="#adddescription">AddDescription</a></code> pour les dangers
       inh&eacute;rants &agrave; la troncature des descriptions.</strong></dd>
 
+      <dd>Cette largeur est mesur&eacute;e en octets, pas en caract&egrave;res&nbsp;; voir la note
+      sous <code><a href="#indexoptions.namewidth">NameWidth</a></code> pour la
+      mani&egrave;re dont cela peut affecter l&rsquo;affichage de descriptions avec
+      caract&egrave;res larges ou avec caract&egrave;res multi-octets.</dd>
+
       <dt><a name="indexoptions.fancyindexing" id="indexoptions.fancyindexing">FancyIndexing</a></dt>
 
       <dd>Cette option active l'indexation "am&eacute;lior&eacute;e" des r&eacute;pertoires,
@@ -805,6 +811,17 @@ r&eacute;pertoire</td></tr>
 
       <dd><code>NameWidth=*</code> d&eacute;finit la largeur de colonne &agrave; la
       valeur n&eacute;cessaire.</dd>
+
+      <dd>&Eacute;tant donn&eacute; que cette largeur est mesur&eacute;e en octets, un nom contenant
+      des caract&egrave;res UTF-8 multi-octets ou des caract&egrave;res en provenance de
+      scripts Unicode &laquo;&nbsp;larges&nbsp;&raquo; tels que CJK occupe davantage d&rsquo;octets, ou
+      moins de colonnes de terminal, que ne le ferait le m&ecirc;me nombre de
+      caract&egrave;res ASCII. Le d&eacute;calage qui en r&eacute;sulte peut donc affecter
+      l&rsquo;alignement des colonnes qui suivent le nom. Cela s&rsquo;applique &eacute;galement &agrave;
+      <code><a href="#indexoptions.descriptionwidth">DescriptionWidth</a></code>. Pour
+      les r&eacute;pertoires avec un tel contenu, il est pr&eacute;f&eacute;rable d&rsquo;utiliser <code><a href="#indexoptions.htmltable">HTMLTable</a></code> qui affiche le listing
+      en tant que table HTML au lieu de s&eacute;parer les colonnes avec des
+      espaces.</dd>
 
       <dt><a name="indexoptions.scanhtmltitles" id="indexoptions.scanhtmltitles">ScanHTMLTitles</a></dt>
 
@@ -1177,6 +1194,7 @@ ReadmeName /include/FOOTER.html</pre>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_autoindex.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_autoindex.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_autoindex.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_autoindex.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_autoindex.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |

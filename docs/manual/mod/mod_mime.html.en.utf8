@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossary</a> | <a href="../sitemap.html">Sitemap</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_mime.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_mime.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_mime.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
 </div>
@@ -159,10 +160,10 @@
     to have the file <code>foo.html.asis</code> served by the <code>send-as-is</code>
     handler provided by <code class="module"><a href="../mod/mod_asis.html">mod_asis</a></code>
     script, but not the file <code>bar.asis.html</code>, then instead
-    of using <code>AddHandler send-asis .asis</code>, use</p>
+    of using <code>AddHandler send-as-is .asis</code>, use</p>
 
     <div class="example"><h3>Configure handler based on final extension only</h3><pre class="prettyprint lang-config">&lt;FilesMatch "[^.]+\.asis$"&gt;
-  SetHandler send-asis
+  SetHandler send-as-is
 &lt;/FilesMatch&gt;</pre>
 </div>
 
@@ -793,7 +794,7 @@ a matching file with MultiViews</td></tr>
     bytes and <code>index.html.pl</code> of 1000 bytes, the <code>.cgi</code>
     file would win in this example. Users of <code>.asis</code> files
     might prefer to use the Handler option, if <code>.asis</code> files are
-    associated with the <code>asis-handler</code>.</p>
+    associated with the <code>send-as-is</code> handler.</p>
 
     <p>You may finally allow <code>Any</code> extensions to match, even if
     <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> doesn't recognize the extension. This can cause
@@ -801,7 +802,7 @@ a matching file with MultiViews</td></tr>
     never expected to be served.</p>
 
     <p>For example, the following configuration will allow handlers
-    and filters to participate in Multviews, but will exclude unknown
+    and filters to participate in MultiViews, but will exclude unknown
     files:</p>
 
     <pre class="prettyprint lang-config">MultiviewsMatch Handlers Filters</pre>
@@ -1091,6 +1092,7 @@ extensions</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Available Languages: </span><a href="../en/mod/mod_mime.html" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_mime.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_mime.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
 </div><div id="footer">

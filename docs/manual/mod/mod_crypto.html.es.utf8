@@ -1,0 +1,321 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_crypto - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_crypto</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_crypto.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_crypto.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_crypto.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte para cifrado y descifrado sim&eacute;trico</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>crypto_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_crypto.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.5 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona la capacidad de <strong>cifrar y descifrar</strong>
+    datos en las pilas de filtros de entrada y de salida.</p>
+
+    <p>M&aacute;s concretamente, se puede usar para implementar <strong>cifrado HLS
+    al vuelo</strong> seg&uacute;n se describe en
+    <a href="http://www.ietf.org/id/draft-pantos-http-live-streaming-19.txt">
+    draft-pantos-http-live-streaming-19</a>.</p>
+
+    <p>Alternativamente, se puede usar para entregar datos seguros a trav&eacute;s de una CDN
+    insegura a clientes adecuados.</p>
+
+    <p>El filtro de cifrado se puede a&ntilde;adir tanto a la pila de filtros de entrada como a la
+    de salida, seg&uacute;n corresponda, usando las directivas
+    <code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code>,
+    <code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code>,
+    <code class="directive"><a href="../mod/mod_mime.html#addoutputfilter">AddOutputFilter</a></code> o
+    <code class="directive"><a href="../mod/mod_filter.html#addoutputfilterbytype">AddOutputFilterByType</a></code>.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#format">Formato del flujo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#config">Claves e IVs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#handler">Manejador de clave de cifrado</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#hls">HTTP Live Streaming</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cryptocipher">CryptoCipher</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cryptodriver">CryptoDriver</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cryptoiv">CryptoIV</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cryptokey">CryptoKey</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cryptosize">CryptoSize</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_crypto">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_crypto">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../filter.html">Filtros</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="format">Formato del flujo <a title="Enlace permanente" href="#format" class="permalink">&para;</a></h2>
+    
+
+    <p>El flujo cifrado consiste en un bloque IV opcional, seguido de bloques cifrados
+    usando el cifrador elegido. El &uacute;ltimo bloque se rellena antes de escribirse. El
+    tama&ntilde;o de los bloques depende del cifrador elegido.</p>
+
+    <p>Cuando el IV se especifica con la directiva <code class="directive"><a href="#cryptoiv">CryptoIV</a></code>,
+    se usa ese IV, y no se escribe en el flujo ni se lee de &eacute;l.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="config">Claves e IVs <a title="Enlace permanente" href="#config" class="permalink">&para;</a></h2>
+    
+
+    <p>
+        Las directivas
+        <code class="directive"><a href="#cryptokey">CryptoKey</a></code>
+        y
+        <code class="directive"><a href="#cryptoiv">CryptoIV</a></code>
+        esperan valores binarios que se pueden especificar de varias formas, como se indica a continuaci&oacute;n. Se
+        usan los bits m&aacute;s significativos de los valores correspondientes, y si los valores son
+        demasiado cortos, se rellenan por la izquierda con bits a cero.
+    </p>
+
+    <dl>
+    <dt>file:</dt><dd>Lee el valor directamente del archivo indicado.</dd>
+    <dt>hex:</dt><dd>Interpreta la expresi&oacute;n como un valor hexadecimal, que puede contener separadores de dos puntos.</dd>
+    <dt>decimal:</dt><dd>Interpreta la expresi&oacute;n como un valor decimal.</dd>
+    <dt>base64:</dt><dd>Interpreta la expresi&oacute;n como un valor base64.</dd>
+    <dt>none</dt><dd>No se especifica ning&uacute;n valor.</dd>
+    </dl>
+
+    <p>Si no se especifica el IV, se generar&aacute; un IV aleatorio durante
+        el cifrado y se escribir&aacute; como el primer bloque. Durante el descifrado, el primer
+        bloque se interpretar&aacute; como el IV.
+    </p>
+
+    <p>Con la excepci&oacute;n de file:, las directivas <code class="directive"><a href="#cryptokey">CryptoKey</a></code>
+       y <code class="directive"><a href="#cryptoiv">CryptoIV</a></code> permiten usar
+       <a href="../expr.html">sintaxis de expresi&oacute;n</a> para aportar flexibilidad al establecer los valores.
+       Esto permite que tanto las claves como los IVs se "salen" con valores disponibles para el servidor web, como
+       REMOTE_USER, o la URL.
+    </p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="handler">Manejador de clave de cifrado <a title="Enlace permanente" href="#handler" class="permalink">&para;</a></h2>
+    
+
+    <p>Por comodidad, el manejador <strong>crypto-key</strong> se puede usar para servir la clave
+    a los clientes debidamente autorizados, eliminando la necesidad de almacenar la clave dentro del espacio
+    de directorios del servidor web. Esto tambi&eacute;n permite usar la misma <a href="../expr.html">sintaxis
+    de expresi&oacute;n</a> para derivar la clave tanto para los clientes como para el contenido cifrado.</p>
+
+    <div class="example"><h3>Manejador de clave de cifrado con un archivo</h3><p><code>
+      &lt;Location /key&gt;<br>
+      <span class="indent">
+        SetHandler crypto-key<br>
+        CryptoCipher aes128<br>
+        CryptoKey file:/path/to/file.key<br>
+        AuthType basic<br>
+        ...<br>
+        </span>
+      &lt;/Location&gt;<br>
+    </code></p></div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="hls">HTTP Live Streaming <a title="Enlace permanente" href="#hls" class="permalink">&para;</a></h2>
+    
+
+    <p>El protocolo HLS admite flujos cifrados usando el cifrador AES-128 y una
+    clave correspondiente. El acceso al flujo se concede compartiendo la clave con
+    el cliente HLS, normalmente a trav&eacute;s de una conexi&oacute;n segura.</p>
+
+    <p>El IV usado para cifrar cada segmento multimedia se especifica dentro
+        de HLS de una de estas dos formas:</p>
+
+    <ul>
+        <li>
+            Expl&iacute;citamente, especificado dentro de un atributo IV dentro de la etiqueta
+            EXT-X-KEY como un valor <strong>hexadecimal</strong>.
+        </li>
+        <li>
+            Impl&iacute;citamente, especificado interpretando el valor <strong>decimal</strong>
+            de la etiqueta EXT-X-MEDIA-SEQUENCE.
+        </li>
+    </ul>
+
+    <p>El valor de la secuencia multimedia suele estar incluido en los nombres
+        de los archivos de los segmentos multimedia, y se puede capturar usando
+        expresiones regulares con nombre, como en el ejemplo siguiente.
+    </p>
+
+    <div class="example"><h3>Ejemplo de HLS: IV a partir de la secuencia multimedia</h3><p><code>
+      &lt;LocationMatch (?&lt;SEQUENCE&gt;[\d]+)[^\d^/]+$&gt;<br>
+      <span class="indent">
+        SetOutputFilter ENCRYPT<br>
+        CryptoCipher aes128<br>
+        CryptoKey file:/path/to/file.key<br>
+        CryptoIV decimal:%{env:MATCH_SEQUENCE}<br>
+        </span>
+      &lt;/LocationMatch&gt;<br>
+    </code></p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cryptocipher">Directiva <span id="CryptoCipher">CryptoCipher</span> <a title="Enlace permanente" href="#cryptocipher" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cifrador que usar&aacute; el filtro de cifrado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CryptoCipher name</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CryptoCipher aes256</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_crypto</td></tr>
+</table>
+    <p>La directiva <code class="directive">CryptoCipher</code> permite especificar
+    el cifrador que se usar&aacute; durante el cifrado o el descifrado. Si no se especifica, el
+    cifrador por defecto es <code>aes256</code>.</p>
+
+    <p>Los valores posibles dependen del driver de cifrado en uso, y pueden ser uno de los siguientes:</p>
+
+    <ul><li>3des192</li><li>aes128</li><li>aes192</li><li>aes256</li></ul>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cryptodriver">Directiva <span id="CryptoDriver">CryptoDriver</span> <a title="Enlace permanente" href="#cryptodriver" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre del driver de cifrado a usar</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CryptoDriver name</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CryptoDriver openssl</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_crypto</td></tr>
+</table>
+    <p>La directiva <code class="directive">CryptoDriver</code>
+    especifica el nombre del driver de cifrado a usar. Normalmente hay
+    un driver por defecto recomendado en cada plataforma. Entre los valores posibles est&aacute;n
+    <strong>openssl</strong>, <strong>commoncrypto</strong> y
+    <strong>nss</strong>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cryptoiv">Directiva <span id="CryptoIV">CryptoIV</span> <a title="Enlace permanente" href="#cryptoiv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>IV (vector de inicializaci&oacute;n) que usar&aacute; el filtro de cifrado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CryptoIV value</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CryptoIV none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_crypto</td></tr>
+</table>
+    <p>La directiva <code class="directive">CryptoIV</code> permite especificar el IV (vector
+    de inicializaci&oacute;n) para un espacio de URLs concreto. El IV se puede leer de
+    un archivo, o se puede establecer bas&aacute;ndose en el <a href="../expr.html">analizador de expresiones</a>,
+    lo que permite escenarios flexibles para el establecimiento de claves.</p>
+
+    <p>Los valores se pueden especificar como lectura de un archivo, o como un valor hexadecimal, decimal o
+    base64, seg&uacute;n los siguientes prefijos:</p>
+
+    <ul><li>file:</li><li>hex:</li><li>decimal:</li><li>base64:</li></ul>
+
+    <p>El valor 'none' desactiva el establecimiento del IV. En este caso, durante el cifrado
+    se generar&aacute; un IV aleatorio y se insertar&aacute; como primer bloque, y durante el
+    descifrado el primer bloque se interpretar&aacute; como el IV.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cryptokey">Directiva <span id="CryptoKey">CryptoKey</span> <a title="Enlace permanente" href="#cryptokey" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Clave que usar&aacute; el filtro de cifrado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CryptoKey value</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CryptoKey none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_crypto</td></tr>
+</table>
+    <p>La directiva <code class="directive">CryptoKey</code> permite especificar la clave de
+    cifrado/descifrado para un espacio de URLs concreto. La clave se puede leer de un archivo, o
+    se puede establecer bas&aacute;ndose en el <a href="../expr.html">analizador de expresiones</a>, lo que permite
+    escenarios flexibles para el establecimiento de claves.</p>
+
+    <p>Los valores se pueden especificar como lectura de un archivo, o como un valor hexadecimal, decimal o
+    base64, seg&uacute;n los siguientes prefijos:</p>
+
+    <ul><li>file:</li><li>hex:</li><li>decimal:</li><li>base64:</li></ul>
+
+    <p>El valor 'none' desactiva la clave. Un intento de servir un archivo a trav&eacute;s de los filtros ENCRYPT
+    o DECRYPT sin una clave har&aacute; que la petici&oacute;n falle.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cryptosize">Directiva <span id="CryptoSize">CryptoSize</span> <a title="Enlace permanente" href="#cryptosize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o m&aacute;ximo en bytes que almacena en b&uacute;fer el filtro de cifrado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CryptoSize integer</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CryptoSize 131072</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_crypto</td></tr>
+</table>
+    <p>La directiva <code class="directive">CryptoSize</code>
+    especifica la cantidad de datos en bytes que se almacenar&aacute;n en b&uacute;fer
+    antes de cifrarse o descifrarse en cada petici&oacute;n.
+    El valor por defecto es 128 kilobytes.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_crypto.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_crypto.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_crypto.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

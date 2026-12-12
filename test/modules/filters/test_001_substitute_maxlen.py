@@ -2,6 +2,7 @@ import os
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 # SubstituteMaxLineLength caps the length of a line after substitution.  Each
@@ -25,7 +26,8 @@ EXACT = "x" + "a" * 8       # 9 bytes in, 10 out -- exactly at the limit
 class TestSubstituteMaxLineLength:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         doc_dir = os.path.join(env.server_dir, "htdocs", "test1")
         for name, text in [("over.html", OVER), ("over_mid.html", OVER_MID),
                            ("over_end.html", OVER_END), ("exact.html", EXACT)]:
@@ -53,8 +55,14 @@ class TestSubstituteMaxLineLength:
 
     # A line that would grow past the limit must be rejected, not truncated
     # and not returned over-length.
-    @pytest.mark.parametrize("doc", ["over.html", "over_mid.html", "over_end.html"])
-    @pytest.mark.parametrize("mode", list(MODES), ids=list(MODES))
+    # (without the change, a regex substitution with more of the line after
+    # the last match gets it wrong)
+    @pytest.mark.parametrize("mode, doc", [
+        pytest.param(mode, doc, id=f"{mode}-{doc}", marks=not_backported(
+            "r1938306", "SubstituteMaxLineLength counting the unmatched tail", backported_in="2.4.72")
+            if mode.startswith("regex") and doc != "over_end.html" else ())
+        for mode in MODES for doc in ["over.html", "over_mid.html", "over_end.html"]
+    ])
     def test_filters_001_01(self, env, mode, doc):
         self.configure(env, MODES[mode])
         r = self.get(env, f"/{doc}")

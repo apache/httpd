@@ -51,11 +51,11 @@ The CI scripts use the following environment variables:
 * TEST_SSL - set for job with SSL/TLS testing variants (encrypted
   private keys, session cache backends via redis/memcache/shmcb, etc.)
 
-* TEST_OPENSSL3 - if set to a version string (e.g. "3.4.7"), that
+* TEST_OPENSSL - if set to a version string (e.g. "3.4.7"), that
   version of OpenSSL is built from source and used for mod_ssl.
   Requires non-system APR/APR-util (APR_VERSION must also be set).
 
-* TEST_OPENSSL3_BRANCH - if set together with TEST_OPENSSL3, the
+* TEST_OPENSSL_BRANCH - if set together with TEST_OPENSSL, the
   OpenSSL source is cloned from the named git branch instead of
   downloading a release tarball.
 
@@ -64,16 +64,15 @@ The CI scripts use the following environment variables:
 
 * TEST_PYTEST - if set, runs all available pytest-based test suites
   via "make check-all-pytest" (pytest_suite/ and test/modules/*/
-  pyhttpd suites).  Replaces the old per-suite TEST_CORE / TEST_PROXY
-  / TEST_H2 / TEST_MD flags.
-
-* PYHTTPD_TARGETS - with TEST_PYTEST, a space-separated list of
-  test/modules/*/ suites to run (e.g. "modules/http2").  If unset, all
-  are run except modules/md when no `pebble` is on PATH, and
+  suites, in one pytest session).  Replaces the old per-suite TEST_CORE
+  / TEST_PROXY / TEST_H2 / TEST_MD flags.  A suite whose dependencies
+  are missing skips itself: modules/md without `pebble` on PATH,
   modules/http2 when mod_http2 was not built.
 
-* PYTEST_ARGS - with TEST_PYTEST, extra arguments passed through to
-  test/run-all-tests.sh (e.g. "--only=pyhttpd" to skip pytest_suite/).
+* PYTEST_ARGS - with TEST_PYTEST, test paths (relative to test/) and
+  options passed through to pytest, to narrow the run: "modules/http2",
+  "modules" (skip pytest_suite/), "pytest_suite/tests" (skip modules/),
+  "-k expr", "-m expr".
 
 * TEST_NGHTTP2 - if set to a version string (e.g. "1.68.0"), that
   release of nghttp2 is built from its GitHub tag (library only) and
@@ -81,8 +80,21 @@ The CI scripts use the following environment variables:
   HTTP/2 workflow to test against nghttp2 versions other than the one
   packaged for the runner image.
 
+* TEST_CURL - if set to a version string (e.g. "8.23.0"), that release
+  of curl is built from source, against the TEST_OPENSSL build if
+  there is one, and mod_md is built against its libcurl via
+  --with-curl; the job fails if mod_md does not link against it.  Used
+  by the OpenSSL version jobs, since the runner's libcurl links against
+  the system OpenSSL.  curl 8.18.0 and later need OpenSSL 3.0.  The
+  tests still run the runner's curl.
+
+* TEST_CURL_H3 - if set to a version string (e.g. "8.18.0"), that
+  release of curl is built with HTTP/3 (OpenSSL QUIC and libnghttp3)
+  and used by the pytest suites through $CURL.  Used by the mod_http3
+  job, since the runner's curl has no HTTP/3.
+
 * TEST_MD - set together with TEST_PYTEST; installs pebble first so
-  PYHTTPD_TARGETS auto-detection includes modules/md.  See the
+  that modules/md runs instead of skipping.  See the
   "Python pytest test suites" job in .github/workflows/linux.yml.
 
 * TEST_APR_TARBALL - if set, APR/APR-util source is fetched as a
@@ -97,8 +109,10 @@ The CI scripts use the following environment variables:
 * LITMUS - if set, runs the litmus WebDAV test suite against mod_dav.
 
 * PHP_FPM - path to the php-fpm binary.  If set, PHP tests are
-  included in the pytest test suites.  Set globally in the workflow
-  (e.g. "/usr/sbin/php-fpm8.3").
+  included in the pytest test suites.  If not set by the matrix
+  entry, the workflow sets it to the newest /usr/sbin/php-fpm* found
+  in the runner image (e.g. "/usr/sbin/php-fpm8.3"), failing the job
+  if there is none.
 
 Caching
 -------
@@ -106,7 +120,8 @@ Caching
 Two directories are cached.
 
 ~/root (key "cache-libs-<serial>-<image>-<arch>-$ROOTID") holds the
-APR, APR-util and OpenSSL installs.  gha-resolve-deps.sh computes
+APR, APR-util, OpenSSL and other library installs.
+gha-resolve-deps.sh computes
 $ROOTID before the cache is restored, hashing only what determines
 those installs: the versions, their configure arguments and $CC.  The
 job's own configuration is deliberately not included, so jobs building
@@ -116,7 +131,7 @@ which builds no dependencies gets no $ROOTID and does not use the cache
 at all.
 
 For anything built from a branch rather than a tag - APR_VERSION=trunk
-or 1.7.x, and TEST_OPENSSL3_BRANCH - the version alone does not identify
+or 1.7.x, and TEST_OPENSSL_BRANCH - the version alone does not identify
 what gets built, so the branch is resolved to a commit and that goes
 into $ROOTID too.  The commit is exported as
 $APR_COMMIT/$APU_COMMIT/$OPENSSL_COMMIT so that the build uses exactly
@@ -185,7 +200,6 @@ Travis to Github Actions Migration TODO
 ---------------------------------------
 
 * test across different Ubuntu versions again
- - and test against OpenSSL 1.x since we're now ONLY building against 3.x
 * container testing for non-Ubuntu hosts
 * introduce some job ordering rather than having a flat/concurrent
   set, if the default "./configure && make && test" works *then* start
@@ -205,11 +219,8 @@ Known Failures
 - A few mod_http2 Python tests sometimes fail spuriously, e.g.
   FAILED modules/http2/test_106_shutdown.py::TestShutdown::test_h2_106_02 - AssertionError: failed on 2. request:  * Added test1.tests.httpd.apache.org:5001:127.0.0.1 to DNS cache
 
-- mod_md tests can deadlock pebble v2.10.1 which hangs the test suite,
-  hopefully fixed for a future release. See e.g.
-  https://github.com/letsencrypt/pebble/pull/555
-
-- ERROR at teardown of TestConf.test_md_300_022 - some race condition?
+- Windows tests are failing very regularly, often in vcpkg install
+  failures or timeouts.
 
 Testing from a Feature Branch
 -----------------------------
@@ -265,3 +276,34 @@ when the commit is mirrored to Github, e.g. a commit message like:
    GitHub: closes #1
 
 will close PR #1 when it's merged.
+
+2.4.x
+-----
+
+The 2.4.x workflow runs the pytest jobs of trunk's, and TEST_PYTEST and
+"make check-all-pytest" work the same on both branches, so a test
+backported from trunk needs no change in how it is run.  A job that
+configures an MPM which the branch does not have yet (MotorZ, for now)
+succeeds without doing anything.  travis_before_linux.sh and
+travis_run_linux.sh are the same on both branches and do what the
+workflow leaves to them:
+
+* CLEAR_CACHE - if set, the cached $HOME/root and $HOME/perl5 are
+  removed before the build.
+
+* MFLAGS - the 2.4.x workflow does not set it; the build script then
+  uses "-j2".
+
+* TEST_MOD_TLS - with RUSTLS_VERSION, builds that tag of rustls-ffi
+  into $HOME/root/rustls and configures httpd with --with-tls and
+  --with-rustls.
+
+When the workflow does not set $ROOTID, its cache key does not say what
+was built, so the scripts check for themselves.  APR and APR-util are
+rebuilt unless $HOME/root/.key-apr (.key-apr-util) names the same
+version, commit, configuration and $CC; OpenSSL is rebuilt unless
+$HOME/root/openssl-is-$TEST_OPENSSL exists and, for a branch, names its
+current commit; curl is rebuilt along with OpenSSL, or unless
+$HOME/root/curl/.is-<version> exists; the CPAN modules are rebuilt
+when the output of
+"perl -V" differs from the one saved in $HOME/perl5/.perlver.

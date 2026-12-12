@@ -1,10 +1,12 @@
 import importlib
+import contextlib
 import inspect
 import logging
 import re
 import os
 import signal
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -17,8 +19,11 @@ from typing import List, Optional
 from configparser import ConfigParser, ExtendedInterpolation
 from urllib.parse import urlparse
 
+from .cmodules import ensure_built
 from .certs import Credentials, HttpdTestCA, CertificateSpec
+from .instance import HttpdInstance, HttpdStartError
 from .log import HttpdErrorLog
+from .ports import PORT_KEYS, resolve_ports
 from .nghttp import Nghttp
 from .result import ExecResult
 
@@ -31,6 +36,9 @@ class Dummy:
 
 
 class HttpdTestSetup:
+
+    # modules which exist only on Unix
+    UNIX_ONLY_MODULES = ("unixd", "suexec")
 
     # the modules we want to load
     MODULES = [
@@ -62,7 +70,6 @@ class HttpdTestSetup:
         "dir",
         "alias",
         "rewrite",
-        "deflate",
         "proxy",
         "proxy_http",
     ]
@@ -73,7 +80,9 @@ class HttpdTestSetup:
         self.env = env
         self._source_dirs = [os.path.dirname(inspect.getfile(HttpdTestSetup))]
         self._modules = HttpdTestSetup.MODULES.copy()
-        self._optional_modules = []
+        # loaded when the build has them; tests which need one check
+        # for it with env.require(env.has_shared_module(...), ...)
+        self._optional_modules = ["deflate"]
 
     def add_source_dir(self, source_dir):
         self._source_dirs.append(source_dir)
@@ -150,14 +159,7 @@ class HttpdTestSetup:
             fd.write(t.substitute(var_map))
 
     def _get_builtin_modules(self) -> set:
-        httpd_bin = os.path.join(self.env.bin_dir, 'httpd')
-        p = subprocess.run([httpd_bin, '-l'], capture_output=True, text=True)
-        builtin = set()
-        for line in p.stdout.splitlines():
-            match = re.match(r'^\s+mod_(.+)\.c$', line)
-            if match:
-                builtin.add(match.group(1))
-        return builtin
+        return HttpdTestEnv.static_modules()
 
     def _make_modules_conf(self):
         loaded = set()
@@ -175,15 +177,16 @@ class HttpdTestSetup:
                     m = match.group(1)
                 if m in loaded:
                     continue
+                if self.env.isWindows and m in HttpdTestSetup.UNIX_ONLY_MODULES:
+                    continue
                 mod_path = os.path.join(self.env.libexec_dir, f"mod_{m}.so")
                 if m in builtin_modules:
                     fd.write(f"#built-in: LoadModule {m}_module   \"{mod_path}\"\n")
                 elif os.path.isfile(mod_path):
                     fd.write(f"LoadModule {m}_module   \"{mod_path}\"\n")
-                elif m in self.env.dso_modules:
-                    missing_mods.append(m)
                 else:
-                    fd.write(f"#built static: LoadModule {m}_module   \"{mod_path}\"\n")
+                    # neither compiled in nor built as a DSO
+                    missing_mods.append(m)
                 loaded.add(m)
             for m in self._optional_modules:
                 match = re.match(r'^mod_(.+)$', m)
@@ -242,13 +245,12 @@ class HttpdTestSetup:
         module_dir = self.env.test_modules_dir
         if not self.env.isWindows:
             local_dir = os.path.dirname(inspect.getfile(HttpdTestSetup))
-            p = subprocess.run([self.env.apxs, '-c', 'mod_aptest.c'],
-                            capture_output=True,
-                            cwd=os.path.join(local_dir, 'mod_aptest'))
-            rv = p.returncode
-            if rv != 0:
-                log.error(f"compiling mod_aptest failed: {p.stderr}")
-                raise Exception(f"compiling mod_aptest failed: {p.stderr}")
+            try:
+                ensure_built(os.path.join(local_dir, 'mod_aptest'), 'aptest',
+                             self.env.apxs)
+            except RuntimeError as e:
+                log.error(f"compiling mod_aptest failed: {e}")
+                raise Exception(f"compiling mod_aptest failed: {e}")
 
             module_dir = os.path.join(local_dir, "mod_aptest", ".libs")
 
@@ -283,27 +285,46 @@ class HttpdTestEnv:
 
     @classmethod
     def has_python_package(cls, name: str) -> bool:
-        if name in sys.modules:
-            # already loaded
-            return True
-        elif (spec := importlib.util.find_spec(name)) is not None:
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[name] = module
-            spec.loader.exec_module(module)
-            return True
-        else:
-            return False
+        return name in sys.modules or importlib.util.find_spec(name) is not None
 
     @classmethod
     def get_ssl_module(cls):
         return os.environ['SSL'] if 'SSL' in os.environ else 'mod_ssl'
 
+    _static_modules = {}
+
+    @classmethod
+    def static_modules(cls) -> set:
+        """The modules compiled into the httpd under test, by the name
+        LoadModule and add_modules() use: "so", "http2", "mpm_event"..."""
+        env = HttpdTestEnv()
+        httpd_bin = os.path.join(env.bin_dir, 'httpd')
+        if httpd_bin not in cls._static_modules:
+            names = set()
+            try:
+                p = subprocess.run([httpd_bin, '-l'], capture_output=True, text=True)
+                out = p.stdout
+            except OSError:
+                out = ""
+            for line in out.splitlines():
+                m = re.match(r'^\s+(mod_|mpm_)?(.+)\.c$', line)
+                if m and m.group(1) == 'mod_':
+                    names.add(m.group(2))
+                elif m and m.group(1) == 'mpm_':                 # mpm_winnt.c
+                    names.add(f"mpm_{m.group(2)}")
+                elif m and m.group(2) in ('event', 'worker', 'prefork', 'motorz'):
+                    names.add(f"mpm_{m.group(2)}")
+            cls._static_modules[httpd_bin] = names
+        return cls._static_modules[httpd_bin]
+
     @classmethod
     def has_shared_module(cls, name):
+        """Whether mod_<name> is there to be loaded: built as a DSO, or
+        compiled into httpd, when there is nothing to load."""
         if cls.LIBEXEC_DIR is None:
             env = HttpdTestEnv()  # will initialized it
         path = os.path.join(cls.LIBEXEC_DIR, f"mod_{name}.so")
-        return os.path.isfile(path)
+        return os.path.isfile(path) or name in cls.static_modules()
 
     @classmethod
     def has_mod_ssl(cls):
@@ -386,7 +407,8 @@ class HttpdTestEnv:
         from .depends import needs_dependency
         if cls._multipart_gate is None:
             cls._multipart_gate = needs_dependency(
-                "multipart", cls.has_python_package('multipart'),
+                "multipart", cls.has_python_package('python_multipart')
+                or cls.has_python_package('multipart'),
                 reason="no multipart python package available",
                 detected="python package 'multipart' not installed "
                          "(pip install python-multipart)")
@@ -424,11 +446,17 @@ class HttpdTestEnv:
         self._test_modules_dir = self.config.get('global', 'pre_built_test_binaries_dir',
                                                  fallback=None)
 
-        self._http_port = int(self.config.get('test', 'http_port'))
-        self._http_port2 = int(self.config.get('test', 'http_port2'))
-        self._https_port = int(self.config.get('test', 'https_port'))
-        self._proxy_port = int(self.config.get('test', 'proxy_port'))
-        self._ws_port = int(self.config.get('test', 'ws_port'))
+        ports = resolve_ports(
+            {key: int(self.config.get('test', key)) for key in PORT_KEYS},
+            base_port=(pytestconfig.getoption('--base-port', default=None)
+                       if pytestconfig is not None else None),
+            fixed=(bool(pytestconfig.getoption('--fixed-ports', default=False))
+                   if pytestconfig is not None else True))
+        self._http_port = ports['http_port']
+        self._http_port2 = ports['http_port2']
+        self._https_port = ports['https_port']
+        self._proxy_port = ports['proxy_port']
+        self._ws_port = ports['ws_port']
         self._http_tld = self.config.get('test', 'http_tld')
         self._test_dir = self.config.get('test', 'test_dir')
 
@@ -448,7 +476,9 @@ class HttpdTestEnv:
         error_log_sep = "." if self.isWindows else "_"
         self._error_log = HttpdErrorLog(os.path.join(self._server_logs_dir, f"error{error_log_sep}log"))
         self._apachectl_stderr = None
-        self._httpd_proc = None
+        self._instance = None
+
+        self._apply_target()
 
         self._dso_modules = self.config.get('httpd', 'dso_modules').split(' ')
         self._mpm_modules = self.config.get('httpd', 'mpm_modules').split(' ')
@@ -487,6 +517,51 @@ class HttpdTestEnv:
         self._h2load_version = None
         self._nghttp_version = None
         self._current_test = None
+
+    def _apply_target(self):
+        """Point this environment at the httpd of the session.
+
+        config.ini, generated by the build system from config.ini.in, names
+        the build of this tree. When another one is tested (--apxs, --httpd),
+        pyhttpd.build.resolve_build() found it before collection, and the
+        server, its version and its modules come from there, whether or not
+        the environment was created with a pytest config. Ports, clients and
+        directories stay as config.ini has them.
+        """
+        from .build import current
+        target = current()
+        if target is None or target.source == "config.ini":
+            return
+        httpd_path = os.path.abspath(str(target.httpd))
+        self._bin_dir = os.path.dirname(httpd_path)
+        self._prefix = (str(target.prefix) if target.prefix is not None
+                        else os.path.dirname(self._bin_dir))
+        self._libexec_dir = str(target.libexecdir)
+        HttpdTestEnv.LIBEXEC_DIR = self._libexec_dir
+        if self.isWindows:
+            self._apachectl = httpd_path
+        else:
+            ctl = os.path.join(self._bin_dir, "apachectl")
+            self._apachectl = ctl if os.path.isfile(ctl) else httpd_path
+        self._apxs = (str(target.apxs) if target.apxs is not None
+                      else os.path.join(self._bin_dir, "apxs"))
+        self._httpd_ver = target.version_str
+        dso = []
+        mpm = []
+        if target.apxs is None and target.inherited_conf is not None:
+            # --httpd with --conf, as on Windows: the modules the conf loads
+            for d in target.load_directives:
+                name = d.symbol[:-len("_module")] if d.symbol.endswith("_module") \
+                    else d.symbol
+                (mpm if name.startswith("mpm_") else dso).append(name)
+        elif os.path.isdir(self._libexec_dir):
+            # the shared modules that were built
+            for so in sorted(os.listdir(self._libexec_dir)):
+                m = re.match(r'^mod_(.+)\.so$', so)
+                if m:
+                    (mpm if m.group(1).startswith("mpm_") else dso).append(m.group(1))
+        self.config.set('httpd', 'dso_modules', ' '.join(dso))
+        self.config.set('httpd', 'mpm_modules', ' '.join(mpm))
 
     def add_httpd_conf(self, lines: List[str]):
         self._httpd_base_conf.extend(lines)
@@ -949,8 +1024,9 @@ class HttpdTestEnv:
         port = self.https_port if scheme == 'https' else self.http_port
         return f"{scheme}://{hostname}.{self.http_tld}:{port}{path}"
 
-    def install_test_conf(self, lines: List[str]):
-        self.apache_stop()
+    def install_test_conf(self, lines: List[str], stop: bool = True):
+        if stop:
+            self.apache_stop()
         with open(self._test_conf, 'w') as fd:
             fd.write('\n'.join(self._httpd_base_conf))
             fd.write('\n')
@@ -1031,7 +1107,7 @@ class HttpdTestEnv:
             p for p in os.environ.get('PATH', '').split(os.pathsep)
             if '/shims' not in p
         ]
-        venv_bin = os.path.join(self._our_dir, '.venv', 'bin')
+        venv_bin = os.path.join(os.path.dirname(self._our_dir), '.venv', 'bin')
         if os.path.isdir(venv_bin) and venv_bin not in parts:
             parts.insert(0, venv_bin)
         env = os.environ.copy()
@@ -1039,161 +1115,132 @@ class HttpdTestEnv:
         env.update(self._httpd_env)
         return env
 
+    @property
+    def instance(self) -> HttpdInstance:
+        """The httpd of this environment; see pyhttpd.instance."""
+        if self._instance is None:
+            self._instance = HttpdInstance(
+                os.path.join(self._bin_dir, 'httpd'),
+                ["-d", self._server_dir,
+                 "-f", os.path.join(self._server_conf_dir, 'httpd.conf')],
+                ports=[self._http_port],
+                error_log=self._error_log,
+                pid_files=[os.path.join(d, 'httpd.pid')
+                           for d in (self._server_logs_dir, self._server_dir)],
+                env=self._server_env(),
+                stderr_file=os.path.join(self._server_dir, 'start.stderr'))
+        return self._instance
+
+    def _server_env(self) -> dict:
+        env = self._clean_path_env()
+        # what apachectl did: the messages of the server in a known language
+        env.setdefault('LANG', 'C')
+        return env
+
     def _run_apachectl(self, cmd) -> ExecResult:
+        """Run "httpd -k <cmd>" and return the result. Only for tests that
+        look at what httpd itself reports; use apache_restart() and friends
+        to control the server."""
         conf_file = 'stop.conf' if cmd == 'stop' else 'httpd.conf'
-        args = [self._apachectl,
+        args = [os.path.join(self._bin_dir, 'httpd'),
                 "-d", self.server_dir,
                 "-f", os.path.join(self._server_dir, 'conf', conf_file),
                 "-k", cmd]
-        r = self.run(args, env=self._clean_path_env())
+        r = self.run(args, env=self._server_env())
         self._apachectl_stderr = r.stderr
         if r.exit_code != 0:
             log.warning(f"failed: {r}")
         return r
 
-    def _win_httpd_args(self):
-        httpd = os.path.join(self._bin_dir, 'httpd')
-        return [httpd,
-                "-d", self.server_dir,
-                "-f", os.path.join(self.server_dir, 'conf', 'httpd.conf'),
-                "-DFOREGROUND"]
-
-    def _win_start(self) -> int:
-        self._win_stop()
-        args = self._win_httpd_args()
-        log.debug(f"starting httpd: {args}")
-        self._httpd_proc = subprocess.Popen(args, env=self._clean_path_env())
-        time.sleep(1)
-        rc = self._httpd_proc.poll()
-        if rc is not None:
-            log.error(f"httpd exited immediately with code {rc}")
-            self._httpd_proc = None
-            return -1
-        timeout = timedelta(seconds=30)
-        if self.is_live(self._http_base, timeout=timeout):
+    def _start_instance(self) -> int:
+        """Start the server, and wait for it to answer. 0 if it does."""
+        self._apachectl_stderr = None
+        # tests change the environment of the server between starts
+        self.instance.env = self._server_env()
+        log_pos = self._error_log.current_pos()
+        try:
+            self.instance.start()
+        except HttpdStartError as e:
+            self._apachectl_stderr = e.stderr
+            self._log_start_failure(str(e), log_pos)
+            return e.returncode if e.returncode else -1
+        self._apachectl_stderr = self.instance.stderr_text()
+        if self.is_live(self._http_base, timeout=timedelta(seconds=10)):
             return 0
-        log.error(f"httpd not responding at {self._http_base}")
-        rc = self._httpd_proc.poll()
-        if rc is not None:
-            log.error(f"httpd process died with code {rc}")
+        self._log_start_failure(f"started, but {self._http_base} does not answer",
+                                log_pos)
         return -1
 
-    def _win_stop(self) -> int:
-        if self._httpd_proc is not None:
-            import ctypes
-            log.debug("stopping httpd (signal shutdown event)")
-            event_name = f"ap{self._httpd_proc.pid}_shutdown"
-            handle = ctypes.windll.kernel32.OpenEventW(0x0002, False, event_name)
-            if handle:
-                ctypes.windll.kernel32.SetEvent(handle)
-                ctypes.windll.kernel32.CloseHandle(handle)
-            else:
-                log.warning(f"cannot open {event_name}, falling back to terminate")
-                self._httpd_proc.terminate()
-            try:
-                self._httpd_proc.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                self._httpd_proc.kill()
-                self._httpd_proc.wait(timeout=5)
-            self._httpd_proc = None
-        if not self.is_dead(self._http_base, timeout=timedelta(seconds=60)):
-            log.warning("port still in use after stop")
-        return 0
-
-    def _win_signal_restart(self, cmd: str) -> int:
-        import ctypes
-        if self._httpd_proc is None:
-            log.error("no httpd process to signal")
-            return -1
-        event_name = f"ap{self._httpd_proc.pid}_restart"
-        log_pos = self.httpd_error_log.current_pos()
-        handle = ctypes.windll.kernel32.OpenEventW(0x0002, False, event_name)
-        if not handle:
-            log.error(f"cannot open event {event_name}")
-            return -1
-        ctypes.windll.kernel32.SetEvent(handle)
-        ctypes.windll.kernel32.CloseHandle(handle)
-        timeout = timedelta(seconds=10)
-        if not self.httpd_error_log.wait_for(self.RE_RESUMING, log_pos,
-                                             timeout=timeout.total_seconds()):
-            log.warning(f"no restart logged after '{cmd}' within {timeout}")
-            return -1
-        return 0 if self.is_live(self._http_base, timeout=timeout) else -1
-
-    # Logged by every MPM once the new generation is serving.
-    RE_RESUMING = re.compile(r'.* configured -- resuming normal operations$')
-
-    def _apache_signal_restart(self, cmd: str) -> int:
-        """Have the running parent restart, gracefully or not, and wait
-        for the new generation to be serving.  "httpd -k restart" only
-        sends the signal; a request answered straight afterwards may have
-        been served by the old generation, with the old config, and about
-        to be killed."""
-        log_pos = self.httpd_error_log.current_pos()
-        r = self._run_apachectl(cmd)
-        if r.exit_code != 0:
-            return r.exit_code
-        timeout = timedelta(seconds=10)
-        if not self.httpd_error_log.wait_for(self.RE_RESUMING, log_pos,
-                                             timeout=timeout.total_seconds()):
-            log.warning(f"no restart logged after '{cmd}' within {timeout}")
-            return -1
-        return 0 if self.is_live(self._http_base, timeout=timeout) else -1
+    def _log_start_failure(self, reason: str, log_pos: int):
+        """Log why the server did not start, as an error so that pytest shows
+        it with the "assert env.apache_restart() == 0" which then fails."""
+        errors = ""
+        with contextlib.suppress(OSError):
+            with open(self._error_log.path, errors='replace') as fd:
+                fd.seek(log_pos)
+                errors = ''.join(fd.readlines()[-50:])
+        log.error(f"httpd did not start: {reason}\n"
+                  f"---- stderr:\n{self._apachectl_stderr}\n"
+                  f"---- {self._error_log.path}:\n{errors}")
 
     def apache_reload(self):
-        if self.isWindows:
-            return self._win_signal_restart("graceful")
-        return self._apache_signal_restart("graceful")
+        return 0 if self.instance.restart(graceful=True) else -1
 
     def apache_restart(self):
-        if self.isWindows:
-            self._win_stop()
-            return self._win_start()
         self.apache_stop()
-        r = self._run_apachectl("start")
-        if r.exit_code == 0:
-            timeout = timedelta(seconds=10)
-            return 0 if self.is_live(self._http_base, timeout=timeout) else -1
-        return r.exit_code
+        return self._start_instance()
+
+    def apache_restart_fast(self):
+        """Have the running server reread its configuration with a
+        non-graceful restart (SIGHUP) instead of stopping it and starting a
+        new one, which takes longer. Falls back to apache_restart()
+        when no server is running or the restart does not complete, e.g.
+        because the new configuration is rejected.
+
+        The server keeps the environment it was started with: a test that
+        changes what _server_env() returns needs apache_restart()."""
+        if self.instance.is_running():
+            self._apachectl_stderr = None
+            if self.instance.restart(graceful=False) and \
+                    self.is_live(self._http_base, timeout=timedelta(seconds=10)):
+                return 0
+            log.debug("fast restart failed, doing a full one")
+        return self.apache_restart()
 
     def apache_stop(self):
-        if self.isWindows:
-            self._win_stop()
-            timeout = timedelta(seconds=10)
-            return 0 if self.is_dead(self._http_base, timeout=timeout) else -1
-        r = self._run_apachectl("stop")
-        if r.exit_code == 0:
-            timeout = timedelta(seconds=10)
-            return 0 if self.is_dead(self._http_base, timeout=timeout) else -1
-        return r
+        return 0 if self.instance.stop() else -1
 
     def apache_graceful_stop(self):
         log.debug("stop apache")
-        if self.isWindows:
-            self._win_stop()
-            return 0 if self.is_dead() else -1
-        self._run_apachectl("graceful-stop")
-        return 0 if self.is_dead() else -1
+        return 0 if self.instance.graceful_stop() else -1
 
     def apache_fail(self):
+        """Start the server with a configuration it has to reject. 0 if it
+        did: httpd exited with an error before serving. -1 if it started
+        after all, or neither started nor exited in time (that is a stuck
+        server, not a rejected configuration). The server is stopped either
+        way, and apachectl_stderr has what it reported.
+        """
         log.debug("expect apache fail")
-        if self.isWindows:
-            self._win_stop()
-            rv = self._win_start()
-            return 0 if rv != 0 else (0 if self.is_dead() else -1)
-        self._run_apachectl("stop")
-        rv = self._run_apachectl("start")
-        if rv == 0:
-            rv = 0 if self.is_dead() else -1
-        else:
-            rv = 0
-        return rv
+        self.apache_stop()
+        self._apachectl_stderr = None
+        self.instance.env = self._server_env()
+        try:
+            self.instance.start()
+        except HttpdStartError as e:
+            self._apachectl_stderr = e.stderr
+            if e.returncode > 0:
+                return 0
+            log.error(f"httpd neither started nor failed: {e}")
+            return -1
+        self._apachectl_stderr = self.instance.stderr_text()
+        log.error("httpd started where it was expected to fail")
+        self.instance.stop()
+        return -1
 
     def apache_hard_restart(self) -> int:
         """Restart without the "graceful" flag, so the MPM starts over."""
-        if self.isWindows:
-            return self._win_signal_restart("restart")
-        return self._apache_signal_restart("restart")
+        return 0 if self.instance.restart(graceful=False) else -1
 
     def read_pid_file(self, name: str = 'httpd.pid') -> Optional[int]:
         # Where PidFile lands depends on how the httpd under test resolves
@@ -1320,6 +1367,23 @@ class HttpdTestEnv:
 
         fin_response(response)
         return r
+
+    def raw_request(self, data, timeout=10):
+        """Send *data* on a raw socket to the http port and return the whole
+        response, so tests needing a raw request do not each hand-roll one.
+        A str is sent UTF-8 encoded; the sending side is closed, so not for
+        keep-alive."""
+        with socket.create_connection((self.http_addr, self.http_port),
+                                      timeout=timeout) as sock:
+            sock.sendall(data.encode() if isinstance(data, str) else data)
+            sock.shutdown(socket.SHUT_WR)
+            buf = b''
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+        return buf
 
     def curl_raw(self, urls, timeout=10, options=None, insecure=False,
                  force_resolve=True, no_stdout_list=False):

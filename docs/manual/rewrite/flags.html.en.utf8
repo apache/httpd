@@ -17,7 +17,7 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossary</a> | <a href="../sitemap.html">Sitemap</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
 <p class="apache">Apache HTTP Server Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP Server</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Rewrite</a></div><div id="page-content"><div id="preamble"><h1>RewriteRule Flags</h1>
@@ -361,7 +361,7 @@ follows:</p>
 <h3>Security Warning</h3>
 <p>Exercise care when constructing the argument from backreferences or other
 variable expansion.  If any part of the argument is derived from user input,
-a malicious request may include delimeters or other unexpected values.</p>
+a malicious request may include delimiters or other unexpected values.</p>
 </div>
 
 <p>If a literal ':' character is needed in any of the cookie fields, an 
@@ -1123,14 +1123,14 @@ The <code>L</code> flag can be useful in this context to end the
 <h2 id="flag_unsafe_allow_3f">UnsafeAllow3F <a title="Permanent link" href="#flag_unsafe_allow_3f" class="permalink">&para;</a></h2>
     <p> Setting this flag is required to allow a rewrite to continue If the
     HTTP request being written has an encoded question mark, '%3f', and the
-    rewritten result has a '?' in the substitution.  This protects from a malicious
+    rewritten result has a '?' in cases where the first question mark
+    would be interpreted as separating the substituted path from the substituted
+    query.  This protects from a malicious
     URL taking advantage of a capture and re-substitution of the encoded
-    question mark.</p>
+    question mark to truncate the path.</p>
 
-<pre class="prettyprint lang-config"># A PHP front controller that routes all requests via a query parameter.
-# Without UnsafeAllow3F, a request like /page%3Fname=test would return
-# 403 Forbidden because the rewritten substitution contains '?' while
-# the original request contains an encoded '%3F'.
+<pre class="prettyprint lang-config"># Without UnsafeAllow3F, a request like /page%3Fname=test would be
+# rejected because the path would be truncated.
 RewriteCond "%{REQUEST_FILENAME}" !-f
 RewriteCond "%{REQUEST_FILENAME}" !-d
 RewriteRule "(.+)" "index.php?route=$1" [L,QSA,UnsafeAllow3F]</pre>

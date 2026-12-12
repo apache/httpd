@@ -1,0 +1,244 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_charset_lite - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_charset_lite</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_charset_lite.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_charset_lite.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_charset_lite.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_charset_lite.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la traducci&oacute;n o recodificaci&oacute;n del juego de
+caracteres</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>charset_lite_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_charset_lite.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p><code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code> permite al servidor cambiar el
+    juego de caracteres de las respuestas antes de enviarlas al cliente.
+    En un entorno EBCDIC, Apache siempre traduce el contenido del
+    protocolo HTTP (por ejemplo, las cabeceras de respuesta) de la p&aacute;gina
+    de c&oacute;digos del locale del proceso Apache a ISO-8859-1, pero no el
+    cuerpo de las respuestas. En cualquier entorno, puede usarse
+    <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code> para especificar que los cuerpos de
+    las respuestas deben traducirse. Por ejemplo, si los archivos se
+    almacenan en EBCDIC, <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code> puede
+    traducirlos a ISO-8859-1 antes de enviarlos al cliente.</p>
+
+    <p>Este m&oacute;dulo proporciona un peque&ntilde;o subconjunto de los mecanismos de
+    configuraci&oacute;n implementados por Russian Apache y su
+    <code>mod_charset</code> asociado.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#problems">Problemas comunes</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#charsetdefault">CharsetDefault</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#charsetoptions">CharsetOptions</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#charsetsourceenc">CharsetSourceEnc</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_charset_lite">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_charset_lite">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="problems">Problemas comunes <a title="Enlace permanente" href="#problems" class="permalink">&para;</a></h2>
+
+    <h3>Nombres de juego de caracteres no v&aacute;lidos</h3>
+
+      <p>Los par&aacute;metros de nombre de juego de caracteres de las
+      directivas <code class="directive"><a href="#charsetsourceenc">CharsetSourceEnc</a></code> y <code class="directive"><a href="#charsetdefault">CharsetDefault</a></code> deben ser
+      aceptados por el mecanismo de traducci&oacute;n usado por
+      <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a> en el sistema donde se despliega
+      <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code>. Estos nombres de juego de
+      caracteres no est&aacute;n estandarizados y normalmente no son los mismos
+      que los valores correspondientes usados en las cabeceras http.
+      Actualmente, APR solo puede usar iconv(3), as&iacute; que puede probar
+      f&aacute;cilmente sus nombres de juego de caracteres usando el programa
+      iconv(1), de la siguiente forma:</p>
+
+      <div class="example"><p><code>
+        iconv -f charsetsourceenc-value -t charsetdefault-value
+      </code></p></div>
+    
+
+    <h3>Desajuste entre el juego de caracteres del contenido y
+    las reglas de traducci&oacute;n</h3>
+
+      <p>Si las reglas de traducci&oacute;n no tienen sentido para el contenido,
+      la traducci&oacute;n puede fallar de varias formas, entre ellas:</p>
+
+      <ul>
+      <li>El mecanismo de traducci&oacute;n puede devolver un c&oacute;digo de retorno
+      incorrecto, y la conexi&oacute;n se abortar&aacute;.</li>
+
+      <li>El mecanismo de traducci&oacute;n puede colocar silenciosamente
+      caracteres especiales (por ejemplo, signos de interrogaci&oacute;n) en el
+      b&uacute;fer de salida cuando no pueda traducir el b&uacute;fer de entrada.</li>
+      </ul>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="charsetdefault">Directiva <span id="CharsetDefault">CharsetDefault</span> <a title="Enlace permanente" href="#charsetdefault" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Juego de caracteres al que traducir</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CharsetDefault <var>charset</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_charset_lite</td></tr>
+</table>
+    <p>La directiva <code class="directive">CharsetDefault</code> especifica el
+    juego de caracteres al que debe traducirse el contenido en el
+    contenedor asociado.</p>
+
+    <p>El valor del argumento <var>charset</var> debe ser aceptado como
+    nombre de juego de caracteres v&aacute;lido por el soporte de juegos de
+    caracteres de <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a>. En general, esto significa
+    que debe estar soportado por iconv.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Directory "/export/home/trawick/apacheinst/htdocs/convert"&gt;
+    CharsetSourceEnc  UTF-16BE
+    CharsetDefault    ISO-8859-1
+&lt;/Directory&gt;</pre>
+</div>
+
+     <div class="note">
+     Especificar el mismo juego de caracteres tanto para <code class="directive"><a href="#charsetsourceenc">CharsetSourceEnc</a></code>
+     como para <code class="directive">CharsetDefault</code> desactiva la traducci&oacute;n. El juego de caracteres
+     no tiene que coincidir con el de la respuesta, pero debe ser un juego de caracteres v&aacute;lido en el sistema.
+     </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="charsetoptions">Directiva <span id="CharsetOptions">CharsetOptions</span> <a title="Enlace permanente" href="#charsetoptions" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el comportamiento de la traducci&oacute;n de juegos de
+caracteres</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CharsetOptions <var>option</var> [<var>option</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CharsetOptions ImplicitAdd</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_charset_lite</td></tr>
+</table>
+    <p>La directiva <code class="directive">CharsetOptions</code> configura
+    ciertos comportamientos de <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code>.
+    <var>Option</var> puede ser uno de los siguientes:</p>
+
+    <dl>
+      <dt><code>ImplicitAdd | NoImplicitAdd</code></dt>
+
+      <dd>La palabra clave <code>ImplicitAdd</code> especifica que
+      <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code> debe insertar impl&iacute;citamente su
+      filtro cuando la configuraci&oacute;n especifica que el juego de
+      caracteres del contenido debe traducirse. Si la cadena de filtros se
+      configura expl&iacute;citamente usando la directiva <code class="directive"><a href="../mod/mod_mime.html#addoutputfilter">AddOutputFilter</a></code>, debe especificarse
+      <code>NoImplicitAdd</code> para que <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code>
+      no a&ntilde;ada su filtro.</dd>
+
+      <dt><code>TranslateAllMimeTypes | NoTranslateAllMimeTypes</code></dt>
+      <dd>Normalmente, <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code> solo realizar&aacute; la
+      traducci&oacute;n en un peque&ntilde;o subconjunto de posibles tipos mime. Cuando
+      se especifica la palabra clave <code>TranslateAllMimeTypes</code>
+      para una secci&oacute;n de configuraci&oacute;n dada, la traducci&oacute;n se realiza
+      sin tener en cuenta el tipo mime.</dd>
+
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="charsetsourceenc">Directiva <span id="CharsetSourceEnc">CharsetSourceEnc</span> <a title="Enlace permanente" href="#charsetsourceenc" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Juego de caracteres de origen de los archivos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CharsetSourceEnc <var>charset</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_charset_lite</td></tr>
+</table>
+    <p>La directiva <code class="directive">CharsetSourceEnc</code> especifica el
+    juego de caracteres de origen de los archivos en el contenedor
+    asociado.</p>
+
+    <p>El valor del argumento <var>charset</var> debe ser aceptado como
+    nombre de juego de caracteres v&aacute;lido por el soporte de juegos de
+    caracteres de <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a>. En general, esto significa
+    que debe estar soportado por iconv.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Directory "/export/home/trawick/apacheinst/htdocs/convert"&gt;
+    CharsetSourceEnc  UTF-16BE
+    CharsetDefault    ISO-8859-1
+&lt;/Directory&gt;</pre>
+</div>
+
+    <p>Los nombres de juego de caracteres de este ejemplo funcionan con el
+    soporte de traducci&oacute;n de iconv en Solaris 8.</p>
+
+     <div class="note">
+     Especificar el mismo juego de caracteres tanto para <code class="directive">CharsetSourceEnc</code>
+     como para <code class="directive"><a href="#charsetdefault">CharsetDefault</a></code> desactiva la traducci&oacute;n. El juego de caracteres
+     no tiene que coincidir con el de la respuesta, pero debe ser un juego de caracteres v&aacute;lido en el sistema.
+     </div>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_charset_lite.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_charset_lite.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_charset_lite.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_charset_lite.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

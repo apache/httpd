@@ -145,14 +145,16 @@ cache</description>
 <name>CacheSocacheMaxSize</name>
 <description>The maximum size (in bytes) of an entry to be placed in the
 cache</description>
-<syntax>CacheSocacheMaxSize <var>bytes</var></syntax>
+<syntax>CacheSocacheMaxSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheSocacheMaxSize 102400</default>
 <contextlist><context>server config</context>
   <context>virtual host</context>
   <context>directory</context>
   <context>.htaccess</context>
 </contextlist>
-<compatibility>Available in Apache 2.4.5 and later</compatibility>
+<compatibility>Available in Apache 2.4.5 and later.
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>The <directive>CacheSocacheMaxSize</directive> directive sets the
@@ -168,6 +170,12 @@ cache</description>
     responses larger than those cacheable within
     <module>mod_cache_socache</module>.</p>
 
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
+
     <highlight language="config">
       CacheSocacheMaxSize 102400
     </highlight>
@@ -178,14 +186,16 @@ cache</description>
 <name>CacheSocacheReadSize</name>
 <description>The minimum size (in bytes) of the document to read and be cached
   before sending the data downstream</description>
-<syntax>CacheSocacheReadSize <var>bytes</var></syntax>
+<syntax>CacheSocacheReadSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheSocacheReadSize 0</default>
 <contextlist><context>server config</context>
     <context>virtual host</context>
     <context>directory</context>
     <context>.htaccess</context>
 </contextlist>
-<compatibility>Available in Apache 2.4.5 and later</compatibility>
+<compatibility>Available in Apache 2.4.5 and later.
+The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
 
 <usage>
     <p>The <directive>CacheSocacheReadSize</directive> directive sets the
@@ -198,6 +208,12 @@ cache</description>
 
     <p>This directive only takes effect when the data is being saved to the
     cache, as opposed to data being served from the cache.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>100K</code> is the same
+    as <code>102400</code>.</p>
 
     <highlight language="config">
       CacheSocacheReadSize 102400

@@ -404,8 +404,10 @@ static apr_status_t regsub_core(apr_pool_t *p, char **result,
                 src++;
             len++;
         }
-        else if (no < nmatch && pmatch[no].rm_so < pmatch[no].rm_eo) {
-            if (APR_SIZE_MAX - len <= pmatch[no].rm_eo - pmatch[no].rm_so)
+        else if (no < nmatch && pmatch[no].rm_so >= 0
+                 && pmatch[no].rm_so < pmatch[no].rm_eo) {
+            if (APR_SIZE_MAX - len <= (apr_size_t)(pmatch[no].rm_eo
+                                                   - pmatch[no].rm_so))
                 return APR_ENOMEM;
             len += pmatch[no].rm_eo - pmatch[no].rm_so;
         }
@@ -441,7 +443,8 @@ static apr_status_t regsub_core(apr_pool_t *p, char **result,
                 c = *src++;
             *dst++ = c;
         }
-        else if (no < nmatch && pmatch[no].rm_so < pmatch[no].rm_eo) {
+        else if (no < nmatch && pmatch[no].rm_so >= 0
+                 && pmatch[no].rm_so < pmatch[no].rm_eo) {
             len = pmatch[no].rm_eo - pmatch[no].rm_so;
             memcpy(dst, source + pmatch[no].rm_so, len);
             dst += len;
@@ -2777,17 +2780,48 @@ AP_DECLARE(apr_status_t) ap_timeout_parameter_parse(
 AP_DECLARE(apr_status_t) ap_size_parameter_parse(const char *parameter,
                                                  apr_off_t *value)
 {
-    apr_off_t parsed;
+    /* The maximum apr_off_t value. */
+    const apr_off_t off_max = sizeof(apr_off_t) == 8 ? APR_INT64_MAX
+                                                     : APR_INT32_MAX;
+    apr_off_t parsed, multiplier = 1;
+    apr_status_t rv;
     char *end;
 
-    if (apr_strtoff(&parsed, parameter, &end, 10) != APR_SUCCESS) {
+    /* Check for no conversion before the status: some libc implementations
+     * set EINVAL when no digits are present. */
+    rv = apr_strtoff(&parsed, parameter, &end, 10);
+    if (end == parameter) {
+        return APR_EINVAL;
+    }
+    if (rv != APR_SUCCESS) {
         return APR_ERANGE;
     }
-    if (end == parameter || *end != '\0') {
+
+    if (*end == 'k' || *end == 'K') {
+        multiplier = 1024;
+        end++;
+    }
+    else if (*end == 'm' || *end == 'M') {
+        multiplier = 1024 * 1024;
+        end++;
+    }
+    else if (*end == 'g' || *end == 'G') {
+        multiplier = 1024 * 1024 * 1024;
+        end++;
+    }
+    else if (*end == 'b' || *end == 'B') {
+        end++;
+    }
+    if (*end != '\0') {
         return APR_EINVAL;
     }
 
-    *value = parsed;
+    if (parsed > off_max / multiplier
+        || parsed < (-off_max - 1) / multiplier) {
+        return APR_ERANGE;
+    }
+
+    *value = parsed * multiplier;
     return APR_SUCCESS;
 }
 #undef CHECK_OVERFLOW

@@ -1,0 +1,228 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_userdir - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_userdir</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_userdir.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_userdir.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_userdir.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_userdir.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_userdir.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_userdir.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Directorios espec&iacute;ficos de usuario</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>userdir_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_userdir.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+<div class="warning">Al usar este m&oacute;dulo, est&aacute; permitiendo que varios usuarios
+alojen contenido dentro del mismo origen. La pol&iacute;tica del mismo origen es un
+principio clave de Javascript y de la seguridad web. Al alojar p&aacute;ginas web en el mismo
+origen, estas p&aacute;ginas pueden leerse y controlarse entre s&iacute;, y los problemas de seguridad en
+una p&aacute;gina pueden afectar a otra. Esto es especialmente peligroso en combinaci&oacute;n
+con p&aacute;ginas web que incluyen contenido din&aacute;mico y autenticaci&oacute;n, y cuando
+sus usuarios no necesariamente conf&iacute;an entre s&iacute;.</div>
+
+<p>Este m&oacute;dulo permite acceder a directorios espec&iacute;ficos de usuario usando la
+sintaxis <code>http://example.com/~user/</code>.</p>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#userdir">UserDir</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_userdir">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_userdir">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../urlmapping.html">Correspondencia de URLs al
+sistema de archivos</a></li>
+<li><a href="../howto/public_html.html">tutorial de public_html
+</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="userdir">Directiva <span id="UserDir">UserDir</span> <a title="Enlace permanente" href="#userdir" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ubicaci&oacute;n de los directorios espec&iacute;ficos de usuario</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>UserDir <em>directory-filename</em> [<em>directory-filename</em>] ...
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_userdir</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">UserDir</code> establece el
+    directorio real dentro del directorio personal de un usuario que se usar&aacute; cuando se recibe una petici&oacute;n de un
+    documento para un usuario. <em>Directory-filename</em> es
+    uno de los siguientes:</p>
+
+    <ul>
+      <li>El nombre de un directorio o un patr&oacute;n como los que se muestran
+      a continuaci&oacute;n.</li>
+
+      <li>La palabra clave <code>disabled</code>. Esto desactiva
+      <em>todas</em> las traducciones de nombre de usuario a directorio, excepto las
+      nombradas expl&iacute;citamente con la palabra clave <code>enabled</code> (ver
+      m&aacute;s abajo).</li>
+
+      <li>La palabra clave <code>disabled</code> seguida de una
+      lista de nombres de usuario separados por espacios. A los nombres de usuario que aparezcan en
+      dicha lista <em>nunca</em> se les realizar&aacute; la traducci&oacute;n de directorio,
+      aunque aparezcan en una cl&aacute;usula <code>enabled</code>.</li>
+
+      <li>La palabra clave <code>enabled</code> seguida de una
+      lista de nombres de usuario separados por espacios. A estos nombres de usuario se les
+      realizar&aacute; la traducci&oacute;n de directorio aunque haya una desactivaci&oacute;n global
+      en vigor, pero no si tambi&eacute;n aparecen en una cl&aacute;usula
+      <code>disabled</code>.</li>
+    </ul>
+
+    <p>Si ninguna de las palabras clave <code>enabled</code> ni
+    <code>disabled</code> aparece en la directiva
+    <code class="directive">Userdir</code>, el argumento se trata como un
+    patr&oacute;n de nombre de archivo, y se usa para convertir el nombre en una
+    especificaci&oacute;n de directorio. Una petici&oacute;n de
+    <code>http://www.example.com/~bob/one/two.html</code> se
+    traducir&aacute; a:</p>
+
+    <table>
+      <tr><th>Directiva UserDir usada</th>
+          <th>Ruta traducida</th></tr>
+      <tr><td>UserDir public_html</td>
+          <td>~bob/public_html/one/two.html</td></tr>
+      <tr><td>UserDir /usr/web</td>
+          <td>/usr/web/bob/one/two.html</td></tr>
+      <tr><td>UserDir /home/*/www</td>
+          <td>/home/bob/www/one/two.html</td></tr>
+    </table>
+
+    <p>Las siguientes directivas enviar&aacute;n redirecciones al cliente:</p>
+
+    <table>
+      <tr><th>Directiva UserDir usada</th>
+          <th>Ruta traducida</th></tr>
+      <tr><td>UserDir http://www.example.com/users</td>
+          <td>http://www.example.com/users/bob/one/two.html</td></tr>
+      <tr><td>UserDir http://www.example.com/*/usr</td>
+          <td>http://www.example.com/bob/usr/one/two.html</td></tr>
+      <tr><td>UserDir http://www.example.com/~*/</td>
+          <td>http://www.example.com/~bob/one/two.html</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Tenga cuidado al usar esta directiva; por ejemplo,
+      <code>"UserDir ./"</code> har&iacute;a corresponder <code>"/~root"</code> con
+      <code>"/"</code>, lo cual probablemente no sea deseable. Se recomienda
+      encarecidamente que su configuraci&oacute;n incluya una declaraci&oacute;n
+      "<code>UserDir disabled root</code>". Consulte tambi&eacute;n la directiva <code class="directive"><a href="../mod/core.html#directory">Directory</a></code> y la p&aacute;gina de <a href="../misc/security_tips.html">Consejos de seguridad</a> para
+      m&aacute;s informaci&oacute;n.</strong>
+    </div>
+
+    <p>Ejemplos adicionales:</p>
+
+    <p>Para permitir que unos pocos usuarios tengan directorios <code>UserDir</code>, pero
+    no el resto, use lo siguiente:</p>
+
+    <pre class="prettyprint lang-config">UserDir disabled
+UserDir enabled user1 user2 user3</pre>
+
+
+    <p>Para permitir que la mayor&iacute;a de los usuarios tengan directorios <code>UserDir</code>, pero
+    deneg&aacute;rselo a unos pocos, use lo siguiente:</p>
+
+    <pre class="prettyprint lang-config">UserDir disabled user4 user5 user6</pre>
+
+
+    <p>Tambi&eacute;n es posible especificar directorios de usuario alternativos.
+    Si usa un comando como:</p>
+
+    <pre class="prettyprint lang-config">UserDir "public_html" "/usr/web" "http://www.example.com/"</pre>
+
+
+    <p>Con una petici&oacute;n de
+    <code>http://www.example.com/~bob/one/two.html</code>, se intentar&aacute;
+    encontrar la p&aacute;gina primero en <code>~bob/public_html/one/two.html</code>, despu&eacute;s en
+    <code>/usr/web/bob/one/two.html</code>, y finalmente se enviar&aacute; una
+    redirecci&oacute;n a <code>http://www.example.com/bob/one/two.html</code>.</p>
+
+    <p>Si a&ntilde;ade una redirecci&oacute;n, debe ser la &uacute;ltima alternativa de la lista.
+    Apache httpd no puede determinar si la redirecci&oacute;n tuvo &eacute;xito o no, as&iacute; que si tiene
+    la redirecci&oacute;n antes en la lista, esa ser&aacute; siempre la alternativa
+    que se use.</p>
+
+    <p>La sustituci&oacute;n de directorio de usuario no est&aacute; activa por defecto en las versiones
+    2.1.4 y posteriores. En versiones anteriores, se asum&iacute;a <code>UserDir public_html</code>
+    si no hab&iacute;a ninguna directiva <code class="directive">UserDir</code>
+    presente.</p>
+
+    <div class="note"><h3>Detalles de la fusi&oacute;n</h3>
+    <p>Las listas de usuarios habilitados y deshabilitados espec&iacute;ficos se sustituyen, no se fusionan,
+    del &aacute;mbito global al del host virtual</p></div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li>
+  <a href="../howto/public_html.html">Tutorial de directorios web por usuario</a>
+</li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_userdir.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_userdir.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_userdir.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_userdir.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_userdir.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_userdir.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

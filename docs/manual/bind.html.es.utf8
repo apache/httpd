@@ -6,7 +6,7 @@
               This file is generated from xml source: DO NOT EDIT
         XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
       -->
-<title>Mapeo de Direcciones y Puertos. - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<title>Mapeo de Direcciones y Puertos - Servidor HTTP Apache Versi&oacute;n 2.5</title>
 <link href="./style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
 <link href="./style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
 <link href="./style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="./style/css/prettify.css">
@@ -17,10 +17,10 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="./mod/">M&oacute;dulos</a> | <a href="./mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="./glossary.html">Glosario</a> | <a href="./sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
 <p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
-<img alt="" src="./images/feather.png"></div>
+<img alt="Apache HTTP Server" src="./images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="./images/left.gif"></a></div>
 <div id="path">
-<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="./">Versi&oacute;n 2.5</a></div><div id="page-content"><div id="preamble"><h1>Mapeo de Direcciones y Puertos.</h1>
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="./">Versi&oacute;n 2.5</a></div><div id="page-content"><div id="preamble"><h1>Mapeo de Direcciones y Puertos</h1>
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Idiomas disponibles: </span><a href="./de/bind.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
@@ -30,12 +30,9 @@
 <a href="./ja/bind.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="./ko/bind.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
 <a href="./pt-br/bind.html" hreflang="pt-br" rel="alternate" title="Portugu&ecirc;s (Brasil)">&nbsp;pt-br&nbsp;</a> |
-<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a> |
+<a href="./zh-cn/bind.html" hreflang="zh-cn" rel="alternate" title="Simplified Chinese">&nbsp;zh-cn&nbsp;</a></p>
 </div>
-<div class="outofdate">Esta traducci&oacute;n podr&iacute;a estar
-            obsoleta. Consulte la versi&oacute;n en ingl&eacute;s de la
-            documentaci&oacute;n para comprobar si se han producido cambios
-            recientemente.</div>
 
     <p>Configurando Apache HTTP Server para que escuche en una direcci&oacute;n y puertos espec&iacute;ficos.</p>
   </div>
@@ -43,7 +40,7 @@
 <li><img alt="" src="./images/down.gif"> <a href="#reload">Cambiar configuraci&oacute;n de escucha al reiniciar</a></li>
 <li><img alt="" src="./images/down.gif"> <a href="#ipv6">Consideraciones especiales con IPv6</a></li>
 <li><img alt="" src="./images/down.gif"> <a href="#protocol">Especificar el Protocolo en el Listen</a></li>
-<li><img alt="" src="./images/down.gif"> <a href="#virtualhost">Como Funciona en los Hosts Virtuales</a></li>
+<li><img alt="" src="./images/down.gif"> <a href="#virtualhost">C&oacute;mo Funciona en los Hosts Virtuales</a></li>
 </ul><h3>Consulte tambi&eacute;n</h3><ul class="seealso"><li><a href="vhosts/">Hosts Virtuales</a></li><li><a href="dns-caveats.html">Problemas de DNS</a></li></ul></div>
 <div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
 <div class="section">
@@ -75,14 +72,15 @@
      El servidor por tanto, responder&aacute; a las peticiones en cualquiera de las IP&acute;s y puertos
      listados en la directiva.</p>
 
-    <p>Por ejemplo, para hacer que el servidor escuche en ambos puertos 80 y 8080 en todas 
+    <p>Por ejemplo, para hacer que el servidor escuche en ambos puertos 80 y 8000 en todas
     	sus interfaces de red, se usa lo siguiente:</p>
 
     <div class="example"><pre class="prettyprint lang-config">Listen 80
 Listen 8000</pre>
 </div>
 
-    <p>Para hacer que el servidor acepte peticiones en el puerto 80 en una sola interfaz de red, usaremos:</p>
+    <p>Para hacer que el servidor acepte peticiones en el puerto 80 en una interfaz de red,
+    y en el puerto 8000 en otra, usaremos:</p>
 
     <div class="example"><pre class="prettyprint lang-config">Listen 192.0.2.1:80
 Listen 192.0.2.5:8000</pre>
@@ -141,7 +139,7 @@ Listen 192.0.2.5:8000</pre>
 
     <p>Un creciente n&uacute;mero de plataformas implementan ya IPv6, y 
     <a class="glossarylink" href="./glossary.html#apr" title="ver glosario">APR</a> soporta IPv6 en la mayor&iacute;a de estas plataformas, 
-    permitiendo as&iacute; a httpd asignar sockets IPv6, y manejar las respuestas 
+    permitiendo as&iacute; a httpd asignar sockets IPv6, y manejar las peticiones
     enviadas a trav&eacute;s de IPv6.</p>
 
     <p>Un factor bastante complejo para un administrador del httpd 
@@ -149,21 +147,22 @@ Listen 192.0.2.5:8000</pre>
     como IPv4. El manejo por httpd de conexiones IPv4 con socket IPv6 
     se debe al mapeo de direcciones IPv4 sobre IPv6, que 
     est&aacute; permitido por defecto en muchas plataformas, pero no lo est&aacute; 
-    en sistemas FreeBSD, NetBSD y Open BSD, con el fin de que en estas 
+    en sistemas FreeBSD, NetBSD y OpenBSD, con el fin de que en estas
     plataformas, cumpla con la pol&iacute;tica del sistema.
     En los sistemas que no est&aacute; permitido el mapeo por defecto, 
     existe un par&aacute;metro de <code class="program"><a href="./programs/configure.html">configure</a></code> especial 
     para cambiar &eacute;ste comportamiento para httpd.</p>
 
-    <p>Por otro lado, en algunas plataformas, como Linux y True64, la 
-    <strong>&uacute;nica</strong> forma para el manejo de IPv4 e IPv6 al mismo 
+    <p>Por otro lado, en algunas plataformas, como Linux y Tru64, la
+    <strong>&uacute;nica</strong> forma para el manejo de IPv4 e IPv6 al mismo
     tiempo es mediante direcciones mapeadas.
-    Si quieres que <code>httpd</code> maneje amos tipos de conexiones IPv4 e IPv6
-    con el m&iacute;nimo de sockets, hay que especificar la opci&oacute;n 
+    Si quieres que <code>httpd</code> maneje ambos tipos de conexiones IPv4 e IPv6
+    con el m&iacute;nimo de sockets, lo cual requiere el uso de direcciones IPv4
+    mapeadas sobre IPv6, hay que especificar la opci&oacute;n
     <code>--enable-v4-mapped</code> al <code class="program"><a href="./programs/configure.html">configure</a></code>.</p>
 
     <p><code>--enable-v4-mapped</code> es la opci&oacute;n que est&aacute; estipulada por defecto
-    en todos los sistemas menos en FreeBSD, NetBSD y Open BSD, por 
+    en todos los sistemas menos en FreeBSD, NetBSD y OpenBSD, por
     lo que es probablemente como se compil&oacute; su httpd.</p>
 
     <p>Si lo que quiere es manejar s&oacute;lo conexiones IPv4, independientemente de 
@@ -200,7 +199,7 @@ Listen 192.0.2.1:80</pre>
 </div>
   </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
 <div class="section">
-<h2 id="virtualhost">Como Funciona en los Hosts Virtuales <a title="Enlace permanente" href="#virtualhost" class="permalink">&para;</a></h2>
+<h2 id="virtualhost">C&oacute;mo Funciona en los Hosts Virtuales <a title="Enlace permanente" href="#virtualhost" class="permalink">&para;</a></h2>
     
 
     <p> La directiva <code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code> no implementa los
@@ -216,8 +215,8 @@ Listen 192.0.2.1:80</pre>
     que direcciones y puertos van a ser usados. 
     Despu&eacute;s de esto, se deber&aacute; especificar una secci&oacute;n de la directiva
     <code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> 
-    especificando direcciones y puertos que se van a usar en el Host Virtual
-    Note que si se configura un 
+    especificando direcciones y puertos que se van a usar en el Host Virtual.
+    Tenga en cuenta que si se configura un
     <code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
     para una direcci&oacute;n y puerto en el que el servidor no est&aacute; escuchando,
     no se podr&aacute; acceder al Host Virtual.</p>
@@ -230,7 +229,8 @@ Listen 192.0.2.1:80</pre>
 <a href="./ja/bind.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="./ko/bind.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
 <a href="./pt-br/bind.html" hreflang="pt-br" rel="alternate" title="Portugu&ecirc;s (Brasil)">&nbsp;pt-br&nbsp;</a> |
-<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a> |
+<a href="./zh-cn/bind.html" hreflang="zh-cn" rel="alternate" title="Simplified Chinese">&nbsp;zh-cn&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
 <p class="menu"><a href="./mod/">M&oacute;dulos</a> | <a href="./mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="./glossary.html">Glosario</a> | <a href="./sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--

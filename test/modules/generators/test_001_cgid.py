@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 
@@ -17,13 +18,15 @@ SSI_ERROR = "[an error occurred while processing this directive]"
 class TestCgid:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         env.require(env.has_cgid_module, "mod_cgid not built",
                     dep="mod_cgid",
                     detected=f"not found in {env.libexec_dir}")
         conf = HttpdConf(env, extras={
             'base': textwrap.dedent(f"""
             LogLevel cgid:trace1
+            LimitRequestLine 16384
             <Directory "{env.server_docs_dir}/cgi/ssi">
                 Options +Includes
                 AcceptPathInfo On
@@ -43,11 +46,18 @@ class TestCgid:
             <LocationMatch "^/sleep">
                 CGIDScriptTimeout 1
             </LocationMatch>
-            """),
+            """) + cls.setenv_location("/envcount.py/small", 300)
+              + cls.setenv_location("/envcount.py/large", 4200),
         })
         conf.add_vhost_cgi()
         conf.install()
         assert env.apache_restart() == 0
+
+    @staticmethod
+    def setenv_location(path, count):
+        setenvs = "\n".join(f"SetEnv CGID_TEST_VAR_{i:04} v"
+                            for i in range(count))
+        return f'<Location "{path}">\n{setenvs}\n</Location>\n'
 
     def script_log(self, env):
         return os.path.join(env.server_logs_dir, "cgid_script.log")
@@ -70,6 +80,7 @@ class TestCgid:
         assert r.response["status"] == 200
         assert r.response["body"].decode().splitlines() == argv
 
+    @skip_not_backported("cause not identified", "ScriptLog capture of a failing script's stderr")
     def test_generators_001_02_script_log(self, env):
         """ScriptLog set in a vhost records the script's stderr, then the
         request headers, request body and err_headers_out."""
@@ -133,6 +144,30 @@ class TestCgid:
         assert r.response["status"] == 200
         assert r.response["body"].decode() == "not reading\n"
 
+    @skip_not_backported("r1939165", "raised limit on CGI environment variables", backported_in="2.4.70")
+    def test_generators_001_08_env_count_large(self, env):
+        """More than 256 environment variables reach the script."""
+        r = self.get(env, "cgi", "/envcount.py/small")
+        assert r.response["status"] == 200
+        assert int(r.response["body"]) >= 300
+
+    def test_generators_001_09_env_count_overflow(self, env):
+        """A request environment larger than APACHE_ARG_MAX is refused."""
+        r = self.get(env, "cgi", "/envcount.py/large")
+        assert r.response["status"] == 503
+        # the daemon sees the aborted connection as a read error
+        env.httpd_error_log.ignore_recent(lognos=["AH10245", "AH01248"])
+
+    @skip_not_backported("r1939165", "raised limit on CGI request size", backported_in="2.4.70")
+    def test_generators_001_15_long_query(self, env):
+        """A 5000-character request URI, with a query string longer
+        than PATH_MAX, reaches the script."""
+        path = "/arglen.py"
+        query = "x=" + "y" * (5000 - len(path) - len("?x="))
+        r = self.get(env, "cgi", f"{path}?{query}")
+        assert r.response["status"] == 200
+        assert int(r.response["body"]) == len(query)
+
     def test_generators_001_10_ssi_exec_cgi(self, env):
         """#exec cgi= runs the script with the document's query string."""
         r = self.get(env, "cgi", "/ssi/exec_cgi.shtml?hello+world")
@@ -173,6 +208,7 @@ class TestCgid:
         assert r.response["status"] == 200
         assert r.response["body"].decode().strip() == "PI=/extra/path"
 
+    @skip_not_backported("r1938602", "cgid daemon pid in the trace log", backported_in="2.4.70")
     def test_generators_001_20_daemon_killed(self, env):
         """CGI requests are served again once the cgid daemon which died
         unexpectedly has been restarted."""

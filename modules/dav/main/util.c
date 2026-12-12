@@ -21,6 +21,7 @@
 
 #include "apr_strings.h"
 #include "apr_lib.h"
+#include "apr_time.h"
 
 #define APR_WANT_STRFUNC
 #include "apr_want.h"
@@ -531,6 +532,10 @@ DAV_DECLARE(void) dav_xmlns_generate(dav_xmlns_info *xi,
 **
 */
 
+/* largest value this platform's (signed) time_t can hold */
+#define DAV_TIME_T_MAX \
+    ((time_t) (((apr_uint64_t) 1 << (sizeof(time_t) * 8 - 1)) - 1))
+
 /* dav_get_timeout:  If the Timeout: header exists, return a time_t
  *    when this lock is expected to expire.  Otherwise, return
  *    a time_t of DAV_TIMEOUT_INFINITE.
@@ -549,10 +554,6 @@ DAV_DECLARE(time_t) dav_get_timeout(request_rec *r)
     return dav_get_timeout_string(r, timeout_const);
 }
 
-/* Largest value a signed time_t can hold, as an apr_int64_t. */
-#define DAV_TIME_T_MAX \
-    ((apr_int64_t)((((apr_uint64_t)1) << (sizeof(time_t) * 8 - 1)) - 1))
-
 /* dav_get_timeout_string:  From a Timeout header value, return a time_t
  *    when this lock is expected to expire.  Otherwise, return
  *    a time_t of DAV_TIMEOUT_INFINITE.
@@ -564,7 +565,7 @@ DAV_DECLARE(time_t) dav_get_timeout(request_rec *r)
 DAV_DECLARE(time_t) dav_get_timeout_string(request_rec *r,
                                            const char *timeout_const)
 {
-    time_t now, expires = DAV_TIMEOUT_INFINITE;
+    apr_time_t now, expires = DAV_TIMEOUT_INFINITE;
 
     const char *timeout = apr_pstrdup(r->pool, timeout_const), *val;
 
@@ -581,28 +582,52 @@ DAV_DECLARE(time_t) dav_get_timeout_string(request_rec *r,
         }
 
         if (!strncmp(val, "Second-", 7)) {
-            apr_int64_t secs;
-            char *end;
+            char *endp;
+            apr_int64_t sec;
 
             val += 7;
-            secs = apr_strtoi64(val, &end, 10);
-            if (end == val || (*end && *end != ',') || secs < 0) {
-                /* not a valid Second-xxx value, try the next one */
-                continue;
-            }
-            /* RFC 4918: the timeout MUST NOT be greater than 2^32 - 1 */
-            if (secs > APR_UINT32_MAX) {
-                secs = APR_UINT32_MAX;
-            }
-            /* The absolute expiry must also fit in a (signed) time_t,
-             * which may be only 32 bits wide.
+
+            /* atol() has no overflow detection: a long enough digit
+             * string overflows it, and "now + expires" below can then
+             * overflow time_t too, yielding a nonsensical (e.g.
+             * negative, already-expired) stored timeout instead of
+             * the large-but-finite one the client asked for. Use an
+             * overflow-checked parse, and clamp to the RFC 4918
+             * TimeOut maximum of 2^32 - 1 instead of propagating the
+             * overflow.
              */
-            now = time(NULL);
-            if (secs > DAV_TIME_T_MAX - (apr_int64_t)now) {
-                secs = DAV_TIME_T_MAX - (apr_int64_t)now;
+            errno = 0;
+            sec = apr_strtoi64(val, &endp, 10);
+            if (endp == val) {
+                /* not a number at all -- same as atol(), treat as 0
+                 * (an immediately-expired lock), not as Infinite
+                 */
+                sec = 0;
             }
-            expires = (time_t)secs;
-            return now + expires;
+            else if (errno == ERANGE || sec > APR_UINT32_MAX) {
+                sec = APR_UINT32_MAX;
+            }
+            else if (sec < 0) {
+                sec = 0;
+            }
+
+            /* same clock as the expiry checks and the Timeout output */
+            now = time(NULL);
+
+            /* The RFC 4918 maximum of 2^32 - 1 does not necessarily
+             * fit a time_t on platforms where time_t is 32 bits.
+             * Cap "sec" so "now + sec" cannot itself overflow time_t
+             * -- undefined behavior for a signed type, and in
+             * practice a silent wraparound to an already-expired
+             * value, i.e. exactly the bug this change fixes,
+             * reintroduced through the cast below.
+             */
+            if (sec > (apr_int64_t) (DAV_TIME_T_MAX - now)) {
+                sec = (apr_int64_t) (DAV_TIME_T_MAX - now);
+            }
+
+            expires = sec;
+            return (time_t) (now + expires);
         }
     }
 
@@ -918,7 +943,18 @@ static dav_error * dav_process_if_header(request_rec *r, dav_if_header **p_ih)
     return NULL;
 }
 
-static int dav_find_submitted_locktoken(const dav_if_header *if_header,
+/*
+** If an authenticated user created a lock, only that user may submit its
+** locktoken to manipulate a resource.
+*/
+static int dav_lock_owned_by_other_user(const request_rec *r,
+                                        const dav_lock *lock)
+{
+    return lock->auth_user && (!r->user || strcmp(lock->auth_user, r->user));
+}
+
+static int dav_find_submitted_locktoken(const request_rec *r,
+                                        const dav_if_header *if_header,
                                         const dav_lock *lock_list,
                                         const dav_hooks_locks *locks_hooks)
 {
@@ -929,7 +965,9 @@ static int dav_find_submitted_locktoken(const dav_if_header *if_header,
              state_list != NULL;
              state_list = state_list->next) {
 
-            if (state_list->type == dav_if_opaquelock) {
+            /* A locktoken given under "Not" has not been submitted. */
+            if (state_list->type == dav_if_opaquelock
+                && state_list->condition == DAV_IF_COND_NORMAL) {
                 const dav_lock *lock;
 
                 /* given state_list->locktoken, match it */
@@ -948,6 +986,10 @@ static int dav_find_submitted_locktoken(const dav_if_header *if_header,
                 **               shouldn't see them in the If: header anyway)
                 */
                 for (lock = lock_list; lock != NULL; lock = lock->next) {
+
+                    if (dav_lock_owned_by_other_user(r, lock)) {
+                        continue;
+                    }
 
                     if (!(*locks_hooks->compare_locktoken)(state_list->locktoken, lock->locktoken)) {
                         return 1;
@@ -1338,9 +1380,7 @@ static dav_error * dav_validate_resource_state(apr_pool_t *p,
                     ** the lock, only the same user may submit that locktoken
                     ** to manipulate a resource.
                     */
-                    if (lock->auth_user &&
-                        (!r->user ||
-                         strcmp(lock->auth_user, r->user))) {
+                    if (dav_lock_owned_by_other_user(r, lock)) {
                         const char *errmsg;
 
                         errmsg = apr_pstrcat(p, "User \"",
@@ -1458,7 +1498,7 @@ static dav_error * dav_validate_resource_state(apr_pool_t *p,
             ** Note that seen_locktoken == 0 implies lock_list != NULL
             ** which implies locks_hooks != NULL.
             */
-            if (dav_find_submitted_locktoken(if_header, lock_list,
+            if (dav_find_submitted_locktoken(r, if_header, lock_list,
                                              locks_hooks)) {
                 /*
                 ** We found a match! We're set... none of the If: header
@@ -1518,7 +1558,7 @@ static dav_error * dav_validate_resource_state(apr_pool_t *p,
     ** Note that seen_locktoken == 0 implies lock_list != NULL which implies
     ** locks_hooks != NULL.
     */
-    if (dav_find_submitted_locktoken(if_header, lock_list, locks_hooks)) {
+    if (dav_find_submitted_locktoken(r, if_header, lock_list, locks_hooks)) {
         /*
         ** We found a match! We're set... we have a matching state list,
         ** and the If: header specified the locktoken somewhere. We're done.

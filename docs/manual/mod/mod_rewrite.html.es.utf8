@@ -1,0 +1,1728 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_rewrite - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_rewrite</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_rewrite.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_rewrite.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_rewrite.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona un motor de reescritura basado en reglas para
+reescribir las URLs solicitadas al vuelo</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>rewrite_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_rewrite.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+	<p>El m&oacute;dulo <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> usa un motor de reescritura
+      basado en reglas, apoyado en un analizador de expresiones regulares PCRE, para reescribir
+      las URLs solicitadas al vuelo. Por defecto, <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> mapea
+      una URL a una ruta del sistema de archivos. Sin embargo, tambi&eacute;n puede usarse para
+      redirigir una URL a otra URL, o para invocar una solicitud de proxy interna.</p>
+
+      <p>Proporciona una forma flexible y potente de manipular URLs usando un
+      n&uacute;mero ilimitado de reglas. Cada regla puede tener un
+      n&uacute;mero ilimitado de condiciones de regla asociadas, que le permiten reescribir URLs
+      bas&aacute;ndose en <a href="#rewritecond">variables del servidor</a> (incluyendo cabeceras
+      HTTP, detalles de la conexi&oacute;n y marcas de tiempo), variables de entorno,
+      u otras propiedades de la solicitud. Las reglas pueden operar sobre la
+      <a href="directive-dict.html#Syntax">ruta de la URL</a> (incluyendo cualquier
+      <a href="core.html#acceptpathinfo">informaci&oacute;n final de nombre de ruta</a>)
+      y tambi&eacute;n pueden alterar la
+      <a href="../expr.html#vars">cadena de consulta</a>.</p>
+
+      <p>Una regla de reescritura
+      puede invocarse en los archivos de configuraci&oacute;n del servidor, o en contexto
+      <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>. La cadena de sustituci&oacute;n
+      de una regla de reescritura puede incluir una cadena de consulta, y una regla puede dar lugar a
+      un subprocesamiento interno, una redirecci&oacute;n externa de la solicitud, o
+      un tr&aacute;fico de proxy interno.</p>
+
+      <p>Encontrar&aacute; m&aacute;s detalles, discusi&oacute;n y ejemplos en la
+      <a href="../rewrite/">Gu&iacute;a de mod_rewrite</a>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#logging">Registro</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#rewritebase">RewriteBase</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#rewritecond">RewriteCond</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#rewriteengine">RewriteEngine</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#rewritemap">RewriteMap</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#rewriteoptions">RewriteOptions</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#rewriterule">RewriteRule</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_rewrite">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_rewrite">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../rewrite/">Gu&iacute;a de mod_rewrite</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logging">Registro <a title="Enlace permanente" href="#logging" class="permalink">&para;</a></h2>
+
+    <p><code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> ofrece un registro detallado de sus acciones
+    en los niveles de registro de <code>trace1</code> a <code>trace8</code>. El
+    nivel de registro puede establecerse espec&iacute;ficamente para <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+    usando la directiva <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code>: hasta el
+    nivel <code>debug</code>, no se registra ninguna acci&oacute;n, mientras que <code>trace8</code>
+    significa que pr&aacute;cticamente todas las acciones se registran.</p>
+
+    <div class="note">
+      &iexcl;Usar un nivel de registro de traza alto para <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+      ralentizar&aacute; su Apache HTTP Server dr&aacute;sticamente! &iexcl;Use un nivel de registro
+      superior a <code>trace2</code> solo para depuraci&oacute;n!
+    </div>
+
+        <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">LogLevel alert rewrite:trace3</pre>
+</div>
+
+    <div class="note"><h3>RewriteLog</h3>
+      <p>Quienes est&eacute;n familiarizados con versiones anteriores de
+      <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> sin duda buscar&aacute;n las directivas
+      <code>RewriteLog</code> y <code>RewriteLogLevel</code>. Desde el
+      lanzamiento de httpd 2.4, estas directivas se han sustituido por la
+      configuraci&oacute;n de registro por m&oacute;dulo que proporciona
+      <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code>.
+      </p>
+
+      <p>Para obtener solo los mensajes de registro espec&iacute;ficos de
+      <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>, canalice el archivo de registro a trav&eacute;s de grep:</p>
+
+        <div class="example"><pre class="prettyprint lang-sh">tail -f error_log|fgrep '[rewrite:'</pre>
+</div>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewritebase">Directiva <span id="RewriteBase">RewriteBase</span> <a title="Enlace permanente" href="#rewritebase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece la URL base para las reescrituras por directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RewriteBase <em>URL-path</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+</table>
+      <p>La directiva <code class="directive">RewriteBase</code> especifica el
+      prefijo de URL que se usar&aacute; con las directivas
+      <code class="directive"><a href="#rewriterule">RewriteRule</a></code>
+      <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a> que sustituyen
+      una ruta relativa.</p>
+      <p>Esta directiva es <em>obligatoria</em> cuando se usa una ruta relativa
+      en una sustituci&oacute;n en contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>, a menos que se cumpla
+      alguna de las siguientes condiciones:</p>
+      <ul>
+          <li>La solicitud original, y la sustituci&oacute;n, est&aacute;n por debajo de la
+               <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code>
+               (y no son alcanzables por otros medios, como
+               <code class="directive"><a href="../mod/mod_alias.html#alias">Alias</a></code>).</li>
+          <li>La ruta de directorio a la que se aplica la RewriteRule,
+               con la sustituci&oacute;n relativa a&ntilde;adida como sufijo, tambi&eacute;n es v&aacute;lida
+               como ruta de URL en el servidor (esto es poco frecuente).</li>
+          <li>En Apache HTTP Server 2.4.16 y posteriores, esta directiva puede
+                omitirse cuando la solicitud se mapea mediante
+                <code class="directive"><a href="../mod/mod_alias.html#alias">Alias</a></code>
+                o <code class="module"><a href="../mod/mod_userdir.html">mod_userdir</a></code>.</li>
+      </ul>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewritecond">Directiva <span id="RewriteCond">RewriteCond</span> <a title="Enlace permanente" href="#rewritecond" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una condici&oacute;n bajo la cual se realizar&aacute; la reescritura
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code> RewriteCond
+      <em>TestString</em> [!]<em>CondPattern</em> [<em>flags</em>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+</table>
+      <p>La directiva <code class="directive">RewriteCond</code> define una
+      condici&oacute;n de regla. Una o m&aacute;s <code class="directive">RewriteCond</code>
+      pueden preceder a una directiva <code class="directive"><a href="#rewriterule">RewriteRule</a></code>.
+      La siguiente regla solo se usa entonces si el
+      estado actual de la URI coincide con su patr&oacute;n, <strong>y</strong> si se cumplen estas condiciones.</p>
+
+      <p>Si el <em>CondPattern</em> va precedido de un <code>!</code>, la
+      condici&oacute;n se considera verdadera solo si el
+      <em>CondPattern</em> no coincide.</p>
+
+      
+      
+      
+
+      <p><a id="rewritecond-teststring" name="rewritecond-teststring"></a><strong>TestString</strong></p>
+
+      <p><em>TestString</em> es una cadena que puede contener las
+      siguientes construcciones expandidas adem&aacute;s de texto plano:</p>
+
+      
+
+      <p><a id="rewritecond-backreferences" name="rewritecond-backreferences"></a><strong>Referencias inversas</strong></p>
+
+      <dl>
+        <dt><strong><code>$N</code></strong> &mdash; referencias inversas de RewriteRule</dt>
+        <dd>Referencias inversas de la forma <code>$N</code>
+          (0 &lt;= N &lt;= 9). $1 a $9 dan acceso a las partes agrupadas
+          (entre par&eacute;ntesis) del patr&oacute;n, procedentes de la
+          <code>RewriteRule</code> sujeta al conjunto actual de
+          condiciones <code>RewriteCond</code>. $0 da
+          acceso a la cadena completa que coincide con ese patr&oacute;n.</dd>
+
+        <dt><strong><code>%N</code></strong> &mdash; referencias inversas de RewriteCond</dt>
+        <dd>Referencias inversas de la forma <code>%N</code>
+          (0 &lt;= N &lt;= 9). %1 a %9 dan acceso a las partes agrupadas
+          (de nuevo, entre par&eacute;ntesis) del patr&oacute;n, procedentes de la &uacute;ltima
+          <code>RewriteCond</code> que coincidi&oacute; en el conjunto actual
+          de condiciones. %0 da acceso a la cadena completa que coincide con
+          ese patr&oacute;n.</dd>
+      </dl>
+
+      <div class="note">Las referencias inversas solo se definen si el patr&oacute;n
+      coincide. Por tanto, si el patr&oacute;n va precedido de
+      <code>!</code>, nunca se define ninguna referencia inversa.
+      Vea <a href="../rewrite/tech.html#InternalRuleset">c&oacute;mo se
+      aplica el conjunto de reglas</a> para m&aacute;s detalles sobre el orden en el que
+      se comparan los patrones y se rellenan las referencias inversas.</div>
+
+      
+
+      <p><a id="rewritecond-mapexpansions" name="rewritecond-mapexpansions"></a><strong>Expansiones de RewriteMap</strong></p>
+
+      <p>Son expansiones de la forma <strong><code>${mapname:key|default}</code></strong>.
+      Vea <a href="#mapfunc">la documentaci&oacute;n de
+      RewriteMap</a> para m&aacute;s detalles.</p>
+
+      
+
+      <p><a id="rewritecond-servervars" name="rewritecond-servervars"></a><strong>Variables del servidor y de CGI</strong></p>
+
+      <p>Son variables de la forma
+        <strong><code>%{</code> <em>NAME_OF_VARIABLE</em>
+        <code>}</code></strong>
+      donde <em>NAME_OF_VARIABLE</em> puede ser una cadena tomada
+      de la siguiente lista:</p>
+
+          <table>
+          
+            <tr>
+              <th>Cabeceras HTTP:</th> <th>conexi&oacute;n y solicitud:</th> <th></th>
+            </tr>
+
+            <tr>
+              <td>
+                 HTTP_ACCEPT<br>
+                 HTTP_COOKIE<br>
+                 HTTP_FORWARDED<br>
+                 HTTP_HOST<br>
+                 HTTP_PROXY_CONNECTION<br>
+                 HTTP_REFERER<br>
+                 HTTP_USER_AGENT<br>
+              </td>
+
+              <td>
+                 AUTH_TYPE<br>
+                 CONN_REMOTE_ADDR<br>
+                 CONTEXT_PREFIX<br>
+                 CONTEXT_DOCUMENT_ROOT<br>
+                 IPV6<br>
+                 <a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a><br>
+                 QUERY_STRING<br>
+                 REMOTE_ADDR<br>
+                 REMOTE_HOST<br>
+                 REMOTE_IDENT<br>
+                 REMOTE_PORT<br>
+                 REMOTE_USER<br>
+                 REQUEST_METHOD<br>
+                 SCRIPT_FILENAME<br>
+              </td>
+
+              <td></td>
+            </tr>
+
+            <tr>
+              <th>internos del servidor:</th> <th>fecha y hora:</th> <th>especiales:</th>
+            </tr>
+
+            <tr>
+              <td>
+                 DOCUMENT_ROOT<br>
+                 SCRIPT_GROUP<br>
+                 SCRIPT_USER<br>
+                 SERVER_ADDR<br>
+                 SERVER_ADMIN<br>
+                 SERVER_NAME<br>
+                 SERVER_PORT<br>
+                 SERVER_PROTOCOL<br>
+                 SERVER_SOFTWARE<br>
+              </td>
+
+              <td>
+                 TIME_YEAR<br>
+                 TIME_MON<br>
+                 TIME_DAY<br>
+                 TIME_HOUR<br>
+                 TIME_MIN<br>
+                 TIME_SEC<br>
+                 TIME_WDAY<br>
+                 TIME<br>
+              </td>
+
+              <td>
+                 API_VERSION<br>
+                 CONN_REMOTE_ADDR<br>
+                 HTTPS<br>
+                 IS_SUBREQ<br>
+                 REMOTE_ADDR<br>
+                 REQUEST_FILENAME<br>
+                 REQUEST_SCHEME<br>
+                 REQUEST_URI<br>
+                 THE_REQUEST<br>
+              </td>
+            </tr>
+          </table>
+
+                <p>Todas estas variables
+                corresponden a las cabeceras MIME HTTP del mismo nombre, a
+                variables C del Apache HTTP Server o a
+                campos <code>struct tm</code> del sistema Unix.
+                La mayor&iacute;a est&aacute;n documentadas en el
+                <a href="../expr.html#vars">documento de expresiones</a>, en el
+                <a href="../env.html">documento de variables de entorno</a>,
+                o en la especificaci&oacute;n CGI (<a href="https://www.rfc-editor.org/rfc/rfc3875">RFC 3875</a>).</p>
+
+                <p>SERVER_NAME y SERVER_PORT dependen, respectivamente, de los valores de
+                <code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code> y
+                <code class="directive"><a href="../mod/core.html#usecanonicalphysicalport">UseCanonicalPhysicalPort</a></code>.</p>
+
+                <p>Las variables SCRIPT_FILENAME y REQUEST_FILENAME
+                contienen el mismo valor: el valor del
+                campo <code>filename</code> de la estructura interna
+                <code>request_rec</code> del Apache HTTP Server.
+                El primer nombre es el nombre de variable CGI com&uacute;nmente conocido,
+                mientras que el segundo es la contrapartida apropiada de
+                REQUEST_URI (que contiene el valor del
+                campo <code>uri</code> de <code>request_rec</code>).</p>
+
+                <p>Si se produjo una sustituci&oacute;n y la reescritura contin&uacute;a,
+                el valor de ambas variables se actualizar&aacute; en consecuencia.</p>
+
+                <p>Si se usa en contexto per-servidor (<em>es decir</em>, antes de que
+                la solicitud se mapee al sistema de archivos), SCRIPT_FILENAME y
+                REQUEST_FILENAME no pueden contener la ruta completa del sistema de
+                archivos local, ya que la ruta es desconocida en esta etapa del
+                procesamiento. En ese caso, ambas variables contendr&aacute;n inicialmente el valor de
+                REQUEST_URI. Para obtener la ruta completa del sistema de archivos
+                local de la solicitud en contexto per-servidor, use una b&uacute;squeda anticipada
+                basada en URL, <code>%{LA-U:REQUEST_FILENAME}</code>, para determinar
+                el valor final de REQUEST_FILENAME.</p>
+
+                <p>A continuaci&oacute;n se incluyen las que son especiales para
+                <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>.</p>
+                <dl>
+                  <dt><code>API_VERSION</code></dt>
+
+                  <dd>Esta es la versi&oacute;n de la API de m&oacute;dulos de Apache httpd
+                  (la interfaz interna entre el servidor y el
+                  m&oacute;dulo) en la compilaci&oacute;n actual de httpd, tal como se define en
+                  include/ap_mmn.h. La versi&oacute;n de la API de m&oacute;dulos
+                  corresponde a la versi&oacute;n de Apache httpd en uso (en
+                  la versi&oacute;n de publicaci&oacute;n de Apache httpd 1.3.14, por
+                  ejemplo, es 19990320:10), pero interesa principalmente
+                  a los autores de m&oacute;dulos.</dd>
+
+                  <dt><code>CONN_REMOTE_ADDR</code></dt>
+
+                  <dd>Desde la 2.4.8: la direcci&oacute;n IP del extremo remoto de la conexi&oacute;n (vea el
+                  m&oacute;dulo <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>).</dd>
+
+                  <dt><code>HTTPS</code></dt>
+
+                  <dd>Contendr&aacute; el texto "on" si la conexi&oacute;n usa
+                  SSL/TLS, u "off" en caso contrario. (Esta variable
+                  puede usarse de forma segura independientemente de si
+                  <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> est&aacute; cargado o no).</dd>
+
+                  <dt><code>IS_SUBREQ</code></dt>
+
+                  <dd>Contendr&aacute; el texto "true" si la solicitud
+                  que se est&aacute; procesando en ese momento es una subsolicitud,
+                  o "false" en caso contrario. Las subsolicitudes pueden generarlas
+                  m&oacute;dulos que necesitan resolver archivos o URIs
+                  adicionales para completar sus tareas.</dd>
+
+                  <dt><code>REMOTE_ADDR</code></dt>
+
+                  <dd>La direcci&oacute;n IP del host remoto (vea el
+                  m&oacute;dulo <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code>).</dd>
+
+                  <dt><code>REQUEST_FILENAME</code></dt>
+
+                  <dd>La ruta completa del sistema de archivos local al archivo o
+                  script que coincide con la solicitud, si el servidor ya la ha
+                  determinado en el momento en que se referencia
+                  <code>REQUEST_FILENAME</code>. En caso contrario, como
+                  sucede en contexto de host virtual, es el mismo
+                  valor que <code>REQUEST_URI</code>. Seg&uacute;n el valor de
+                  <code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code>, el
+                  servidor puede haber usado solo algunos componentes iniciales de
+                  <code>REQUEST_URI</code> para mapear la solicitud a un archivo.
+                  </dd>
+
+                  <dt><code>REQUEST_SCHEME</code></dt>
+
+                  <dd>Contendr&aacute; el esquema de la solicitud (normalmente
+                  "http" o "https"). Este valor puede verse influido por
+                  <code class="directive"><a href="../mod/core.html#servername">ServerName</a></code>.</dd>
+
+                  <dt><code>REQUEST_URI</code></dt>
+
+                  <dd>El componente de ruta de la URI solicitada,
+                  como "/index.html". Esto excluye notablemente la
+                  cadena de consulta, disponible como su propia variable
+                  llamada <code>QUERY_STRING</code>. El valor devuelto para
+                  <code>REQUEST_URI</code>
+                  ya est&aacute; decodificado (%-decoded); para volver a codificarlo, p&aacute;selo por
+                  la <a href="#mapfunc">funci&oacute;n de mapeo</a> "escape".
+                  Tenga en cuenta que esta variable de servidor difiere de la variable
+                  de entorno CGI del mismo nombre: en un contexto CGI,
+                  <code>REQUEST_URI</code> contiene la URI original completa
+                  de la l&iacute;nea de solicitud, incluida la cadena de consulta. Vea
+                  la directiva <code class="directive"><a href="../mod/core.html#cgivar">CGIVar</a></code>
+                  para m&aacute;s detalles.
+                  </dd>
+
+                  <dt><code>THE_REQUEST</code></dt>
+
+                  <dd>La l&iacute;nea de solicitud HTTP completa enviada por el
+                  navegador al servidor (por ejemplo, "<code>GET
+                  /index.html HTTP/1.1</code>"). Esto no
+                  incluye ninguna cabecera adicional enviada por el
+                  navegador. Este valor no se ha desescapado
+                  (decodificado), a diferencia de la mayor&iacute;a de las dem&aacute;s variables anteriores.</dd>
+
+                </dl>
+
+      
+
+      <p><a id="rewritecond-prefixed" name="rewritecond-prefixed"></a><strong>B&uacute;squedas de variables con prefijo</strong></p>
+
+      <p>Adem&aacute;s de las variables del servidor anteriores, la sintaxis
+      <code>%{<em>PREFIX</em>:<em>name</em>}</code> da
+      acceso a fuentes adicionales:</p>
+
+      <dl>
+        <dt><strong><code>%{ENV:variable}</code></strong></dt>
+        <dd>Donde <em>variable</em> puede ser
+        cualquier variable de entorno. Se busca mediante las estructuras internas
+        de Apache httpd y, si no se encuentra ah&iacute;, mediante
+        <code>getenv()</code> desde el proceso del servidor Apache httpd.</dd>
+
+        <dt><strong><code>%{SSL:variable}</code></strong></dt>
+        <dd>Donde <em>variable</em> es el
+        nombre de una <a href="mod_ssl.html#envvars">variable de entorno
+        SSL</a>. Esto puede usarse tanto si <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>
+        est&aacute; cargado como si no, pero si no lo est&aacute; siempre se expandir&aacute; a
+        la cadena vac&iacute;a. Ejemplo:
+        <code>%{SSL:SSL_CIPHER_USEKEYSIZE}</code> puede expandirse a
+        <code>128</code>. Estas variables est&aacute;n disponibles incluso sin
+        establecer la opci&oacute;n <code>StdEnvVars</code> de la
+        directiva <code class="directive"><a href="../mod/mod_ssl.html#ssloptions">SSLOptions</a></code>.</dd>
+
+        <dt><strong><code>%{HTTP:header}</code></strong></dt>
+        <dd>Donde <em>header</em> puede ser
+        cualquier nombre de cabecera MIME HTTP. Esto siempre puede usarse para obtener el
+        valor de una cabecera enviada en la solicitud HTTP.
+        Ejemplo: <code>%{HTTP:Proxy-Connection}</code> es
+        el valor de la cabecera HTTP
+        ``<code>Proxy-Connection:</code>''.
+        <p>Si se usa una cabecera HTTP en una condici&oacute;n, esa cabecera se a&ntilde;ade a
+        la cabecera Vary de la respuesta en caso de que la condici&oacute;n se eval&uacute;e
+        como verdadera para la solicitud. <strong>No</strong> se a&ntilde;ade si la
+        condici&oacute;n se eval&uacute;a como falsa para la solicitud. A&ntilde;adir la cabecera HTTP
+        a la cabecera Vary de la respuesta es necesario para un almacenamiento en cach&eacute; correcto.</p>
+        <p>Debe tenerse en cuenta que las condiciones siguen una l&oacute;gica de cortocircuito
+        cuando se usa la bandera '<strong><code>ornext|OR</code></strong>', de
+        modo que es posible que determinadas condiciones no lleguen a evaluarse.</p></dd>
+      </dl>
+
+      
+
+      <p><a id="rewritecond-lookahead" name="rewritecond-lookahead"></a><strong>Subsolicitudes de b&uacute;squeda anticipada</strong></p>
+
+      <p>Estas formas realizan una subsolicitud interna para determinar el
+      valor final de una variable que todav&iacute;a no est&aacute; disponible en la etapa actual
+      del procesamiento:</p>
+
+      <dl>
+        <dt><a id="LA-U" name="LA-U"><strong><code>%{LA-U:variable}</code></strong></a></dt>
+        <dd>Realiza una subsolicitud interna (basada en URL) para determinar el valor
+        final de <em>variable</em>. Esto puede usarse para acceder a
+        una variable para la reescritura que no est&aacute; disponible en la etapa actual,
+        pero que se establecer&aacute; en una fase posterior.
+        <p>Por ejemplo, para reescribir seg&uacute;n la
+        variable <code>REMOTE_USER</code> desde el contexto
+        per-servidor (archivo <code>httpd.conf</code>) debe
+        usar <code>%{LA-U:REMOTE_USER}</code>: esta
+        variable la establecen las fases de autorizaci&oacute;n, que llegan
+        <em>despu&eacute;s</em> de la fase de traducci&oacute;n de URL (durante la cual
+        opera <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>).</p>
+        <p>Por otro lado, dado que <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> implementa
+        su contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a> mediante
+        la fase Fixup de la API, y dado que las fases de autorizaci&oacute;n
+        llegan <em>antes</em> de esta fase, en ese contexto simplemente puede
+        usar <code>%{REMOTE_USER}</code>.</p></dd>
+
+        <dt><strong><code>%{LA-F:variable}</code></strong></dt>
+        <dd>Realiza una subsolicitud interna (basada en el nombre de archivo) para determinar
+        el valor final de <em>variable</em>. La mayor&iacute;a de las veces, esto es
+        lo mismo que LA-U arriba.</dd>
+      </dl>
+
+      
+
+      <p><a id="rewritecond-expr" name="rewritecond-expr"></a><strong>Sintaxis de expresi&oacute;n</strong></p>
+
+      <p>Si <em>TestString</em> tiene el valor especial <code>expr</code>,
+      <em>CondPattern</em> se tratar&aacute; como una
+      <a href="../expr.html">ap_expr</a>. Las cabeceras HTTP referenciadas en la
+      expresi&oacute;n se a&ntilde;adir&aacute;n a la cabecera Vary si no se indica la bandera
+      <code>novary</code>.</p>
+
+      
+      
+      
+
+      <p><a id="rewritecond-condpattern" name="rewritecond-condpattern"></a><strong>CondPattern</strong></p>
+
+      <p><em>CondPattern</em> es el patr&oacute;n de la condici&oacute;n,
+       una expresi&oacute;n regular que se aplica a la
+      instancia actual de <em>TestString</em>.
+      <em>TestString</em> se eval&uacute;a primero, antes de compararse con
+      <em>CondPattern</em>.</p>
+
+      <p><em>CondPattern</em> suele ser una
+      <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>, pero hay
+      sintaxis adicional disponible para realizar otras pruebas &uacute;tiles sobre
+      <em>Teststring</em>:</p>
+
+      
+
+      <p>Puede prefijar la cadena del patr&oacute;n con un
+        car&aacute;cter '<code>!</code>' (signo de exclamaci&oacute;n) para negar el resultado
+        de la condici&oacute;n, sin importar el tipo de <em>CondPattern</em> que se use.
+      </p>
+
+      
+
+      <p><a id="rewritecond-stringcomp" name="rewritecond-stringcomp"></a><strong>Comparaciones de cadenas</strong></p>
+
+      <dl>
+            <dt><strong>&lt;CondPattern</strong></dt>
+            <dd>Precede lexicogr&aacute;ficamente<br>
+            Trata <em>CondPattern</em> como una cadena plana y la
+            compara lexicogr&aacute;ficamente con <em>TestString</em>. Verdadero si
+            <em>TestString</em> precede lexicogr&aacute;ficamente a
+            <em>CondPattern</em>.</dd>
+
+            <dt><strong>&gt;CondPattern</strong></dt>
+            <dd>Sigue lexicogr&aacute;ficamente<br>
+            Trata <em>CondPattern</em> como una cadena plana y la
+            compara lexicogr&aacute;ficamente con <em>TestString</em>. Verdadero si
+            <em>TestString</em> sigue lexicogr&aacute;ficamente a
+            <em>CondPattern</em>.</dd>
+
+            <dt><strong>=CondPattern</strong></dt>
+            <dd>Lexicogr&aacute;ficamente igual<br>
+            Trata <em>CondPattern</em> como una cadena plana y la
+            compara lexicogr&aacute;ficamente con <em>TestString</em>. Verdadero si
+            <em>TestString</em> es lexicogr&aacute;ficamente igual a
+            <em>CondPattern</em> (las dos cadenas son exactamente
+            iguales, car&aacute;cter por car&aacute;cter). Si <em>CondPattern</em>
+            es <code>""</code> (dos comillas), esto
+            compara <em>TestString</em> con la cadena vac&iacute;a.</dd>
+
+            <dt><strong>&lt;=CondPattern</strong></dt>
+            <dd>Lexicogr&aacute;ficamente menor o igual que<br>
+            Trata <em>CondPattern</em> como una cadena plana y la
+            compara lexicogr&aacute;ficamente con <em>TestString</em>. Verdadero
+            si <em>TestString</em> precede lexicogr&aacute;ficamente a
+            <em>CondPattern</em>, o es igual a <em>CondPattern</em>
+            (las dos cadenas son iguales, car&aacute;cter por car&aacute;cter).</dd>
+
+            <dt><strong>&gt;=CondPattern</strong></dt>
+            <dd>Lexicogr&aacute;ficamente mayor o igual que<br>
+            Trata <em>CondPattern</em> como una cadena plana y la
+            compara lexicogr&aacute;ficamente con <em>TestString</em>. Verdadero
+            si <em>TestString</em> sigue lexicogr&aacute;ficamente a
+            <em>CondPattern</em>, o es igual a <em>CondPattern</em>
+            (las dos cadenas son iguales, car&aacute;cter por car&aacute;cter).</dd>
+      </dl>
+
+        <div class="note"><h3>Nota</h3>
+        El operador de comparaci&oacute;n de cadenas es parte del argumento
+        <em>CondPattern</em> y debe incluirse dentro de las comillas si se usan. Por ejemplo:
+
+        <pre class="prettyprint lang-config">RewriteCond %{HTTP_USER_AGENT} "=This Robot/1.0"</pre>
+
+        </div>
+
+      
+
+      <p><a id="rewritecond-intcomp" name="rewritecond-intcomp"></a><strong>Comparaciones de enteros</strong></p>
+
+      <dl>
+            <dt><strong>-eq</strong></dt>
+            <dd>Es num&eacute;ricamente igual a.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            ambos son num&eacute;ricamente iguales.</dd>
+
+            <dt><strong>-ge</strong></dt>
+            <dd>Es num&eacute;ricamente mayor o igual que.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            <em>TestString</em> es num&eacute;ricamente mayor o igual
+            que <em>CondPattern</em>.</dd>
+
+            <dt><strong>-gt</strong></dt>
+            <dd>Es num&eacute;ricamente mayor que.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            <em>TestString</em> es num&eacute;ricamente mayor que
+            <em>CondPattern</em>.</dd>
+
+            <dt><strong>-le</strong></dt>
+            <dd>Es num&eacute;ricamente menor o igual que.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            <em>TestString</em> es num&eacute;ricamente menor o igual
+            que <em>CondPattern</em>. Para evitar confusi&oacute;n con
+            <strong>-l</strong>, use la variante <strong>-L</strong> o
+            <strong>-h</strong>.</dd>
+
+            <dt><strong>-lt</strong></dt>
+            <dd>Es num&eacute;ricamente menor que.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            <em>TestString</em> es num&eacute;ricamente menor que
+            <em>CondPattern</em>. Para evitar confusi&oacute;n con
+            <strong>-l</strong>, use la variante <strong>-L</strong> o
+            <strong>-h</strong>.</dd>
+
+            <dt><strong>-ne</strong></dt>
+            <dd>Es num&eacute;ricamente distinto de.<br>
+            <em>TestString</em> se trata como un entero, y se
+            compara num&eacute;ricamente con <em>CondPattern</em>. Verdadero si
+            ambos son num&eacute;ricamente distintos. Esto es equivalente a
+            <code>!-eq</code>.</dd>
+      </dl>
+
+      
+
+      <p><a id="rewritecond-fileattr" name="rewritecond-fileattr"></a><strong>Pruebas de atributos de archivo</strong></p>
+
+      <dl>
+          <dt><strong>-d</strong></dt>
+          <dd>Es un <strong>d</strong>irectorio.<br>
+             Trata <em>TestString</em> como un nombre de ruta y comprueba
+            si existe, y si es un directorio.
+          </dd>
+
+          <dt><strong>-f</strong></dt>
+          <dd>Es un <strong>f</strong>ichero regular.<br>
+             Trata <em>TestString</em> como un nombre de ruta y comprueba
+            si existe, y si es un archivo regular.
+          </dd>
+
+           <dt><strong>-F</strong></dt>
+           <dd>Es un archivo existente, mediante subsolicitud.<br>
+            Comprueba si <em>TestString</em> es un archivo v&aacute;lido,
+            accesible a trav&eacute;s de todos los controles de acceso actualmente
+            configurados en el servidor para esa ruta. Esto usa una
+            subsolicitud interna para hacer la comprobaci&oacute;n, as&iacute; que &uacute;selo con cuidado:
+            &iexcl;puede afectar al rendimiento de su servidor!
+           </dd>
+
+            <dt><strong>-h</strong></dt>
+            <dd>Es un enlace simb&oacute;lico, convenci&oacute;n bash.<br>
+            Vea <strong>-l</strong>.
+            </dd>
+
+            <dt><strong>-l</strong></dt>
+            <dd>Es un en<strong>l</strong>ace simb&oacute;lico.<br>
+            Trata <em>TestString</em> como un nombre de ruta y comprueba
+            si existe, y si es un enlace simb&oacute;lico. Tambi&eacute;n puede
+            usarse la convenci&oacute;n bash <strong>-L</strong> o
+            <strong>-h</strong> si hay posibilidad de confusi&oacute;n,
+            como al usar las pruebas <strong>-lt</strong> o
+            <strong>-le</strong>.
+            </dd>
+
+            <dt><strong>-L</strong></dt>
+            <dd>Es un enlace simb&oacute;lico, convenci&oacute;n bash.<br>
+            Vea <strong>-l</strong>.</dd>
+
+            <dt><strong>-s</strong></dt>
+            <dd>Es un archivo regular con tama&ntilde;o.<br>
+            Trata <em>TestString</em> como un nombre de ruta y comprueba
+            si existe, y si es un archivo regular con un tama&ntilde;o mayor
+            que cero.</dd>
+
+            <dt><strong>-U</strong></dt>
+            <dd><p>Es una URL existente, mediante subsolicitud.<br>
+            Comprueba si <em>TestString</em> es una URL v&aacute;lida,
+            accesible a trav&eacute;s de todos los controles de acceso actualmente
+            configurados en el servidor para esa ruta. Esto usa una
+            subsolicitud interna para hacer la comprobaci&oacute;n, as&iacute; que &uacute;selo con cuidado:
+            &iexcl;puede afectar al rendimiento de su servidor!</p>
+            <p>Esta bandera <em>solo</em> devuelve informaci&oacute;n sobre aspectos
+            como el control de acceso, la autenticaci&oacute;n y la autorizaci&oacute;n. Esta bandera
+            <em>no</em> devuelve informaci&oacute;n sobre el c&oacute;digo de estado que
+            habr&iacute;a devuelto el handler configurado (archivo est&aacute;tico, CGI, proxy, etc.).</p> </dd>
+
+            <dt><strong>-x</strong></dt>
+            <dd>Tiene permisos de ejecuci&oacute;n.<br>
+            Trata <em>TestString</em> como un nombre de ruta y comprueba
+            si existe, y si tiene permisos de ejecuci&oacute;n.
+            Estos permisos se determinan seg&uacute;n
+            el sistema operativo subyacente.</dd>
+      </dl>
+
+          <p>Por ejemplo:</p>
+
+        <pre class="prettyprint lang-config">RewriteCond /var/www/%{REQUEST_URI} !-f
+RewriteRule ^(.+) /other/archive/$1 [R]</pre>
+
+
+      
+
+      <p><a id="rewritecond-expr-pattern" name="rewritecond-expr-pattern"></a><strong>Evaluaci&oacute;n de expresiones</strong></p>
+
+           <p>Si <em>TestString</em> tiene el valor especial <code>expr</code>,
+           <em>CondPattern</em> se tratar&aacute; como una
+           <a href="../expr.html">ap_expr</a>.</p>
+
+           <p>
+            En el siguiente ejemplo, se usa <code>-strmatch</code> para
+            comparar <code>REFERER</code> con el nombre de host del sitio,
+            con el fin de bloquear el hotlinking no deseado.
+           </p>
+
+           <pre class="prettyprint lang-config">RewriteCond expr "! %{HTTP_REFERER} -strmatch '*://%{HTTP_HOST}/*'"
+RewriteRule "^/images" "-" [F]</pre>
+
+
+      
+      
+      
+
+      <p><a id="rewritecond-flags" name="rewritecond-flags"></a><strong>Banderas</strong></p>
+
+     <p>Puede establecer banderas especiales para <em>CondPattern</em> a&ntilde;adiendo
+        <strong><code>[</code><em>flags</em><code>]</code></strong>
+      como tercer argumento a la directiva <code class="directive">RewriteCond</code>,
+      donde <em>flags</em> es una lista separada por comas de cualquiera de las
+      siguientes banderas:</p>
+
+      <dl>
+        <dt>'<strong><code>nocase|NC</code></strong>'</dt>
+        <dd>Hace que la comprobaci&oacute;n no distinga entre may&uacute;sculas y
+        min&uacute;sculas: se ignoran las diferencias entre 'A-Z' y 'a-z',
+        tanto en el <em>TestString</em> expandido como en el
+        <em>CondPattern</em>. Esta bandera solo es efectiva para las
+        comparaciones entre <em>TestString</em> y <em>CondPattern</em>.
+        No tiene efecto en las comprobaciones de sistema de archivos ni de
+        subsolicitud.</dd>
+
+        <dt>'<strong><code>ornext|OR</code></strong>'</dt>
+        <dd>Use esto para combinar condiciones de regla con un OR local
+          en lugar del AND impl&iacute;cito. Ejemplo t&iacute;pico:
+
+<pre class="prettyprint lang-config">RewriteCond "%{REMOTE_HOST}"  "^host1"  [OR]
+RewriteCond "%{REMOTE_HOST}"  "^host2"  [OR]
+RewriteCond "%{REMOTE_HOST}"  "^host3"
+RewriteRule ...some special stuff for any of these hosts...</pre>
+
+
+          Sin esta bandera tendr&iacute;a que escribir el par condici&oacute;n/regla
+          tres veces.
+        </dd>
+
+        <dt>'<strong><code>novary|NV</code></strong>'</dt>
+        <dd>Si se usa una cabecera HTTP en la condici&oacute;n, esta bandera evita que
+        esa cabecera se a&ntilde;ada a la cabecera Vary de la respuesta. <br>
+        Usar esta bandera podr&iacute;a romper el almacenamiento en cach&eacute; correcto de la respuesta
+        si la representaci&oacute;n de esa respuesta var&iacute;a seg&uacute;n el valor de esta cabecera.
+        Por eso esta bandera solo deber&iacute;a usarse si se comprende bien el significado
+        de la cabecera Vary.
+        </dd>
+      </dl>
+
+      
+      
+      
+
+      <p><a id="rewritecond-examples" name="rewritecond-examples"></a><strong>Ejemplo</strong></p>
+
+       <p>Para reescribir la p&aacute;gina de inicio de un sitio seg&uacute;n la
+        cabecera ``<code>User-Agent:</code>'' de la solicitud, puede
+        usar lo siguiente: </p>
+
+<pre class="prettyprint lang-config">RewriteCond  "%{HTTP_USER_AGENT}"  "(iPhone|Blackberry|Android)"
+RewriteRule  "^/$"                 "/homepage.mobile.html"  [L]
+
+RewriteRule  "^/$"                 "/homepage.std.html"     [L]</pre>
+
+
+        <p>Explicaci&oacute;n: si usa un navegador que se identifica a s&iacute; mismo
+        como navegador m&oacute;vil (tenga en cuenta que el ejemplo es incompleto, ya que
+        hay muchas otras plataformas m&oacute;viles), se sirve la versi&oacute;n m&oacute;vil
+        de la p&aacute;gina de inicio. En caso contrario, se sirve la p&aacute;gina est&aacute;ndar.
+        </p>
+
+        <p>Por defecto, varias <code class="directive">RewriteCond</code>
+        se eval&uacute;an en secuencia con un <strong>AND</strong> l&oacute;gico impl&iacute;cito.
+        Si una condici&oacute;n falla, en ausencia de una bandera
+        <strong><code>OR</code></strong>, se abandona todo el conjunto de reglas,
+        y no se eval&uacute;an m&aacute;s condiciones.
+        </p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewriteengine">Directiva <span id="RewriteEngine">RewriteEngine</span> <a title="Enlace permanente" href="#rewriteengine" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva el motor de reescritura en tiempo de ejecuci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RewriteEngine on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>RewriteEngine off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+</table>
+
+      <p>La directiva <code class="directive">RewriteEngine</code> activa o
+      desactiva el motor de reescritura en tiempo de ejecuci&oacute;n. Si se establece en
+      <code>off</code>, este m&oacute;dulo no hace ning&uacute;n procesamiento en tiempo de
+      ejecuci&oacute;n. Ni siquiera actualiza las variables de entorno
+      <code>SCRIPT_URx</code>.</p>
+
+      <p>Use esta directiva para desactivar las reglas en un contexto concreto,
+      en lugar de comentar todas las directivas
+      <code class="directive"><a href="#rewriterule">RewriteRule</a></code>.</p>
+
+      <p>Tenga en cuenta que las configuraciones de reescritura no se
+      heredan en los hosts virtuales. Esto significa que necesita una
+      directiva <code>RewriteEngine on</code> en cada host virtual
+      en el que quiera usar reglas de reescritura.</p>
+
+      <p>Las directivas <code class="directive"><a href="#rewritemap">RewriteMap</a></code>
+      de tipo <code>prg</code>
+      no se inician durante la inicializaci&oacute;n del servidor si se definen en un
+      contexto que no tenga <code class="directive">RewriteEngine</code> establecida en
+      <code>on</code></p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewritemap">Directiva <span id="RewriteMap">RewriteMap</span> <a title="Enlace permanente" href="#rewritemap" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una funci&oacute;n de mapeo para la b&uacute;squeda de claves</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RewriteMap <em>MapName</em> <em>MapType</em>:<em>MapSource</em>
+    [<em>MapTypeOptions</em>]
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer par&aacute;metro, MapTypeOptions, solo est&aacute; disponible en Apache httpd
+2.4.29 y posteriores.</td></tr>
+</table>
+      <p>La directiva <code class="directive">RewriteMap</code> define un
+      <em>mapa de reescritura</em> que las funciones de mapeo pueden usar dentro de
+      las cadenas de sustituci&oacute;n de una regla para
+      insertar/sustituir campos mediante una b&uacute;squeda por clave. El origen de
+      esta b&uacute;squeda puede ser de varios tipos.</p>
+
+      <p>El <a id="mapfunc" name="mapfunc"><em>MapName</em></a> es
+      el nombre del mapa y se usar&aacute; para especificar una
+      funci&oacute;n de mapeo para las cadenas de sustituci&oacute;n de una regla de
+      reescritura mediante una de las siguientes construcciones:</p>
+
+      <p class="indent">
+        <strong><code>${</code> <em>MapName</em> <code>:</code>
+        <em>LookupKey</em> <code>}</code><br>
+         <code>${</code> <em>MapName</em> <code>:</code>
+        <em>LookupKey</em> <code>|</code> <em>DefaultValue</em>
+        <code>}</code></strong>
+      </p>
+
+      <p>Cuando aparece una construcci&oacute;n de este tipo, se consulta el mapa
+      <em>MapName</em> y se busca la clave <em>LookupKey</em>. Si se
+      encuentra la clave, la construcci&oacute;n de la funci&oacute;n de mapeo se sustituye por
+      <em>SubstValue</em>. Si la clave no se encuentra, se sustituye por
+      <em>DefaultValue</em> o por la cadena vac&iacute;a si no se especific&oacute;
+      ning&uacute;n <em>DefaultValue</em>. Los valores vac&iacute;os se comportan como si la clave
+      estuviera ausente, por lo que no es posible distinguir entre claves con
+      valor vac&iacute;o y claves ausentes.</p>
+
+      <p>Por ejemplo, podr&iacute;a definir una
+      <code class="directive">RewriteMap</code> as&iacute;:</p>
+
+      <pre class="prettyprint lang-config">RewriteMap examplemap "txt:/path/to/file/map.txt"</pre>
+
+
+      <p>Entonces podr&iacute;a usar este mapa en una
+      <code class="directive"><a href="#rewriterule">RewriteRule</a></code> as&iacute;:</p>
+
+      <pre class="prettyprint lang-config">RewriteRule "^/ex/(.*)" "${examplemap:$1}"</pre>
+
+
+      <p>El significado del argumento <em>MapTypeOptions</em> depende del
+      <em>MapType</em> concreto. Vea
+      <a href="../rewrite/rewritemap.html">Uso de RewriteMap</a> para
+      m&aacute;s informaci&oacute;n.</p>
+
+      <p>Pueden usarse las siguientes combinaciones de <em>MapType</em> y
+      <em>MapSource</em>:</p>
+
+    <dl>
+
+    <dt>txt</dt>
+        <dd>Un archivo de texto plano que contiene pares clave-valor separados por
+        espacios, uno por l&iacute;nea. (<a href="../rewrite/rewritemap.html#txt">Detalles ...</a>)</dd>
+
+    <dt>rnd</dt>
+        <dd>Selecciona aleatoriamente una entrada de un archivo de texto plano (<a href="../rewrite/rewritemap.html#rnd">Detalles ...</a>)</dd>
+
+    <dt>dbm</dt>
+        <dd>Busca una entrada en un archivo dbm que contiene pares de nombre y
+        valor. El hash se construye a partir de un archivo de texto plano usando
+        la utilidad <code><a href="../programs/httxt2dbm.html">httxt2dbm</a></code>.
+        (<a href="../rewrite/rewritemap.html#dbm">Detalles ...</a>)</dd>
+
+    <dt>int</dt>
+        <dd>Una de las cuatro funciones internas disponibles que proporciona
+        <code>RewriteMap</code>: toupper, tolower, escape o
+        unescape. (<a href="../rewrite/rewritemap.html#int">Detalles ...</a>)</dd>
+
+    <dt>prg</dt>
+        <dd>Llama a un programa o script externo para procesar la
+        reescritura. (<a href="../rewrite/rewritemap.html#prg">Detalles ...</a>)</dd>
+
+    <dt>dbd o fastdbd</dt>
+        <dd>Una instrucci&oacute;n SQL SELECT que se ejecuta para buscar el
+        destino de la reescritura. (<a href="../rewrite/rewritemap.html#dbd">Detalles ...</a>)</dd>
+    </dl>
+
+    <p>Encontrar&aacute; m&aacute;s detalles, y numerosos ejemplos, en la <a href="../rewrite/rewritemap.html">gu&iacute;a de RewriteMap</a></p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewriteoptions">Directiva <span id="RewriteOptions">RewriteOptions</span> <a title="Enlace permanente" href="#rewriteoptions" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece algunas opciones especiales para el motor de reescritura</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RewriteOptions <var>Options</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+</table>
+
+      <p>La directiva <code class="directive">RewriteOptions</code> establece algunas
+      opciones especiales para la configuraci&oacute;n actual por servidor o por
+      directorio. La cadena <em>Option</em> actualmente solo puede ser
+      una de las siguientes:</p>
+
+      <dl>
+      <dt><code>Inherit</code></dt>
+      <dd>
+
+      <p>Esto fuerza a la configuraci&oacute;n actual a heredar la
+      configuraci&oacute;n del padre. En contexto per-virtual-server,
+      esto significa que se heredan los mapas, condiciones y reglas del
+      servidor principal. En contexto per-directorio esto significa
+      que se heredan las condiciones y reglas de la configuraci&oacute;n
+      <code>.htaccess</code> del directorio padre o de las secciones
+      <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>.
+      Las reglas heredadas se copian virtualmente
+      en la secci&oacute;n donde se usa esta directiva. Si se usa
+      combinada con reglas locales, las reglas heredadas se copian detr&aacute;s
+      de las reglas locales. La posici&oacute;n de esta directiva -por debajo o por encima
+      de las reglas locales- no influye en este comportamiento. Si las
+      reglas locales forzaron la detenci&oacute;n de la reescritura, las reglas heredadas
+      no se procesar&aacute;n.</p>
+
+      <div class="warning">
+      Las reglas heredadas del &aacute;mbito padre se aplican
+      <strong>despu&eacute;s</strong> de las reglas especificadas en el &aacute;mbito hijo.
+      </div>
+      </dd>
+
+      <dt><code>InheritBefore</code></dt>
+      <dd>
+      <p>Como <code>Inherit</code> arriba, pero las reglas del &aacute;mbito padre
+      se aplican <strong>antes</strong> de las reglas especificadas en el &aacute;mbito hijo.<br>
+      Disponible en Apache HTTP Server 2.3.10 y posteriores.</p>
+      </dd>
+
+      <dt><code>InheritDown</code></dt>
+      <dd>
+
+      <p>Si esta opci&oacute;n est&aacute; activada, todas las configuraciones hijas heredar&aacute;n
+      la configuraci&oacute;n de la configuraci&oacute;n actual. Es equivalente a
+      especificar <code>RewriteOptions Inherit</code> en todas las configuraciones
+      hijas. Vea la opci&oacute;n <code>Inherit</code> para m&aacute;s detalles
+      sobre c&oacute;mo se gestionan las relaciones padre-hijo.<br>
+      Disponible en Apache HTTP Server 2.4.8 y posteriores.</p>
+      </dd>
+
+      <dt><code>InheritDownBefore</code></dt>
+      <dd>
+
+      <p>Como <code>InheritDown</code> arriba, pero las reglas del &aacute;mbito
+      actual se aplican <strong>antes</strong> de las reglas especificadas en el
+      &aacute;mbito de cualquier hijo.<br>
+      Disponible en Apache HTTP Server 2.4.8 y posteriores.</p>
+      </dd>
+
+      <dt><code>IgnoreInherit</code></dt>
+      <dd>
+
+      <p>Esta opci&oacute;n fuerza a las configuraciones actual e hijas a ignorar
+      todas las reglas que se heredar&iacute;an de un padre que especifique
+      <code>InheritDown</code> o <code>InheritDownBefore</code>.<br>
+      Disponible en Apache HTTP Server 2.4.8 y posteriores.</p>
+      </dd>
+
+      <dt><code>AllowNoSlash</code></dt>
+      <dd>
+      <p>Por defecto, <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> ignorar&aacute; las URLs que mapeen a un
+      directorio en disco pero carezcan de barra final, en la expectativa de que
+      el m&oacute;dulo <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> har&aacute; que el cliente reciba una redirecci&oacute;n a
+      la URL can&oacute;nica con barra final.</p>
+
+      <p>Cuando la directiva <code class="directive"><a href="../mod/mod_dir.html#directoryslash">DirectorySlash</a></code>
+      se establece en off, se puede activar la opci&oacute;n <code>AllowNoSlash</code> para garantizar
+      que las reglas de reescritura ya no se ignoren. Esta opci&oacute;n hace posible
+      aplicar reglas de reescritura dentro de archivos .htaccess que coincidan con el directorio sin
+      barra final, si as&iacute; se desea.<br>
+      Disponible en Apache HTTP Server 2.4.0 y posteriores.</p>
+      </dd>
+
+      <dt><code>AllowAnyURI</code></dt>
+      <dd>
+
+      <p>Cuando <code class="directive"><a href="#rewriterule">RewriteRule</a></code>
+      se usa en contexto <code>VirtualHost</code> o de servidor con
+      la versi&oacute;n 2.2.22 o posterior de httpd, <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+      solo procesar&aacute; las reglas de reescritura si la URI de la solicitud es una
+      <a href="directive-dict.html#Syntax">ruta de la URL</a>. Esto evita
+      algunos problemas de seguridad en los que ciertas reglas podr&iacute;an permitir
+      expansiones de patr&oacute;n "sorprendentes" (vea
+      <a href="http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2011-3368">CVE-2011-3368</a>
+      y
+      <a href="http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2011-4317">CVE-2011-4317</a>).
+      Para eliminar la restricci&oacute;n de comparar con una ruta de URL, se
+      puede activar la opci&oacute;n <code>AllowAnyURI</code>, y
+      <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> aplicar&aacute; el conjunto de reglas a cualquier
+      cadena de URI de solicitud, independientemente de si esa cadena coincide con
+      la gram&aacute;tica de ruta de URL que exige la especificaci&oacute;n HTTP.<br>
+      Disponible en Apache HTTP Server 2.4.3 y posteriores.</p>
+
+      <div class="warning">
+      <h3>Advertencia de seguridad</h3>
+
+      <p>Activar esta opci&oacute;n har&aacute; que el servidor sea vulnerable a
+      problemas de seguridad si se usa con reglas de reescritura escritas sin
+      el cuidado necesario. Se recomienda <strong>encarecidamente</strong>
+      no usar esta opci&oacute;n. En particular, tenga cuidado con las
+      cadenas de entrada que contengan el car&aacute;cter '<code>@</code>', que podr&iacute;a
+      cambiar la interpretaci&oacute;n de la URI transformada, seg&uacute;n
+      los nombres CVE anteriores.</p>
+      </div>
+      </dd>
+
+      <dt><code>MergeBase</code></dt>
+      <dd>
+
+      <p>Con esta opci&oacute;n, el valor de <code class="directive"><a href="#rewritebase">RewriteBase</a></code> se copia desde donde se define expl&iacute;citamente
+      a cualquier subdirectorio o sub-location que no defina su propia
+      <code class="directive"><a href="#rewritebase">RewriteBase</a></code>. Este era el
+      comportamiento por defecto entre la 2.4.0 y la 2.4.3, y la bandera para restaurarlo est&aacute;
+      disponible en Apache HTTP Server 2.4.4 y posteriores.</p>
+      </dd>
+
+      <dt><code>IgnoreContextInfo</code></dt>
+      <dd>
+
+      <p>Cuando se hace una sustituci&oacute;n relativa
+         en contexto de directorio (htaccess) y no se ha establecido <code class="directive"><a href="#rewritebase">RewriteBase</a></code>, este m&oacute;dulo usa informaci&oacute;n de contexto extendida
+         de la URL y del sistema de archivos para volver a convertir la sustituci&oacute;n
+         relativa en una URL. M&oacute;dulos como
+         <code class="module"><a href="../mod/mod_userdir.html">mod_userdir</a></code> y <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code>
+         proporcionan esta informaci&oacute;n de contexto extendida. Disponible en 2.4.16 y posteriores.</p>
+      </dd>
+
+
+      <dt><code>LegacyPrefixDocRoot</code></dt>
+      <dd>
+
+      <p>Antes de la 2.4.26, si una sustituci&oacute;n era una URL absoluta que coincid&iacute;a
+         con el host virtual actual, la URL pod&iacute;a reducirse primero a una ruta de URL
+         y luego reducirse a una ruta local. Dado que la URL puede reducirse
+         a una ruta local, la ruta deber&iacute;a llevar como prefijo la ra&iacute;z de documentos.
+         Esto evita que se acceda a un archivo como /tmp/myfile cuando se hace una
+         solicitud a http://host/file/myfile con la siguiente
+         <code class="directive"><a href="#rewriterule">RewriteRule</a></code>.</p>
+      <pre class="prettyprint lang-config">RewriteRule /file/(.*) http://localhost/tmp/$1</pre>
+
+      <p>Esta opci&oacute;n permite usar el comportamiento antiguo, en el que la ra&iacute;z de
+         documentos no se a&ntilde;ade como prefijo a una ruta local que se redujo a partir de una
+         URL. Disponible en 2.4.26 y posteriores.</p>
+      </dd>
+
+      <dt><code>LongURLOptimization</code></dt>
+      <dd>
+      <p>Esta opci&oacute;n reduce el uso de memoria de conjuntos de reglas largos y sin optimizar
+         que expanden repetidamente valores largos en las variables de RewriteCond y RewriteRule.
+         Disponible en 2.5 y posteriores.</p>
+      </dd>
+
+      </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="rewriterule">Directiva <span id="RewriteRule">RewriteRule</span> <a title="Enlace permanente" href="#rewriterule" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define reglas para el motor de reescritura</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RewriteRule
+      [!]<em>Pattern</em> <em>Substitution</em> [<em>flags</em>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_rewrite</td></tr>
+</table>
+      <p>La directiva <code class="directive">RewriteRule</code> es el verdadero
+      caballo de batalla de la reescritura. La directiva puede aparecer m&aacute;s de una vez,
+      y cada instancia define una &uacute;nica regla de reescritura. El
+      orden en que se definen estas reglas es importante: es el orden
+      en el que se aplicar&aacute;n en tiempo de ejecuci&oacute;n.</p>
+
+      <p><a id="patterns" name="patterns"><em>Pattern</em></a> es
+      una <a id="regexp" name="regexp"><a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n
+      regular</a></a>. Con qu&eacute; se compara este patr&oacute;n var&iacute;a seg&uacute;n
+      d&oacute;nde se defina la directiva <code class="directive">RewriteRule</code>. </p>
+
+      <p>Si el patr&oacute;n va precedido de un <code>!</code>, la
+      sustituci&oacute;n solo se realizar&aacute; si el
+      <em>patr&oacute;n</em> no coincide.</p>
+
+<div class="note"><h3><a id="what_is_matched" name="what_is_matched">&iquest;Qu&eacute; se compara?</a></h3>
+
+<ul>
+      <li><p>En contexto <code class="directive"><a href="../mod/core.html#virtualhost">VirtualHost</a></code>,
+      el <em>Pattern</em> se comparar&aacute; inicialmente con la parte de la
+      URL que va despu&eacute;s del nombre de host y el puerto, y antes de la cadena de consulta (por ejemplo, "/app1/index.html").
+      Esta es la <a href="directive-dict.html#Syntax">ruta de la URL</a> (decodificada con %).</p></li>
+
+      <li><p>En contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>
+      (<code class="directive"><a href="../mod/core.html#directory">Directory</a></code> y .htaccess),
+      el <em>Pattern</em> se compara solo con una ruta parcial; por ejemplo, una solicitud
+      de "/app1/index.html" puede dar lugar a la comparaci&oacute;n con "app1/index.html"
+      o con "index.html", dependiendo de la ruta de directorio a la que se aplique
+      la <code class="directive">RewriteRule</code>.</p>
+
+      <p>La ruta de directorio a la que se aplica la regla se elimina de la ruta del sistema de
+      archivos actualmente mapeada antes de la comparaci&oacute;n (hasta e incluyendo una barra final).
+      El resultado neto de esta eliminaci&oacute;n del prefijo <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>
+      es que las reglas en este contexto solo coinciden con la parte de la ruta del sistema de archivos
+      actualmente mapeada que est&aacute; "por debajo" de la ruta de directorio a la que se aplica la regla.</p>
+
+      <p>Directivas como <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code> y <code class="directive"><a href="../mod/mod_alias.html#alias">Alias</a></code>, o incluso el
+      resultado de sustituciones previas de <code class="directive">RewriteRule</code>, determinan
+      la ruta del sistema de archivos actualmente mapeada.
+      </p>
+      </li>
+
+      <li><p>Si desea comparar con el nombre de host, el puerto, o la cadena de consulta, use una
+      <code class="directive"><a href="#rewritecond">RewriteCond</a></code> con las variables
+      <code>%{HTTP_HOST}</code>, <code>%{SERVER_PORT}</code>, o
+      <code>%{QUERY_STRING}</code> respectivamente.</p></li>
+</ul>
+</div>
+
+<div class="note"><h3>Reescrituras <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a></h3>
+<ul>
+<li>El motor de reescritura puede usarse en archivos <a href="../howto/htaccess.html">.htaccess</a> y en secciones <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>, con algo de complejidad
+adicional.</li>
+
+<li>Para activar el motor de reescritura en este contexto, necesita establecer
+<code>RewriteEngine On</code> <strong>y</strong>
+tener activada al menos una de las opciones <code>FollowSymLinks</code> o
+<code>SymLinksIfOwnerMatch</code> de
+<code class="directive"><a href="../mod/core.html#options">Options</a></code>. Tenga en cuenta
+que estas opciones no pueden establecerse en un archivo de configuraci&oacute;n distribuido
+(<code>.htaccess</code>) a menos que
+<code class="directive"><a href="../mod/core.html#allowoverride">AllowOverride</a></code> lo permita
+en la configuraci&oacute;n del servidor.</li>
+
+<li>Vea la directiva <code class="directive"><a href="#rewritebase">RewriteBase</a></code>
+para m&aacute;s informaci&oacute;n sobre qu&eacute; prefijo se volver&aacute; a a&ntilde;adir a las
+sustituciones relativas.</li>
+
+<li>Si desea comparar con la ruta de URL completa en una
+<code class="directive">RewriteRule</code> en contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>,
+use la variable <code>%{REQUEST_URI}</code> en
+una <code class="directive"><a href="#rewritecond">RewriteCond</a></code>.</li>
+
+<li>El prefijo eliminado siempre termina en barra, lo que significa que la comparaci&oacute;n se hace contra una cadena que
+<em>nunca</em> tiene una barra inicial. Por tanto, un <em>Pattern</em> con <code>^/</code> nunca
+coincide en contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>.</li>
+
+<li>Aunque las reglas de reescritura se permiten sint&aacute;cticamente en secciones <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> y <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>
+(incluyendo sus contrapartidas con expresi&oacute;n regular), esto
+nunca deber&iacute;a ser necesario y no est&aacute; soportado. Una caracter&iacute;stica que probablemente
+falle en estos contextos son las sustituciones relativas.</li>
+
+<li>Los bloques <code class="directive"><a href="../mod/core.html#if">If</a></code>
+siguen las reglas del contexto <em>directory</em>.</li>
+
+<li>Por defecto, mod_rewrite sobrescribe las reglas al <a href="../sections.html#merging">
+fusionar secciones</a> que pertenecen al mismo contexto. La directiva
+<code class="directive"><a href="#rewriteoptions">RewriteOptions</a></code> puede cambiar este
+comportamiento, por ejemplo con el ajuste <em>Inherit</em>.</li>
+
+<li>La directiva <code class="directive"><a href="#rewriteoptions">RewriteOptions</a></code> tambi&eacute;n regula el
+comportamiento de las secciones que se indican en el mismo nivel de anidamiento de la configuraci&oacute;n. En el
+siguiente ejemplo, por defecto solo se tienen en cuenta las RewriteRule indicadas en el segundo
+bloque <code class="directive"><a href="../mod/core.html#if">If</a></code>, ya que las primeras se
+sobrescriben. Usar <code class="directive"><a href="#rewriteoptions">RewriteOptions</a></code> Inherit fuerza a mod_rewrite a fusionar las dos
+secciones y tener en cuenta ambos conjuntos de instrucciones, en lugar de solo el &uacute;ltimo.</li>
+</ul>
+<div class="example"><pre class="prettyprint lang-config">&lt;If "true"&gt;
+  # Without RewriteOptions Inherit, this rule is overridden by the next
+  # section and no redirect will happen for URIs containing 'foo'
+  RewriteRule foo http://example.com/foo [R]
+&lt;/If&gt;
+&lt;If "true"&gt;
+  RewriteRule bar http://example.com/bar [R]
+&lt;/If&gt;</pre>
+</div>
+</div>
+
+      <p>Para informaci&oacute;n sobre <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresiones
+      regulares</a>, incluido el uso del prefijo
+      <code>!</code> para negar un patr&oacute;n, vea la secci&oacute;n
+      <a href="../rewrite/intro.html#regex">Expresiones regulares</a>
+      de la introducci&oacute;n a mod_rewrite.</p>
+
+      <p>La <a id="rhs" name="rhs"><em>Substitution</em></a> de una
+      regla de reescritura es la cadena que sustituye a la ruta de URL (vea
+      <a href="#what_is_matched">"&iquest;Qu&eacute; se compara?"</a> arriba)
+      cuando se cumplen las condiciones de la regla. La <em>Substitution</em> puede
+      ser:</p>
+
+      <dl>
+
+        <dt>ruta del sistema de archivos</dt>
+
+        <dd>Indica la ubicaci&oacute;n en el sistema de archivos del recurso
+        que se entregar&aacute; al cliente. Una sustituci&oacute;n que comienza con
+        <code>/</code> se trata como una ruta del sistema de archivos solo en
+        contexto de servidor o de host virtual, y solo cuando el primer
+        componente de la ruta existe en el sistema de archivos. En
+        contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>,
+        no se hace esta suposici&oacute;n.</dd>
+
+        <dt>ruta de URL</dt>
+
+        <dd>Una ruta relativa a <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code> hacia el recurso que se
+        servir&aacute;. En contexto de servidor o de host virtual,
+        si el primer segmento de la ruta existe en la ra&iacute;z del
+        sistema de archivos, la sustituci&oacute;n se trata como una ruta
+        del sistema de archivos en su lugar. Por ejemplo, <code>/www/file.html</code>
+        es una ruta de URL a menos que exista un directorio llamado
+        <code>www</code> en la ra&iacute;z del sistema de archivos. Si quiere que se
+        apliquen otras directivas de mapeo de URL (como
+        <code class="directive"><a href="../mod/mod_alias.html#alias">Alias</a></code>) a la
+        ruta de URL resultante, use la bandera <code>[PT]</code> como
+        se describe m&aacute;s abajo.</dd>
+
+        <dt>URL absoluta</dt>
+
+        <dd><p>Si se especifica una URL absoluta,
+        <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> comprueba si el
+        nombre de host coincide con el host actual. Si es as&iacute;, el esquema y el
+        nombre de host se eliminan y la ruta resultante se trata como
+        una ruta de URL. En caso contrario, se realiza una redirecci&oacute;n externa a
+        la URL indicada. Para forzar una redirecci&oacute;n externa de vuelta al
+        host actual, vea la bandera <code>[R]</code> m&aacute;s abajo.</p>
+        <p>Tenga en cuenta que una redirecci&oacute;n (impl&iacute;cita o no) que use una URI absoluta
+        incluir&aacute; la cadena de consulta solicitada; para evitarlo vea
+        la bandera <code>[QSD]</code> m&aacute;s abajo.</p></dd>
+
+        <dt><code>-</code> (guion)</dt>
+
+        <dd>Un guion indica que no debe realizarse ninguna sustituci&oacute;n
+        (la ruta existente se pasa sin modificar). Esto se usa
+        cuando hay que aplicar una bandera (vea m&aacute;s abajo) sin cambiar
+        la ruta.</dd>
+
+      </dl>
+
+      <div class="note"><h3>C&oacute;mo se interpretan las sustituciones de ruta</h3>
+      <p>Que una sustituci&oacute;n de ruta se trate como una ruta del sistema de archivos
+      o como una ruta de URL depende del contexto y de si comienza con
+      barra:</p>
+      <ul>
+        <li><strong>Comienza con <code>/</code>, contexto de servidor/vhost:</strong>
+        Se trata como una ruta del sistema de archivos si el primer componente de la ruta existe
+        en disco; en caso contrario, se trata como una ruta de URL.</li>
+        <li><strong>Comienza con <code>/</code>, contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>:</strong>
+        Siempre se trata como una ruta de URL. No se hace ninguna suposici&oacute;n sobre el sistema de archivos.</li>
+        <li><strong>No comienza con <code>/</code> (relativa),
+        contexto de servidor/vhost:</strong> Se trata como una ruta de URL relativa
+        a la URI de la solicitud actual.</li>
+        <li><strong>No comienza con <code>/</code> (relativa),
+        contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>:</strong> Se trata como una ruta de URL relativa
+        a la ruta de directorio a la que se aplica la <code class="directive"><a href="../mod/core.html#directory">Directory</a></code> o el <code>.htaccess</code>.
+        Vea <code class="directive">RewriteBase</code> para controlar
+        el prefijo que se a&ntilde;ade a las sustituciones relativas.</li>
+      </ul>
+      </div>
+
+      <p>Adem&aacute;s de texto plano, la cadena <em>Substitution</em> puede incluir</p>
+
+      <ol>
+        <li>referencias inversas (<code>$N</code>) al patr&oacute;n de la
+        RewriteRule</li>
+
+        <li>referencias inversas (<code>%N</code>) al &uacute;ltimo patr&oacute;n de
+        RewriteCond que coincidi&oacute;</li>
+
+        <li>variables del servidor como en las cadenas de prueba de las condiciones de regla
+        (<code>%{VARNAME}</code>)</li>
+
+        <li>llamadas a <a href="#mapfunc">funci&oacute;n de mapeo</a>
+        (<code>${mapname:key|default}</code>)</li>
+      </ol>
+
+      <p>Las referencias inversas son identificadores de la forma
+      <code>$</code><strong>N</strong>
+      (<strong>N</strong>=0..9). <code>$0</code> se refiere a la
+      cadena completa que coincide con el <em>Pattern</em>, mientras que
+      <code>$1</code>..<code>$9</code> se refieren a los grupos
+      capturados correspondientes del <em>Pattern</em> que ha coincidido.
+      De forma similar, las referencias inversas
+      <code>%0</code>..<code>%9</code> se refieren al <em>CondPattern</em>
+      de <code class="directive"><a href="#rewritecond">RewriteCond</a></code>
+      que ha coincidido m&aacute;s recientemente: <code>%0</code> es la coincidencia
+      completa y <code>%1</code>..<code>%9</code> son los grupos
+      capturados. Las variables del servidor son las mismas
+      que para el <em>TestString</em> de una directiva
+      <code class="directive"><a href="#rewritecond">RewriteCond</a></code>.
+      Las funciones de mapeo proceden de la
+      directiva <code class="directive"><a href="#rewritemap">RewriteMap</a></code>
+      y se explican en ese apartado.
+      Estos tres tipos de variables se expanden en el orden anterior.</p>
+
+      <p>Las reglas de reescritura se aplican a los resultados de reglas de
+      reescritura previas, en el orden en el que se definen
+      en el archivo de configuraci&oacute;n. La ruta de URL o la ruta del sistema de archivos (vea
+      <a href="#what_is_matched">"&iquest;Qu&eacute; se compara?"</a>, arriba) se <strong>sustituye
+      completamente</strong> por la <em>Substitution</em>, y el
+      proceso de reescritura contin&uacute;a hasta que se han aplicado todas las reglas,
+      o hasta que se termina expl&iacute;citamente mediante una
+      bandera <a href="../rewrite/flags.html#flag_l"><code><strong>L</strong></code></a>,
+      u otra bandera que implique una terminaci&oacute;n inmediata, como
+      <code><strong>END</strong></code> o
+      <code><strong>F</strong></code>.</p>
+
+     <div class="note"><h3>Modificar la cadena de consulta</h3>
+      <p>Por defecto, la cadena de consulta se pasa sin cambios. Sin embargo, puede
+      crear URLs en la cadena de sustituci&oacute;n que contengan
+      una parte de cadena de consulta. Simplemente use un signo de interrogaci&oacute;n dentro de la
+      cadena de sustituci&oacute;n para indicar que el texto siguiente debe
+      reinyectarse en la cadena de consulta. Cuando quiera borrar una
+      cadena de consulta existente, termine la cadena de sustituci&oacute;n con solo un
+      signo de interrogaci&oacute;n. Para combinar la cadena de consulta nueva con la antigua, use
+      la bandera <code>[QSA]</code>.</p>
+     </div>
+
+      <p>Adem&aacute;s, puede establecer <a name="rewriteflags" id="rewriteflags">acciones</a> especiales que se realicen
+      a&ntilde;adiendo <strong><code>[</code><em>flags</em><code>]</code></strong>
+      como tercer argumento de la directiva <code class="directive">RewriteRule</code>.
+      <em>Flags</em> es una lista separada por comas, rodeada de corchetes, con
+      cualquiera de las banderas de la siguiente tabla. Puede encontrar m&aacute;s
+      detalles, y ejemplos, de cada bandera en el <a href="../rewrite/flags.html">documento de banderas de reescritura</a>.</p>
+
+    <table class="bordered"><tr class="header"><th>Bandera y sintaxis</th>
+        <th>Funci&oacute;n</th>
+    </tr>
+<tr>
+        <td>B</td>
+        <td>Escapa los caracteres no alfanum&eacute;ricos en las referencias inversas <em>antes</em>
+        de aplicar la transformaci&oacute;n. Para un escape similar de las variables del servidor, vea
+        la <a href="#mapfunc">funci&oacute;n de mapeo</a> "escape".<em><a href="../rewrite/flags.html#flag_b">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>BCTLS</td>
+        <td>Como [B], pero solo escapa los caracteres de control y los espacios.
+        <em><a href="../rewrite/flags.html#flag_bctls">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>BNE</td>
+        <td>Caracteres de [B] o [BCTLS] que <strong>no</strong> deben escaparse.
+        <em><a href="../rewrite/flags.html#flag_bne">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>backrefnoplus|BNP</td>
+        <td>Si se est&aacute;n escapando las referencias inversas, los espacios deben escaparse a
+        %20 en lugar de +. &Uacute;til cuando la referencia inversa se usar&aacute; en el
+        componente de ruta en lugar de en la cadena de consulta.<em><a href="../rewrite/flags.html#flag_bnp">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>chain|C</td>
+        <td>La regla se encadena a la siguiente regla. Si la regla falla,
+        la(s) regla(s) encadenadas a ella se omitir&aacute;n. <em><a href="../rewrite/flags.html#flag_c">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>cookie|CO=<em>NAME</em>:<em>VAL</em></td>
+        <td>Establece una cookie en el navegador del cliente. La sintaxis completa es:
+        CO=<em>NAME</em>:<em>VAL</em>:<em>domain</em>[:<em>lifetime</em>[:<em>path</em>[:<em>secure</em>[:<em>httponly</em>[<em>samesite</em>]]]]] <em><a href="../rewrite/flags.html#flag_co">detalles ...</a></em>
+        </td>
+    </tr>
+<tr>
+        <td>discardpath|DPI</td>
+        <td>Hace que se descarte la parte PATH_INFO de la URI reescrita.
+        <em><a href="../rewrite/flags.html#flag_dpi">detalles
+        ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>END</td>
+        <td>Detiene el proceso de reescritura inmediatamente y no aplica
+        m&aacute;s reglas. Tambi&eacute;n evita que se sigan ejecutando reglas de reescritura
+        en contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a>. (Disponible en 2.3.9 y posteriores)
+        <em><a href="../rewrite/flags.html#flag_end">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>env|E=[!]<em>VAR</em>[:<em>VAL</em>]</td>
+        <td>Hace que se establezca una variable de entorno <em>VAR</em> (con el
+        valor <em>VAL</em> si se proporciona). La forma !<em>VAR</em> hace que
+        se elimine la variable de entorno <em>VAR</em>.
+        <em><a href="../rewrite/flags.html#flag_e">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>forbidden|F</td>
+        <td>Devuelve una respuesta 403 FORBIDDEN al navegador del cliente.
+        <em><a href="../rewrite/flags.html#flag_f">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>gone|G</td>
+        <td>Devuelve una respuesta 410 GONE al navegador del cliente. <em><a href="../rewrite/flags.html#flag_g">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>Handler|H=<em>Content-handler</em></td>
+        <td>Hace que la URI resultante se env&iacute;e al <em>Content-handler</em>
+        especificado para su procesamiento. <em><a href="../rewrite/flags.html#flag_h">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>last|L</td>
+        <td>Detiene el proceso de reescritura inmediatamente y no aplica
+        m&aacute;s reglas. Tenga especialmente en cuenta las advertencias para el contexto <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a> (vea tambi&eacute;n la bandera END). <em><a href="../rewrite/flags.html#flag_l">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>next|N</td>
+        <td>Vuelve a ejecutar el proceso de reescritura, comenzando de nuevo con la
+        primera regla, usando como punto de partida el resultado del conjunto de reglas hasta
+        ese momento. <em><a href="../rewrite/flags.html#flag_n">detalles
+        ...</a></em></td>
+    </tr>
+<tr>
+        <td>nocase|NC</td>
+        <td>Hace que la comparaci&oacute;n del patr&oacute;n no distinga may&uacute;sculas y min&uacute;sculas.
+        <em><a href="../rewrite/flags.html#flag_nc">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>noescape|NE</td>
+        <td>Evita que mod_rewrite aplique el escape en c&oacute;digo hexadecimal de
+            caracteres especiales en el resultado de reescrituras que dan lugar a
+            una redirecci&oacute;n. <em>
+            <a href="../rewrite/flags.html#flag_ne">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>nosubreq|NS</td>
+        <td>Hace que se omita una regla si la solicitud actual es una
+        subsolicitud interna. <em><a href="../rewrite/flags.html#flag_ns">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>proxy|P</td>
+        <td>Fuerza a que la URL de sustituci&oacute;n se env&iacute;e internamente como una
+        solicitud de proxy. <em><a href="../rewrite/flags.html#flag_p">detalles
+        ...</a></em></td>
+    </tr>
+<tr>
+        <td>passthrough|PT</td>
+        <td>Hace que la URI resultante se devuelva al motor de mapeo de URL
+        para que la procesen otros traductores de URI a nombre de archivo,
+        como <code>Alias</code> o
+        <code>Redirect</code>. <em><a href="../rewrite/flags.html#flag_pt">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>qsappend|QSA</td>
+        <td>A&ntilde;ade cualquier cadena de consulta de la URL de solicitud original a
+        cualquier cadena de consulta creada en el destino de la reescritura.<em><a href="../rewrite/flags.html#flag_qsa">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>qsdiscard|QSD</td>
+        <td>Descarta cualquier cadena de consulta adjunta a la URI entrante.
+        <em><a href="../rewrite/flags.html#flag_qsd">detalles
+        ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>qslast|QSL</td>
+        <td>Interpreta el &uacute;ltimo signo de interrogaci&oacute;n (el m&aacute;s a la derecha) como
+            delimitador de la cadena de consulta, en lugar del primero (el m&aacute;s a la izquierda), como se usa normalmente.
+            Disponible en 2.4.19 y posteriores.
+        <em><a href="../rewrite/flags.html#flag_qsl">detalles
+        ...</a></em></td>
+    </tr>
+<tr>
+        <td>redirect|R[=<em>code</em>]</td>
+        <td>Fuerza una redirecci&oacute;n externa, opcionalmente con el c&oacute;digo de
+        estado HTTP especificado. <em><a href="../rewrite/flags.html#flag_r">detalles ...</a></em>
+        </td>
+    </tr>
+<tr class="odd">
+        <td>skip|S=<em>num</em></td>
+        <td>Indica al motor de reescritura que omita las siguientes <em>num</em>
+        reglas si la regla actual coincide. <em><a href="../rewrite/flags.html#flag_s">detalles ...</a></em></td>
+    </tr>
+<tr>
+        <td>type|T=<em>MIME-type</em></td>
+        <td>Fuerza a que el <a class="glossarylink" href="../glossary.html#mime-type" title="ver glosario">MIME-type</a> del archivo destino
+        sea el tipo especificado. <em><a href="../rewrite/flags.html#flag_t">detalles ...</a></em></td>
+    </tr>
+<tr class="odd">
+        <td>UnsafeAllow3F</td>
+        <td>Permite sustituciones a partir de URLs que puedan ser inseguras.
+        <em><a href="../rewrite/flags.html#flag_unsafe_allow_3f">detalles ...</a></em>
+        </td>
+    </tr>
+<tr>
+        <td>UnsafePrefixStat</td>
+        <td>Permite sustituciones potencialmente inseguras a partir de una variable o referencia inversa inicial hacia una ruta del sistema de archivos.
+        <em><a href="../rewrite/flags.html#flag_unsafe_prefix_stat">detalles ...</a></em><br>
+        Available in Apache HTTP Server 2.5.1 and later.
+        </td>
+    </tr>
+<tr class="odd">
+        <td>UNC</td>
+        <td>Evita la fusi&oacute;n de varias barras iniciales, como las que usan las rutas UNC de Windows.
+        <em><a href="../rewrite/flags.html#flag_unc">detalles ...</a></em><br>
+        Available in Apache HTTP Server 2.5.1 and later.
+        </td>
+    </tr>
+</table>
+
+<div class="note"><h3>Expansi&oacute;n del directorio personal</h3>
+<p>Cuando la cadena de sustituci&oacute;n comienza con una cadena
+parecida a "/~user" (mediante texto expl&iacute;cito o referencias inversas), <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> realiza
+la expansi&oacute;n del directorio personal independientemente de la presencia o configuraci&oacute;n
+de <code class="module"><a href="../mod/mod_userdir.html">mod_userdir</a></code>.</p>
+
+<p>Esta expansi&oacute;n no se produce cuando se usa la bandera <em>PT</em>
+en la directiva <code class="directive">RewriteRule</code>.</p>
+</div>
+
+
+     <p>Aqu&iacute; se muestran las posibles combinaciones de la forma de la
+      cadena de sustituci&oacute;n, el contexto, y las banderas [R] y [P], junto con sus
+      significados:</p>
+
+      <p><strong>Fuera de la configuraci&oacute;n <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a><br>
+       para la solicitud ``<code>GET
+      /somepath/pathinfo</code>'':</strong><br>
+      </p>
+
+<table class="bordered"><tr class="header">
+<th>Regla dada</th>
+<th>Sustituci&oacute;n resultante</th>
+</tr>
+<tr>
+<td>^/somepath(.*) otherpath$1</td>
+<td>no v&aacute;lida, no soportada</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) otherpath$1  [R]</td>
+<td>no v&aacute;lida, no soportada</td>
+</tr>
+<tr>
+<td>^/somepath(.*) otherpath$1  [P]</td>
+<td>no v&aacute;lida, no soportada</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) /otherpath$1</td>
+<td>/otherpath/pathinfo</td>
+</tr>
+<tr>
+<td>^/somepath(.*) /otherpath$1 [R]</td>
+<td>http://thishost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) /otherpath$1 [P]</td>
+<td>no tiene sentido, no soportada</td>
+</tr>
+<tr>
+<td>^/somepath(.*) http://thishost/otherpath$1</td>
+<td>/otherpath/pathinfo</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) http://thishost/otherpath$1 [R]</td>
+<td>http://thishost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr>
+<td>^/somepath(.*) http://thishost/otherpath$1 [P]</td>
+<td>no tiene sentido, no soportada</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) http://otherhost/otherpath$1</td>
+<td>http://otherhost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr>
+<td>^/somepath(.*) http://otherhost/otherpath$1 [R]</td>
+<td>http://otherhost/otherpath/pathinfo mediante redirecci&oacute;n externa (la bandera [R] es redundante)</td>
+</tr>
+<tr class="odd">
+<td>^/somepath(.*) http://otherhost/otherpath$1 [P]</td>
+<td>http://otherhost/otherpath/pathinfo mediante proxy interno</td>
+</tr>
+</table>
+
+      <p><strong>Dentro de la configuraci&oacute;n <a class="glossarylink" href="../glossary.html#perdirectory" title="ver glosario">per-directorio</a> para
+      <code>/somepath</code><br>
+       (por ejemplo, <code>.htaccess</code> o <code>&lt;Directory&gt;</code>, con
+      <code>RewriteBase "/somepath"</code>)<br>
+       para la solicitud ``<code>GET
+      /somepath/localpath/pathinfo</code>'':</strong><br>
+     </p>
+
+<table class="bordered"><tr class="header">
+<th>Regla dada</th>
+<th>Sustituci&oacute;n resultante</th>
+</tr>
+<tr>
+<td>^localpath(.*) otherpath$1</td>
+<td>/somepath/otherpath/pathinfo</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) otherpath$1  [R]</td>
+<td>http://thishost/somepath/otherpath/pathinfo mediante redirecci&oacute;n
+externa</td>
+</tr>
+<tr>
+<td>^localpath(.*) otherpath$1  [P]</td>
+<td>no tiene sentido, no soportada</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) /otherpath$1</td>
+<td>/otherpath/pathinfo</td>
+</tr>
+<tr>
+<td>^localpath(.*) /otherpath$1 [R]</td>
+<td>http://thishost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) /otherpath$1 [P]</td>
+<td>no tiene sentido, no soportada</td>
+</tr>
+<tr>
+<td>^localpath(.*) http://thishost/otherpath$1</td>
+<td>/otherpath/pathinfo</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) http://thishost/otherpath$1 [R]</td>
+<td>http://thishost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr>
+<td>^localpath(.*) http://thishost/otherpath$1 [P]</td>
+<td>no tiene sentido, no soportada</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) http://otherhost/otherpath$1</td>
+<td>http://otherhost/otherpath/pathinfo mediante redirecci&oacute;n externa</td>
+</tr>
+<tr>
+<td>^localpath(.*) http://otherhost/otherpath$1 [R]</td>
+<td>http://otherhost/otherpath/pathinfo mediante redirecci&oacute;n externa (la bandera [R] es redundante)</td>
+</tr>
+<tr class="odd">
+<td>^localpath(.*) http://otherhost/otherpath$1 [P]</td>
+<td>http://otherhost/otherpath/pathinfo mediante proxy interno</td>
+</tr>
+</table>
+
+  
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_rewrite.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_rewrite.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_rewrite.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

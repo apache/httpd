@@ -59,7 +59,7 @@ client</description>
 
     <example><title>Ne compresse que certains types de documents</title>
     <highlight language="config">
-      AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript
+AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript
     </highlight>
     </example>
 
@@ -82,7 +82,7 @@ client</description>
       <highlight language="config">
 SetOutputFilter DEFLATE
 SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png)$" no-gzip
-	</highlight>
+      </highlight>
 
       <p>Si vous voulez limiter la compression à certains types MIME
       particuliers, vous pouvez utiliser la directive <directive
@@ -186,7 +186,7 @@ SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png)$" no-gzip
     <code>User-Agent</code>, vous devez spécifier :</p>
 
     <highlight language="config">
-      Header append Vary User-Agent
+Header append Vary User-Agent
     </highlight>
 
     <p>Si votre décision de compresser le contenu dépend d'autres
@@ -196,8 +196,8 @@ SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png)$" no-gzip
     les mandataires compatibles de tout mettre en cache.</p>
 
     <example><title>Exemple</title>
-    <highlight language="config">
-      Header set Vary *
+      <highlight language="config">
+Header set Vary *
       </highlight>
     </example>
 </section>
@@ -255,10 +255,10 @@ SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png)$" no-gzip
 
     <example><title>Exemple</title>
       <highlight language="config">
-      DeflateFilterNote ratio
+DeflateFilterNote ratio
 
-      LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' deflate
-      CustomLog "logs/deflate_log" deflate
+LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' deflate
+CustomLog "logs/deflate_log" deflate
       </highlight>
     </example>
 
@@ -293,7 +293,7 @@ DeflateFilterNote Ratio ratio
 
 LogFormat '"%r" %{outstream}n/%{instream}n (%{ratio}n%%)' deflate
 CustomLog "logs/deflate_log" deflate
-</highlight>
+      </highlight>
     </example>
 </usage>
 <seealso><module>mod_log_config</module></seealso>

@@ -62,10 +62,19 @@ void *modssl_get_app_data2(SSL *ssl)
     return (void *)SSL_get_ex_data(ssl, app_data2_idx);
 }
 
-void modssl_set_app_data2(SSL *ssl, void *arg)
+static void modssl_set_app_data2(SSL *ssl, void *arg)
 {
     SSL_set_ex_data(ssl, app_data2_idx, (char *)arg);
     return;
+}
+
+void modssl_set_request_app_data(SSL *ssl, request_rec *r)
+{
+    /* Link the SSL * to the request (or unlink it, with r NULL) for
+     * ssl_callback_SSLVerify().  The caller only links it while the
+     * request's access checks run, on the connection which owns the SSL *,
+     * so the link never outlives the request. */
+    modssl_set_app_data2(ssl, r);
 }
 
 /*  _________________________________________________________________
@@ -373,7 +382,7 @@ BOOL modssl_X509_getSAN(apr_pool_t *p, X509 *x509, int type, const char *onf,
 /* return an array of (RFC 6125 coined) DNS-IDs and CN-IDs in a certificate */
 static BOOL getIDs(apr_pool_t *p, X509 *x509, apr_array_header_t **ids)
 {
-    const X509_NAME *subj;
+    MODSSL_X509_NAME_CONST X509_NAME *subj;
     int i = -1;
 
     /* First, the DNS-IDs (dNSName entries in the subjectAltName extension) */

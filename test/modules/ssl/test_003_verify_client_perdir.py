@@ -3,6 +3,7 @@ import re
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.certs import CertificateSpec
 from pyhttpd.conf import HttpdConf
 
@@ -23,7 +24,8 @@ VHOSTS = {"unset": "", "optional": "SSLVerifyClient optional"}
 class TestVerifyClientPerDir:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         doc_dir = os.path.join(env.server_dir, "htdocs", "test1", "secure")
         os.makedirs(doc_dir, exist_ok=True)
         with open(os.path.join(doc_dir, "index.html"), "w") as f:
@@ -125,6 +127,7 @@ class TestVerifyClientPerDir:
     # requested in the handshake - SSL_R_INVALID_CONFIG, reported as AH10158
     # and turned into 403, even for a client which offered the
     # post_handshake_auth extension and presented a valid certificate.
+    @not_backported("r1938504", "no SSL_VERIFY_CLIENT_ONCE with post-handshake auth", backported_in="2.4.72")
     def test_ssl_003_05(self, env):
         r = self.get(env, "TLSv1.3", "1.3", VHOSTS["optional"])
         assert r.exit_code == 0, f"handshake failed: {r.stderr}"
@@ -140,3 +143,36 @@ class TestVerifyClientPerDir:
         assert not (r.exit_code == 0 and r.response
                     and r.response["status"] == 200), \
             "certificate accepted at SSLVerifyDepth 0"
+
+
+# SSLVerifyClient can also be configured where no SSL is in play at all:
+# a plain-HTTP vhost.  mod_ssl's access hook then finds no SSL context and
+# must decline rather than dereference it.
+class TestVerifyClientNonSSL:
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        conf = HttpdConf(env, extras={
+            f"test1.{env.http_tld}": """
+                <Location /ssl-vars>
+                    SSLVerifyClient require
+                </Location>
+            """,
+        })
+        conf.add_vhost_test1()
+        conf.install()
+        assert env.apache_restart() == 0
+
+    # A plain HTTP request to the location must be answered, not crash
+    # the connection; the location has no resource, so the answer is 404.
+    def test_ssl_003_07_no_crash_non_ssl(self, env):
+        url = env.mkurl("http", "test1", "/ssl-vars/")
+        r = env.curl_get(url)
+        assert r.exit_code == 0, f"curl failed: {r.stderr}"
+        assert r.response["status"] == 404, \
+            f"unexpected status {r.response['status']}"
+        # The server is still alive afterwards.
+        r2 = env.curl_get(env.mkurl("http", "test1", "/index.html"))
+        assert r2.exit_code == 0
+        assert r2.response["status"] == 200
