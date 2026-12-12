@@ -103,6 +103,15 @@ md_pkeys_spec_t *md_pkeys_spec_from_json(struct md_json_t *json, apr_pool_t *p);
 apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *key_props);
 void md_pkey_free(md_pkey_t *pkey);
 
+/**
+ * Name a key for a log or activity message: md_pkey_spec_name(spec), unless
+ * spec is MD_PKEY_TYPE_DEFAULT and pkey is an actual generated/loaded key,
+ * in which case it names pkey's real type instead (md_pkey_gen() can fall
+ * back from RSA to EC for that type, which md_pkey_spec_name() alone can't
+ * show). pkey may be NULL.
+ */
+const char *md_pkey_name(const md_pkey_spec_t *spec, md_pkey_t *pkey, apr_pool_t *p);
+
 const char *md_pkey_get_rsa_e64(md_pkey_t *pkey, apr_pool_t *p);
 const char *md_pkey_get_rsa_n64(md_pkey_t *pkey, apr_pool_t *p);
 
@@ -151,6 +160,12 @@ md_cert_t *md_cert_make(apr_pool_t *p, void *x509);
 md_cert_t *md_cert_wrap(apr_pool_t *p, void *x509);
 
 void *md_cert_get_X509(const md_cert_t *cert);
+
+/**
+ * Like md_pkey_name(), but for a cert's own public key instead of a
+ * separately-held private key.
+ */
+const char *md_cert_pkey_name(const md_pkey_spec_t *spec, const md_cert_t *cert, apr_pool_t *p);
 
 apr_status_t md_cert_fload(md_cert_t **pcert, apr_pool_t *p, const char *fname);
 apr_status_t md_cert_fsave(md_cert_t *cert, apr_pool_t *p, 

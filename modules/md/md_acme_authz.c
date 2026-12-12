@@ -411,14 +411,14 @@ static apr_status_t cha_tls_alpn_01_setup(md_acme_authz_cha_t *cha, md_acme_auth
             || APR_STATUS_IS_ENOENT(rv)) {
             if (APR_SUCCESS != (rv = md_pkey_gen(&cha_key, p, key_spec))) {
                 md_log_perror(MD_LOG_MARK, MD_LOG_ERR, rv, p, "%s: create tls-alpn-01 %s challenge key",
-                              authz->domain, md_pkey_spec_name(key_spec));
+                              authz->domain, md_pkey_name(key_spec, cha_key, p));
                 goto out;
             }
 
             if (APR_SUCCESS != (rv = md_cert_make_tls_alpn_01(&cha_cert, authz->domain, acme_id, cha_key,
                                                               apr_time_from_sec(7 * MD_SECS_PER_DAY), p))) {
                 md_log_perror(MD_LOG_MARK, MD_LOG_ERR, rv, p, "%s: create tls-alpn-01 %s challenge cert",
-                              authz->domain, md_pkey_spec_name(key_spec));
+                              authz->domain, md_pkey_name(key_spec, cha_key, p));
                 goto out;
             }
         
