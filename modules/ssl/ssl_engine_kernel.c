@@ -2366,6 +2366,7 @@ static apr_status_t set_challenge_creds(conn_rec *c, const char *servername,
     SSLConnRec *sslcon = myConnConfig(c);
     apr_status_t rv = APR_SUCCESS;
     int our_data = 0;
+    STACK_OF(X509) *empty_chain;
     
     sslcon->service_unavailable = 1;
     if (cert_pem) {
@@ -2394,6 +2395,17 @@ static apr_status_t set_challenge_creds(conn_rec *c, const char *servername,
         ap_log_cerror(APLOG_MARK, APLOG_WARNING, 0, c, APLOGNO(10087)
                       "error '%s' using Challenge key: %s",
                       ERR_error_string(ERR_peek_last_error(), NULL), 
+                      servername);
+        rv = APR_EGENERAL;
+        goto cleanup;
+    }
+    
+    /* do not send intermediate certificates */
+    empty_chain = sk_X509_new_null();
+    if (!empty_chain || SSL_set0_chain(ssl, empty_chain) != 1) {
+        sk_X509_free(empty_chain);
+        ap_log_cerror(APLOG_MARK, APLOG_WARNING, 0, c, APLOGNO()
+                      "Failed to remove intermediate certificates %s",
                       servername);
         rv = APR_EGENERAL;
         goto cleanup;
