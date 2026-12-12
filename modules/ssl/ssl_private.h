@@ -1348,10 +1348,6 @@ int modssl_request_is_tls(const request_rec *r, SSLConnRec **sslconn);
  * the configured ENGINE. */
 int modssl_is_engine_id(const char *name);
 
-#if HAVE_VALGRIND
-extern int ssl_running_on_valgrind;
-#endif
-
 int ssl_is_challenge(conn_rec *c, const char *servername, 
                      X509 **pcert, EVP_PKEY **pkey,
                     const char **pcert_file, const char **pkey_file);
