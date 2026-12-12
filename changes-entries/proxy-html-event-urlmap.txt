@@ -1,0 +1,3 @@
+  *) mod_proxy_html: Fix literal ProxyHTMLURLMap rules applied to event
+     attributes with ProxyHTMLExtended, which could replace text at the
+     wrong place when the pattern occurred more than once.  [d56782wjdgh]
