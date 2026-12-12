@@ -19,6 +19,8 @@
 #include "httpd.h"
 #include "apr_strings.h"
 
+#include <string.h>
+
 /*
  * Test Fixture -- runs once per test
  */
@@ -214,6 +216,21 @@ HTTPD_START_LOOP_TEST(size_parameter_parse_handles_suffixes, ap_size_parameter_p
     if (expected_rv == APR_SUCCESS) {
         ck_assert_int_eq(value, (apr_off_t)c->expected);
     }
+}
+END_TEST
+
+
+HTTPD_START_LOOP_TEST(unescape_url_does_not_decode_past_rejected_byte, 1)
+{
+    char url[] = "abc%00%41%41";
+    int rv = ap_unescape_url_keep2f(url, 0);
+
+    ck_assert_int_eq(rv, HTTP_NOT_FOUND);
+    /* The %00 makes this url invalid; nothing after it may still be
+     * decoded, or a caller using a pre-decode length instead of
+     * strlen() on the result could see the bytes smuggled past the
+     * embedded NUL. */
+    ck_assert(memchr(url, 'A', sizeof(url)) == NULL);
 }
 END_TEST
 
