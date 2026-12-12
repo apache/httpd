@@ -40,18 +40,21 @@ struct h3q_refused
 };
 
 /** The listener's state. All but the two SSL handles exist to recover a
- *  connection's peer address, which OpenSSL 3.5 does not otherwise expose;
- *  that is why the definition lives beside the machinery that fills it. */
+ *  connection's peer and local addresses, which OpenSSL 3.5 does not otherwise
+ *  expose; that is why the definition lives beside the machinery that fills it. */
 struct h3q_engine
 {
     apr_pool_t* pool;
     SSL_CTX* ssl_ctx;
     SSL* ssl_listener;
     uint32_t idle_timeout_secs;
+    int udp_fd;
 
     BIO_METHOD* peer_addr_bio_method;
     BIO_ADDR* current_peer_addr;
+    BIO_ADDR* current_local_addr;
     int peer_addr_ex_index;
+    int local_addr_ex_index;
     h3q_datagram* peer_rx_head;
     h3q_datagram* peer_rx_tail;
 
@@ -105,7 +108,8 @@ long h3q_peer_addr_bio_ctrl(BIO* bio, int cmd, long num, void* ptr);
 int h3q_peer_addr_bio_sendmmsg(BIO* bio, BIO_MSG* msg, size_t stride, size_t num_msg, uint64_t flags, size_t* msgs_processed);
 
 /**
- * BIO_meth_set_recvmmsg handler, recording each datagram's peer address.
+ * BIO_meth_set_recvmmsg handler, recording each datagram's peer address and,
+ * where the socket reports it, the local address the datagram was sent to.
  * @param bio            Filter BIO the datagrams are read through.
  * @param msg            Array receiving the messages.
  * @param stride         Size of one entry in @p msg.
@@ -124,7 +128,7 @@ int h3q_peer_addr_bio_recvmmsg(BIO* bio, BIO_MSG* msg, size_t stride, size_t num
 int h3q_peer_addr_bio_destroy(BIO* bio);
 
 /**
- * SSL ex_data free callback for a connection's stored peer address.
+ * SSL ex_data free callback for a connection's stored peer or local address.
  * @param parent Object the ex_data belongs to.
  * @param ptr    The stored BIO_ADDR, freed here.
  * @param ad     ex_data store being torn down.
@@ -135,7 +139,8 @@ int h3q_peer_addr_bio_destroy(BIO* bio);
 void h3q_peer_addr_ex_free(void* parent, void* ptr, CRYPTO_EX_DATA* ad, int idx, long argl, void* argp);
 
 /**
- * SSL_CTX new-pending-conn callback, attaching the peer address to @p conn.
+ * SSL_CTX new-pending-conn callback, attaching the peer address, and the
+ * local address if the socket reported one, to @p conn.
  * @param ctx  Context the connection was created on.
  * @param conn Newly pending connection.
  * @param arg  The owning h3q_engine.

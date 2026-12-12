@@ -44,9 +44,9 @@ class TestIpVhost:
         env.require_curl_http3()
 
     @staticmethod
-    def install_ip_vhosts(env, port):
+    def install_ip_vhosts(env, port, listen=None):
         conf = H3Conf(env)
-        conf.add(f"Listen {port}")
+        conf.add(listen or f"Listen {port}")
         for addr, docs in HOSTS:
             conf.add([
                 f"<VirtualHost {addr}:{port}>",
@@ -71,6 +71,12 @@ class TestIpVhost:
             for h3 in [False, True]:
                 r = get(env, port, addr, h3)
                 proto = "HTTP/3" if h3 else "HTTP/1.1"
+                if h3 and addr != HOSTS[0][0] and env.h3_ossl_backend:
+                    # OpenSSL QUIC sends from the address the kernel picks,
+                    # not the one the client sent to, so the client drops
+                    # the reply, as test_h3_017_02 records
+                    known_bug(r.exit_code != 0, "OpenSSL QUIC replies to "
+                              f"{addr} from another source address")
                 assert r.exit_code == 0, f"{addr} {proto}: {r}"
                 assert r.response["status"] == 200
                 assert r.json["host"] == docs, \
@@ -90,3 +96,21 @@ class TestIpVhost:
                   "HTTP/3 vhost")
         # refused at the handshake, or 421 on the request
         assert r.exit_code != 0 or r.response["status"] == 421, f"{r}"
+
+    # the OpenSSL transport has the address the client sent to only where
+    # OpenSSL asks the socket for it, as 4.1 and later do; a Listen naming
+    # an address selects the IP-based virtual host on it with any OpenSSL,
+    # from the address the QUIC socket is bound to
+    def test_h3_018_03_named_listen(self, env):
+        if not env.h3_ossl_backend:
+            pytest.skip("needs the OpenSSL QUIC backend")
+        port = free_port(env)
+        addr, docs = HOSTS[1]
+        self.install_ip_vhosts(env, port, listen=f"Listen {addr}:{port}")
+        for h3 in [False, True]:
+            r = get(env, port, addr, h3)
+            proto = "HTTP/3" if h3 else "HTTP/1.1"
+            assert r.exit_code == 0, f"{addr} {proto}: {r}"
+            assert r.response["status"] == 200
+            assert r.json["host"] == docs, \
+                f"{addr} over {proto} served by {r.json['host']}"

@@ -243,6 +243,7 @@ int h3q_peer_addr_bio_recvmmsg(BIO* bio, BIO_MSG* msg, size_t stride, size_t num
     }
 
     BIO_ADDR_clear(engine->current_peer_addr);
+    BIO_ADDR_clear(engine->current_local_addr);
 
     if (!engine->peer_rx_head)
     {
@@ -261,7 +262,7 @@ int h3q_peer_addr_bio_recvmmsg(BIO* bio, BIO_MSG* msg, size_t stride, size_t num
     }
 
     /* Pop from queue: batch short-header packets (existing connections);
-     * long-header packets go one at a time for peer-address capture. */
+     * long-header packets go one at a time for peer- and local-address capture. */
     count = 0;
     while (count < num_msg && engine->peer_rx_head)
     {
@@ -285,6 +286,10 @@ int h3q_peer_addr_bio_recvmmsg(BIO* bio, BIO_MSG* msg, size_t stride, size_t num
             if (dst->peer)
             {
                 BIO_ADDR_copy(engine->current_peer_addr, dst->peer);
+            }
+            if (dst->local)
+            {
+                BIO_ADDR_copy(engine->current_local_addr, dst->local);
             }
             break;
         }
@@ -321,6 +326,18 @@ int h3q_new_pending_conn_cb(SSL_CTX* ctx H3_UNUSED, SSL* conn, void* arg)
     {
         BIO_ADDR_free(peer);
         return 0;
+    }
+
+    /* Unset where OpenSSL does not ask the socket for it, as 3.5 does not. */
+    if (BIO_ADDR_family(engine->current_local_addr) != AF_UNSPEC)
+    {
+        BIO_ADDR* local = BIO_ADDR_dup(engine->current_local_addr);
+        if (local && !SSL_set_ex_data(conn, engine->local_addr_ex_index, local))
+        {
+            BIO_ADDR_free(local);
+        }
+        /* Else left unset: h3q_engine_local_addr falls back to the address
+         * the socket is bound to, as when OpenSSL reports none. */
     }
     return 1;
 }
