@@ -1792,8 +1792,8 @@ static const char *const request_var_names[] = {
     "SERVER_PROTOCOL_VERSION_MAJOR",  /* 30 */
     "SERVER_PROTOCOL_VERSION_MINOR",  /* 31 */
     "REMOTE_PORT",                    /* 32 */
-    "HTTPS",                          /* 33 */
-    "HTTPS_REMOTE",                   /* 34 */
+    "HTTPS",                    /* 33 */
+    "HTTPS_REMOTE",             /* 34 */
     NULL
 };
 

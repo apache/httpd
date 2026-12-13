@@ -68,6 +68,7 @@ typedef struct {
     const char *port_header_name;
     const char *proto_header_name;
     const char *proto_https_enable;
+    const char *localip_header_name;
     int proto_https_enable_any;
     int forbid_direct;
 
@@ -157,6 +158,8 @@ typedef struct {
     apr_sockaddr_t *client_addr;
     /** Character representation of the client */
     char *client_ip;
+    /** Character representation of the local IP passed by the remote */
+    char *local_ip;
     /** Remote port */
     int remote_port;
     /** Indicates presence of SSL flag */
@@ -171,16 +174,6 @@ static void *create_remoteip_server_config(apr_pool_t *p, server_rec *s)
 {
     remoteip_config_t *config = apr_pcalloc(p, sizeof(*config));
     config->disabled_subnets = apr_array_make(p, 1, sizeof(apr_ipsubnet_t *));
-    /* config->header_name = NULL;
-     * config->proxies_header_name = NULL;
-     * config->proxy_protocol_enabled = NULL;
-     * config->proxy_protocol_disabled = NULL;
-     * config->host_header_name = NULL;
-     * config->port_header_name = NULL;
-     * config->proto_header_name = NULL;
-     * config->proto_https_enable = NULL;
-     * config->proto_https_enable_any = 0;
-     */
     config->pool = p;
     return config;
 }
@@ -199,7 +192,6 @@ static void *merge_remoteip_server_config(apr_pool_t *p, void *globalv,
     config->proxies_header_name = server->proxies_header_name
                                 ? server->proxies_header_name
                                 : global->proxies_header_name;
-
     if (server->proxymatch_ip && global->proxymatch_ip) {
         /* Both have entries: merge them. remoteip_modify_request() uses the
          * first match, so the more specific entries of the vhost go first.
@@ -212,9 +204,6 @@ static void *merge_remoteip_server_config(apr_pool_t *p, void *globalv,
                               ? server->proxymatch_ip
                               : global->proxymatch_ip;
     }
-    config->proxymatch_ip = server->proxymatch_ip
-                          ? server->proxymatch_ip
-                          : global->proxymatch_ip;
     config->host_header_name = server->host_header_name
                              ? server->host_header_name
                              : global->host_header_name;
@@ -224,6 +213,9 @@ static void *merge_remoteip_server_config(apr_pool_t *p, void *globalv,
     config->proto_header_name = server->proto_header_name
                               ? server->proto_header_name
                               : global->proto_header_name;
+    config->localip_header_name = server->localip_header_name
+                                ? server->localip_header_name
+                                : global->localip_header_name;
     config->proto_https_enable = server->proto_https_enable
                                ? server->proto_https_enable
                                : global->proto_https_enable;
@@ -611,18 +603,16 @@ static int remoteip_modify_request(request_rec *r)
      */
     void *internal = NULL;
 
-    /* Avoid doing any work on internal subrequests or redirects */
+    /* Avoid working on subrequests and redirects to prevent double processing */
     if (r->main || r->prev) {
         return DECLINED;
     }
 
     /* No headers defined or results from our input filter */
-    if (!conn_config && !config->header_name
-        && !config->host_header_name && !config->port_header_name
-        && !config->proto_header_name && !config->forbid_direct) {
+    if (!conn_config && !config->header_name && !config->host_header_name && !config->port_header_name && !config->proto_header_name && !config->localip_header_name && !config->forbid_direct) {
         return DECLINED;
     }
-
+ 
     /* Position the remote IP data we may already have from PROXY protocol handling
      */
     if (conn_config && conn_config->has_client_addr) {
@@ -674,7 +664,7 @@ static int remoteip_modify_request(request_rec *r)
 
     temp_sa = r->useragent_addr ? r->useragent_addr : c->client_addr;
 
-    if (internal && (config->host_header_name || config->port_header_name || config->proto_header_name || config->forbid_direct)) {
+    if (internal && (config->host_header_name || config->port_header_name || config->proto_header_name || config->localip_header_name || config->forbid_direct)) {
         /* The trusted proxy (or list of) is configured, honor the option to forbid direct connections (allowing only trusted internal proxies)
            Also, if the connecting host is trusted internal proxy and some request modification headers are set, we honor these headers there
          */
@@ -724,7 +714,7 @@ static int remoteip_modify_request(request_rec *r)
                 const char *port;
 
                 if (!conn_config) {
-                    ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO()
+                    ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r,
                                   "Remote IP per-connection data is missing, but required for RemotePortHeader! Aborting request.");
                     return HTTP_BAD_REQUEST;
                 }
@@ -736,6 +726,44 @@ static int remoteip_modify_request(request_rec *r)
                     /* Subsequent requests inside a single connection need to have the port number reset if they do not have the header set
                      */
                     conn_config->remote_port = 0;
+                }
+            }
+
+            /* Remote accept address (local IP) option, due to transient nature of subrequests we have to store it for entire connection for ap_req_local_ip() hook
+             */
+            if (config->localip_header_name) {
+                const char *local_ip;
+
+                if (!conn_config) {
+                    ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r,
+                                  "Remote IP per-connection data is missing, but required for RemoteLocalIPHeader! Aborting request.");
+                    return HTTP_BAD_REQUEST;
+                }
+
+                if ( (local_ip = apr_table_get(r->headers_in, config->localip_header_name) )) {
+                    /* Attempt to parse local IP, we map as IPv4 rather than IPv6 for
+                     * equivalent host names or IPV4OVERIPV6
+                     */
+                    apr_sockaddr_t *lip_sa;
+                    rv = apr_sockaddr_info_get(&lip_sa, local_ip,
+                                               APR_UNSPEC, 0,
+                                               APR_IPV4_ADDR_OK, r->pool);
+                    if (rv == APR_SUCCESS) {
+                        apr_sockaddr_ip_get(&conn_config->local_ip, lip_sa);
+                    } else {
+                        ap_log_rerror(APLOG_MARK, APLOG_DEBUG,  rv, r, APLOGNO(01568)
+                                      "RemoteIP: Header %s value of %s cannot be parsed "
+                                      "as a server IP",
+                                      config->localip_header_name, local_ip);
+
+                        /* Subsequent requests inside a single connection need to have local IP address reset if the header contents are invalid
+                         */
+                        conn_config->local_ip = NULL;
+                    }
+                } else {
+                    /* Subsequent requests inside a single connection need to have local IP address reset if they do not have the header set
+                     */
+                    conn_config->local_ip = NULL;
                 }
             }
 
@@ -981,6 +1009,18 @@ static const char *remoteip_hook_http_scheme(const request_rec *r)
     return (conn_config->remote_is_ssl) ? "https" : "http";
 }
 
+static const char *remoteip_hook_req_local_ip(const request_rec *r)
+{
+    remoteip_conn_config_t *conn_config = (remoteip_conn_config_t *)
+        ap_get_module_config(r->connection->conn_config, &remoteip_module);
+
+    if (!conn_config) {
+        return NULL;
+    }
+
+    return conn_config->local_ip;
+}
+
 static apr_port_t remoteip_hook_default_port(const request_rec *r)
 {
     remoteip_conn_config_t *conn_config = (remoteip_conn_config_t *)
@@ -1033,6 +1073,13 @@ static const char *proto_header_name_set(cmd_parms *cmd, void *dummy, const char
 {
     remoteip_config_t *config = ap_get_module_config(cmd->server->module_config, &remoteip_module);
     config->proto_header_name = arg;
+    return NULL;
+}
+
+static const char *localip_header_name_set(cmd_parms *cmd, void *dummy, const char *arg)
+{
+    remoteip_config_t *config = ap_get_module_config(cmd->server->module_config, &remoteip_module);
+    config->localip_header_name = arg;
     return NULL;
 }
 
@@ -1169,7 +1216,6 @@ static remoteip_parse_status_t remoteip_process_v1_header(conn_rec *c,
     }
 
     conn_conf->client_ip = apr_pstrdup(c->pool, host);
-
     conn_conf->has_client_addr = 1;
 
     return HDR_DONE;
@@ -1243,9 +1289,9 @@ static int remoteip_hook_pre_connection(conn_rec *c, void *csd)
         need_conf = 1;
     }
 
-    /* Check if we need to store remote port or SSL information, not joined with previous check for clarity
+    /* Check if we need to store remote port, local IP or SSL information, not joined with previous check for clarity
      */
-    if (conf->port_header_name || conf->proto_header_name) {
+    if (conf->port_header_name || conf->localip_header_name || conf->proto_header_name) {
         need_conf = 1;
     }
 
@@ -1367,7 +1413,6 @@ static remoteip_parse_status_t remoteip_process_v2_header(conn_rec *c,
                       "RemoteIPProxyProtocol: error converting address to string");
         return HDR_ERROR;
     }
-
     conn_conf->has_client_addr = 1;
 
     return HDR_DONE;
@@ -1620,6 +1665,10 @@ static const command_rec remoteip_cmds[] =
                   "Specifies a request header to trust as the original protocol header, "
                   "e.g. X-Forwarded-Proto, valid only if direct client is internal proxy, "
                   "defaults to disabled"),
+    AP_INIT_TAKE1("RemoteLocalIPHeader", localip_header_name_set, NULL, RSRC_CONF,
+                  "Specifies a request header to trust as the SERVER_ADDR address header, "
+                  "e.g. X-Accept-IP, valid only if direct client is internal proxy, "
+                  "defaults to disabled"),
     AP_INIT_TAKE1("RemoteHTTPSEnableProto", proto_https_enable_set, NULL, RSRC_CONF,
                   "Specifies a value in the header specified by RemoteProtoHeader that "
                   "is required to set HTTPS flag enabled, setting this to '*' will enable "
@@ -1643,6 +1692,7 @@ static void register_hooks(apr_pool_t *p)
     ap_hook_post_read_request(remoteip_modify_request, NULL, NULL, APR_HOOK_FIRST);
     ap_hook_remote_is_ssl(remoteip_hook_remote_is_ssl, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_http_scheme(remoteip_hook_http_scheme, NULL, NULL, APR_HOOK_FIRST);
+    ap_hook_req_local_ip(remoteip_hook_req_local_ip, NULL, NULL, APR_HOOK_FIRST);
     ap_hook_default_port(remoteip_hook_default_port, NULL, NULL, APR_HOOK_FIRST);
     ap_hook_fixups(remoteip_hook_fixups, NULL, NULL, APR_HOOK_LAST);
 }
