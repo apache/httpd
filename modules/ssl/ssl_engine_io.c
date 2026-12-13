@@ -195,6 +195,7 @@ typedef struct {
     int ktls_ctrl_pending;     /* next BIO write is a control record */
     unsigned char ktls_rectype; /* ... of this TLS record type */
     unsigned int ktls_tx_keys; /* transmit keys handed to the kernel */
+    int ktls_rekey_pending;    /* KeyUpdate sent, kernel not rekeyed yet */
     int ktls_failed;           /* kernel and OpenSSL keys out of sync */
 #endif
 } bio_filter_out_ctx_t;
@@ -212,6 +213,7 @@ static bio_filter_out_ctx_t *bio_filter_out_ctx_new(ssl_filter_ctx_t *filter_ctx
     outctx->ktls_ctrl_pending = 0;
     outctx->ktls_rectype = 0;
     outctx->ktls_tx_keys = 0;
+    outctx->ktls_rekey_pending = 0;
     outctx->ktls_failed = 0;
 #endif
 
@@ -464,6 +466,7 @@ static long bio_filter_out_ktls_enable(bio_filter_out_ctx_t *outctx,
     }
     outctx->ktls_tx = 1;
     outctx->ktls_tx_keys++;
+    outctx->ktls_rekey_pending = 0;
     return 1;
 
 failed:
@@ -508,6 +511,29 @@ static int bio_filter_destroy(BIO *bio)
     return 1;
 }
 
+#ifdef MODSSL_HAVE_KTLS
+/* Does this handshake record payload contain a TLS 1.3 KeyUpdate? */
+static int ssl_ktls_has_key_update(const char *in, apr_size_t len)
+{
+    const unsigned char *p = (const unsigned char *)in;
+
+    while (len >= 4) {
+        apr_size_t mlen = ((apr_size_t)p[1] << 16) | ((apr_size_t)p[2] << 8)
+                          | p[3];
+
+        if (p[0] == SSL3_MT_KEY_UPDATE) {
+            return 1;
+        }
+        if (mlen > len - 4) {
+            break;
+        }
+        p += 4 + mlen;
+        len -= 4 + mlen;
+    }
+    return 0;
+}
+#endif
+
 static int bio_filter_out_write(BIO *bio, const char *in, int inl)
 {
     bio_filter_out_ctx_t *outctx = (bio_filter_out_ctx_t *)BIO_get_data(bio);
@@ -528,6 +554,13 @@ static int bio_filter_out_write(BIO *bio, const char *in, int inl)
                   "bio_filter_out_write: %i bytes", inl);
 
 #ifdef MODSSL_HAVE_KTLS
+    if (outctx->ktls_rekey_pending) {
+        /* A KeyUpdate went out, so the peer now expects records under
+         * the new key, but the kernel was not given it (OpenSSL < 3.2
+         * never passes it on).  This can happen inside SSL_read(), when
+         * OpenSSL answers a peer's KeyUpdate on its own. */
+        outctx->ktls_failed = 1;
+    }
     if (outctx->ktls_failed) {
         /* The kernel no longer has OpenSSL's transmit key: anything we
          * could send now would be garbage to the peer. */
@@ -544,6 +577,13 @@ static int bio_filter_out_write(BIO *bio, const char *in, int inl)
         }
         outctx->rc = ssl_ktls_send_ctrl(outctx->c, outctx->ktls_rectype,
                                         in, (apr_size_t)inl);
+        if (outctx->rc == APR_SUCCESS
+            && outctx->ktls_rectype == SSL3_RT_HANDSHAKE
+            && ssl_ktls_has_key_update(in, (apr_size_t)inl)) {
+            /* Nothing else may be sent until the kernel has the new key
+             * (BIO_CTRL_SET_KTLS, which OpenSSL >= 3.2 issues next). */
+            outctx->ktls_rekey_pending = 1;
+        }
         if (outctx->rc != APR_SUCCESS) {
             ap_log_cerror(APLOG_MARK, APLOG_DEBUG, outctx->rc, outctx->c,
                           APLOGNO() "kTLS: sending TLS record type %d failed",
@@ -2379,7 +2419,15 @@ static apr_status_t ssl_io_filter_output_ktls(ap_filter_t *f,
 
     AP_DEBUG_ASSERT(APR_BRIGADE_EMPTY(outctx->bb));
 
-    if (outctx->ktls_failed) {
+    if (outctx->ktls_failed || outctx->ktls_rekey_pending) {
+        /* Typically a KeyUpdate answered inside SSL_read() which the
+         * kernel could not take, see bio_filter_out_write(). */
+        if (!outctx->ktls_failed) {
+            outctx->ktls_failed = 1;
+            ap_log_cerror(APLOG_MARK, APLOG_INFO, 0, f->c,
+                          APLOGNO() "kTLS: the TLS 1.3 KeyUpdate could not "
+                          "be applied to the kernel, closing connection");
+        }
         f->c->aborted = 1;
         apr_brigade_cleanup(bb);
         return APR_ECONNABORTED;
@@ -2402,7 +2450,8 @@ static apr_status_t ssl_io_filter_output_ktls(ap_filter_t *f,
 
         ERR_clear_error();
         ok = SSL_write_ex(filter_ctx->pssl, "", 0, &written);
-        if (!ok || outctx->ktls_failed || outctx->ktls_tx_keys == keys) {
+        if (!ok || outctx->ktls_failed || outctx->ktls_rekey_pending
+            || outctx->ktls_tx_keys == keys) {
             outctx->ktls_failed = 1;
             ap_log_cerror(APLOG_MARK, APLOG_INFO, outctx->rc, f->c,
                           APLOGNO() "kTLS: the TLS 1.3 KeyUpdate could not "

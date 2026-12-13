@@ -131,16 +131,20 @@ class TestKTLS:
             pytest.skip("kTLS not used (kernel or OpenSSL without support)")
         assert after > before
 
-    def _keyupdate(self, env, update_requested):
+    def _keyupdate(self, env, update_requested, extra_cmds=()):
         r = env.run(["openssl", "s_client", "-help"])
         if "-adv" not in (r.stdout + r.stderr):
             pytest.skip("openssl s_client without -adv")
         self.install(env)
         req = (f"GET /ktls/10k.bin HTTP/1.1\r\n"
                f"Host: test1.{env.http_tld}\r\n\r\n")
-        cmd = "{keyup:req}" if update_requested else "{keyup:noreq}"
+        cmds = ["{keyup:req}" if update_requested else "{keyup:noreq}"]
+        cmds.extend(extra_cmds)
+        # s_client handles one {command} per read of its input: pause
+        # between them, or the second is sent as application data.
+        echo = "; ".join(f"echo '{c}'; sleep 0.5" for c in cmds)
         script = (f"( printf '{req.encode('unicode_escape').decode()}'; "
-                  f"sleep 1; echo '{cmd}'; sleep 1; "
+                  f"sleep 1; {echo}; sleep 1; "
                   f"printf '{req.encode('unicode_escape').decode()}'; sleep 2 )"
                   f" | openssl s_client -adv -connect "
                   f"localhost:{env.https_port} "
@@ -159,5 +163,15 @@ class TestKTLS:
         # connection; in no case may the client get a record it cannot
         # decrypt.
         n, out = self._keyupdate(env, update_requested=True)
+        assert b"bad record mac" not in out.lower(), out
+        assert n in (1, 2), out
+
+    def test_ssl_012_08_keyupdate_then_more(self, env):
+        # Another post-handshake message right after a KeyUpdate request
+        # makes OpenSSL answer the KeyUpdate inside SSL_read(), before the
+        # output filter runs.  The kernel must still never send a record
+        # under the old key once the peer expects the new one.
+        n, out = self._keyupdate(env, update_requested=True,
+                                 extra_cmds=("{keyup:noreq}",))
         assert b"bad record mac" not in out.lower(), out
         assert n in (1, 2), out
