@@ -1,0 +1,338 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_macro - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_macro</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_macro.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_macro.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_macro.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona macros dentro de los archivos de configuraci&oacute;n en tiempo de ejecuci&oacute;n de apache httpd</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>macro_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_macro.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.4.5 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <p>Proporciona macros dentro de los archivos de configuraci&oacute;n en tiempo de
+    ejecuci&oacute;n de Apache httpd, para facilitar el proceso de crear numerosos
+    bloques de configuraci&oacute;n similares. Cuando el servidor arranca, las
+    macros se expanden usando los par&aacute;metros proporcionados, y el resultado
+    se procesa junto con el resto del archivo de configuraci&oacute;n.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#usage">Uso</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#tips">Consejos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#macro">&lt;Macro&gt;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#macroignorebadnesting">MacroIgnoreBadNesting</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#macroignoreemptyargs">MacroIgnoreEmptyArgs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#undefmacro">UndefMacro</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#use">Use</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_macro">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_macro">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usage">Uso <a title="Enlace permanente" href="#usage" class="permalink">&para;</a></h2>
+
+<p>Las macros se definen usando bloques <code class="directive"><a href="#macro">&lt;Macro&gt;</a></code>, que contienen la parte de su
+configuraci&oacute;n que necesita repetirse, junto con variables para las partes
+que necesitar&aacute;n sustituirse.</p>
+
+<p>Por ejemplo, podr&iacute;a usar una macro para definir un bloque <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>, con el fin de definir
+varios hosts virtuales similares:</p>
+
+<pre class="prettyprint lang-config">&lt;Macro VHost $name $domain&gt;
+&lt;VirtualHost *:80&gt;
+    ServerName $domain
+    ServerAlias www.$domain
+
+    DocumentRoot "/var/www/vhosts/$name"
+    ErrorLog "/var/log/httpd/$name.error_log"
+    CustomLog "/var/log/httpd/$name.access_log" combined
+&lt;/VirtualHost&gt;
+&lt;/Macro&gt;</pre>
+
+
+<p>Los nombres de macro no distinguen may&uacute;sculas y min&uacute;sculas, como las
+directivas de configuraci&oacute;n de httpd. Sin embargo, los nombres de variable
+s&iacute; distinguen may&uacute;sculas y min&uacute;sculas.</p>
+
+<p>Despu&eacute;s invocar&iacute;a esta macro varias veces para crear hosts
+virtuales:</p>
+
+<pre class="prettyprint lang-config">Use VHost example example.com
+Use VHost myhost hostname.org
+Use VHost apache apache.org
+
+UndefMacro VHost</pre>
+
+
+<p>En el arranque del servidor, cada una de estas invocaciones de <code class="directive"><a href="#use">Use</a></code>
+se expandir&iacute;a en un host virtual completo, tal y
+como lo describe la definici&oacute;n de <code class="directive"><a href="#macro">&lt;Macro&gt;</a></code>.</p>
+
+<p>La directiva <code class="directive"><a href="#undefmacro">UndefMacro</a></code> se
+usa para que macros posteriores que usen los mismos nombres de variable no
+den lugar a definiciones en conflicto.</p>
+
+<p>M&aacute;s abajo, en la secci&oacute;n de Ejemplos, puede verse una versi&oacute;n m&aacute;s
+elaborada de este ejemplo.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="tips">Consejos <a title="Enlace permanente" href="#tips" class="permalink">&para;</a></h2>
+
+<p>Los nombres de par&aacute;metro deber&iacute;an empezar con un s&iacute;mbolo como <code>$</code>,
+<code>%</code>, o <code>@</code>, para que sean claramente
+identificables, y tambi&eacute;n para ayudar a evitar interacciones con
+otras directivas, como la directiva <code class="directive"><a href="../mod/core.html#define">Define</a></code> del core. No hacerlo as&iacute;
+provocar&aacute; una advertencia. No obstante, se recomienda tener un buen
+conocimiento de toda la configuraci&oacute;n de su servidor para evitar reutilizar
+las mismas variables en &aacute;mbitos distintos, lo cual puede causar confusi&oacute;n.</p>
+
+<p>Los par&aacute;metros prefijados con <code>$</code> o <code>%</code> no se
+escapan. Los par&aacute;metros prefijados con <code>@</code> se escapan entre
+comillas.</p>
+
+<p>Evite usar un par&aacute;metro que contenga otro par&aacute;metro como prefijo
+(por ejemplo, <code>$win</code> y <code>$winter</code>), ya que esto puede
+causar confusi&oacute;n en el momento de evaluar la expresi&oacute;n. En caso de tal
+confusi&oacute;n, se usa el nombre de par&aacute;metro m&aacute;s largo posible.</p>
+
+<p>Si quiere usar un valor dentro de otra cadena, es &uacute;til rodear el
+par&aacute;metro con par&eacute;ntesis, para evitar confusi&oacute;n. Deber&iacute;a usarse la
+sintaxis <code>$(...)</code> en lugar de
+<code>${...}</code>, ya que esta &uacute;ltima entra en conflicto con la
+sintaxis de variable de <code class="directive"><a href="../mod/core.html#define">Define</a></code>:</p>
+
+<pre class="prettyprint lang-config">&lt;Macro DocRoot $(docroot)&gt;
+    DocumentRoot "/var/www/$(docroot)/htdocs"
+&lt;/Macro&gt;</pre>
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+
+<h3>Definici&oacute;n de host virtual</h3>
+
+
+<p>Un uso habitual de <code class="module"><a href="../mod/mod_macro.html">mod_macro</a></code> es la creaci&oacute;n de
+hosts virtuales generados din&aacute;micamente.</p>
+
+<pre class="prettyprint lang-config">## Definir una macro VHost para configuraciones repetitivas
+
+&lt;Macro VHost $host $port $dir&gt;
+  Listen $port
+  &lt;VirtualHost *:$port&gt;
+
+    ServerName $host
+    DocumentRoot "$dir"
+
+    # Ra&iacute;z de documentos p&uacute;blica
+    &lt;Directory "$dir"&gt;
+        Require all granted
+    &lt;/Directory&gt;
+
+    # limitar el acceso al subdirectorio de intranet.
+    &lt;Directory "$dir/intranet"&gt;
+      Require ip 10.0.0.0/8
+    &lt;/Directory&gt;
+  &lt;/VirtualHost&gt;
+&lt;/Macro&gt;
+
+## Uso de VHost con diferentes argumentos.
+
+Use VHost www.apache.org 80 /vhosts/apache/htdocs
+Use VHost example.org 8080 /vhosts/example/htdocs
+Use VHost www.example.fr 1234 /vhosts/example.fr/htdocs</pre>
+
+ 
+
+<h3>Eliminaci&oacute;n de una definici&oacute;n de macro</h3>
+
+
+<p>Se recomienda que elimine la definici&oacute;n de una macro una vez que la haya
+usado. Esto evita confusiones en un archivo de configuraci&oacute;n complejo
+donde puede haber conflictos en los nombres de variable.</p>
+
+<pre class="prettyprint lang-config">&lt;Macro DirGroup $dir $group&gt;
+  &lt;Directory "$dir"&gt;
+    Require group $group
+  &lt;/Directory&gt;
+&lt;/Macro&gt;
+
+Use DirGroup /www/apache/private private
+Use DirGroup /www/apache/server  admin
+
+UndefMacro DirGroup</pre>
+
+
+ 
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="macro">Directiva <span id="Macro">&lt;Macro&gt;</span> <a title="Enlace permanente" href="#macro" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una macro de archivo de configuraci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>
+&lt;Macro <var>name</var> [<var>par1</var> .. <var>parN</var>]&gt;
+... &lt;/Macro&gt;</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_macro</td></tr>
+</table>
+    <p>La directiva <code class="directive">&lt;Macro&gt;</code> controla la
+    definici&oacute;n de una macro dentro de los archivos de configuraci&oacute;n en
+    tiempo de ejecuci&oacute;n del servidor.
+    El primer argumento es el nombre de la macro.
+    Los dem&aacute;s argumentos son par&aacute;metros de la macro. Es buena pr&aacute;ctica
+    prefijar los nombres de par&aacute;metro con alguno de '<code>$%@</code>', y no
+    prefijar los nombres de macro con tales caracteres.
+    </p>
+
+    <pre class="prettyprint lang-config">&lt;Macro LocalAccessPolicy&gt;
+    Require ip 10.2.16.0/24
+&lt;/Macro&gt;
+
+&lt;Macro RestrictedAccessPolicy $ipnumbers&gt;
+    Require ip $ipnumbers
+&lt;/Macro&gt;</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="macroignorebadnesting">Directiva <span id="MacroIgnoreBadNesting">MacroIgnoreBadNesting</span> <a title="Enlace permanente" href="#macroignorebadnesting" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ignora las advertencias, y no las registra, sobre un anidamiento incorrecto de Macros</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MacroIgnoreBadNesting</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_macro</td></tr>
+</table>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="macroignoreemptyargs">Directiva <span id="MacroIgnoreEmptyArgs">MacroIgnoreEmptyArgs</span> <a title="Enlace permanente" href="#macroignoreemptyargs" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ignora las advertencias, y no las registra, sobre argumento(s) vac&iacute;o(s) de Macro</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MacroIgnoreEmptyArgs</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_macro</td></tr>
+</table>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="undefmacro">Directiva <span id="UndefMacro">UndefMacro</span> <a title="Enlace permanente" href="#undefmacro" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Elimina la definici&oacute;n de una macro</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>UndefMacro <var>name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_macro</td></tr>
+</table>
+    <p>La directiva <code class="directive">UndefMacro</code> elimina la definici&oacute;n
+    de una macro que se hab&iacute;a definido anteriormente.</p>
+
+    <pre class="prettyprint lang-config">UndefMacro LocalAccessPolicy
+UndefMacro RestrictedAccessPolicy</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="use">Directiva <span id="Use">Use</span> <a title="Enlace permanente" href="#use" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usa una macro</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Use <var>name</var> [<var>value1</var> ... <var>valueN</var>]
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_macro</td></tr>
+</table>
+    <p>La directiva <code class="directive">Use</code> controla el uso de una macro.
+    La macro especificada se expande. Debe recibir el mismo n&uacute;mero de
+    argumentos que en la definici&oacute;n de la macro. Los valores proporcionados
+    se asocian a sus par&aacute;metros iniciales correspondientes y se sustituyen
+    antes de procesarse.</p>
+
+    <pre class="prettyprint lang-config">Use LocalAccessPolicy
+...
+Use RestrictedAccessPolicy "192.54.172.0/24 192.54.148.0/24"</pre>
+
+
+    <p>es equivalente, con las macros definidas m&aacute;s arriba, a:</p>
+
+    <pre class="prettyprint lang-config">Require ip 10.2.16.0/24
+...
+Require ip 192.54.172.0/24 192.54.148.0/24</pre>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_macro.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_macro.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_macro.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

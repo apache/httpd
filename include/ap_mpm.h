@@ -203,7 +203,8 @@ AP_DECLARE(apr_status_t) ap_mpm_query(int query_code, int *result);
 
 typedef void (ap_mpm_callback_fn_t)(void *baton);
 
-/* only added support in the Event MPM....  check for APR_ENOTIMPL */
+/* APR_ENOTIMPL if the MPM can't suspend. A suspended connection ended by
+ * destroying c->pool instead keeps its transaction pool until child exit. */
 AP_DECLARE(apr_status_t) ap_mpm_resume_suspended(conn_rec *c);
 /* only added support in the Event MPM....  check for APR_ENOTIMPL */
 AP_DECLARE(apr_status_t) ap_mpm_register_timed_callback(

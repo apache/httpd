@@ -1,0 +1,385 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_dir - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_dir</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dir.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dir.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dir.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_dir.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_dir.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_dir.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona redirecciones de "barra final" y
+    sirve archivos de &iacute;ndice de directorio</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>dir_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_dir.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>El &iacute;ndice de un directorio puede proceder de una de dos fuentes:</p>
+
+    <ul>
+      <li>Un archivo escrito por el usuario, normalmente llamado
+      <code>index.html</code>. La directiva <code class="directive"><a href="#directoryindex">DirectoryIndex</a></code> establece el
+      nombre de este archivo. Esto lo controla
+      <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code>.</li>
+
+      <li>En caso contrario, un listado generado por el servidor. Esto lo
+      proporciona <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code>.</li>
+    </ul>
+    <p>Las dos funciones est&aacute;n separadas para que pueda eliminar (o
+    reemplazar) por completo la generaci&oacute;n autom&aacute;tica de &iacute;ndices si as&iacute; lo
+    desea.</p>
+
+    <p>Se emite una redirecci&oacute;n de "barra final" cuando el servidor
+    recibe una petici&oacute;n para una URL
+    <code>http://servername/foo/dirname</code> donde
+    <code>dirname</code> es un directorio. Los directorios requieren una
+    barra final, por lo que <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> emite una redirecci&oacute;n a
+    <code>http://servername/foo/dirname/</code>.</p>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#directorycheckhandler">DirectoryCheckHandler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#directoryindex">DirectoryIndex</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#directoryindexredirect">DirectoryIndexRedirect</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#directoryslash">DirectorySlash</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#fallbackresource">FallbackResource</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_dir">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_dir">Reportar un error</a></li></ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="directorycheckhandler">Directiva <span id="DirectoryCheckHandler">DirectoryCheckHandler</span> <a title="Enlace permanente" href="#directorycheckhandler" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva c&oacute;mo responde este m&oacute;dulo cuando hay otro gestor configurado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DirectoryCheckHandler On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DirectoryCheckHandler Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dir</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.8 y posteriores. Las versiones anteriores a 2.4
+se comportan impl&iacute;citamente como si se hubiera especificado "DirectoryCheckHandler ON".</td></tr>
+</table>
+    <p>La directiva <code class="directive">DirectoryCheckHandler</code> determina
+    si <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> debe comprobar los &iacute;ndices de directorio o
+    a&ntilde;adir barras finales cuando se ha configurado alg&uacute;n otro gestor para
+    la URL actual. Los gestores pueden establecerse mediante directivas como
+    <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code> o por otros m&oacute;dulos en
+    tiempo de ejecuci&oacute;n.</p>
+
+    <p>Cuando se establece en <code>On</code>, <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code>
+    no realizar&aacute; ninguna acci&oacute;n si ya se ha configurado otro gestor
+    para la URL.</p>
+
+    <p>Cuando se establece en <code>Off</code> (el valor por defecto),
+    <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> procesar&aacute; la petici&oacute;n independientemente de
+    cualquier otro gestor que pueda estar configurado. Esto permite servir
+    &iacute;ndices de directorio incluso cuando se especifica una directiva
+    <code class="directive">SetHandler</code> para todo un directorio, pero tambi&eacute;n
+    puede provocar conflictos con otros m&oacute;dulos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="directoryindex">Directiva <span id="DirectoryIndex">DirectoryIndex</span> <a title="Enlace permanente" href="#directoryindex" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Lista de recursos a buscar cuando el cliente solicita
+un directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DirectoryIndex
+    disabled | <var>local-url</var> [<var>local-url</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DirectoryIndex index.html</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dir</td></tr>
+</table>
+    <p>La directiva <code class="directive">DirectoryIndex</code> establece la
+    lista de recursos a buscar cuando el cliente solicita un &iacute;ndice
+    del directorio especificando una / al final del nombre del
+    directorio. <var>Local-url</var> es la URL (codificada con %) de un documento en
+    el servidor relativa al directorio solicitado; normalmente es el
+    nombre de un archivo en el directorio. Pueden indicarse varias URLs, en
+    cuyo caso el servidor devolver&aacute; la primera que encuentre. Si
+    ninguno de los recursos existe y la opci&oacute;n <code>Indexes</code> est&aacute;
+    activada, el servidor generar&aacute; su propio listado del
+    directorio.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">DirectoryIndex index.html</pre>
+</div>
+
+    <p>entonces una petici&oacute;n de <code>http://example.com/docs/</code>
+    devolver&iacute;a <code>http://example.com/docs/index.html</code> si
+    existe, o listar&iacute;a el directorio si no existiera.</p>
+
+    <p>Tenga en cuenta que los documentos no necesitan ser relativos al
+    directorio;</p>
+
+    <pre class="prettyprint lang-config">DirectoryIndex index.html index.txt  /cgi-bin/index.pl</pre>
+
+
+    <p>har&iacute;a que se ejecutara el script CGI <code>/cgi-bin/index.pl</code>
+    si no existieran <code>index.html</code> ni <code>index.txt</code>
+    en un directorio.</p>
+
+    <p>Un &uacute;nico argumento "disabled" evita que <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code>
+    busque un &iacute;ndice. Un argumento "disabled" se interpretar&aacute;
+    literalmente si tiene alg&uacute;n argumento antes o despu&eacute;s de &eacute;l, aunque sean "disabled"
+    tambi&eacute;n.</p>
+
+    <div class="note">Varias directivas <code class="directive">DirectoryIndex</code>
+    dentro del <a href="../sections.html"><em>mismo contexto</em></a> se a&ntilde;adir&aacute;n
+    a la lista de recursos a buscar en lugar de sustituirla:
+    </div>
+    <pre class="prettyprint lang-config"># Ejemplo A: Establece index.html como p&aacute;gina de &iacute;ndice y a&ntilde;ade index.php a esa lista tambi&eacute;n.
+&lt;Directory "/foo"&gt;
+    DirectoryIndex index.html
+    DirectoryIndex index.php
+&lt;/Directory&gt;
+
+# Ejemplo B: Es id&eacute;ntico al ejemplo A, salvo que se hace con una sola directiva.
+&lt;Directory "/foo"&gt;
+    DirectoryIndex index.html index.php
+&lt;/Directory&gt;
+
+# Ejemplo C: Para sustituir la lista, debe reiniciarla expl&iacute;citamente primero:
+# En este ejemplo, solo index.php permanecer&aacute; como recurso de &iacute;ndice.
+&lt;Directory "/foo"&gt;
+    DirectoryIndex index.html
+    DirectoryIndex disabled
+    DirectoryIndex index.php
+&lt;/Directory&gt;</pre>
+
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="directoryindexredirect">Directiva <span id="DirectoryIndexRedirect">DirectoryIndexRedirect</span> <a title="Enlace permanente" href="#directoryindexredirect" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura una redirecci&oacute;n externa para los &iacute;ndices de directorio.
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DirectoryIndexRedirect on | off | permanent | temp | seeother |
+<var>3xx-code</var>
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DirectoryIndexRedirect off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dir</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.3.14 y posteriores</td></tr>
+</table>
+    <p>Por defecto, el <code class="directive">DirectoryIndex</code> se selecciona
+    y se devuelve al cliente de forma transparente. <code class="directive">DirectoryIndexRedirect</code> hace que se emita en su lugar
+    una redirecci&oacute;n externa.</p>
+
+    <p>El argumento puede ser:</p>
+    <ul>
+     <li><code>on</code>: emite una redirecci&oacute;n 302 al recurso de &iacute;ndice.</li>
+     <li><code>off</code>: no emite ninguna redirecci&oacute;n. Este es el comportamiento heredado de mod_dir.</li>
+     <li><code>permanent</code>: emite una redirecci&oacute;n 301 (permanente) al recurso de &iacute;ndice.</li>
+     <li><code>temp</code>: tiene el mismo efecto que <code>on</code></li>
+     <li><code>seeother</code>: emite una redirecci&oacute;n 303 (tambi&eacute;n conocida como "See Other") al recurso de &iacute;ndice.</li>
+     <li><var>3xx-code</var>: emite una redirecci&oacute;n marcada con el c&oacute;digo 3xx elegido.</li>
+    </ul>
+
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">DirectoryIndexRedirect on</pre>
+</div>
+
+    <p>Una petici&oacute;n de <code>http://example.com/docs/</code>
+    devolver&iacute;a una redirecci&oacute;n temporal a <code>http://example.com/docs/index.html</code>
+    si existe.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="directoryslash">Directiva <span id="DirectorySlash">DirectorySlash</span> <a title="Enlace permanente" href="#directoryslash" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva las redirecciones de barra final</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DirectorySlash On|Off|NotFound</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DirectorySlash On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dir</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El argumento NotFound se a&ntilde;adi&oacute; en la versi&oacute;n 2.5.1</td></tr>
+</table>
+    <p>La directiva <code class="directive">DirectorySlash</code> determina c&oacute;mo
+    debe <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> corregir las URLs que apuntan a un directorio
+    o no.</p>
+
+    <p>Normalmente, si un usuario solicita un recurso sin barra final que
+    apunta a un directorio, <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> lo redirige al mismo
+    recurso, pero <em>con</em> barra final, por varias buenas razones:</p>
+
+    <ul>
+    <li>El usuario finalmente est&aacute; solicitando la URL can&oacute;nica del recurso</li>
+    <li><code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> funciona correctamente. Como no emite
+    la ruta en el enlace, apuntar&iacute;a a la ruta incorrecta.</li>
+    <li><code class="directive"><a href="#directoryindex">DirectoryIndex</a></code> se evaluar&aacute;
+    <em>solo</em> para los directorios solicitados con barra final.</li>
+    <li>Las referencias a URLs relativas dentro de p&aacute;ginas html funcionar&aacute;n correctamente.</li>
+    </ul>
+
+    <p>Si no desea este efecto <em>y</em> las razones anteriores no se le
+    aplican, puede desactivar la redirecci&oacute;n como se muestra a continuaci&oacute;n. Sin
+    embargo, tenga en cuenta que hacerlo puede tener implicaciones de seguridad.</p>
+
+    <pre class="prettyprint lang-config"># &iexcl;vea la advertencia de seguridad m&aacute;s abajo!
+&lt;Location "/some/path"&gt;
+    DirectorySlash Off
+    SetHandler some-handler
+&lt;/Location&gt;</pre>
+
+
+    <div class="warning"><h3>Advertencia de seguridad</h3>
+    <p>Desactivar la redirecci&oacute;n de barra final puede dar lugar a una
+    divulgaci&oacute;n de informaci&oacute;n. Considere una situaci&oacute;n en la que
+    <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> est&aacute; activo (<code>Options +Indexes</code>)
+    y <code class="directive"><a href="#directoryindex">DirectoryIndex</a></code> est&aacute; establecido a un
+    recurso v&aacute;lido (por ejemplo, <code>index.html</code>) y no hay ning&uacute;n otro
+    gestor especial definido para esa URL. En este caso, una petici&oacute;n con barra
+    final mostrar&iacute;a el archivo <code>index.html</code>. <strong>Pero una petici&oacute;n
+    sin barra final listar&iacute;a el contenido del directorio</strong>.</p>
+    </div>
+	<p>Tenga tambi&eacute;n en cuenta que algunos navegadores pueden convertir err&oacute;neamente
+	peticiones POST en GET (descartando as&iacute; los datos POST) cuando se emite una
+	redirecci&oacute;n.</p>
+
+    <p>Para evitar los riesgos del comportamiento "off" anterior, o para evitar
+    revelar que existe un directorio mediante el comportamiento de "on", se puede
+    usar el argumento "NotFound" para indicar a <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code> que
+    devuelva un c&oacute;digo de estado HTTP 404 en lugar de redirigir la petici&oacute;n para
+    incluir una barra final.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="fallbackresource">Directiva <span id="FallbackResource">FallbackResource</span> <a title="Enlace permanente" href="#fallbackresource" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una URL por defecto para las peticiones que no corresponden a un archivo o gestor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>FallbackResource disabled | <var>local-url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>disabled - httpd devolver&aacute; 404 (Not Found)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dir</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El argumento <code>disabled</code> est&aacute; disponible en la versi&oacute;n 2.4.4 y
+posteriores</td></tr>
+</table>
+    <p>Use esto para establecer un gestor para cualquier URL que no corresponda a nada
+    en su sistema de archivos, y que de otro modo devolver&iacute;a HTTP 404 (Not Found).
+    Por ejemplo</p>
+    <pre class="prettyprint lang-config">FallbackResource /not-404.php</pre>
+
+    <p>har&aacute; que las peticiones de archivos inexistentes sean gestionadas por
+    <code>not-404.php</code>, mientras que las peticiones de archivos que s&iacute;
+    existen no se ven afectadas.</p>
+    <p>A menudo resulta conveniente que un &uacute;nico archivo o recurso
+    gestione todas las peticiones a un directorio concreto, excepto aquellas
+    que correspondan a un archivo o script existente. Esto se suele
+    denominar un "controlador frontal" ('front controller').</p>
+    <p>En versiones anteriores de httpd, este efecto normalmente requer&iacute;a
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> y el uso de las comprobaciones <code>-f</code> y
+    <code>-d</code> para la existencia de archivos y directorios. Ahora esto
+    solo requiere una l&iacute;nea de configuraci&oacute;n.</p>
+    <pre class="prettyprint lang-config">FallbackResource /index.php</pre>
+
+    <p>Los archivos existentes, como im&aacute;genes, archivos css, etc., se
+    servir&aacute;n con normalidad.</p>
+    <p>Use el argumento <code>disabled</code> para desactivar esta funci&oacute;n
+    si no se desea la herencia desde un directorio padre.</p>
+    <p>En una sub-URI, como <em>http://example.com/blog/</em>, esta
+    <em>sub-URI</em> debe indicarse como <var>local-url</var>:</p>
+    <pre class="prettyprint lang-config">&lt;Directory "/web/example.com/htdocs/blog"&gt;
+    FallbackResource /blog/index.php
+&lt;/Directory&gt;
+&lt;Directory "/web/example.com/htdocs/blog/images"&gt;
+    FallbackResource disabled
+&lt;/Directory&gt;</pre>
+
+    <p>Un gestor de reserva (en el caso anterior, <code>/blog/index.php</code>)
+    puede acceder a la URL solicitada originalmente mediante la variable de
+    servidor <code>REQUEST_URI</code>. Por ejemplo, para acceder a esta variable en PHP,
+    use <code>$_SERVER['REQUEST_URI']</code>.</p>
+    <div class="note"><h3>Interacci&oacute;n con otros gestores</h3>
+    <p><code class="directive">FallbackResource</code> solo tiene efecto cuando no se
+    ha asignado ning&uacute;n otro gestor a la petici&oacute;n. Si una directiva como
+    <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code> o
+    <code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code> ya ha
+    asignado un gestor a una URL o extensi&oacute;n de archivo,
+    <code class="directive">FallbackResource</code> no lo anular&aacute;. Por
+    ejemplo, si usa
+    <code>SetHandler application/x-httpd-php</code> en una
+    secci&oacute;n <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+    ese gestor se aplica a todas las peticiones de ese directorio, incluso las
+    peticiones de archivos inexistentes, por lo que <code class="directive">FallbackResource</code>
+    nunca se invocar&aacute;.</p></div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code></li>
+<li><code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code></li>
+<li><code class="directive"><a href="#directorycheckhandler">DirectoryCheckHandler</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dir.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dir.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dir.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_dir.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_dir.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_dir.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

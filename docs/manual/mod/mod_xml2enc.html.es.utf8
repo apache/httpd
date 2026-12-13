@@ -1,0 +1,225 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_xml2enc - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_xml2enc</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_xml2enc.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_xml2enc.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_xml2enc.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte mejorado de juego de caracteres/internacionalizaci&oacute;n para
+m&oacute;dulos de filtro basados en libxml2</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>xml2enc_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_xml2enc.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores. Disponible como m&oacute;dulo de terceros
+para las versiones 2.2.x</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona soporte de internacionalizaci&oacute;n mejorado para
+    m&oacute;dulos de filtro compatibles con marcado, como <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code>.
+    Puede detectar autom&aacute;ticamente la codificaci&oacute;n de los datos de entrada y asegurarse
+    de que el analizador <a href="http://xmlsoft.org/">libxml2</a> los procese correctamente, incluida la conversi&oacute;n a Unicode (UTF-8) cuando
+    sea necesario. Tambi&eacute;n puede convertir los datos a una codificaci&oacute;n a elegir
+    despu&eacute;s del procesamiento del marcado, y se asegurar&aacute; de que se establece el valor
+    de <var>charset</var> correcto en la cabecera HTTP <var>Content-Type</var>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#usage">Uso</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#api">API de programaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sniffing">Detecci&oacute;n de una codificaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#output">Codificaci&oacute;n de salida</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#alias">Codificaciones no admitidas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#xml2encalias">xml2EncAlias</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#xml2encdefault">xml2EncDefault</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#xml2startparse">xml2StartParse</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_xml2enc">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_xml2enc">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usage">Uso <a title="Enlace permanente" href="#usage" class="permalink">&para;</a></h2>
+    <p>Hay dos escenarios de uso: con m&oacute;dulos programados para funcionar
+    con mod_xml2enc, y con aquellos que no son conscientes de &eacute;l:</p>
+    <dl>
+    <dt>M&oacute;dulos de filtro habilitados para mod_xml2enc</dt><dd>
+    <p>M&oacute;dulos como <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code> versi&oacute;n 3.1
+    en adelante usan la funci&oacute;n opcional <code>xml2enc_charset</code> para obtener
+    el argumento de charset que pasar al analizador libxml2, y pueden usar la
+    funci&oacute;n opcional <code>xml2enc_filter</code> para posprocesar a otra
+    codificaci&oacute;n. Al usar mod_xml2enc con un m&oacute;dulo habilitado, no es necesaria
+    ninguna configuraci&oacute;n: el otro m&oacute;dulo configurar&aacute; mod_xml2enc por usted
+    (aunque puede que a&uacute;n desee personalizarlo usando las directivas de
+    configuraci&oacute;n siguientes).</p>
+    </dd>
+    <dt>M&oacute;dulos no habilitados</dt><dd>
+    <p>Para usarlo con un m&oacute;dulo basado en libxml2 que no est&eacute; expl&iacute;citamente habilitado
+    para mod_xml2enc, tendr&aacute; que configurar usted mismo la cadena de filtros. As&iacute; que para
+    usarlo con un filtro <strong>foo</strong> proporcionado por un m&oacute;dulo
+    <strong>mod_foo</strong> para mejorar el soporte de i18n de este &uacute;ltimo con HTML y
+    XML, podr&iacute;a usar</p>
+    <pre><code>
+    FilterProvider iconv    xml2enc Content-Type $text/html
+    FilterProvider iconv    xml2enc Content-Type $xml
+    FilterProvider markup   foo Content-Type $text/html
+    FilterProvider markup   foo Content-Type $xml
+    FilterChain     iconv markup
+    </code></pre>
+    <p><strong>mod_foo</strong> ahora admitir&aacute; cualquier juego de caracteres admitido por
+    libxml2 o por apr_xlate/iconv (o por ambos).</p>
+    </dd></dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="api">API de programaci&oacute;n <a title="Enlace permanente" href="#api" class="permalink">&para;</a></h2>
+    <p>Se recomienda a los programadores que escriban m&oacute;dulos de filtro basados en libxml2
+    habilitarlos para mod_xml2enc, para ofrecer un soporte de i18n s&oacute;lido a sus
+    usuarios sin reinventar la rueda. La API de programaci&oacute;n se expone en
+    <var>mod_xml2enc.h</var>, y un ejemplo de uso es
+    <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="sniffing">Detecci&oacute;n de una codificaci&oacute;n <a title="Enlace permanente" href="#sniffing" class="permalink">&para;</a></h2>
+    <p>A diferencia de <code class="module"><a href="../mod/mod_charset_lite.html">mod_charset_lite</a></code>, mod_xml2enc est&aacute; dise&ntilde;ado
+    para trabajar con datos cuya codificaci&oacute;n no se puede conocer de antemano y por
+    tanto no se puede configurar. Por ello usa t&eacute;cnicas de "sniffing" para detectar la
+    codificaci&oacute;n de los datos HTTP de la siguiente manera:</p>
+    <ol>
+        <li>Si la cabecera HTTP <var>Content-Type</var> incluye un
+        par&aacute;metro <var>charset</var>, se usa ese.</li>
+        <li>Si los datos comienzan con una marca de orden de bytes (BOM) XML o una
+        declaraci&oacute;n de codificaci&oacute;n XML, se usa esa.</li>
+        <li>Si se declara una codificaci&oacute;n en un elemento <code>&lt;META&gt;</code>
+        de HTML, se usa esa.</li>
+        <li>Si no coincide nada de lo anterior, se usa el valor por defecto establecido por
+        <code class="directive">xml2EncDefault</code>.</li>
+    </ol>
+    <p>Las reglas se aplican en orden. En cuanto se encuentra una coincidencia,
+    se usa y se detiene la detecci&oacute;n.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="output">Codificaci&oacute;n de salida <a title="Enlace permanente" href="#output" class="permalink">&para;</a></h2>
+<p><a href="http://xmlsoft.org/">libxml2</a> siempre usa UTF-8 (Unicode)
+internamente, y los m&oacute;dulos de filtro basados en libxml2 generar&aacute;n esa salida por defecto.
+mod_xml2enc puede cambiar la codificaci&oacute;n de salida a trav&eacute;s de la API, pero actualmente
+no hay forma de configurar eso directamente.</p>
+<p>Cambiar la codificaci&oacute;n de salida no deber&iacute;a (en teor&iacute;a, al menos) ser nunca
+necesario, y no se recomienda debido a la carga de procesamiento adicional que supone
+para el servidor una conversi&oacute;n innecesaria.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="alias">Codificaciones no admitidas <a title="Enlace permanente" href="#alias" class="permalink">&para;</a></h2>
+<p>Si trabaja con codificaciones que no admite ninguno de los m&eacute;todos de
+conversi&oacute;n disponibles en su plataforma, a&uacute;n puede asociarlas (alias)
+a una codificaci&oacute;n admitida usando <code class="directive">xml2EncAlias</code>.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="xml2encalias">Directiva <span id="xml2EncAlias">xml2EncAlias</span> <a title="Enlace permanente" href="#xml2encalias" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Reconoce alias para valores de codificaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>xml2EncAlias <var>charset alias [alias ...]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_xml2enc</td></tr>
+</table>
+    <p>Esta directiva, de &aacute;mbito para todo el servidor, asocia (alias) una o m&aacute;s codificaciones a otra
+    codificaci&oacute;n. Esto permite que codificaciones no reconocidas por libxml2 se gestionen
+    internamente mediante el soporte de codificaci&oacute;n de libxml2 usando la tabla de traducci&oacute;n
+    de una codificaci&oacute;n reconocida. Esto tiene dos prop&oacute;sitos: admitir juegos de caracteres
+    (o nombres) no reconocidos ni por libxml2 ni por iconv, y omitir la
+    conversi&oacute;n en una codificaci&oacute;n donde se sabe que es innecesaria.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="xml2encdefault">Directiva <span id="xml2EncDefault">xml2EncDefault</span> <a title="Enlace permanente" href="#xml2encdefault" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece una codificaci&oacute;n por defecto que asumir cuando no se pueda
+<a href="#sniffing">detectar autom&aacute;ticamente</a> absolutamente ninguna informaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>xml2EncDefault <var>name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_xml2enc</td></tr>
+</table>
+    <p>Si est&aacute; procesando datos con una codificaci&oacute;n conocida pero sin informaci&oacute;n
+    de codificaci&oacute;n, puede establecer este valor por defecto para ayudar a mod_xml2enc a procesar
+    los datos correctamente. Por ejemplo, para trabajar con el valor por defecto
+    de Latin1 (<var>iso-8859-1</var>) especificado en HTTP/1.0, use:</p>
+    <pre class="prettyprint lang-config">xml2EncDefault iso-8859-1</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="xml2startparse">Directiva <span id="xml2StartParse">xml2StartParse</span> <a title="Enlace permanente" href="#xml2startparse" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Indica al analizador que omita la basura inicial.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>xml2StartParse <var>element [element ...]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_xml2enc</td></tr>
+</table>
+    <p>Especifica que el analizador de marcado debe comenzar en la primera instancia
+    de cualquiera de los elementos especificados. Esto puede usarse como soluci&oacute;n temporal
+    cuando un backend defectuoso inserta basura inicial que estropea el analizador (<a href="http://bahumbug.wordpress.com/2006/10/12/mod_proxy_html-revisited/">ejemplo aqu&iacute;</a>).</p>
+    <p>Nunca debe usarse para XML, ni para HTML bien formado.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_xml2enc.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_xml2enc.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_xml2enc.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

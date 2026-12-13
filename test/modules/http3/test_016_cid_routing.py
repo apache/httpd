@@ -6,17 +6,31 @@ import time
 
 import pytest
 
-from aioquic.buffer import Buffer
-from aioquic.h3.connection import H3_ALPN
-from aioquic.quic import events as quic_events
-from aioquic.quic.configuration import QuicConfiguration
-from aioquic.quic.connection import QuicConnection
-from aioquic.quic.packet import pull_quic_transport_parameters
-
 from .env import H3Conf
 
-pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"),
-                                reason="SO_REUSEPORT buckets are Linux only")
+from pyhttpd.depends import needs_dependency
+
+# The tests skip without aioquic (it is especially difficult to build on
+# some platforms, such as AIX), so the import must not fail collection;
+# the fallback base classes only let the module load.
+try:
+    from aioquic.buffer import Buffer
+    from aioquic.h3.connection import H3_ALPN
+    from aioquic.quic import events as quic_events
+    from aioquic.quic.configuration import QuicConfiguration
+    from aioquic.quic.connection import QuicConnection
+    from aioquic.quic.packet import pull_quic_transport_parameters
+    HAVE_AIOQUIC = True
+except ImportError:
+    HAVE_AIOQUIC = False
+    QuicConnection = object
+
+pytestmark = [
+    pytest.mark.skipif(not sys.platform.startswith("linux"),
+                       reason="SO_REUSEPORT buckets are Linux only"),
+    needs_dependency("aioquic", HAVE_AIOQUIC,
+                     reason="python package 'aioquic' is not installed"),
+]
 
 
 class _Conn(QuicConnection):
@@ -102,7 +116,7 @@ class TestCidRouting:
     @pytest.fixture(autouse=True, scope="class")
     def _class_scope(self, env):
         if env.h3_ossl_backend:
-            pytest.skip("routing by connection ID needs the ngtcp2 backend")
+            pytest.xfail("routing by connection ID needs the ngtcp2 backend")
         cpus = os.cpu_count() or 1
         if cpus < 2:
             pytest.skip("two buckets need two cores")

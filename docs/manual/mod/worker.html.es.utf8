@@ -1,0 +1,223 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>worker - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>MPM de Apache worker</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../de/mod/worker.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="../en/mod/worker.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/worker.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/worker.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/worker.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../tr/mod/worker.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>M&oacute;dulo de Multiproceso que implementa un servidor web h&iacute;brido
+    multiproceso y multihilo</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>mpm_worker_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>worker.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este M&oacute;dulo de Multiproceso (MPM) implementa un servidor h&iacute;brido
+    multiproceso y multihilo. Al usar hilos para atender
+    peticiones, es capaz de atender un gran n&uacute;mero de peticiones con
+    menos recursos del sistema que un servidor basado en procesos. Sin embargo,
+    conserva gran parte de la estabilidad de un servidor basado en procesos
+    manteniendo disponibles varios procesos, cada uno con muchos hilos.</p>
+
+    <p>Las directivas m&aacute;s importantes usadas para controlar este MPM son
+    <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>, que
+    controla el n&uacute;mero de hilos que despliega cada proceso hijo, y
+    <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>, que
+    controla el n&uacute;mero m&aacute;ximo total de hilos que pueden
+    lanzarse.</p>
+
+    <p>Cuando se compila como m&oacute;dulo DSO, puede cargarse con:</p>
+
+    <pre class="prettyprint lang-config">LoadModule mpm_worker_module modules/mod_mpm_worker.so</pre>
+
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#how-it-works">C&oacute;mo funciona</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#coredumpdirectory">CoreDumpDirectory</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#enableexceptionhook">EnableExceptionHook</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#group">Group</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listen">Listen</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listenbacklog">ListenBacklog</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxmemfree">MaxMemFree</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxsparethreads">MaxSpareThreads</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#minsparethreads">MinSpareThreads</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#pidfile">PidFile</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#receivebuffersize">ReceiveBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#scoreboardfile">ScoreBoardFile</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#sendbuffersize">SendBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#serverlimit">ServerLimit</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#startservers">StartServers</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadlimit">ThreadLimit</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadsperchild">ThreadsPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadstacksize">ThreadStackSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#user">User</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mpm_worker">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mpm_worker">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../mpm.html">M&oacute;dulos de Multiproceso (MPMs)</a></li>
+<li><a href="../bind.html">C&oacute;mo establecer qu&eacute; direcciones y puertos usa el servidor Apache HTTP</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="how-it-works">C&oacute;mo funciona <a title="Enlace permanente" href="#how-it-works" class="permalink">&para;</a></h2>
+    <p>Un &uacute;nico proceso de control (el padre) es responsable de lanzar los
+    procesos hijo. Cada proceso hijo crea un n&uacute;mero fijo de hilos de servidor
+    seg&uacute;n lo especificado en la directiva <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>, as&iacute; como
+    un hilo escuchador que espera las conexiones y las pasa
+    a un hilo de servidor para su procesamiento cuando llegan.</p>
+
+    <p>El servidor Apache HTTP siempre intenta mantener un grupo de hilos de
+    servidor <dfn>de reserva</dfn> (spare) o inactivos, que est&aacute;n listos para atender las peticiones
+    entrantes. De esta forma, los clientes no necesitan esperar a que se creen nuevos
+    hilos o procesos antes de que sus peticiones puedan ser
+    atendidas. El n&uacute;mero de procesos que se lanzar&aacute;n inicialmente
+    lo establece la directiva <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code>.
+    Durante su funcionamiento, el servidor eval&uacute;a el n&uacute;mero total
+    de hilos inactivos en todos los procesos, y bifurca o mata procesos para
+    mantener este n&uacute;mero dentro de los l&iacute;mites especificados por <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code> y <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code>. Dado que este
+    proceso se autorregula en gran medida, raramente es necesario modificar
+    estas directivas respecto a sus valores por defecto. El n&uacute;mero m&aacute;ximo de
+    clientes que pueden atenderse simult&aacute;neamente (es decir, el n&uacute;mero m&aacute;ximo
+    total de hilos en todos los procesos) viene determinado por la
+    directiva <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>.
+    El n&uacute;mero m&aacute;ximo de procesos hijo activos viene determinado por
+    la directiva <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>
+    dividida por la directiva <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">
+    ThreadsPerChild</a></code>.</p>
+
+    <p>Dos directivas establecen l&iacute;mites estrictos sobre el n&uacute;mero de procesos
+    hijo activos y el n&uacute;mero de hilos de servidor en un proceso hijo,
+    y solo se pueden cambiar deteniendo completamente el servidor y
+    volvi&eacute;ndolo a iniciar. <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit
+    </a></code> es un l&iacute;mite estricto sobre el n&uacute;mero de procesos hijo
+    activos, y debe ser mayor o igual que la
+    directiva <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>
+    dividida por la directiva <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">
+    ThreadsPerChild</a></code>.
+    <code class="directive"><a href="../mod/mpm_common.html#threadlimit">ThreadLimit</a></code> es un l&iacute;mite
+    estricto del n&uacute;mero de hilos de servidor, y debe ser mayor
+    o igual que la directiva
+    <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>.</p>
+
+    <p>Adem&aacute;s del conjunto de procesos hijo activos, puede haber
+    procesos hijo adicionales que se est&aacute;n terminando, pero en los que al
+    menos un hilo de servidor todav&iacute;a est&aacute; gestionando una conexi&oacute;n de cliente
+    existente. Pueden existir hasta <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code> procesos en fase de terminaci&oacute;n,
+    aunque cabe esperar que el n&uacute;mero real sea
+    mucho menor. Este comportamiento se puede evitar deshabilitando la
+    terminaci&oacute;n de procesos hijo individuales, lo cual se consigue
+    con lo siguiente:</p>
+
+    <ul>
+      <li>establecer el valor de <code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">
+      MaxConnectionsPerChild</a></code> a cero</li>
+
+      <li>establecer el valor de <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">
+      MaxSpareThreads</a></code> al mismo valor que
+      <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code></li>
+    </ul>
+
+    <p>Una configuraci&oacute;n t&iacute;pica de los controles de proceso-hilo en
+    el MPM <code class="module"><a href="../mod/worker.html">worker</a></code> podr&iacute;a ser la siguiente:</p>
+
+    <pre class="prettyprint lang-config">ServerLimit         16
+StartServers         2
+MaxRequestWorkers  150
+MinSpareThreads     25
+MaxSpareThreads     75
+ThreadsPerChild     25</pre>
+
+
+    <p>Aunque el proceso padre normalmente se inicia como <code>root</code>
+    en Unix para poder vincularse al puerto 80, los procesos hijo y los hilos
+    son lanzados por el servidor como un usuario con menos privilegios. Las directivas <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> y <code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code> se usan para establecer
+    los privilegios de los procesos hijo del servidor Apache HTTP. Los procesos hijo
+    deben poder leer todo el contenido que se va a servir, pero
+    deber&iacute;an tener tan pocos privilegios adicionales como sea posible. Adem&aacute;s,
+    a menos que se use <code class="program"><a href="../programs/suexec.html">suexec</a></code>,
+    estas directivas tambi&eacute;n establecen los privilegios que heredar&aacute;n
+    los scripts CGI.</p>
+
+    <p><code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>
+    controla con qu&eacute; frecuencia el servidor recicla los procesos matando
+    los antiguos y lanzando otros nuevos.</p>
+
+    <p>Este MPM usa el mutex <code>mpm-accept</code> para serializar
+    el acceso a las conexiones entrantes cuando est&aacute; sujeto al problema del
+    "reba&ntilde;o atronador" (thundering herd) (en general, cuando hay m&uacute;ltiples sockets
+    a la escucha). Los aspectos de implementaci&oacute;n de este mutex se pueden configurar con la
+    directiva <code class="directive"><a href="../mod/core.html#mutex">Mutex</a></code>. La documentaci&oacute;n sobre
+    <a href="../misc/perf-tuning.html">sugerencias de rendimiento</a>
+    contiene informaci&oacute;n adicional sobre este mutex.</p>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../de/mod/worker.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="../en/mod/worker.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/worker.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/worker.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/worker.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../tr/mod/worker.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

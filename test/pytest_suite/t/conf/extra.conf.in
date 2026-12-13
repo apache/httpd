@@ -898,6 +898,7 @@ LimitRequestFields    32
   Alias /modules/ldap/search @DocumentRoot@
   Alias /modules/ldap/subreq @DocumentRoot@
   Alias /modules/ldap/target @DocumentRoot@
+  Alias /modules/ldap/dn @DocumentRoot@
 
   # Simple user lookup
   <Location /modules/ldap/simple>
@@ -936,6 +937,19 @@ LimitRequestFields    32
      AuthLDAPBindDN "cn=httpd,dc=example,dc=com"
      AuthLDAPBindPassword mod_authnz_ldap
      Require ldap-search cn=Subgroup
+  </Location>
+
+  # Require ldap-dn with a server side DN comparison: only uid=alpha
+  # matches, whether or not the comparison result is cached.
+  <Location /modules/ldap/dn>
+     AuthLDAPURL "ldap://localhost:8389/dc=example,dc=com?uid"
+     AuthLDAPBindDN "cn=httpd,dc=example,dc=com"
+     AuthLDAPBindPassword mod_authnz_ldap
+     AuthLDAPCompareDNOnServer on
+     AuthType Basic
+     AuthName ldap-dn@httpd.apache.org
+     AuthBasicProvider ldap
+     Require ldap-dn uid=alpha,dc=example,dc=com
   </Location>
 
   # Subrequest issued from the fixups phase (mod_rewrite -U) into a second

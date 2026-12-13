@@ -1,0 +1,413 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>motorz - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>MPM de Apache motorz</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/motorz.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/motorz.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/motorz.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Un m&oacute;dulo de multiprocesamiento (MPM) ligero, r&aacute;pido y autocontenido,
+basado en eventos, construido sobre el pollset y el pool de hilos de APR, especialmente adecuado como proxy inverso</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>mpm_motorz_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>motorz.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>El m&oacute;dulo de multiprocesamiento (MPM) <code class="module"><a href="../mod/motorz.html">motorz</a></code> es una
+    implementaci&oacute;n as&iacute;ncrona basada en eventos. Combina un pool fijo de
+    procesos hijos al estilo de prefork con un n&uacute;cleo de eventos construido sobre
+    el pollset de <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a> y un pool de hilos compartido. Cada hijo
+    ejecuta uno o varios hilos <dfn>poller</dfn> dedicados que vigilan sockets
+    y temporizadores, despachando los eventos de E/S listos y los temporizadores vencidos a un
+    pool de hilos trabajadores. Los trabajadores nunca hacen poll; solo procesan el
+    trabajo de conexi&oacute;n/petici&oacute;n que se les empuja.</p>
+
+    <p>El objetivo de dise&ntilde;o es un MPM r&aacute;pido, eficiente, &uacute;nico y compacto que se ejecute en
+    plataformas Unix modernas apoy&aacute;ndose en APR tanto como sea posible, sin dejar de
+    soportar el manejo as&iacute;ncrono de conexiones necesario para un keep-alive eficiente y
+    HTTP/2.</p>
+
+    <p>Para usar el MPM <code class="module"><a href="../mod/motorz.html">motorz</a></code>, a&ntilde;ada
+      <code>--with-mpm=motorz</code> a los argumentos del script
+      <code class="program"><a href="../programs/configure.html">configure</a></code> al compilar <code class="program"><a href="../programs/httpd.html">httpd</a></code>, o
+      comp&iacute;lelo como un m&oacute;dulo cargable con
+      <code>--enable-mpms-shared=motorz</code>.</p>
+
+
+    <p>Cuando se compila como un m&oacute;dulo DSO, puede cargarse con:</p>
+
+    <pre class="prettyprint lang-config">LoadModule mpm_motorz_module modules/mod_mpm_motorz.so</pre>
+
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#how-it-works">C&oacute;mo funciona</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#async-connections">Manejo as&iacute;ncrono de conexiones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#graceful-stop">Parada y reinicio ordenados</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#scoreboard">Scoreboard y mod_status</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limitations">Plataformas y limitaciones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#admission-control">Control de admisi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#relationship">Relaci&oacute;n con otros MPM</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#coredumpdirectory">CoreDumpDirectory</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#enableexceptionhook">EnableExceptionHook</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#gracefulshutdowntimeout">GracefulShutdownTimeout</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#group">Group</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listen">Listen</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listenbacklog">ListenBacklog</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxmemfree">MaxMemFree</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#pidfile">PidFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#pollersperchild">PollersPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#scoreboardfile">ScoreBoardFile</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#sendbuffersize">SendBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#serverlimit">ServerLimit</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#startservers">StartServers</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadlimit">ThreadLimit</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadsperchild">ThreadsPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#user">User</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=motorz">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=motorz">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../mpm.html">M&oacute;dulos de multiprocesamiento (MPM)</a></li>
+<li><a href="event.html">El MPM event</a></li>
+<li><a href="worker.html">El MPM worker</a></li>
+<li><a href="prefork.html">El MPM prefork</a></li>
+<li><a href="../bind.html">Establecer qu&eacute; direcciones y puertos usa Apache HTTP Server</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="how-it-works">C&oacute;mo funciona <a title="Enlace permanente" href="#how-it-works" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/motorz.html">motorz</a></code> usa prefork como marco para la gesti&oacute;n de
+    procesos y un n&uacute;cleo de eventos para el manejo de conexiones. Un &uacute;nico proceso
+    de control (el padre) lanza un n&uacute;mero fijo de procesos hijos, tal y como establece
+    la directiva <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code>.
+    A diferencia de <code class="module"><a href="../mod/worker.html">worker</a></code> y <code class="module"><a href="../mod/event.html">event</a></code>, el n&uacute;mero de
+    hijos no var&iacute;a con la carga: <code class="module"><a href="../mod/motorz.html">motorz</a></code> mantiene un
+    pool est&aacute;tico, reemplazando los hijos uno por uno a medida que terminan. La concurrencia
+    dentro de un host se escala a&ntilde;adiendo hilos trabajadores
+    (<code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>) y, cuando
+    la ruta de poll/dispatch es el cuello de botella, hilos poller
+    (<code class="directive">PollersPerChild</code>), en lugar de generando m&aacute;s
+    procesos.</p>
+
+    <p>Cada proceso hijo ejecuta:</p>
+    <ul>
+        <li><strong>Uno o varios hilos poller.</strong> Cada poller posee su
+        propio pollset, su propio anillo de temporizadores (con un mutex de protecci&oacute;n) y su
+        propia lista de reciclaje de pool de transacciones sin bloqueos, de modo que los pollers nunca compiten
+        entre s&iacute;. Un poller hace poll, despacha los eventos de E/S listos y los
+        temporizadores vencidos al pool de trabajadores y (en el caso del poller que posee los
+        sockets de escucha) acepta nuevas conexiones. El n&uacute;mero de pollers se controla
+        con <code class="directive">PollersPerChild</code>.</li>
+
+        <li><strong>Un pool compartido de hilos trabajadores</strong>
+        (<code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>) que ejecutan
+        el procesamiento real de conexiones y peticiones que se les empuja. Los trabajadores
+        nunca hacen poll.</li>
+
+        <li><strong>Un supervisor</strong> (el hilo principal del hijo) que
+        vigila <code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>
+        y la tuber&iacute;a de muerte / generaci&oacute;n, indica a los pollers que se detengan
+        progresivamente, y luego se une a ellos al salir.</li>
+    </ul>
+
+    <p>Una conexi&oacute;n se asigna a un poller en el momento de aceptarse (round-robin) y
+    queda vinculada a &eacute;l durante toda su vida: se rearma en, y expira en, el pollset
+    y el anillo de temporizadores de ese poller. Usar varios pollers eleva el
+    l&iacute;mite de rendimiento de un &uacute;nico hilo de poll, de modo que la aceptaci&oacute;n, el despacho de eventos y
+    la expiraci&oacute;n de temporizadores escalan con <code class="directive">PollersPerChild</code> en lugar de quedar
+    serializados en un &uacute;nico hilo.</p>
+
+    <p>Aunque el proceso padre normalmente se inicia como <code>root</code> en
+    Unix para poder enlazar al puerto 80, los procesos e hilos hijos son
+    lanzados por el servidor como un usuario con menos privilegios. Las
+    directivas <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> y
+    <code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code> se usan para establecer
+    los privilegios de los procesos hijos de Apache HTTP Server. Los procesos
+    hijos deben poder leer todo el contenido que se va a servir, pero
+    deben tener tan pocos privilegios adicionales como sea posible.</p>
+
+    <p><code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>
+    controla con qu&eacute; frecuencia el servidor recicla procesos, retirando los antiguos
+    y lanzando otros nuevos.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="async-connections">Manejo as&iacute;ncrono de conexiones <a title="Enlace permanente" href="#async-connections" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/motorz.html">motorz</a></code> se presenta a s&iacute; mismo como un MPM as&iacute;ncrono. Cuando un
+    trabajador termina la fase activa de una conexi&oacute;n (por ejemplo, una
+    conexi&oacute;n HTTP keep-alive entre peticiones, o una conexi&oacute;n esperando
+    m&aacute;s E/S), devuelve el socket a su poller en lugar de mantener ocupado un
+    hilo trabajador de forma inactiva. El poller espera el siguiente evento en ese socket,
+    acotado por el <code class="directive"><a href="../mod/mpm_common.html#timeout">Timeout</a></code> configurado,
+    y vuelve a despachar la conexi&oacute;n a un trabajador solo cuando hay trabajo que hacer.
+    Esto libera a los hilos trabajadores de las conexiones keep-alive inactivas y es lo que
+    permite un manejo eficiente de HTTP/2, donde la conexi&oacute;n maestra se devuelve
+    al MPM entre peticiones.</p>
+
+    <p>El cierre diferido (lingering close) tambi&eacute;n es no bloqueante: en lugar de bloquear un
+    trabajador durante el tiempo de espera de cierre diferido, el socket en proceso de vaciado se devuelve
+    al bucle de poll con un tiempo de espera de cierre diferido acotado, de modo que el trabajador
+    vuelve al pool de inmediato.</p>
+
+    <p>Se admite el uso de m&oacute;dulos que hacen una conexi&oacute;n completamente as&iacute;ncrona (suspendi&eacute;ndola
+    y reanud&aacute;ndola m&aacute;s tarde); una conexi&oacute;n suspendida se aparca y
+    se rearma en su poller propietario cuando se reanuda. Igual que en el MPM
+    <code class="module"><a href="../mod/event.html">event</a></code>, a un m&oacute;dulo que se registra para los hooks
+    <code>suspend_connection</code> y <code>resume_connection</code> se le notifica en el hilo trabajador que aparca
+    una conexi&oacute;n (entre peticiones, o mientras espera E/S o a que se vac&iacute;e la salida)
+    y de nuevo en el hilo trabajador que la reanuda, que no tiene por qu&eacute; ser
+    el mismo hilo. Los callbacks gen&eacute;ricos de temporizador y poll de la interfaz del MPM
+    (<code>ap_mpm_register_timed_callback()</code> y
+    <code>ap_mpm_register_poll_callback()</code>) no se ofrecen: devuelven
+    <code>APR_ENOTIMPL</code>, y un m&oacute;dulo tiene que lidiar con eso.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="graceful-stop">Parada y reinicio ordenados <a title="Enlace permanente" href="#graceful-stop" class="permalink">&para;</a></h2>
+    <p>Cuando se solicita a un hijo que se detenga de forma ordenada (un reinicio o parada
+    ordenados, o al alcanzar <code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>)
+    deja de aceptar conexiones, cierra las conexiones keep-alive inactivas, y
+    permite que todas las dem&aacute;s conexiones, incluidas las respuestas que a&uacute;n se est&aacute;n escribiendo,
+    terminen antes de salir. Una generaci&oacute;n anterior conserva por tanto sus ranuras de
+    proceso hasta que sus conexiones terminan, raz&oacute;n por la cual
+    <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code> debe dejar espacio para
+    ambas generaciones. <code class="directive"><a href="../mod/mpm_common.html#gracefulshutdowntimeout">GracefulShutdownTimeout</a></code>
+    acota cu&aacute;nto tiempo espera el padre en una parada ordenada.</p>
+
+    <p>Si cada ranura est&aacute; ocupada por un hijo en proceso de vaciado, el padre no puede iniciar un
+    sustituto, y mientras no tenga ning&uacute;n hijo de la generaci&oacute;n actual, nada
+    acepta nuevas conexiones: estas esperan hasta que termina un hijo en proceso de vaciado. Esto
+    requiere conexiones que sobreviven a varios reinicios consecutivos, como
+    descargas largas. El padre registra "scoreboard is full" cuando esto ocurre; eleve
+    <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code>.</p>
+
+    <p>Un hijo no impone un plazo propio mientras se vac&iacute;a. A una
+    conexi&oacute;n que todav&iacute;a est&aacute; escribiendo una respuesta, o que est&aacute; esperando E/S para un
+    m&oacute;dulo que la gestiona de forma as&iacute;ncrona, se le da tiempo hasta que termina o hasta que
+    expira el <code class="directive"><a href="../mod/mpm_common.html#timeout">Timeout</a></code> configurado, de modo que un
+    reinicio ordenado puede tardar tanto como la m&aacute;s larga de esas conexiones.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="scoreboard">Scoreboard y mod_status <a title="Enlace permanente" href="#scoreboard" class="permalink">&para;</a></h2>
+    <p>Una conexi&oacute;n no est&aacute; vinculada a un hilo, por lo que las ranuras por hilo del scoreboard
+    representan a los hilos trabajadores. Un trabajador informa de la conexi&oacute;n que est&aacute;
+    procesando a trav&eacute;s de su ranura y pone la ranura de nuevo en estado listo cuando termina
+    con ella; una conexi&oacute;n aparcada en un poller (keep-alive, finalizaci&oacute;n de escritura,
+    cierre diferido, esperando E/S) no ocupa ninguna ranura. Los recuentos de trabajadores
+    ocupados e inactivos en <code class="module"><a href="../mod/mod_status.html">mod_status</a></code> reflejan por tanto los hilos
+    trabajadores, igual que ocurre en los dem&aacute;s MPM con hilos.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limitations">Plataformas y limitaciones <a title="Enlace permanente" href="#limitations" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/motorz.html">motorz</a></code> se ejecuta en plataformas tipo Unix cuyo APR admite
+    hilos y que pueden usar un pollset seguro para hilos (kqueue, event ports o
+    epoll). No est&aacute; disponible en Windows, NetWare ni OS/2.</p>
+    <ul>
+      <li>La directiva <code class="directive"><a href="../mod/mpm_common.html#threadstacksize">ThreadStackSize</a></code>
+      se ignora (se registra una advertencia): los hilos trabajadores proceden de
+      un pool de hilos de APR, que no permite establecer su tama&ntilde;o de pila.</li>
+      <li>No hay mutex de aceptaci&oacute;n. Los sockets de escucha son no bloqueantes y
+      se sondean con poll, por lo que el poller que los posee en cada proceso hijo se despierta por
+      cada nueva conexi&oacute;n. Se acepta un valor <code>Mutex accept</code>, pero
+      no tiene efecto.</li>
+      <li>No existen los controles
+      <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code>,
+      <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code> ni
+      <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>,
+      como se ha descrito arriba.</li>
+    </ul>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="admission-control">Control de admisi&oacute;n <a title="Enlace permanente" href="#admission-control" class="permalink">&para;</a></h2>
+    <p>Para mantener a un hijo a salvo bajo sobrecarga, <code class="module"><a href="../mod/motorz.html">motorz</a></code> aplica
+    contrapresi&oacute;n sobre el listener. El poller que posee los sockets de escucha los
+    elimina de su pollset y deja de aceptar, y los vuelve a a&ntilde;adir cuando
+    hay espacio de nuevo, en dos situaciones:</p>
+    <ul>
+      <li>el pool de trabajadores est&aacute; saturado, a juzgar por sus recuentos de hilos
+          inactivos, pendientes y activos, con hist&eacute;resis para evitar activar y
+          desactivar repetidamente los listeners;</li>
+      <li>el hijo mantiene tantas conexiones como permite
+          <code class="directive">AsyncRequestWorkerFactor</code>. Las conexiones
+          que est&aacute;n inactivas en keep-alive, esperando E/S o escribiendo una respuesta
+          no usan ning&uacute;n hilo trabajador, por lo que el pool de trabajadores por s&iacute; solo no puede
+          limitarlas.</li>
+    </ul>
+    <p>Las conexiones que no se aceptan esperan en el backlog de escucha (vea
+    <code class="directive"><a href="../mod/mpm_common.html#listenbacklog">ListenBacklog</a></code>). Otros usos de memoria,
+    como la lectura de una petici&oacute;n grande, no se limitan por esto.</p>
+
+    <div class="note"><h3>ThreadsPerChild y el control de admisi&oacute;n</h3>
+    <p>Dado que la marca de bajo nivel del control de admisi&oacute;n es una fracci&oacute;n de
+    <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>, valores muy peque&ntilde;os
+    (en particular <code>ThreadsPerChild 1</code>) hacen que los listeners se
+    reactiven solo cuando la cola de trabajo est&aacute; completamente vac&iacute;a, lo que degrada
+    seriamente el rendimiento. Se recomienda encarecidamente un valor de
+    <code>ThreadsPerChild</code> de al menos 4; el servidor registra una advertencia para
+    un valor de 1.</p>
+    </div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="relationship">Relaci&oacute;n con otros MPM <a title="Enlace permanente" href="#relationship" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/motorz.html">motorz</a></code> usa prefork para la gesti&oacute;n de procesos y un pool de
+    hilos de APR para los trabajadores, con pollers que despachan trabajo a ese pool. Esto
+    es distinto del dise&ntilde;o listener/worker/fdqueue de <code class="module"><a href="../mod/event.html">event</a></code>,
+    en el que los propios hilos trabajadores vuelven a armar un pollset
+    compartido y seguro para hilos.</p>
+
+    <p>Que m&aacute;s pollers ayuden o no depende de la carga de trabajo. Si los hilos
+    trabajadores son el cuello de botella de CPU&mdash;lo habitual para el procesamiento
+    real de peticiones&mdash;los hilos poller no son el factor limitante, y un valor
+    de <code class="directive">PollersPerChild</code> por encima de uno o dos aporta poco. El
+    dise&ntilde;o de m&uacute;ltiples pollers elimina el l&iacute;mite <em>estructural</em> de un &uacute;nico
+    hilo de <code class="module"><a href="../mod/motorz.html">motorz</a></code>, pero el rendimiento por host sigue estando
+    gobernado por la CPU de los trabajadores.</p>
+
+    <div class="note"><h3>Sin escalado din&aacute;mico de procesos</h3>
+    <p>A diferencia de <code class="module"><a href="../mod/worker.html">worker</a></code> y <code class="module"><a href="../mod/event.html">event</a></code>,
+    <code class="module"><a href="../mod/motorz.html">motorz</a></code> no escala el n&uacute;mero de procesos hijos con la
+    carga. El pool de procesos es fijo, seg&uacute;n
+    <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code>.
+    <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code> solo acota el
+    n&uacute;mero de ranuras de proceso, incluidas las que mantienen los hijos antiguos que
+    todav&iacute;a est&aacute;n terminando conexiones tras un reinicio ordenado; por defecto toma
+    el mayor de 16 y el doble de
+    <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code> y, igual que
+    <code class="directive"><a href="../mod/mpm_common.html#threadlimit">ThreadLimit</a></code>, no puede cambiarse
+    durante un reinicio. No existen los controles
+    <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code> /
+    <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code> /
+    <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>.
+    Escale la concurrencia con
+    <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> (y, si la
+    ruta de poll se satura, con <code class="directive">PollersPerChild</code>).</p>
+    </div>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="asyncrequestworkerfactor">Directiva <span id="AsyncRequestWorkerFactor">AsyncRequestWorkerFactor</span> <a title="Enlace permanente" href="#asyncrequestworkerfactor" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Limita las conexiones concurrentes por proceso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AsyncRequestWorkerFactor <var>factor</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AsyncRequestWorkerFactor 2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/motorz.html">motorz</a></code></td></tr>
+</table>
+    <p>Esta directiva tiene el mismo significado que en el MPM
+    <code class="module"><a href="../mod/event.html">event</a></code>. Un <strong>proceso</strong> solo acepta nuevas conexiones mientras
+    el n&uacute;mero de conexiones que mantiene, sin contar las que est&aacute;n en cierre diferido, sea
+    menor que:</p>
+
+    <p class="indent"><strong>
+        <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> +
+        (<code class="directive">AsyncRequestWorkerFactor</code> *
+        <var>n&uacute;mero de trabajadores inactivos</var>)
+    </strong></p>
+
+    <p>La mayor&iacute;a de las conexiones que mantiene un hijo normalmente est&aacute;n inactivas y no usan
+    ning&uacute;n hilo trabajador, raz&oacute;n por la cual el l&iacute;mite es mayor que el n&uacute;mero de
+    hilos. Los valores por debajo de 1 se elevan a 1.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="pollersperchild">Directiva <span id="PollersPerChild">PollersPerChild</span> <a title="Enlace permanente" href="#pollersperchild" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero de hilos poll por proceso hijo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PollersPerChild <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>PollersPerChild 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/motorz.html">motorz</a></code></td></tr>
+</table>
+    <p>La directiva <code class="directive">PollersPerChild</code> establece el n&uacute;mero de
+    hilos poller creados en cada proceso hijo. Cada poller posee su propio
+    pollset, anillo de temporizadores y lista de reciclaje de conexiones, y gestiona una porci&oacute;n de
+    las conexiones del hijo. Como cada hilo poller acepta conexiones y
+    despacha de forma independiente los eventos de E/S listos y los vencimientos de
+    temporizadores al pool de trabajadores, a&ntilde;adir pollers eleva la tasa a la que un
+    &uacute;nico proceso hijo puede gestionar estas operaciones en paralelo en lugar de
+    serializarlas en un &uacute;nico hilo de poll.</p>
+
+    <p>Un valor de <code>0</code> (el valor por defecto) significa <em>auto</em>: el n&uacute;mero
+    de pollers se deriva del n&uacute;mero de CPU en l&iacute;nea, acotado a un m&aacute;ximo
+    predefinido. En todos los casos, el n&uacute;mero de pollers se limita de modo que nunca
+    supere <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> y nunca
+    sea menor que uno.</p>
+
+    <p>Dado que el despacho de eventos raramente es el cuello de botella en el procesamiento
+    real de peticiones&mdash;normalmente lo es la CPU de los trabajadores&mdash;los valores por
+    encima de uno o dos raramente mejoran el rendimiento. Elevar <code class="directive">PollersPerChild</code>
+    es &uacute;til principalmente para cargas de trabajo dominadas por una rotaci&oacute;n de conexiones muy alta o por
+    un gran n&uacute;mero de conexiones inactivas basadas en eventos, donde la propia ruta de poll/aceptaci&oacute;n
+    se convierte en el l&iacute;mite.</p>
+
+    <div class="note"><h3>Ejemplo</h3>
+    <pre class="prettyprint lang-config">StartServers       2
+ThreadsPerChild   64
+ThreadLimit       64
+PollersPerChild    2</pre>
+
+    </div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/motorz.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/motorz.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/motorz.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

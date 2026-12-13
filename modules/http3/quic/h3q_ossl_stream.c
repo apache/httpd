@@ -62,6 +62,12 @@ h3q_write_result h3q_stream_write(h3q_stream* st, const h3q_vec* vec, size_t nve
     return res;
 }
 
+/* OpenSSL exposes no per-stream window: its stream buffer stands in. */
+int h3q_stream_window_open(h3q_stream* st)
+{
+    return !h3q_stream_is_write_blocked(st);
+}
+
 int h3q_stream_is_write_blocked(h3q_stream* st)
 {
     SSL* ssl = (SSL*)st;

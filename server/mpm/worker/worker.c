@@ -537,9 +537,13 @@ static void clean_child_exit(int code)
     _exit(code);
 }
 
+/* The child's SIGTERM handler until child_main() handles signals itself:
+ * clean_child_exit() is not async-signal-safe and nothing needs cleaning
+ * that early (as in mpm_event, PR 70267).
+ */
 static void just_die(int sig)
 {
-    clean_child_exit(0);
+    _exit(0);
 }
 
 /*****************************************************************

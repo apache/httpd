@@ -1,0 +1,241 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="fr"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>a2md - Afficher et manipuler les domaines g&eacute;r&eacute;s par Apache httpd - Serveur HTTP Apache Version 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body id="manual-page"><div id="page-header">
+<p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
+<p class="apache">Serveur HTTP Apache Version 2.5</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Programs</a></div><div id="page-content"><div id="preamble"><h1>a2md - Afficher et manipuler les domaines g&eacute;r&eacute;s par Apache httpd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Langues Disponibles: </span><a href="../en/programs/a2md.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../fr/programs/a2md.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+
+    <p>L&rsquo;utilitaire <code class="program"><a href="../programs/a2md.html">a2md</a></code> permet de configurer et mettre &agrave;
+    jour les domaines g&eacute;r&eacute;s avec le module mod_md pour le serveur HTTP Apache.
+    Les domaines g&eacute;r&eacute;s sont des serveurs virtuels qui obtiennent et renouvellent
+    automatiquement les certificats TLS depuis un serveur ACME.</p>
+</div>
+<div id="quickview"><ul id="toc"><li><img alt="" src="../images/down.gif"> <a href="#synopsis">Synopsis</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#options">Options</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#acme_command">Commandes du serveur ACME</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#add_command">Ajout d&rsquo;un domaine g&eacute;r&eacute;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#update_command">Mise &agrave; jour des domaines g&eacute;r&eacute;s</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#drive_command">Pilotage des domaines g&eacute;r&eacute;s</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#list_command">Lister les domaines g&eacute;r&eacute;s</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#store_command">Manipuler le magasin MD</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="synopsis">Synopsis <a title="Lien permanent" href="#synopsis" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md</strong> [<strong>options</strong>]
+    {<strong>acme | add | update | drive | list | store</strong>}
+    [<strong>cmd_options</strong>] [<strong>args</strong>]</code></p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="options">Options <a title="Lien permanent" href="#options" class="permalink">&para;</a></h2>
+    <dl>
+        <dt><code>{-a|--acme} <var>arg</var></code></dt>
+        <dd>L&rsquo;URL du r&eacute;pertoire du serveur ACME</dd>
+
+        <dt><code>{-d|--dir} <var>arg</var></code></dt>
+        <dd>R&eacute;pertoire des donn&eacute;es de fichier</dd>
+
+        <dt><code>{-h|--help}</code></dt>
+        <dd>Afficher un message d&rsquo;aide</dd>
+
+        <dt><code>{-j|--json}</code></dt>
+        <dd>Produire une sortie JSON</dd>
+
+        <dt><code>{-p|--proxy} <var>arg</var></code></dt>
+        <dd>Utiliser l&rsquo;URL du mandataire HTTP</dd>
+
+        <dt><code>{-q|--quiet}</code></dt>
+        <dd>Produire une sortie moins prolixe</dd>
+
+        <dt><code>{-t|--terms} <var>arg</var></code></dt>
+        <dd>Vous acceptez les conditions d&rsquo;utilisation (URL)</dd>
+
+        <dt><code>{-v|--verbose}</code></dt>
+        <dd>Produire une sortie plus prolixe</dd>
+
+        <dt><code>{-V|--version}</code></dt>
+        <dd>Afficher le num&eacute;ro de version</dd>
+
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="acme_command">Commandes du serveur ACME <a title="Lien permanent" href="#acme_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md acme</strong>
+    {newreg | delreg | agree | authz | validate}
+    [opts] [args]</code></p>
+
+    <p>Exp&eacute;rimentez avec le serveur ACME. Pour la plupart des commandes, vous
+    devrez sp&eacute;cifier l&rsquo;URL du r&eacute;pertoire du serveur ACME.</p>
+
+    <dl>
+        <dt><code><strong>newreg</strong> <var>contact-uri</var> [<var>contact-uri</var> ...]</code></dt>
+        <dd>Enregistrer un nouveau compte sur le serveur ACME avec le
+	<var>contact-uri</var> sp&eacute;cifi&eacute; (email)</dd>
+
+        <dt><code><strong>delreg</strong> <var>account</var></code></dt>
+        <dd>Supprimer le compte ACME <var>account</var> existant</dd>
+
+        <dt><code><strong>agree</strong> <var>account</var></code></dt>
+        <dd>Accepter les conditions d&rsquo;utilisation de ACME</dd>
+
+        <dt><code><strong>authz</strong> <var>account</var> <var>domain</var></code></dt>
+        <dd>Demander une nouvelle autorisation pour le compte
+	<var>account</var>et le domaine <var>domain</var></dd>
+
+        <dt><code><strong>validate</strong> <var>account</var></code></dt>
+        <dd>Valider l&rsquo;existence du compte <var>account</var></dd>
+
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="add_command">Ajout d&rsquo;un domaine g&eacute;r&eacute; <a title="Lien permanent" href="#add_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md add</strong>
+    [opts] domain [domain ...]</code></p>
+
+    <p>Ajouter un nouveau domaine g&eacute;r&eacute;. Ne doit pas interf&eacute;rer avec les domaines
+    existants.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="update_command">Mise &agrave; jour des domaines g&eacute;r&eacute;s <a title="Lien permanent" href="#update_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md update</strong>
+    <var>name</var> [opts] {domains | ca | account | contacts | agreement}</code></p>
+
+    <p>Mettre &agrave; jour les propri&eacute;t&eacute;s d&rsquo;un domaine g&eacute;r&eacute;, o&ugrave; <var>name</var> fait
+    partie des domaines g&eacute;r&eacute;s qui vont &ecirc;tre mis &agrave; jour.</p>
+
+    <p>L&rsquo;URL du serveur ACME peut aussi &ecirc;tre mis &agrave; jour si l&rsquo;option
+    <code>-a|--acme</code> est pr&eacute;sente.</p>
+
+    <dl>
+        <dt><code><strong>domains</strong> <var>dname</var> [<var>dname</var> ...]</code></dt>
+        <dd>Mise &agrave; jour d&rsquo;un domaine o&ugrave; <var>dname</var> est le nom d&rsquo;un domaine
+	qui va &ecirc;tre mis &agrave; jour.</dd>
+
+        <dt><code><strong>ca</strong> <var>url</var> [<var>proto</var>]</code></dt>
+        <dd>L&rsquo;<var>URL</var> auquel le CA offre ses services. Seul le
+	<var>proto</var> ACME (LetsEncrypt) est actuellement impl&eacute;ment&eacute;.</dd>
+
+        <dt><code><strong>account</strong></code></dt>
+        <dd>Le nom du compte sur le serveur ACME correspondant.</dd>
+
+        <dt><code><strong>contacts</strong> <var>email</var> [<var>email</var> ...]</code></dt>
+        <dd>L&rsquo;adresse de contact qui sera utilis&eacute;e par le serveur ACME pour vous
+	informer des renouvellements ou des modifications des conditions
+	d&rsquo;utilisation.</dd>
+
+        <dt><code><strong>agreement</strong> <var>URI</var></code></dt>
+        <dd>L&rsquo;URI pointant vers les conditions d&rsquo;utilisation du serveur ACME.</dd>
+
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="drive_command">Pilotage des domaines g&eacute;r&eacute;s <a title="Lien permanent" href="#drive_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md drive</strong>
+    [<var>md ...</var>] [<var>options ...</var>]</code></p>
+
+    <p>Piloter tous les domaines g&eacute;r&eacute;s ou seulement ceux sp&eacute;cifi&eacute;s pour qu&rsquo;ils
+    soient compl&egrave;tement valables.</p>
+
+    <dl>
+        <dt><code>{-c|--challenge} <var>arg</var></code></dt>
+        <dd>Quel type de n&eacute;gociation (challenge) utiliser</dd>
+
+        <dt><code>{-f|--force} <var>arg</var></code></dt>
+        <dd>Forcer le pilotage du domaine g&eacute;r&eacute;, m&ecirc;me s&rsquo;il semble valable</dd>
+
+        <dt><code>{-r|--reset} <var>arg</var></code></dt>
+        <dd>R&eacute;initialiser toute donn&eacute;e de test (staging data) pour le domaine
+	g&eacute;r&eacute;</dd>
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="list_command">Lister les domaines g&eacute;r&eacute;s <a title="Lien permanent" href="#list_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md list</strong></code></p>
+
+    <p>Lister tous les domaines g&eacute;r&eacute;s.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="store_command">Manipuler le magasin MD <a title="Lien permanent" href="#store_command" class="permalink">&para;</a></h2>
+    <p><code><strong>a2md store</strong>
+    {add | remove | list | update}
+    [<var>opts</var>] [<var>args</var>]</code></p>
+
+    <p>Manipuler le magasin MD</p>
+
+    <dl>
+        <dt><code><strong>add</strong> <var>dns</var> [<var>dns</var> ...]</code></dt>
+        <dd>Ajouter un nouveau dns de domaine g&eacute;r&eacute; incluant tous les noms de domaine
+	suppl&eacute;mentaires</dd>
+
+        <dt><code><strong>remove</strong> [{-f | --force}] <var>name</var> [<var>name</var> ...]</code></dt>
+        <dd>Supprimer les domaines g&eacute;r&eacute;s sp&eacute;cifi&eacute;s par <var>name</var> du
+	magasin. Si l&rsquo;option <code>-f</code> ou <code>--force</code> est
+	sp&eacute;cifi&eacute;e, forcer la suppression du domaine g&eacute;r&eacute; &mdash;&nbsp;ignorer
+	silencieusement les domaines manquants</dd>
+
+        <dt><code><strong>list</strong></code></dt>
+        <dd>Lister tous les domaines g&eacute;r&eacute;s du magasin</dd>
+
+        <dt><code><strong>update</strong> <var>name</var>
+        [<var>domains</var> <var>dname</var> [<var>dname</var> ...]]</code></dt>
+        <dd>Si <var>domains</var> est sp&eacute;cifi&eacute; suivi d&rsquo;un ou plusieurs domaines,
+	le magasin MD sera mis &agrave; jour avec ces domaines. L&rsquo;URL du serveur ACME
+	peut aussi &ecirc;tre mis &agrave; jour si l&rsquo;option <code>-a</code> ou
+	<code>--acme</code> est pr&eacute;sente.</dd>
+
+    </dl>
+</div></div>
+<div class="bottomlang">
+<p><span>Langues Disponibles: </span><a href="../en/programs/a2md.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../fr/programs/a2md.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

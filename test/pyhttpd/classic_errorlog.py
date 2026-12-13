@@ -60,7 +60,9 @@ PER_FILE = {
     "test_basicauth.py": (["AH01618", "AH10096", "AH10158"], [_SSL_NOEXT]),
     "test_cgi.py": (["AH01215", "AH01266", "AH10599"], [
         r".*End of script output before headers: bogus",
-        r".*malformed header from script 'bogus-sh.sh'"]),
+        r".*malformed header from script 'bogus-sh.sh'",
+        # POSTed to, but exits without reading the body: EPIPE if it's quick
+        r".*AH02651: Error writing request body to script .*/bogus-perl\.pl"]),
     # 400: test_dav_mswdv_null_deref on a server without r1939426 (2.4.x)
     "test_dav.py": (["AH10484", "AH10619"], [
         r".*\[dav:error\].* \[(400|404|423), #0\]"]),
@@ -86,7 +88,7 @@ PER_FILE = {
     "test_proxy.py": (["AH02229"], []),
     "test_proxy_balancer.py": ([
         "AH00957", "AH00959", "AH01114", "AH01170", "AH01171", "AH10187"], []),
-    "test_proxy_beacon.py": (["AH01170"], []),
+    "test_proxy_beacon.py": (["AH01170", "AH01171"], []),
     "test_proxy_beacon_input.py": (["AH10187"], []),
     "test_proxy_hcheck.py": (["AH10187"], []),
     "test_remoteip.py": (["AH03499"], []),

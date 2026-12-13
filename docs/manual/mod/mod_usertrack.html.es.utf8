@@ -1,0 +1,308 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_usertrack - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_usertrack</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_usertrack.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_usertrack.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_usertrack.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>
+Registro de tipo <em>clickstream</em> de la actividad del usuario en un sitio
+</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>usertrack_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_usertrack.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Proporciona un seguimiento del usuario a trav&eacute;s de su sitio web mediante
+    cookies del navegador.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#logging">Registro</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cookiedomain">CookieDomain</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookieexpires">CookieExpires</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookiehttponly">CookieHTTPOnly</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookiename">CookieName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookiesamesite">CookieSameSite</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookiesecure">CookieSecure</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookiestyle">CookieStyle</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookietracking">CookieTracking</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_usertrack">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_usertrack">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logging">Registro <a title="Enlace permanente" href="#logging" class="permalink">&para;</a></h2>
+
+
+    <p><code class="module"><a href="../mod/mod_usertrack.html">mod_usertrack</a></code> establece una cookie que puede registrarse
+    mediante los formatos de registro configurables de <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code>:</p>
+
+    <pre class="prettyprint lang-config">LogFormat "%{Apache}n %r %t" usertrack
+CustomLog "logs/clickstream.log" usertrack</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiedomain">Directiva <span id="CookieDomain">CookieDomain</span> <a title="Enlace permanente" href="#cookiedomain" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El dominio al que se aplica la cookie de seguimiento</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieDomain <em>domain</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+</table>
+
+    <p>Esta directiva controla el establecimiento del dominio al que
+    se aplica la cookie de seguimiento. Si no est&aacute; presente, no se
+    incluye ning&uacute;n dominio en el campo de cabecera de la cookie.</p>
+
+    <p>La cadena de dominio <strong>debe</strong> comenzar con un punto, y
+    <strong>debe</strong> incluir al menos un punto incrustado. Es decir,
+    <code>.example.com</code> es v&aacute;lido, pero <code>www.example.com</code> y
+    <code>.com</code> no lo son.</p>
+
+    <div class="note">La mayor&iacute;a de los navegadores en uso actualmente no permiten establecer
+    cookies para un dominio de nivel superior de dos partes, como
+    <code>.co.uk</code>, aunque tal dominio aparentemente cumple los requisitos
+    anteriores.<br>
+
+    Estos dominios son equivalentes a dominios de nivel superior como
+    <code>.com</code>, y permitir tales cookies puede ser un riesgo de
+    seguridad. Por lo tanto, si est&aacute; bajo un dominio de nivel superior de dos
+    partes, deber&iacute;a seguir usando su dominio real, como lo har&iacute;a con cualquier
+    otro dominio de nivel superior (por ejemplo <code>.example.co.uk</code>).
+    </div>
+
+    <pre class="prettyprint lang-config">CookieDomain .example.com</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookieexpires">Directiva <span id="CookieExpires">CookieExpires</span> <a title="Enlace permanente" href="#cookieexpires" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo de caducidad de la cookie de seguimiento</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieExpires <em>expiry-period</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+</table>
+    <p>Cuando se usa, esta directiva establece un tiempo de caducidad en la
+    cookie generada por el m&oacute;dulo usertrack. El <em>expiry-period</em>
+    puede indicarse como un n&uacute;mero de segundos, o en un formato como
+    "2 weeks 3 days 7 hours". Las denominaciones v&aacute;lidas son:
+    years, months, weeks, days, hours, minutes y seconds. Si el tiempo
+    de caducidad se expresa en cualquier formato que no sea un &uacute;nico n&uacute;mero
+    que indique el n&uacute;mero de segundos, debe ir entre comillas dobles.</p>
+
+    <p>Si no se usa esta directiva, las cookies solo duran la
+    sesi&oacute;n actual del navegador.</p>
+
+    <pre class="prettyprint lang-config">CookieExpires "3 weeks"</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiehttponly">Directiva <span id="CookieHTTPOnly">CookieHTTPOnly</span> <a title="Enlace permanente" href="#cookiehttponly" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade el atributo 'HTTPOnly' a la cookie</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieHTTPOnly on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CookieHTTPOnly off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.5.1 y posteriores</td></tr>
+</table>
+    <p>Cuando se establece a 'ON', se a&ntilde;ade el atributo de cookie 'HTTPOnly' a la
+    cookie de seguimiento de este m&oacute;dulo. Este atributo indica a los navegadores
+    que impidan que javascript lea el valor de la cookie.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiename">Directiva <span id="CookieName">CookieName</span> <a title="Enlace permanente" href="#cookiename" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre de la cookie de seguimiento</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieName <em>token</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CookieName Apache</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+</table>
+    <p>Esta directiva le permite cambiar el nombre de la cookie que usa este
+    m&oacute;dulo con fines de seguimiento. Por defecto la cookie se llama
+    "<code>Apache</code>".</p>
+
+    <p>Debe especificar un nombre de cookie v&aacute;lido; los resultados son
+    impredecibles si usa un nombre que contenga caracteres inusuales.
+    Los caracteres v&aacute;lidos incluyen A-Z, a-z, 0-9, "_" y "-".</p>
+
+    <pre class="prettyprint lang-config">CookieName clicktrack</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiesamesite">Directiva <span id="CookieSameSite">CookieSameSite</span> <a title="Enlace permanente" href="#cookiesamesite" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade el atributo 'SameSite' a la cookie</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieSameSite None|Lax|Strict</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>unset</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.5.1 y posteriores</td></tr>
+</table>
+    <p>Cuando se establece a 'None', 'Lax', o 'Strict', se a&ntilde;ade el atributo de
+    cookie 'SameSite' a la cookie de seguimiento de este m&oacute;dulo con el valor
+    correspondiente. Este atributo indica al navegador c&oacute;mo tratar la cookie
+    cuando se solicita en un contexto entre sitios (cross-site).</p>
+
+     <div class="note">
+        <p>Un valor de 'None' establece 'SameSite=None', que es la configuraci&oacute;n
+        m&aacute;s permisiva. Para omitir este atributo, omita la directiva por completo.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiesecure">Directiva <span id="CookieSecure">CookieSecure</span> <a title="Enlace permanente" href="#cookiesecure" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade el atributo 'Secure' a la cookie</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieSecure on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CookieSecure off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.5.1 y posteriores</td></tr>
+</table>
+    <p>Cuando se establece a 'ON', se a&ntilde;ade el atributo de cookie 'Secure' a la
+    cookie de seguimiento de este m&oacute;dulo. Este atributo indica a los navegadores
+    que transmitan la cookie &uacute;nicamente por HTTPS.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookiestyle">Directiva <span id="CookieStyle">CookieStyle</span> <a title="Enlace permanente" href="#cookiestyle" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Formato del campo de cabecera de la cookie</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieStyle
+    Netscape|Cookie|Cookie2|RFC2109|RFC2965</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CookieStyle Netscape</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+</table>
+    <p>Esta directiva controla el formato del campo de cabecera de la
+    cookie. Los tres formatos permitidos son:</p>
+
+    <ul>
+      <li><strong>Netscape</strong>, que es la sintaxis original, ahora obsoleta.
+      Esta es la opci&oacute;n por defecto, y la sintaxis que Apache ha usado
+      hist&oacute;ricamente.</li>
+
+      <li><strong>Cookie</strong> o <strong>RFC2109</strong>, que es la sintaxis que
+      sustituy&oacute; a la sintaxis Netscape.</li>
+
+      <li><strong>Cookie2</strong> o <strong>RFC2965</strong>, que es la sintaxis
+      de cookies m&aacute;s reciente.</li>
+    </ul>
+
+    <p>No todos los clientes pueden entender todos estos formatos, pero
+    deber&iacute;a usar el m&aacute;s reciente que sea generalmente aceptable para los
+    navegadores de sus usuarios. En el momento de escribir esto, la mayor&iacute;a de
+    los navegadores admiten los tres formatos, siendo <code>Cookie2</code>
+    el formato preferido.</p>
+
+    <pre class="prettyprint lang-config">CookieStyle Cookie2</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cookietracking">Directiva <span id="CookieTracking">CookieTracking</span> <a title="Enlace permanente" href="#cookietracking" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la cookie de seguimiento</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CookieTracking on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CookieTracking off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_usertrack</td></tr>
+</table>
+    <p>Cuando <code class="module"><a href="../mod/mod_usertrack.html">mod_usertrack</a></code> est&aacute; cargado, y se establece
+    <code>CookieTracking on</code>, Apache enviar&aacute; una cookie de seguimiento
+    de usuario para todas las peticiones nuevas. Esta directiva puede
+    usarse para activar o desactivar este comportamiento a nivel de
+    servidor o de directorio. Por defecto, activar
+    <code class="module"><a href="../mod/mod_usertrack.html">mod_usertrack</a></code> <strong>no</strong>
+    activar&aacute; las cookies. </p>
+
+    <pre class="prettyprint lang-config">CookieTracking on</pre>
+
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_usertrack.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_usertrack.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_usertrack.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

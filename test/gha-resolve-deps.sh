@@ -69,6 +69,11 @@ if [[ ${CONFIG-} == *--enable-http3* ]]; then
     root="${root} ngtcp2-${NGTCP2_VERSION}"
 fi
 
+# Built against the OpenSSL named above, if any.
+if test -n "${TEST_CURL-}"; then
+    root="${root} curl-${TEST_CURL}"
+fi
+
 if test -n "${TEST_CURL_H3-}"; then
     root="${root} curl-h3-${TEST_CURL_H3}"
 fi

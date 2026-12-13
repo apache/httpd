@@ -1,0 +1,4 @@
+  *) mod_http3: Fixed HTTP/3 downloads that ran at a small fraction of the
+     usual speed for the life of a connection, with the default (ngtcp2)
+     QUIC backend.
+     [Jim Jagielski]

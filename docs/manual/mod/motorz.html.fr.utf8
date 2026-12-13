@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/motorz.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/motorz.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/motorz.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>Un MPM (Multi-Processing Module) &eacute;v&eacute;nementiel l&eacute;ger, rapide et
@@ -69,12 +70,17 @@ particuli&egrave;rement adapt&eacute; comme mandataire inverse</td></tr>
 <ul id="topics">
 <li><img alt="" src="../images/down.gif"> <a href="#how-it-works">Comment cela fonctionne-t-il</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#async-connections">Gestion des connexions asynchrones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#graceful-stop">Arr&ecirc;t et red&eacute;marrage en douceur (graceful)</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#scoreboard">Tableau d&rsquo;affichage et mod_status</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limitations">Plateformes et limitations</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#admission-control">Contr&ocirc;le d&rsquo;admission</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#relationship">Liens de parent&eacute; avec les autres MPMs</a></li>
 </ul><h3 class="directives">Directives</h3>
 <ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#coredumpdirectory">CoreDumpDirectory</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#enableexceptionhook">EnableExceptionHook</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#gracefulshutdowntimeout">GracefulShutdownTimeout</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#group">Group</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listen">Listen</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listenbacklog">ListenBacklog</a></li>
@@ -84,10 +90,10 @@ particuli&egrave;rement adapt&eacute; comme mandataire inverse</td></tr>
 <li><img alt="" src="../images/down.gif"> <a href="#pollersperchild">PollersPerChild</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#scoreboardfile">ScoreBoardFile</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#sendbuffersize">SendBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#serverlimit">ServerLimit</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#startservers">StartServers</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadlimit">ThreadLimit</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadsperchild">ThreadsPerChild</a></li>
-<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#threadstacksize">ThreadStackSize</a></li>
 <li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#user">User</a></li>
 </ul>
 <h3>Traitement des bugs</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">Journal des modifications de httpd</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=motorz">Probl&egrave;mes connus</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=motorz">Signaler un bug</a></li></ul><h3>Voir aussi</h3>
@@ -183,21 +189,99 @@ serveur HTTP Apache</a></li>
     <p>Les modules qui acceptent une connexion totalement asynchrone (la
     suspendant et la r&eacute;activant plus tard) sont pris en charge&nbsp;; une connexion
     suspendue est parqu&eacute;e et r&eacute;arm&eacute;e sur son propre thread sondeur lorsqu&rsquo;elle
-    est r&eacute;activ&eacute;e.</p>
+    est r&eacute;activ&eacute;e. Comme dans le MPM <code class="module"><a href="../mod/event.html">event</a></code>, un module qui
+    s'enregistre aupr&egrave;s des points d'ancrage (&laquo; hooks &raquo;)
+    <code>suspend_connection</code> et <code>resume_connection</code> est
+    inform&eacute;, au niveau du thread de travail qui met une connexion en attente
+    (entre deux requ&ecirc;tes, ou pendant qu'elle attend des op&eacute;rations d'E/S ou le
+    vidage des donn&eacute;es de sortie), puis &agrave; nouveau au niveau du thread de travail
+    qui la reprend &mdash; sachant qu'il ne s'agit pas n&eacute;cessairement du m&ecirc;me thread.
+    Les rappels (callbacks) g&eacute;n&eacute;riques, bas&eacute;s sur le temps ou sur un m&eacute;canisme
+    de sondage (poll), de l'interface MPM
+    (<code>ap_mpm_register_timed_callback()</code> et
+    <code>ap_mpm_register_poll_callback()</code>) ne sont pas fournis : ils
+    renvoient <code>APR_ENOTIMPL</code>, et un module doit &ecirc;tre en mesure de
+    g&eacute;rer cette situation.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="graceful-stop">Arr&ecirc;t et red&eacute;marrage en douceur (graceful) <a title="Lien permanent" href="#graceful-stop" class="permalink">&para;</a></h2>
+    <p>Lorsqu&rsquo;on demande &agrave; un processus enfant de s&rsquo;arr&ecirc;ter en douceur (un
+    red&eacute;marrage ou arr&ecirc;t en douceur ou <code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>) atteint), il
+    n&rsquo;accepte plus de connexion, ferme les connexions persistantes inactives, et
+    laisse se terminer toutes les autres connexions, y compris les r&eacute;ponses
+    encore en cours d&rsquo;&eacute;criture, avant de quitter. Ainsi, une g&eacute;n&eacute;ration
+    pr&eacute;c&eacute;dente conserve ses emplacements de processus jusqu&rsquo;&agrave; ce que ses
+    connexions soient ferm&eacute;es ; c&rsquo;est pourquoi la directive <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code> doit pr&eacute;voir de la place pour
+    les deux g&eacute;n&eacute;rations. La directive <code class="directive"><a href="../mod/mpm_common.html#gracefulshutdowntimeout">GracefulShutdownTimeout</a></code> permet de d&eacute;finir la
+    dur&eacute;e pendant laquelle le processus parent attend lors d&rsquo;un arr&ecirc;t en
+    douceur.</p>
+
+    <p>Si tous les emplacements sont occup&eacute;s par un processus enfant en cours de
+    terminaison, le processus parent ne peut pas initier de remplacement, et
+    comme il n&rsquo;a pas de processus enfant de la g&eacute;n&eacute;ration actuelle, aucune
+    nouvelle connexion ne peut &ecirc;tre accept&eacute;e&nbsp;: il faut attendre jusqu&rsquo;&agrave; ce qu&rsquo;un
+    processus enfant quitte. Cela n&eacute;cessite des connexions qui perdurent au-del&agrave;
+    de plusieurs red&eacute;marrages successifs, comme dans le cas de longs
+    t&eacute;l&eacute;chargements. Le processus parent consigne le message "scoreboard is
+    full" lorsque cela se produit&nbsp;; vous devez alors augmenter <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code>.</p>
+
+    <p>Un processus enfant ne s&rsquo;impose pas de limite lors de sa purge. Une
+    connexion qui est en train d&rsquo;&eacute;crire une r&eacute;ponse, ou qui attend une
+    entr&eacute;e/sortie pour un module qui le g&egrave;re de mani&egrave;re asynchrone, est
+    maintenue jusqu&rsquo;&agrave; ce qu&rsquo;elle doit termin&eacute;e ou que le d&eacute;lai <code class="directive"><a href="../mod/mpm_common.html#timeout">Timeout</a></code> configur&eacute; expire&nbsp;; un red&eacute;marrage en
+    douceur peut donc durer aussi longtemps qu&rsquo;une telle connexion.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="scoreboard">Tableau d&rsquo;affichage et mod_status <a title="Lien permanent" href="#scoreboard" class="permalink">&para;</a></h2>
+    <p>Une connexion n&rsquo;est pas li&eacute;e &agrave; un thread et les emplacements par thread
+    du tableau d&rsquo;affichage repr&eacute;sentent les threads de travail. Un thread de
+    travail indique la connexion qu&rsquo;il traite par son emplacement et lib&egrave;re ce
+    dernier lorsqu&rsquo;il en a fini avec lui&nbsp;; une connexion en attente
+    (persistante, compl&egrave;tement d&rsquo;&eacute;criture, fermeture avec d&eacute;lai, attente d&rsquo;une
+    entr&eacute;e/sortie) n&rsquo;occupe pas de slot. Dans <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>, les
+    nombres de &laquo;&nbsp;travailleurs&nbsp;&raquo; actifs et inactifs repr&eacute;sentent donc les threads
+    de travail, comme ils le font pour les autres MPMs thread&eacute;s.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limitations">Plateformes et limitations <a title="Lien permanent" href="#limitations" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/motorz.html">motorz</a></code> s&rsquo;ex&eacute;cute sur les plateformes de style Unix dont
+    l&rsquo;APR prend en charge les threads et qui peuvent utiliser un ensemble de
+    descripteurs d'&eacute;v&eacute;nements (pollset) thread-safe (kqueue, event ports ou
+    epoll). Il n&rsquo;est pas disponible sous Windows, NetWare ou OS/2.</p>
+    <ul>
+      <li>La directive <code class="directive"><a href="../mod/mpm_common.html#threadstacksize">ThreadStackSize</a></code> est ignor&eacute;e (un
+      avertissement est consign&eacute;)&nbsp;: les threads de travail proviennent d&rsquo;un
+      ensemble de threads de l&rsquo;APR pour lesquels la d&eacute;finition de la taille de
+      pile n&rsquo;est pas autoris&eacute;e.</li>
+      <li>Il n&rsquo;y a pas de mutex accept. Les sockets d&rsquo;&eacute;coute sont non bloquants
+      et sond&eacute;s&nbsp;; ainsi, le thread sondeur qui les poss&egrave;de dans chaque processus
+      enfant se r&eacute;veille &agrave; chaque nouvelle connexion. Un r&eacute;glage <code>Mutex
+      accept</code> est accept&eacute;, mais n&rsquo;a aucun effet.</li>
+      <li>Il n&rsquo;y a pas de contr&ocirc;les <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code>, <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code> ou <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>, comme d&eacute;crit ci-avant.</li>
+    </ul>
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
 <h2 id="admission-control">Contr&ocirc;le d&rsquo;admission <a title="Lien permanent" href="#admission-control" class="permalink">&para;</a></h2>
     <p>Pour qu&rsquo;un processus enfant reste fiable en cas de surcharge,
     <code class="module"><a href="../mod/motorz.html">motorz</a></code> applique une pression en retour (backpressure) &agrave;
-    l&rsquo;&eacute;couteur. Lorsque le pool de threads de travail sature, le thread sondeur
-    qui poss&egrave;de les sockets d&rsquo;&eacute;coute les enl&egrave;ve de son domaine de sondage et
-    arr&ecirc;te d&rsquo;accepter&nbsp;; il les r&eacute;ajoute lorsque la liste de demandes se
-    vide. Cela a pour effet de limiter la taille de la file d&rsquo;attente de
-    travaux et la m&eacute;moire consomm&eacute;e par connexion, au lieu de les laisser
-    grandir sans limite. La d&eacute;cision se base sur le d&eacute;compte des threads
-    inactifs, en attente et actifs dans le pool de threads de travail, avec
-    hyst&eacute;r&egrave;se pour &eacute;viter un basculement excessif des &eacute;couteurs entre &laquo;&nbsp;on&nbsp;&raquo; et
-    &laquo;&nbsp;off&nbsp;&raquo;.</p>
+    l&rsquo;&eacute;couteur. Le thread sondeur qui poss&egrave;de les sockets d&rsquo;&eacute;coute les enl&egrave;ve de
+    son domaine de sondage et arr&ecirc;te d&rsquo;accepter, et les r&eacute;ajoute lorsqu&rsquo;il y a &agrave;
+    nouveau de la place, dans deux situations&nbsp;:</p>
+    <ul>
+      <li>le pool de workers est satur&eacute; &mdash; si l&rsquo;on en juge par le nombre de
+      threads inactifs, en attente et actifs &mdash; avec un m&eacute;canisme d&rsquo;hyst&eacute;r&eacute;sis
+      visant &agrave; &eacute;viter des activations et d&eacute;sactivations intempestives des
+      &eacute;couteurs ;</li>
+      <li>L'enfant g&egrave;re autant de connexions que le permet la directive
+      <code class="directive">AsyncRequestWorkerFactor</code>. Les connexions inactives
+      en mode &laquo; keep-alive &raquo;, en attente d'op&eacute;rations d'E/S ou en cours
+      d'&eacute;criture d'une r&eacute;ponse, n'utilisent aucun thread de travail ; le pool de
+      threads de travail ne peut donc pas, &agrave; lui seul, les limiter.</li>
+    </ul>
+    <p>Les connexions qui ne sont pas accept&eacute;es patientent dans la file
+    d'attente d'&eacute;coute (voir <code class="directive"><a href="../mod/mpm_common.html#listenbacklog">ListenBacklog</a></code>). D'autres formes
+    d'utilisation de la m&eacute;moire, comme la lecture d'une requ&ecirc;te volumineuse, ne
+    sont pas limit&eacute;es par ce m&eacute;canisme.</p>
 
     <div class="note"><h3>ThreadsPerChild et contr&ocirc;le d&rsquo;admission</h3>
     <p>&Egrave;tant donn&eacute; que la marque des &laquo;&nbsp;basses eaux&nbsp;&raquo; du contr&ocirc;le d&rsquo;admission est
@@ -206,7 +290,7 @@ serveur HTTP Apache</a></li>
     &eacute;couteurs ne sont r&eacute;activ&eacute;s que lorsque la file d&rsquo;attente de travaux est
     totalement vide, ce qui d&eacute;grade s&eacute;v&egrave;rement le d&eacute;bit. Une valeur d&rsquo;au moins&nbsp;4
     pour <code>ThreadsPerChild</code> est fortement recommand&eacute;e&nbsp;; si cette
-    valeur est inf&eacute;rieure &agrave;&nbsp;4, le serveur &eacute;met un avertissement.</p>
+    valeur est &eacute;gale &agrave;&nbsp;1, le serveur consigne un avertissement.</p>
     </div>
 </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
@@ -229,17 +313,50 @@ serveur HTTP Apache</a></li>
     unique, mais le d&eacute;bit par h&ocirc;te reste tout de m&ecirc;me gouvern&eacute; par le CPU de
     travail.</p>
 
-    <div class="note"><h3>Pas de ServerLimit / modification dynamique du nombre de
+    <div class="note"><h3>Pas de modification dynamique du nombre de
     processus</h3>
     <p>&Agrave; la diff&eacute;rence des MPMs <code class="module"><a href="../mod/worker.html">worker</a></code> et
     <code class="module"><a href="../mod/event.html">event</a></code>, <code class="module"><a href="../mod/motorz.html">motorz</a></code> ne modifie pas le nombre de
-    processus enfants avec la charge et ne d&eacute;finit pas de plafond s&eacute;par&eacute; avec
-    <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code>. Le nombre de
-    processus enfants est fix&eacute; par la directive <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code> qui agit de ce fait comme une
-    limite physique du d&eacute;mon, et il n&rsquo;y a pas de contr&ocirc;les du style <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code>, <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code> ou <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>. Il est possible de
+    processus enfants avec la charge. L&rsquo;ensemble des processus est fix&eacute; &agrave;
+    <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code>. <code class="directive"><a href="../mod/mpm_common.html#serverlimit">ServerLimit</a></code> ne d&eacute;finit que le nombre
+    d&rsquo;emplacements de processus, y compris ceux occup&eacute;s par d&rsquo;anciens processus
+    enfant qui terminent une connexion apr&egrave;s un red&eacute;marrage en douceur&nbsp;; sa
+    valeur par d&eacute;faut est la plus grande valeur entre&nbsp;16 et deux fois la valeur
+    de <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code> et, comme la
+    directive <code class="directive"><a href="../mod/mpm_common.html#threadlimit">ThreadLimit</a></code>, ne peut
+    pas &ecirc;tre modifi&eacute;e au cours d&rsquo;un red&eacute;marrage. Il n&rsquo;y a pas de contr&ocirc;les du
+    style <code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code>, <code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code> ou <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>. Il est possible de
     d&eacute;finir le parall&eacute;lisme du traitement avec la directive <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> (et, si le processus de
-    sondage sature, avec la directive <code class="directive">PollersPerChild</code>).</p>
+    sondage sature, avec la directive
+    <code class="directive">PollersPerChild</code>).</p>
     </div>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="asyncrequestworkerfactor">Directive <span id="AsyncRequestWorkerFactor">AsyncRequestWorkerFactor</span> <a title="Lien permanent" href="#asyncrequestworkerfactor" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Limiter les connexions simultan&eacute;es par processus</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>AsyncRequestWorkerFactor <var>factor</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>AsyncRequestWorkerFactor 2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale</td></tr>
+<tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>MPM</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td><code class="module"><a href="../mod/motorz.html">motorz</a></code></td></tr>
+</table>
+    <p>Cette directive est bas&eacute;e sur le m&ecirc;me concept que le MPM
+    <code class="module"><a href="../mod/event.html">event</a></code>. Un <strong>processus</strong> n&rsquo;accepte de nouvelles
+    connexions que si le nombre de connexions qu&rsquo;il g&egrave;re, sans compter celles en
+    cours de fermeture diff&eacute;r&eacute;e, est inf&eacute;rieur &agrave;&nbsp;:</p>
+
+    <p class="indent"><strong>
+        <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> +
+        (<code class="directive">AsyncRequestWorkerFactor</code> *
+        <var>nombre de threads de travail inactifs</var>)
+    </strong></p>
+
+    <p>La plupart des connexions que g&egrave;re un processus enfant sont normalement
+    inactives et n&rsquo;utilisent pas de thread de travail&nbsp;; c&rsquo;est pourquoi la limite
+    est plus grande que le nombre de threads. Les valeurs inf&eacute;rieures &agrave;&nbsp;1 sont
+    r&eacute;ajust&eacute;es &agrave;&nbsp;1.</p>
+
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="pollersperchild">Directive <span id="PollersPerChild">PollersPerChild</span> <a title="Lien permanent" href="#pollersperchild" class="permalink">&para;</a></h2>
@@ -290,6 +407,7 @@ PollersPerChild    2</pre>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/motorz.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/motorz.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/motorz.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>

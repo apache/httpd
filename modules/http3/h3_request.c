@@ -64,25 +64,19 @@ typedef struct
     apr_off_t bytes_last_request;
 } h3_logio_config_t;
 
-/* The engine reports a raw sockaddr, so the conversion to APR belongs here. */
-static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* pool, apr_sockaddr_t** addr, char** client_ip)
+/* The engine reports raw sockaddrs, so the conversion to APR belongs here.
+ * A nonzero @p port replaces the port of the sockaddr. */
+static int sockaddr_resolve(const struct sockaddr_storage* sa, socklen_t sa_len, apr_port_t port, apr_pool_t* pool, apr_sockaddr_t** addr, char** ip_str)
 {
-    struct sockaddr_storage peer = {0};
-    socklen_t peer_len = 0;
-    if (!h3q_engine_peer_addr(engine, qconn, &peer, &peer_len))
-    {
-        return 0;
-    }
-
     char host[NI_MAXHOST] = {0};
     char serv[NI_MAXSERV] = {0};
-    if (getnameinfo((const struct sockaddr*)&peer, peer_len, host, sizeof(host), serv, sizeof(serv), NI_NUMERICHOST | NI_NUMERICSERV) != 0)
+    if (getnameinfo((const struct sockaddr*)sa, sa_len, host, sizeof(host), serv, sizeof(serv), NI_NUMERICHOST | NI_NUMERICSERV) != 0)
     {
         return 0;
     }
     char* end = NULL;
-    unsigned long port = strtoul(serv, &end, 10);
-    if (serv[0] == '\0' || !end || end[0] != '\0' || port > 65535)
+    unsigned long sa_port = strtoul(serv, &end, 10);
+    if (serv[0] == '\0' || !end || end[0] != '\0' || sa_port > 65535)
     {
         return 0;
     }
@@ -90,7 +84,7 @@ static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* po
     /* Fill locals first: apr_sockaddr_info_get NULLs its out-param on failure. */
     apr_sockaddr_t* resolved = NULL;
     char* ip = NULL;
-    if (apr_sockaddr_info_get(&resolved, host, APR_UNSPEC, (apr_port_t)port, 0, pool) != APR_SUCCESS)
+    if (apr_sockaddr_info_get(&resolved, host, APR_UNSPEC, port ? port : (apr_port_t)sa_port, 0, pool) != APR_SUCCESS)
     {
         return 0;
     }
@@ -99,8 +93,25 @@ static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* po
         return 0;
     }
     *addr = resolved;
-    *client_ip = ip;
+    *ip_str = ip;
     return 1;
+}
+
+static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* pool, apr_sockaddr_t** addr, char** client_ip)
+{
+    struct sockaddr_storage peer = {0};
+    socklen_t peer_len = 0;
+    return h3q_engine_peer_addr(engine, qconn, &peer, &peer_len) && sockaddr_resolve(&peer, peer_len, 0, pool, addr, client_ip);
+}
+
+/* The address the client sent to, which selects an IP-based virtual host.
+ * It keeps the port of the host's TCP listener: an H3Port of its own does
+ * not make the request belong to another virtual host. */
+static int local_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_port_t port, apr_pool_t* pool, apr_sockaddr_t** addr, char** local_ip)
+{
+    struct sockaddr_storage local = {0};
+    socklen_t local_len = 0;
+    return h3q_engine_local_addr(engine, qconn, &local, &local_len) && sockaddr_resolve(&local, local_len, port, pool, addr, local_ip);
 }
 
 conn_rec* h3_synth_conn(h3_session* session)
@@ -132,6 +143,13 @@ conn_rec* h3_synth_conn(h3_session* session)
     {
         c->remote_host = NULL;
     }
+    if (child_h3_io)
+    {
+        /* Else 0.0.0.0, which no IP-based virtual host matches. Like the
+         * client address, it is the path the connection was accepted on and
+         * is not updated if the connection migrates. */
+        local_addr_resolve(child_h3_io->qengine, session->qconn, vhost_port, cpool, &c->local_addr, &c->local_ip);
+    }
     c->bucket_alloc = apr_bucket_alloc_create(cpool);
     c->log = &s->log;
 #if H3_DEVEL
@@ -152,6 +170,9 @@ conn_rec* h3_synth_conn(h3_session* session)
         ap_set_module_config(c->conn_config, h3_logio_module, apr_pcalloc(cpool, sizeof(h3_logio_config_t)));
     }
 
+    /* Stream connections reach the session through c->master; they use their
+     * own slot for the EOR brigade. */
+    ap_set_module_config(c->conn_config, &http3_module, session);
     session->c = c;
     return c;
 }
@@ -215,7 +236,7 @@ static apr_status_t submit_response_nva(h3_stream* h3s, nghttp3_nv* nva, size_t 
     }
     else
     {
-        h3_stream_response_cancel_locked(h3s);
+        h3_stream_response_abort_locked(h3s, NGHTTP3_H3_INTERNAL_ERROR);
     }
     apr_thread_mutex_unlock(session->lock);
     if (rv != 0)
@@ -293,6 +314,13 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     /* CONNECT has no :path; its target is the authority, as in HTTP/1.1. */
     ap_parse_uri(r, h3s->path ? h3s->path : h3s->authority ? h3s->authority : "");
     r->the_request = apr_pstrcat(r->pool, r->method, " ", r->unparsed_uri, " ", r->protocol, NULL);
+    if (s->limit_req_line > 0 && strlen(r->the_request) > (apr_size_t)s->limit_req_line)
+    {
+        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO(00565)
+                      "request failed: client's request-line exceeds LimitRequestLine (longer than %d)",
+                      r->server->limit_req_line);
+        r->status = HTTP_REQUEST_URI_TOO_LARGE;
+    }
     if (h3s->authority)
     {
         apr_table_setn(r->headers_in, "Host", apr_pstrdup(r->pool, h3s->authority));

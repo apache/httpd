@@ -1,0 +1,261 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authz_host - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authz_host</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_host.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_host.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_host.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autorizaciones de grupo basadas en el host (nombre o
+direcci&oacute;n IP)</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authz_host_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authz_host.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>El proveedor <code>forward-dns</code> se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.19</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Los proveedores de autorizaci&oacute;n implementados por <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code> se
+    registran mediante la directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>.
+    La directiva se puede referenciar dentro de una secci&oacute;n
+    <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+    <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>,
+    o <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>,
+    as&iacute; como en archivos <code><a href="core.html#accessfilename">.htaccess</a>
+    </code>, para controlar el acceso a partes concretas del servidor.
+    El acceso puede controlarse en funci&oacute;n del nombre de host o la direcci&oacute;n IP del cliente.</p>
+
+    <p>En general, las directivas de restricci&oacute;n de acceso se aplican a todos
+    los m&eacute;todos de acceso (<code>GET</code>, <code>PUT</code>,
+    <code>POST</code>, etc.). Este es el comportamiento deseado en la mayor&iacute;a
+    de los casos. Sin embargo, es posible restringir algunos m&eacute;todos, dejando
+    otros sin restringir, incluyendo las directivas
+    en una secci&oacute;n <code class="directive"><a href="../mod/core.html#limit">&lt;Limit&gt;</a></code>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#requiredirectives">Las directivas Require</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<p>Este m&oacute;dulo no suministra ninguna
+            directiva.</p>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authz_host">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authz_host">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../howto/auth.html">Autenticaci&oacute;n, autorizaci&oacute;n
+    y control de acceso</a></li>
+<li><code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code></li>
+<li><a href="mod_authz_core.html#authzresults">Estados de resultado de autorizaci&oacute;n</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="requiredirectives">Las directivas Require <a title="Enlace permanente" href="#requiredirectives" class="permalink">&para;</a></h2>
+
+    <p>La directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>
+    de Apache se usa durante la fase de autorizaci&oacute;n para garantizar que a un usuario se le permite o
+    deniega el acceso a un recurso. mod_authz_host ampl&iacute;a
+    los tipos de autorizaci&oacute;n con <code>ip</code>, <code>host</code>,
+    <code>forward-dns</code> y <code>local</code>.
+    Tambi&eacute;n se pueden usar otros tipos de autorizaci&oacute;n, pero
+    pueden requerir que se carguen m&oacute;dulos de autorizaci&oacute;n adicionales.</p>
+
+    <p>Estos proveedores de autorizaci&oacute;n afectan a qu&eacute; hosts pueden
+    acceder a un &aacute;rea del servidor. El acceso puede controlarse
+    por nombre de host, direcci&oacute;n IP, o rango de direcciones IP.</p>
+
+    <p>Desde la v2.4.8, las <a href="../expr.html">expresiones</a> son compatibles
+    dentro de las directivas require basadas en host.</p>
+
+<h3 id="reqip">Require ip</h3>
+
+    <p>El proveedor <code>ip</code> permite controlar el acceso al servidor
+    en funci&oacute;n de la direcci&oacute;n IP del cliente remoto.
+    Cuando se especifica <code>Require ip <var>ip-address</var></code>,
+    se permite el acceso a la petici&oacute;n si la direcci&oacute;n IP coincide.</p>
+
+    <p>Una direcci&oacute;n IP completa:</p>
+
+    <pre class="prettyprint lang-config">Require ip 10.1.2.3
+Require ip 192.168.1.104 192.168.1.205</pre>
+
+
+    <p>Una direcci&oacute;n IP de un host al que se le permite el acceso</p>
+
+    <p>Una direcci&oacute;n IP parcial:</p>
+
+    <pre class="prettyprint lang-config">Require ip 10.1
+Require ip 10 172.20 192.168.2</pre>
+
+    <p>Los primeros 1 a 3 bytes de una direcci&oacute;n IP, para restricci&oacute;n
+    de subred.</p>
+
+    <p>Un par red/m&aacute;scara de red:</p>
+
+    <pre class="prettyprint lang-config">Require ip 10.1.0.0/255.255.0.0</pre>
+
+    <p>Una red a.b.c.d, y una m&aacute;scara de red w.x.y.z. Para una
+    restricci&oacute;n de subred m&aacute;s detallada.</p>
+
+    <p>Una especificaci&oacute;n de red/nnn CIDR:</p>
+
+    <pre class="prettyprint lang-config">Require ip 10.1.0.0/16</pre>
+
+    <p>Similar al caso anterior, salvo que la m&aacute;scara de red consiste en
+    nnn bits de orden superior a 1.</p>
+
+    <p>Observe que los tres &uacute;ltimos ejemplos anteriores coinciden exactamente con el
+    mismo conjunto de hosts.</p>
+
+    <p>Las direcciones IPv6 y las subredes IPv6 se pueden especificar como se muestra
+    a continuaci&oacute;n:</p>
+
+    <pre class="prettyprint lang-config">Require ip 2001:db8::a00:20ff:fea7:ccea
+Require ip 2001:db8:1:1::a
+Require ip 2001:db8:2:1::/64
+Require ip 2001:db8:3::/48</pre>
+
+
+    <p>Nota: Como las direcciones IP se analizan al arrancar, las expresiones
+    no se eval&uacute;an en el momento de la petici&oacute;n.</p>
+
+
+
+<h3 id="reqhost">Require host</h3>
+
+    <p>El proveedor <code>host</code> permite controlar el acceso al servidor
+    en funci&oacute;n del nombre de host del cliente remoto.
+    Cuando se especifica <code>Require host <var>host-name</var></code>,
+    se permite el acceso a la petici&oacute;n si el nombre de host coincide.</p>
+
+    <p>Un nombre de dominio (parcial)</p>
+
+    <pre class="prettyprint lang-config">Require host example.org
+Require host .net example.edu</pre>
+
+
+    <p>Se permite el acceso a los hosts cuyos nombres coinciden con, o terminan en,
+    esta cadena. Solo coinciden componentes completos, de modo que el
+    ejemplo anterior coincidir&aacute; con <code>foo.example.org</code>, pero no
+    coincidir&aacute; con <code>fooexample.org</code>. Esta configuraci&oacute;n har&aacute; que
+    Apache realice una doble b&uacute;squeda inversa de DNS sobre la direcci&oacute;n IP
+    del cliente, independientemente del valor de la directiva
+    <code class="directive"><a href="../mod/core.html#hostnamelookups">HostnameLookups</a></code>. Realizar&aacute;
+    una b&uacute;squeda inversa de DNS sobre la direcci&oacute;n IP para encontrar el
+    nombre de host asociado, y despu&eacute;s una b&uacute;squeda directa sobre el nombre de host para asegurarse
+    de que coincide con la direcci&oacute;n IP original. Solo si la DNS directa
+    e inversa son coherentes y el nombre de host coincide se
+    permitir&aacute; el acceso.</p>
+
+
+
+<h3 id="reqfwddns">Require forward-dns</h3>
+
+    <p>El proveedor <code>forward-dns</code> permite controlar el acceso al servidor
+    en funci&oacute;n de nombres de host simples. Cuando se especifica
+    <code>Require forward-dns <var>host-name</var></code>,
+    se permite el acceso a todas las direcciones IP correspondientes a
+    <code><var>host-name</var></code>.</p>
+
+    <p>A diferencia del proveedor <code>host</code>, este proveedor no
+    depende de b&uacute;squedas inversas de DNS: simplemente consulta la DNS para obtener el nombre de host
+    y permite el acceso a un cliente si su IP coincide. Como consecuencia, solo
+    funcionar&aacute; con nombres de host completos que se puedan resolver en DNS, no con nombres de dominio parciales.
+    Sin embargo, como no se usa la DNS inversa, y las b&uacute;squedas de DNS se producen en el momento del procesamiento
+    de la petici&oacute;n (en lugar de al arrancar), funcionar&aacute; con clientes que usen un servicio de DNS din&aacute;mico.</p>
+
+    <pre class="prettyprint lang-config">Require forward-dns dynamic.example.org</pre>
+
+
+    <p>Se conceder&aacute; acceso a un cliente cuya IP se resuelva a partir del nombre
+    <code>dynamic.example.org</code>.</p>
+
+    <p>El proveedor <code>forward-dns</code> se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.19.</p>
+
+
+<h3 id="reqlocal">Require local</h3>
+
+    <p>El proveedor <code>local</code> permite el acceso al servidor si se cumple
+    alguna de las siguientes condiciones:</p>
+
+    <ul>
+        <li>la direcci&oacute;n del cliente coincide con 127.0.0.0/8</li>
+        <li>la direcci&oacute;n del cliente es ::1</li>
+        <li>la direcci&oacute;n del cliente y la del servidor de la conexi&oacute;n son
+        la misma</li>
+    </ul>
+
+    <p>Esto permite una forma conveniente de coincidir con conexiones que se originan
+    en el host local:</p>
+
+    <pre class="prettyprint lang-config">Require local</pre>
+
+
+
+
+<h3 id="proxy">Nota de seguridad</h3>
+
+    <p>Si est&aacute; reenviando contenido a su servidor mediante proxy, debe tener en cuenta
+    que la direcci&oacute;n del cliente ser&aacute; la direcci&oacute;n de su servidor proxy,
+    no la direcci&oacute;n del cliente, por lo que usar la directiva <code>Require</code>
+    en este contexto puede no hacer lo que usted espera. Consulte
+    <code class="module"><a href="../mod/mod_remoteip.html">mod_remoteip</a></code> para una posible soluci&oacute;n a este
+    problema.</p>
+
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_host.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_host.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_host.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

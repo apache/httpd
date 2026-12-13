@@ -1,0 +1,300 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_cache_disk - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_cache_disk</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cache_disk.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_disk.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cache_disk.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_cache_disk.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_cache_disk.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>M&oacute;dulo de almacenamiento basado en disco para el filtro de cach&eacute; HTTP.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>cache_disk_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_cache_disk.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p><code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code> implementa un gestor de almacenamiento
+    basado en disco para <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>.</p>
+
+    <p>Las cabeceras y los cuerpos de las respuestas cacheadas se almacenan por separado en
+    disco, en una estructura de directorios derivada del hash md5 de la
+    URL cacheada.</p>
+
+    <p>Pueden almacenarse varias respuestas negociadas por contenido de forma concurrente,
+    aunque este m&oacute;dulo todav&iacute;a no admite el cacheo de contenido
+    parcial.</p>
+
+    <p>Las actualizaciones at&oacute;micas de la cach&eacute;, tanto del archivo de cabeceras como del de cuerpo, se
+    consiguen sin necesidad de bloqueos almacenando los n&uacute;meros de dispositivo e inodo del
+    archivo de cuerpo dentro del archivo de cabeceras. Esto tiene el efecto secundario de que
+    las entradas de cach&eacute; que se muevan manualmente a la cach&eacute; ser&aacute;n ignoradas.</p>
+
+    <p>Se proporciona la herramienta <code class="program"><a href="../programs/htcacheclean.html">htcacheclean</a></code> para listar las URL
+    cacheadas, eliminar URL cacheadas, o mantener el tama&ntilde;o de la cach&eacute; de disco
+    dentro de los l&iacute;mites de tama&ntilde;o y/o inodos. La herramienta puede ejecutarse a demanda, o
+    puede convertirse en demonio para ofrecer una supervisi&oacute;n continua del tama&ntilde;o de los directorios.</p>
+
+    <div class="note"><h3>Nota:</h3>
+      <p><code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code> requiere los servicios de
+      <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>, que debe
+      cargarse antes de mod_cache_disk.</p>
+    </div>
+    <div class="note"><h3>Nota:</h3>
+      <p><code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code> usa la funcionalidad sendfile para
+      servir archivos desde la cach&eacute; cuando la plataforma la admite, y
+      cuando est&aacute; activada mediante <code class="directive"><a href="../mod/core.html#enablesendfile">EnableSendfile</a></code>.
+      Sin embargo, la configuraci&oacute;n por directorio y en .htaccess de
+      <code class="directive"><a href="../mod/core.html#enablesendfile">EnableSendfile</a></code> es ignorada por
+      <code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code>, ya que los ajustes correspondientes no est&aacute;n
+      disponibles para el m&oacute;dulo cuando una petici&oacute;n se est&aacute; sirviendo desde la
+      cach&eacute;.</p>
+    </div>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cachedirlength">CacheDirLength</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachedirlevels">CacheDirLevels</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachemaxfilesize">CacheMaxFileSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cacheminfilesize">CacheMinFileSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachereadsize">CacheReadSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachereadtime">CacheReadTime</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cacheroot">CacheRoot</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_cache_disk">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_cache_disk">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code></li>
+<li><code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code></li>
+<li><a href="../caching.html">Gu&iacute;a de cach&eacute;</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachedirlength">Directiva <span id="CacheDirLength">CacheDirLength</span> <a title="Enlace permanente" href="#cachedirlength" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El n&uacute;mero de caracteres en los nombres de subdirectorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheDirLength <var>length</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheDirLength 2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheDirLength</code> establece el n&uacute;mero
+    de caracteres de cada nombre de subdirectorio en la jerarqu&iacute;a de la cach&eacute;. Puede
+    usarse junto con <code class="directive">CacheDirLevels</code> para
+    determinar la estructura aproximada de la jerarqu&iacute;a de su cach&eacute;.</p>
+    <p>Un valor alto de <code class="directive">CacheDirLength</code> combinado
+    con un valor bajo de <code class="directive">CacheDirLevels</code> dar&aacute; lugar a
+    una jerarqu&iacute;a relativamente plana, con un n&uacute;mero grande de subdirectorios en cada
+    nivel.</p>
+
+    <div class="note">
+      <p>El resultado de <code class="directive"><a href="#cachedirlevels">CacheDirLevels</a></code>* <code class="directive">CacheDirLength</code>
+      no debe ser superior a 20.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachedirlevels">Directiva <span id="CacheDirLevels">CacheDirLevels</span> <a title="Enlace permanente" href="#cachedirlevels" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El n&uacute;mero de niveles de subdirectorios en la
+cach&eacute;.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheDirLevels <var>levels</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheDirLevels 2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheDirLevels</code> establece el n&uacute;mero
+    de niveles de subdirectorios en la cach&eacute;. Los datos cacheados se guardar&aacute;n este
+    n&uacute;mero de niveles de directorio por debajo del directorio <code class="directive"><a href="#cacheroot">CacheRoot</a></code>.</p>
+    <p>Un valor alto de <code class="directive">CacheDirLevels</code> combinado
+    con un valor bajo de <code class="directive">CacheDirLength</code> dar&aacute; lugar a
+    una jerarqu&iacute;a relativamente profunda, con un n&uacute;mero peque&ntilde;o de subdirectorios en cada
+    nivel.</p>
+
+    <div class="note">
+      <p>El resultado de <code class="directive">CacheDirLevels</code>*
+      <code class="directive"><a href="#cachedirlength">CacheDirLength</a></code> no debe
+      ser superior a 20.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachemaxfilesize">Directiva <span id="CacheMaxFileSize">CacheMaxFileSize</span> <a title="Enlace permanente" href="#cachemaxfilesize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&aacute;ximo (en bytes) de un documento para que se coloque en la
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheMaxFileSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheMaxFileSize 1000000</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheMaxFileSize</code> establece el
+    tama&ntilde;o m&aacute;ximo, en bytes, para que un documento se considere para su almacenamiento en
+    la cach&eacute;.</p>
+
+    <pre class="prettyprint lang-config">CacheMaxFileSize 64000</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cacheminfilesize">Directiva <span id="CacheMinFileSize">CacheMinFileSize</span> <a title="Enlace permanente" href="#cacheminfilesize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&iacute;nimo (en bytes) de un documento para que se coloque en la
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheMinFileSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheMinFileSize 1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheMinFileSize</code> establece el
+    tama&ntilde;o m&iacute;nimo, en bytes, para que un documento se considere para su almacenamiento
+    en la cach&eacute;.</p>
+
+    <pre class="prettyprint lang-config">CacheMinFileSize 64</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachereadsize">Directiva <span id="CacheReadSize">CacheReadSize</span> <a title="Enlace permanente" href="#cachereadsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&iacute;nimo (en bytes) del documento que debe leerse y cachearse
+  antes de enviar los datos aguas abajo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheReadSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheReadSize 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheReadSize</code> establece la
+    cantidad m&iacute;nima de datos, en bytes, que deben leerse del backend antes de que los
+    datos se env&iacute;en al cliente. El valor por defecto de cero hace que todos los datos le&iacute;dos de
+    cualquier tama&ntilde;o se env&iacute;en aguas abajo al cliente inmediatamente a medida que llegan.
+    Establecer este valor m&aacute;s alto hace que la cach&eacute; de disco almacene en b&uacute;fer al menos
+    esta cantidad antes de enviar el resultado al cliente. Esto puede mejorar el
+    rendimiento al cachear contenido de un proxy inverso.</p>
+
+    <p>Esta directiva solo tiene efecto cuando los datos se est&aacute;n guardando en la
+    cach&eacute;, y no cuando se sirven desde la cach&eacute;.</p>
+
+    <pre class="prettyprint lang-config">CacheReadSize 102400</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachereadtime">Directiva <span id="CacheReadTime">CacheReadTime</span> <a title="Enlace permanente" href="#cachereadtime" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tiempo m&iacute;nimo (en milisegundos) que debe transcurrir durante la lectura
+  antes de enviar los datos aguas abajo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheReadTime <var>milliseconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheReadTime 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheReadTime</code> establece la cantidad
+    m&iacute;nima de tiempo transcurrido que debe pasar antes de intentar enviar datos
+    aguas abajo al cliente. Durante ese periodo de tiempo, los datos se almacenar&aacute;n en b&uacute;fer
+    antes de enviar el resultado al cliente. Esto puede mejorar el rendimiento al
+    cachear contenido de un proxy inverso.</p>
+
+    <p>El valor por defecto de cero desactiva esta opci&oacute;n.</p>
+
+    <p>Esta directiva solo tiene efecto cuando los datos se est&aacute;n guardando en la
+    cach&eacute;, y no cuando se sirven desde la cach&eacute;. Se recomienda
+    usar esta opci&oacute;n junto con la directiva
+    <code class="directive"><a href="#cachereadsize">CacheReadSize</a></code> para
+    asegurarse de que el servidor no almacene en b&uacute;fer de forma excesiva si los datos llegan m&aacute;s
+    r&aacute;pido de lo esperado.</p>
+
+    <pre class="prettyprint lang-config">CacheReadTime 1000</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cacheroot">Directiva <span id="CacheRoot">CacheRoot</span> <a title="Enlace permanente" href="#cacheroot" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El directorio ra&iacute;z bajo el cual se almacenan los archivos de
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheRoot <var>directory</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_disk</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheRoot</code> define el nombre
+    del directorio en disco que contendr&aacute; los archivos de cach&eacute;. Si el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code> se ha cargado o compilado en el
+    servidor Apache, esta directiva <em>debe</em> definirse. Si no se
+    proporciona un valor para <code class="directive">CacheRoot</code>, se producir&aacute;
+    un error al procesar el archivo de configuraci&oacute;n. Las directivas
+    <code class="directive"><a href="#cachedirlevels">CacheDirLevels</a></code> y <code class="directive"><a href="#cachedirlength">CacheDirLength</a></code> definen
+    la estructura de los directorios bajo el directorio ra&iacute;z especificado.</p>
+
+    <pre class="prettyprint lang-config">CacheRoot c:/cacheroot</pre>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cache_disk.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_disk.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cache_disk.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_cache_disk.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_cache_disk.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

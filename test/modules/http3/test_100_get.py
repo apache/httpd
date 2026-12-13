@@ -97,6 +97,9 @@ class TestGet:
                             "transfer-encoding"}, f"{r.headers}"
 
     def test_h3_100_11_gzip(self, env):
+        env.require(env.has_shared_module("deflate"),
+                    "mod_deflate not available", dep="mod_deflate",
+                    detected=f"no mod_deflate.so in {env.libexec_dir}")
         r = env.h3_client().get("/", headers=[("accept-encoding", "gzip")])
         assert r.status == 200, f"{r}"
         assert r.header("content-encoding") == "gzip"

@@ -88,6 +88,13 @@ if test -v TEST_CURL_H3; then
     fi
 fi
 
+if test -v TEST_CURL; then
+    # As for nghttp2 below: an RPATH, or mod_md.so resolves to the
+    # system libcurl at run-time.
+    CONFIG="$CONFIG --with-curl=$HOME/root/curl"
+    export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,$HOME/root/curl/lib"
+fi
+
 if test -v TEST_NGHTTP2; then
     # APACHE_CHECK_NGHTTP2 only yields -L, so an RPATH is needed here or
     # mod_http2.so resolves to the system libnghttp2 at run-time.
@@ -117,6 +124,14 @@ if test -v TEST_NGHTTP2; then
     ldd modules/http2/.libs/mod_http2.so | grep --color=always nghttp2
     if ! ldd modules/http2/.libs/mod_http2.so | grep -q "$HOME/root/nghttp2/lib"; then
         : mod_http2 is not linked against the nghttp2 built from source
+        exit 1
+    fi
+fi
+
+if test -v TEST_CURL; then
+    ldd modules/md/.libs/mod_md.so | grep --color=always 'lib\(curl\|ssl\|crypto\)'
+    if ! ldd modules/md/.libs/mod_md.so | grep -q "libcurl.* $HOME/root/curl/lib"; then
+        : mod_md is not linked against the curl built from source
         exit 1
     fi
 fi

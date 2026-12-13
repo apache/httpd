@@ -147,7 +147,6 @@ h3q_write_result h3q_stream_write(h3q_stream* st, const h3q_vec* vec, size_t nve
             break;
         }
     }
-    h3q_conn_flush(conn);
     return res;
 }
 
@@ -158,6 +157,11 @@ int h3q_stream_is_write_blocked(h3q_stream* st)
         return 1;
     }
     return ngtcp2_conn_get_max_data_left(st->conn->qconn) == 0 || ngtcp2_conn_get_max_stream_data_left(st->conn->qconn, st->id) == 0;
+}
+
+int h3q_stream_window_open(h3q_stream* st)
+{
+    return st && !st->write_closed && !st->conn->closed && ngtcp2_conn_get_max_stream_data_left(st->conn->qconn, st->id) > 0;
 }
 
 int h3q_stream_read(h3q_stream* st, unsigned char* buf, size_t read_size, size_t* nread, int* fin)
@@ -187,10 +191,6 @@ int h3q_stream_read(h3q_stream* st, unsigned char* buf, size_t read_size, size_t
     /* Consumed bytes give the peer window back. */
     ngtcp2_conn_extend_max_stream_offset(st->conn->qconn, st->id, n);
     ngtcp2_conn_extend_max_offset(st->conn->qconn, n);
-    if (st->rx_len == 0)
-    {
-        h3q_conn_flush(st->conn); /* Send the window now. A blocked peer sends nothing that causes a flush. */
-    }
     return 1;
 }
 

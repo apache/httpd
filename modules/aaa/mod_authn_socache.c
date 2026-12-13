@@ -322,25 +322,119 @@ static const char *construct_key(request_rec *r, const char *context,
      * shared between protection spaces.  It is bound to the auth type
      * since what is cached differs between them: a password hash for
      * Basic, the hash of user, realm and password for Digest.
+     *
+     * Each field is joined with its byte length prefixed so that the
+     * key is injective: a field that itself contains the ':' delimiter
+     * (a form-submitted or Digest username, a realm, or a "host:port"
+     * context) cannot shift a field boundary and collide with a
+     * different (user, realm) tuple in another protection space.
      */
-    if (realm == NULL) {
-        return apr_pstrcat(r->pool, context, ":", provider, ":", ltype,
-                           ":", user, NULL);
-    }
-    else {
-        return apr_pstrcat(r->pool, context, ":", provider, ":", ltype,
-                           ":", user, ":", realm, NULL);
+    {
+        const char *fields[5];
+        struct iovec vec[10];
+        apr_size_t i, n = 0;
+
+        fields[n++] = context;
+        fields[n++] = provider;
+        fields[n++] = ltype;
+        fields[n++] = user;
+        if (realm != NULL) {
+            fields[n++] = realm;
+        }
+        for (i = 0; i < n; i++) {
+            apr_size_t len = strlen(fields[i]);
+            char *prefix = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":",
+                                        len);
+
+            vec[2 * i].iov_base = prefix;
+            vec[2 * i].iov_len = strlen(prefix);
+            vec[2 * i + 1].iov_base = (void *)fields[i];
+            vec[2 * i + 1].iov_len = len;
+        }
+        return apr_pstrcatv(r->pool, vec, 2 * n, NULL);
     }
 }
 
-static void ap_authn_cache_store(request_rec *r, const char *module,
-                                 const char *user, const char *realm,
-                                 const char* data)
+/* Size of the buffer the lookups below read a cached value into,
+ * room for its terminating NUL included.
+ */
+#define MAX_VAL_LEN 256
+
+/* The cached value is the provider's data followed, for each variable
+ * in env, by a NUL, its name, a NUL and its value. None of them can hold
+ * a NUL, and a value without one is the data alone.
+ */
+static unsigned char *cache_value(apr_pool_t *p, const char *data,
+                                  const apr_table_t *env, apr_size_t *len)
+{
+    const apr_array_header_t *arr;
+    const apr_table_entry_t *elts;
+    apr_size_t datalen = strlen(data);
+    unsigned char *val, *pos;
+    int i;
+
+    if (env == NULL || apr_is_empty_table(env)) {
+        *len = datalen;
+        return (unsigned char *)data;
+    }
+    arr = apr_table_elts(env);
+    elts = (const apr_table_entry_t *)arr->elts;
+
+    *len = datalen;
+    for (i = 0; i < arr->nelts; i++) {
+        *len += 1 + strlen(elts[i].key) + 1 + strlen(elts[i].val);
+    }
+
+    pos = val = apr_palloc(p, *len);
+    memcpy(pos, data, datalen);
+    pos += datalen;
+    for (i = 0; i < arr->nelts; i++) {
+        apr_size_t keylen = strlen(elts[i].key);
+        apr_size_t vallen = strlen(elts[i].val);
+
+        *pos++ = '\0';
+        memcpy(pos, elts[i].key, keylen);
+        pos += keylen;
+        *pos++ = '\0';
+        memcpy(pos, elts[i].val, vallen);
+        pos += vallen;
+    }
+    return val;
+}
+
+/* Terminate the data of a cached value of vallen bytes in place, with
+ * val[vallen] available for that, and set the variables stored with it.
+ */
+static void restore_cached_env(request_rec *r, unsigned char *val,
+                               unsigned int vallen)
+{
+    const char *end = (const char *)val + vallen;
+    const char *pos;
+
+    val[vallen] = '\0';
+    pos = (const char *)val + strlen((const char *)val);
+    while (pos < end) {
+        const char *key = pos + 1;
+        const char *value = key + strlen(key) + 1;
+
+        if (value > end) {
+            break;
+        }
+        apr_table_set(r->subprocess_env, key, value);
+        pos = value + strlen(value);
+    }
+}
+
+static void ap_authn_cache_store_env(request_rec *r, const char *module,
+                                     const char *user, const char *realm,
+                                     const char *data, const apr_table_t *env)
 {
     apr_status_t rv;
     authn_cache_dircfg *dcfg;
     const char *key;
     apr_time_t expiry;
+    unsigned char *val;
+    apr_size_t vallen;
 
     /* first check whether we're caching for this module */
     dcfg = ap_get_module_config(r->per_dir_config, &authn_socache_module);
@@ -348,6 +442,16 @@ static void ap_authn_cache_store(request_rec *r, const char *module,
         return;
     }
     if (!ap_array_str_contains(dcfg->providers, module)) {
+        return;
+    }
+
+    val = cache_value(r->pool, data, env, &vallen);
+    if (env != NULL && vallen >= MAX_VAL_LEN) {
+        /* Cached, it would be read back without its variables */
+        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(10701)
+                      "authn credentials for %s not cached: %" APR_SIZE_T_FMT
+                      " bytes with their variables, over the cache value "
+                      "limit", user, vallen);
         return;
     }
 
@@ -374,7 +478,7 @@ static void ap_authn_cache_store(request_rec *r, const char *module,
     /* store it */
     rv = socache_provider->store(socache_instance, r->server,
                                  (unsigned char*)key, strlen(key), expiry,
-                                 (unsigned char*)data, strlen(data), r->pool);
+                                 val, vallen, r->pool);
     if (rv == APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01681)
                       "Cached authn credentials for %s in %s",
@@ -393,19 +497,52 @@ static void ap_authn_cache_store(request_rec *r, const char *module,
     }
 }
 
-#define MAX_VAL_LEN 256
+static void ap_authn_cache_store(request_rec *r, const char *module,
+                                 const char *user, const char *realm,
+                                 const char* data)
+{
+    ap_authn_cache_store_env(r, module, user, realm, data, NULL);
+}
+
+/* Retrieve a cached entry by key.  Providers flagged AP_SOCACHE_FLAG_NOTMPSAFE
+ * (shmcb, dbm) are not safe for concurrent access: they update shared state in
+ * place, even on retrieval, so a store running in another thread or process can
+ * leave a reader looking at an inconsistent index or data area.  Serialise such
+ * access with the same mutex used for storing.  Thread-safe providers need no
+ * lock.
+ */
+static apr_status_t authn_cache_retrieve(request_rec *r, const char *key,
+                                         unsigned char *val,
+                                         unsigned int *vallen)
+{
+    apr_status_t rv;
+    int locked = 0;
+
+    if (socache_provider->flags & AP_SOCACHE_FLAG_NOTMPSAFE) {
+        rv = apr_global_mutex_lock(authn_cache_mutex);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        locked = 1;
+    }
+
+    rv = socache_provider->retrieve(socache_instance, r->server,
+                                    (unsigned char*)key, strlen(key),
+                                    val, vallen, r->pool);
+
+    if (locked) {
+        apr_global_mutex_unlock(authn_cache_mutex);
+    }
+
+    return rv;
+}
+
 static authn_status check_password(request_rec *r, const char *user,
                                    const char *password)
 {
     /* construct key
      * look it up
      * if found, test password
-     *
-     * mutexing here would be a big performance drag.
-     * It's definitely unnecessary with some backends (like ndbm or gdbm)
-     * Is there a risk in the general case?  I guess the only risk we
-     * care about is a race condition that gets us a dangling pointer
-     * to no-longer-defined memory.  Hmmm ...
      */
     apr_status_t rv;
     const char *key;
@@ -426,9 +563,7 @@ static authn_status check_password(request_rec *r, const char *user,
                                              const char *);
         vallen = MAX_VAL_LEN - 1;
         key = construct_key(r, dcfg->context, provider, user, NULL);
-        rv = socache_provider->retrieve(socache_instance, r->server,
-                                        (unsigned char*)key, strlen(key),
-                                        val, &vallen, r->pool);
+        rv = authn_cache_retrieve(r, key, val, &vallen);
         if (rv == APR_SUCCESS || !APR_STATUS_IS_NOTFOUND(rv)) {
             break;
         }
@@ -444,7 +579,7 @@ static authn_status check_password(request_rec *r, const char *user,
         /* OK, we got a value */
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01685)
                       "Authn cache: found credentials for %s", user);
-        val[vallen] = 0;
+        restore_cached_env(r, val, vallen);
     }
     else {
         /* error: give up and pass the buck */
@@ -481,9 +616,7 @@ static authn_status get_realm_hash(request_rec *r, const char *user,
                                              const char *);
         vallen = MAX_VAL_LEN - 1;
         key = construct_key(r, dcfg->context, provider, user, realm);
-        rv = socache_provider->retrieve(socache_instance, r->server,
-                                        (unsigned char*)key, strlen(key),
-                                        val, &vallen, r->pool);
+        rv = authn_cache_retrieve(r, key, val, &vallen);
         if (rv == APR_SUCCESS || !APR_STATUS_IS_NOTFOUND(rv)) {
             break;
         }
@@ -499,6 +632,7 @@ static authn_status get_realm_hash(request_rec *r, const char *user,
         /* OK, we got a value */
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01688)
                       "Authn cache: found credentials for %s", user);
+        restore_cached_env(r, val, vallen);
     }
     else {
         /* error: give up and pass the buck */
@@ -507,7 +641,7 @@ static authn_status get_realm_hash(request_rec *r, const char *user,
                       "Error accessing authentication cache");
         return AUTH_USER_NOT_FOUND;
     }
-    *rethash = apr_pstrmemdup(r->pool, (char *)val, vallen);
+    *rethash = apr_pstrdup(r->pool, (char *)val);
 
     return AUTH_USER_FOUND;
 }
@@ -524,6 +658,7 @@ static void register_hooks(apr_pool_t *p)
                               AUTHN_PROVIDER_VERSION,
                               &authn_cache_provider, AP_AUTH_INTERNAL_PER_CONF);
     APR_REGISTER_OPTIONAL_FN(ap_authn_cache_store);
+    APR_REGISTER_OPTIONAL_FN(ap_authn_cache_store_env);
     ap_hook_pre_config(authn_cache_precfg, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_post_config(authn_cache_post_config, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_child_init(authn_cache_child_init, NULL, NULL, APR_HOOK_MIDDLE);

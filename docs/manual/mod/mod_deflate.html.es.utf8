@@ -1,0 +1,486 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_deflate - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_deflate</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_deflate.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_deflate.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_deflate.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_deflate.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_deflate.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Comprime el contenido antes de entregarlo al
+cliente</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>deflate_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_deflate.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> proporciona
+    el filtro de salida <code>DEFLATE</code> que permite que la salida
+    de su servidor se comprima antes de ser enviada al cliente a trav&eacute;s de
+    la red.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#supportedencodings">Codificaciones admitidas</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#recommended">Ejemplos de configuraci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#enable">Activar la compresi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxies">Tratamiento de servidores proxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#precompressed">Servir contenido
+precomprimido</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#deflatealteretag">DeflateAlterETag</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflatebuffersize">DeflateBufferSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflatecompressionlevel">DeflateCompressionLevel</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflatefilternote">DeflateFilterNote</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflateinflatelimitrequestbody">DeflateInflateLimitRequestBody</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflateinflateratioburst">DeflateInflateRatioBurst</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflateinflateratiolimit">DeflateInflateRatioLimit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflatememlevel">DeflateMemLevel</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#deflatewindowsize">DeflateWindowSize</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_deflate">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_deflate">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../filter.html">Filtros</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="supportedencodings">Codificaciones admitidas <a title="Enlace permanente" href="#supportedencodings" class="permalink">&para;</a></h2>
+  <p>La codificaci&oacute;n <code>gzip</code> es la &uacute;nica admitida para garantizar la compatibilidad completa
+  con implementaciones de navegadores antiguos. La codificaci&oacute;n <code>deflate</code> no est&aacute; admitida,
+  consulte la <a href="https://zlib.net/zlib_faq.html#faq39">documentaci&oacute;n de zlib</a>
+  para una explicaci&oacute;n completa.
+  </p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="recommended">Ejemplos de configuraci&oacute;n <a title="Enlace permanente" href="#recommended" class="permalink">&para;</a></h2>
+    <div class="warning"><h3>Compresi&oacute;n y TLS</h3>
+        <p>Algunas aplicaciones web son vulnerables a un ataque de divulgaci&oacute;n
+        de informaci&oacute;n cuando una conexi&oacute;n TLS transporta datos comprimidos con deflate. Para m&aacute;s
+        informaci&oacute;n, consulte los detalles de la familia de ataques "BREACH".</p>
+    </div>
+    <p>Esta es una configuraci&oacute;n sencilla que comprime los tipos de contenido de texto m&aacute;s comunes.</p>
+
+    <div class="example"><h3>Comprimir solo unos pocos tipos</h3><pre class="prettyprint lang-config">AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript</pre>
+</div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="enable">Activar la compresi&oacute;n <a title="Enlace permanente" href="#enable" class="permalink">&para;</a></h2>
+    <div class="warning"><h3>Compresi&oacute;n y TLS</h3>
+        <p>Algunas aplicaciones web son vulnerables a un ataque de divulgaci&oacute;n
+        de informaci&oacute;n cuando una conexi&oacute;n TLS transporta datos comprimidos con deflate. Para m&aacute;s
+        informaci&oacute;n, consulte los detalles de la familia de ataques "BREACH".</p>
+    </div>
+
+    <h3 id="output">Compresi&oacute;n de la salida</h3>
+      <p>La compresi&oacute;n se implementa mediante el <a href="../filter.html">filtro</a>
+      <code>DEFLATE</code>. La siguiente directiva
+      activar&aacute; la compresi&oacute;n para los documentos en el contenedor donde
+      se coloque:</p>
+
+      <pre class="prettyprint lang-config">SetOutputFilter DEFLATE
+SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png)$" no-gzip</pre>
+
+
+      <p>Si desea restringir la compresi&oacute;n a tipos MIME concretos
+      en general, puede usar la directiva <code class="directive"><a href="../mod/mod_filter.html#addoutputfilterbytype">AddOutputFilterByType</a></code>. Aqu&iacute; tiene un ejemplo de c&oacute;mo
+      activar la compresi&oacute;n solo para los archivos html de la
+      documentaci&oacute;n de Apache httpd:</p>
+
+      <pre class="prettyprint lang-config">&lt;Directory "/your-server-root/manual"&gt;
+    AddOutputFilterByType DEFLATE text/html
+&lt;/Directory&gt;</pre>
+
+
+      <div class="note"><h3>Nota</h3>
+        El filtro <code>DEFLATE</code> se inserta siempre despu&eacute;s de los
+        filtros RESOURCE, como PHP o SSI. Nunca afecta a las subpeticiones internas.
+      </div>
+      <div class="note"><h3>Nota</h3>
+        Existe una variable de entorno <code>force-gzip</code>,
+        establecida mediante <code class="directive"><a href="../mod/mod_env.html#setenv">SetEnv</a></code>, que
+        ignorar&aacute; el ajuste de accept-encoding de su navegador y
+        enviar&aacute; la salida comprimida.
+      </div>
+
+    
+    <h3 id="inflate">Descompresi&oacute;n de la salida</h3>
+      <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> tambi&eacute;n proporciona un filtro para
+      inflar/descomprimir un cuerpo de respuesta comprimido con gzip. Para activar
+      esta funcionalidad, debe insertar el filtro <code>INFLATE</code> en
+      la cadena de filtros de salida mediante <code class="directive"><a href="../mod/core.html#setoutputfilter">SetOutputFilter</a></code> o <code class="directive"><a href="../mod/mod_mime.html#addoutputfilter">AddOutputFilter</a></code>, por ejemplo:</p>
+
+      <pre class="prettyprint lang-config">&lt;Location "/dav-area"&gt;
+    ProxyPass "http://example.com/"
+    SetOutputFilter INFLATE
+&lt;/Location&gt;</pre>
+
+
+      <p>Este ejemplo descomprimir&aacute; la salida comprimida con gzip de example.com, de modo que otros
+      filtros puedan procesarla posteriormente.
+      </p>
+
+    
+    <h3 id="input">Descompresi&oacute;n de la entrada</h3>
+      <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> tambi&eacute;n proporciona un filtro para
+      descomprimir un cuerpo de petici&oacute;n comprimido con gzip. Para activar
+      esta funcionalidad, debe insertar el filtro <code>DEFLATE</code> en
+      la cadena de filtros de entrada mediante <code class="directive"><a href="../mod/core.html#setinputfilter">SetInputFilter</a></code> o <code class="directive"><a href="../mod/mod_mime.html#addinputfilter">AddInputFilter</a></code>, por ejemplo:</p>
+
+      <pre class="prettyprint lang-config">&lt;Location "/dav-area"&gt;
+    SetInputFilter DEFLATE
+&lt;/Location&gt;</pre>
+
+
+      <p>Ahora, si una petici&oacute;n contiene una cabecera <code>Content-Encoding:
+      gzip</code>, el cuerpo se descomprimir&aacute; autom&aacute;ticamente.
+      Pocos navegadores tienen la capacidad de comprimir con gzip los cuerpos de las peticiones.
+      Sin embargo, algunas aplicaciones especiales s&iacute; admiten la
+      compresi&oacute;n de peticiones, por ejemplo algunos clientes de
+      <a href="https://www.webdav.org">WebDAV</a>.</p>
+
+      <div class="warning"><h3>Nota sobre Content-Length</h3>
+        <p>Si usted mismo eval&uacute;a el cuerpo de la petici&oacute;n, <em>no conf&iacute;e
+        en la cabecera <code>Content-Length</code></em>.
+        La cabecera Content-Length refleja la longitud de los
+        datos entrantes del cliente y <em>no</em> el n&uacute;mero de bytes del
+        flujo de datos descomprimido.</p>
+      </div>
+    
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="proxies">Tratamiento de servidores proxy <a title="Enlace permanente" href="#proxies" class="permalink">&para;</a></h2>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> env&iacute;a una cabecera de respuesta HTTP
+    <code>Vary: Accept-Encoding</code> para avisar a los proxies de que
+    una respuesta cacheada solo debe enviarse a los clientes que env&iacute;en la
+    cabecera de petici&oacute;n <code>Accept-Encoding</code> apropiada. Esto
+    evita que se env&iacute;e contenido comprimido a un cliente que no vaya a
+    entenderlo.</p>
+
+    <p>Si usa exclusiones especiales que dependen,
+    por ejemplo, de la cabecera <code>User-Agent</code>, debe
+    configurar manualmente una adici&oacute;n a la cabecera <code>Vary</code>
+    para avisar a los proxies de las restricciones adicionales. Por ejemplo,
+    en una configuraci&oacute;n t&iacute;pica en la que la adici&oacute;n del filtro <code>DEFLATE</code>
+    depende de <code>User-Agent</code>, deber&iacute;a a&ntilde;adir:</p>
+
+    <pre class="prettyprint lang-config">Header append Vary User-Agent</pre>
+
+
+    <p>Si su decisi&oacute;n sobre la compresi&oacute;n depende de informaci&oacute;n
+    distinta de las cabeceras de la petici&oacute;n (<em>p. ej.</em> la versi&oacute;n de HTTP), debe establecer
+    la cabecera <code>Vary</code> con el valor <code>*</code>. Esto evita
+    que los proxies que cumplen las especificaciones puedan cachear el contenido por completo.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">Header set Vary *</pre>
+</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="precompressed">Servir contenido
+precomprimido <a title="Enlace permanente" href="#precompressed" class="permalink">&para;</a></h2>
+
+    <p>Dado que <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> vuelve a comprimir el contenido
+    en cada petici&oacute;n, se puede obtener alg&uacute;n beneficio de rendimiento
+    precomprimiendo el contenido e indicando a <code class="module"><a href="../mod/mod_deflate.html">mod_deflate</a></code> que lo sirva
+    sin volver a comprimirlo. Esto puede lograrse con una
+    configuraci&oacute;n como la siguiente:</p>
+
+    <pre class="prettyprint lang-config">&lt;IfModule mod_headers.c&gt;
+    # Servir archivos CSS y JS comprimidos con gzip si existen
+    # y el cliente admite gzip.
+    RewriteCond "%{HTTP:Accept-encoding}" "gzip"
+    RewriteCond "%{REQUEST_FILENAME}\.gz" -s
+    RewriteRule "^(.*)\.(css|js)"         "$1\.$2\.gz" [QSA]
+
+    # Servir los tipos de contenido correctos y evitar la doble compresi&oacute;n de mod_deflate.
+    RewriteRule "\.css\.gz$" "-" [T=text/css,E=no-gzip:1]
+    RewriteRule "\.js\.gz$"  "-" [T=text/javascript,E=no-gzip:1]
+
+
+    &lt;FilesMatch "(\.js\.gz|\.css\.gz)$"&gt;
+      # Servir el tipo de codificaci&oacute;n correcto.
+      Header append Content-Encoding gzip
+
+      # Forzar a los proxies a cachear los archivos css/js comprimidos
+      # y sin comprimir por separado.
+      Header append Vary Accept-Encoding
+    &lt;/FilesMatch&gt;
+&lt;/IfModule&gt;</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatealteretag">Directiva <span id="DeflateAlterETag">DeflateAlterETag</span> <a title="Enlace permanente" href="#deflatealteretag" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>C&oacute;mo debe modificarse la cabecera ETag de salida durante la compresi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateAlterETag AddSuffix|NoChange|Remove</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateAlterETag AddSuffix</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.58 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateAlterETag</code> especifica
+    c&oacute;mo debe alterarse la cabecera ETag cuando una respuesta se comprime.</p>
+    <dl>
+    <dt>AddSuffix</dt>
+    <dd><p>A&ntilde;ade el m&eacute;todo de compresi&oacute;n al final del ETag, haciendo
+        que las representaciones comprimidas y sin comprimir tengan ETags distintos.
+        Este ha sido el comportamiento por defecto desde la versi&oacute;n 2.4.0, pero evita que se sirvan
+        respuestas "HTTP Not Modified" (304) a peticiones condicionales de contenido
+        comprimido.</p></dd>
+    <dt>NoChange</dt>
+    <dd><p>No cambia el ETag de una respuesta comprimida. Este era el comportamiento por defecto
+        antes de la versi&oacute;n 2.4.0, pero no cumple la propiedad de HTTP/1.1 seg&uacute;n la cual todas
+        las representaciones del mismo recurso deben tener ETags distintos.</p></dd>
+    <dt>Remove</dt>
+    <dd><p>Elimina la cabecera ETag de las respuestas comprimidas. Esto impide
+        que sean posibles algunas peticiones condicionales, pero evita
+        los inconvenientes de las dos opciones anteriores.</p></dd>
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatebuffersize">Directiva <span id="DeflateBufferSize">DeflateBufferSize</span> <a title="Enlace permanente" href="#deflatebuffersize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o del fragmento que zlib comprime a la vez</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateBufferSize <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateBufferSize 8096</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateBufferSize</code> especifica
+    el tama&ntilde;o en bytes de los fragmentos que zlib debe comprimir a la
+    vez. Si el tama&ntilde;o de la respuesta comprimida es mayor que el especificado
+    por esta directiva, httpd pasar&aacute; a usar la codificaci&oacute;n fragmentada
+    (cabecera HTTP <code>Transfer-Encoding</code> establecida a <code>Chunked</code>), con el
+    efecto secundario de no establecer ninguna cabecera HTTP <code>Content-Length</code>. Esto es especialmente
+    importante cuando httpd trabaja detr&aacute;s de proxies de cach&eacute; inverso o cuando httpd est&aacute; configurado con
+    <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code> y <code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code>, porque
+    las respuestas HTTP sin ninguna cabecera <code>Content-Length</code> podr&iacute;an no cachearse.
+  </p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatecompressionlevel">Directiva <span id="DeflateCompressionLevel">DeflateCompressionLevel</span> <a title="Enlace permanente" href="#deflatecompressionlevel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;nta compresi&oacute;n se aplica a la salida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateCompressionLevel <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>El valor por defecto de Zlib</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateCompressionLevel</code> especifica
+        qu&eacute; nivel de compresi&oacute;n debe usarse; cuanto mayor sea el valor,
+        mejor ser&aacute; la compresi&oacute;n, pero m&aacute;s tiempo de CPU se requerir&aacute;
+        para lograrlo.</p>
+    <p>El valor debe estar entre 1 (menos compresi&oacute;n) y 9 (m&aacute;s compresi&oacute;n).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatefilternote">Directiva <span id="DeflateFilterNote">DeflateFilterNote</span> <a title="Enlace permanente" href="#deflatefilternote" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Guarda el ratio de compresi&oacute;n en una nota para el registro</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateFilterNote [<var>type</var>] <var>notename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateFilterNote</code>
+    especifica que debe adjuntarse a la petici&oacute;n una nota sobre los ratios
+    de compresi&oacute;n. El nombre de la nota es el valor especificado para
+    la directiva. Puede usar esa nota con fines estad&iacute;sticos
+    a&ntilde;adiendo el valor a su <a href="../logs.html#accesslog">log de acceso</a>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">DeflateFilterNote ratio
+
+LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' deflate
+CustomLog "logs/deflate_log" deflate</pre>
+</div>
+
+    <p>Si desea extraer valores m&aacute;s precisos de sus logs, puede
+    usar el argumento <var>type</var> para especificar el tipo de dato
+    que se deja como nota para el registro. <var>type</var> puede ser uno de:</p>
+
+    <dl>
+      <dt><code>Input</code></dt>
+      <dd>Guarda en la nota el n&uacute;mero de bytes del flujo de entrada del filtro.</dd>
+
+      <dt><code>Output</code></dt>
+      <dd>Guarda en la nota el n&uacute;mero de bytes del flujo de salida del filtro.</dd>
+
+      <dt><code>Ratio</code></dt>
+      <dd>Guarda en la nota el ratio de compresi&oacute;n (<code>output/input * 100</code>).
+      Este es el valor por defecto si se omite el argumento
+      <var>type</var>.</dd>
+    </dl>
+
+    <p>As&iacute;, puede registrarlo de esta manera:</p>
+
+    <div class="example"><h3>Registro preciso</h3><pre class="prettyprint lang-config">DeflateFilterNote Input instream
+DeflateFilterNote Output outstream
+DeflateFilterNote Ratio ratio
+
+LogFormat '"%r" %{outstream}n/%{instream}n (%{ratio}n%%)' deflate
+CustomLog "logs/deflate_log" deflate</pre>
+</div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflateinflatelimitrequestbody">Directiva <span id="DeflateInflateLimitRequestBody">DeflateInflateLimitRequestBody</span> <a title="Enlace permanente" href="#deflateinflatelimitrequestbody" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o m&aacute;ximo de los cuerpos de petici&oacute;n inflados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateInflateLimitRequestBody <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Ninguno, pero LimitRequestBody se aplica tras la inflado</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.10 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateInflateLimitRequestBody</code>
+        especifica el tama&ntilde;o m&aacute;ximo de un cuerpo de petici&oacute;n inflado. Si no se establece,
+        <code class="directive"><a href="../mod/core.html#limitrequestbody">LimitRequestBody</a></code> se aplica al
+        cuerpo inflado. Un valor de <code>0</code> significa que no se aplica l&iacute;mite
+        alguno al tama&ntilde;o del cuerpo inflado (pero otros l&iacute;mites, como
+        <code class="directive"><a href="../mod/core.html#limitrequestbody">LimitRequestBody</a></code>, pueden seguir aplic&aacute;ndose).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflateinflateratioburst">Directiva <span id="DeflateInflateRatioBurst">DeflateInflateRatioBurst</span> <a title="Enlace permanente" href="#deflateinflateratioburst" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de veces que puede sobrepasarse el ratio de inflado
+             para los cuerpos de petici&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateInflateRatioBurst <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateInflateRatioBurst 3</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.10 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateInflateRatioBurst</code>
+       especifica el n&uacute;mero m&aacute;ximo de veces que se puede sobrepasar
+       <code class="directive"><a href="#deflateinflateratiolimit">DeflateInflateRatioLimit</a></code>
+       antes de terminar la petici&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflateinflateratiolimit">Directiva <span id="DeflateInflateRatioLimit">DeflateInflateRatioLimit</span> <a title="Enlace permanente" href="#deflateinflateratiolimit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ratio m&aacute;ximo de inflado para los cuerpos de petici&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateInflateRatioLimit <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateInflateRatioLimit 200</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.4.10 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateInflateRatioLimit</code>
+        especifica el ratio m&aacute;ximo entre el tama&ntilde;o deflado e inflado de un
+        cuerpo de petici&oacute;n inflado. Este ratio se comprueba mientras el cuerpo
+        se va recibiendo, y si se sobrepasa m&aacute;s de
+        <code class="directive"><a href="#deflateinflateratioburst">DeflateInflateRatioBurst</a></code>
+        veces, la petici&oacute;n se terminar&aacute;.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatememlevel">Directiva <span id="DeflateMemLevel">DeflateMemLevel</span> <a title="Enlace permanente" href="#deflatememlevel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;nta memoria debe usar zlib para la compresi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateMemLevel <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateMemLevel 9</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateMemLevel</code> especifica
+    cu&aacute;nta memoria debe usar zlib para la compresi&oacute;n
+    (un valor entre 1 y 9).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="deflatewindowsize">Directiva <span id="DeflateWindowSize">DeflateWindowSize</span> <a title="Enlace permanente" href="#deflatewindowsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o de la ventana de compresi&oacute;n de zlib</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DeflateWindowSize <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DeflateWindowSize 15</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_deflate</td></tr>
+</table>
+    <p>La directiva <code class="directive">DeflateWindowSize</code> especifica el
+    tama&ntilde;o de la ventana de compresi&oacute;n de zlib (un valor entre 1 y 15). En general,
+    cuanto mayor sea el tama&ntilde;o de la ventana, mayor puede esperarse que sea el ratio de compresi&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_deflate.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_deflate.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_deflate.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_deflate.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_deflate.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

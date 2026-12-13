@@ -100,6 +100,13 @@ uint64_t h3q_conn_max_remote_streams_bidi(h3q_conn* conn);
 int h3q_conn_take_activity(h3q_conn* conn);
 
 /**
+ * Send what the connection has queued: ACKs, control frames, retransmissions.
+ * Call it once after writing a pass's stream data, not before.
+ * @param conn Connection to flush; NULL is ignored.
+ */
+void h3q_conn_send(h3q_conn* conn);
+
+/**
  * Begin or continue connection shutdown.
  * @param conn      Connection to close; NULL counts as already closed.
  * @param is_rapid  Non-zero to skip the drain, as on server exit.

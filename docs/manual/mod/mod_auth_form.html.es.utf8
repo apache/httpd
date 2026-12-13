@@ -1,0 +1,752 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_auth_form - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_auth_form</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_auth_form.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_auth_form.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_auth_form.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autenticaci&oacute;n mediante formulario</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>auth_form_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_auth_form.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>La autenticaci&oacute;n mediante formulario depende del m&oacute;dulo <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>,
+      y estos m&oacute;dulos hacen uso de cookies HTTP, por lo que pueden ser v&iacute;ctimas
+      de ataques de Cross Site Scripting, o exponer informaci&oacute;n potencialmente privada
+      a los clientes. Aseg&uacute;rese de haber tenido en cuenta los riesgos relevantes
+      antes de activar la funcionalidad de sesi&oacute;n en su
+      servidor.</p>
+    </div>
+
+    <p>Este m&oacute;dulo permite usar un formulario de inicio de sesi&oacute;n HTML para restringir el acceso
+    buscando a los usuarios en los proveedores indicados. Los formularios HTML requieren
+    una configuraci&oacute;n significativamente mayor que las alternativas, pero un
+    formulario de inicio de sesi&oacute;n HTML puede ofrecer una experiencia mucho m&aacute;s amigable para los usuarios finales.
+    </p>
+
+    <p>La autenticaci&oacute;n b&aacute;sica HTTP la proporciona
+    <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>, y la autenticaci&oacute;n digest HTTP la
+    proporciona <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>. Este m&oacute;dulo debe
+    combinarse con al menos un m&oacute;dulo de autenticaci&oacute;n,
+    como <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>, y uno de autorizaci&oacute;n,
+    como <code class="module"><a href="../mod/mod_authz_user.html">mod_authz_user</a></code>.</p>
+
+    <p>Una vez que el usuario se ha autenticado correctamente, los datos de inicio de sesi&oacute;n del usuario
+    se almacenar&aacute;n en una sesi&oacute;n proporcionada por <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.
+    </p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#basicconfig">Configuraci&oacute;n b&aacute;sica</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#standalone">Inicio de sesi&oacute;n independiente</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#inline">Inicio de sesi&oacute;n en l&iacute;nea</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#inlinepreservebody">Inicio de sesi&oacute;n en l&iacute;nea con preservaci&oacute;n del cuerpo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#loggingout">Cerrar sesi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#urlencoding">Nombres de usuario y contrase&ntilde;as</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authformauthoritative">AuthFormAuthoritative</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformbody">AuthFormBody</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformdisablenostore">AuthFormDisableNoStore</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformfakebasicauth">AuthFormFakeBasicAuth</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformlocation">AuthFormLocation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformloginrequiredlocation">AuthFormLoginRequiredLocation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformloginsuccesslocation">AuthFormLoginSuccessLocation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformlogoutlocation">AuthFormLogoutLocation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformmethod">AuthFormMethod</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformmimetype">AuthFormMimetype</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformpassword">AuthFormPassword</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformprovider">AuthFormProvider</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformsitepassphrase">AuthFormSitePassphrase</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformsize">AuthFormSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authformusername">AuthFormUsername</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_auth_form">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_auth_form">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_session.html">mod_session</a></code></li>
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code></li>
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authtype">AuthType</a></code></li>
+<li><code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code></li>
+<li><a href="../howto/auth.html">C&oacute;mo hacer autenticaci&oacute;n</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="basicconfig">Configuraci&oacute;n b&aacute;sica <a title="Enlace permanente" href="#basicconfig" class="permalink">&para;</a></h2>
+
+      <p>Para proteger una URL concreta con <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>, necesita
+      decidir d&oacute;nde almacenar&aacute; su <var>session</var>, y necesitar&aacute;
+      decidir qu&eacute; m&eacute;todo usar&aacute; para autenticarse. En este ejemplo sencillo, los
+      datos de inicio de sesi&oacute;n se almacenar&aacute;n en una sesi&oacute;n basada en
+      <code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code>, y la autenticaci&oacute;n se intentar&aacute; contra
+      un archivo usando <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>. Si la autenticaci&oacute;n no tiene &eacute;xito,
+      el usuario ser&aacute; redirigido a la p&aacute;gina del formulario de inicio de sesi&oacute;n.</p>
+
+      <div class="example"><h3>Ejemplo b&aacute;sico</h3><pre class="prettyprint lang-config">&lt;Location "/admin"&gt;
+    AuthFormProvider file
+    AuthUserFile "conf/passwd"
+    AuthType form
+    AuthName "/admin"
+    AuthFormLoginRequiredLocation "http://example.com/login.html"
+
+    Session On
+    SessionCookieName session path=/
+
+    Require valid-user
+&lt;/Location&gt;</pre>
+</div>
+
+      <p>La directiva <code class="directive"><a href="../mod/mod_authn_core.html#authtype">AuthType</a></code> activar&aacute;
+      la autenticaci&oacute;n de <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> cuando se establezca con el valor <var>form</var>.
+      Las directivas <code class="directive"><a href="#authformprovider">AuthFormProvider</a></code> y
+      <code class="directive"><a href="../mod/mod_authn_file.html#authuserfile">AuthUserFile</a></code> especifican que los nombres de usuario
+      y las contrase&ntilde;as deben comprobarse contra el archivo elegido.</p>
+
+      <p>Las directivas <code class="directive"><a href="../mod/mod_session.html#session">Session</a></code> y
+      <code class="directive"><a href="../mod/mod_session_cookie.html#sessioncookiename">SessionCookieName</a></code>
+      configuran una sesi&oacute;n almacenada en una cookie HTTP en el navegador. Para m&aacute;s informaci&oacute;n
+      sobre las distintas opciones para configurar una sesi&oacute;n, lea la documentaci&oacute;n de
+      <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+      <p>Opcionalmente puede a&ntilde;adir una
+      <code class="directive"><a href="../mod/mod_session_crypto.html#sessioncryptopassphrase">SessionCryptoPassphrase</a></code> para
+      crear una cookie de sesi&oacute;n cifrada. Esto requiere que est&eacute; cargado el
+      m&oacute;dulo adicional <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code>.</p>
+
+      <p>En el ejemplo sencillo anterior, se ha protegido una URL con
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>, pero a&uacute;n no se le ha dado al usuario la oportunidad de
+      introducir su nombre de usuario y contrase&ntilde;a. Las opciones para hacerlo incluyen proporcionar una
+      p&aacute;gina de inicio de sesi&oacute;n independiente dedicada a este prop&oacute;sito, o bien proporcionar la p&aacute;gina
+      de inicio de sesi&oacute;n en l&iacute;nea.</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="standalone">Inicio de sesi&oacute;n independiente <a title="Enlace permanente" href="#standalone" class="permalink">&para;</a></h2>
+
+      <p>El formulario de inicio de sesi&oacute;n puede alojarse como una p&aacute;gina independiente, o puede proporcionarse en l&iacute;nea en
+      la misma p&aacute;gina.</p>
+
+      <p>Al configurar el inicio de sesi&oacute;n como una p&aacute;gina independiente, los intentos de autenticaci&oacute;n fallidos
+      deben redirigirse a un formulario de inicio de sesi&oacute;n creado por el sitio web para este prop&oacute;sito,
+      usando la directiva <code class="directive"><a href="#authformloginrequiredlocation">AuthFormLoginRequiredLocation</a></code>.
+      Normalmente esta p&aacute;gina de inicio de sesi&oacute;n contendr&aacute; un formulario HTML que pide al usuario que
+      proporcione su nombre de usuario y contrase&ntilde;a.</p>
+
+      <div class="example"><h3>Ejemplo de formulario de inicio de sesi&oacute;n</h3><pre class="prettyprint lang-html">&lt;form method="POST" action="/dologin.html"&gt;
+  Username: &lt;input type="text" name="httpd_username" value="" /&gt;
+  Password: &lt;input type="password" name="httpd_password" value="" /&gt;
+  &lt;input type="submit" name="login" value="Login" /&gt;
+&lt;/form&gt;</pre>
+</div>
+
+      <p>La parte que realiza el inicio de sesi&oacute;n real la gestiona el <var>form-login-handler</var>.
+      La acci&oacute;n del formulario debe apuntar a este manejador, el cual se configura dentro de
+      Apache httpd de la siguiente manera:</p>
+
+      <div class="example"><h3>Ejemplo de manejador de inicio de sesi&oacute;n de formulario</h3><pre class="prettyprint lang-config">&lt;Location "/dologin.html"&gt;
+    SetHandler form-login-handler
+    AuthFormLoginRequiredLocation "http://example.com/login.html"
+    AuthFormLoginSuccessLocation "http://example.com/admin/index.html"
+    AuthFormProvider file
+    AuthUserFile "conf/passwd"
+    AuthType form
+    AuthName /admin
+    Session On
+    SessionCookieName session path=/
+&lt;/Location&gt;</pre>
+</div>
+
+      <p>Las URLs especificadas por la directiva
+      <code class="directive"><a href="#authformloginrequiredlocation">AuthFormLoginRequiredLocation</a></code> normalmente
+      apuntar&aacute;n a una p&aacute;gina que explique al usuario que su intento de inicio de sesi&oacute;n no tuvo &eacute;xito, y que
+      deber&iacute;a intentarlo de nuevo. La directiva <code class="directive"><a href="#authformloginsuccesslocation">AuthFormLoginSuccessLocation</a></code>
+      especifica la URL a la que debe redirigirse al usuario tras un inicio de sesi&oacute;n correcto.</p>
+
+      <p>Alternativamente, la URL a la que redirigir al usuario en caso de &eacute;xito puede incrustarse dentro del
+      formulario de inicio de sesi&oacute;n, como en el siguiente ejemplo. Como resultado, el mismo <var>form-login-handler</var>
+      se puede reutilizar para diferentes &aacute;reas de un sitio web.</p>
+
+      <div class="example"><h3>Ejemplo de formulario de inicio de sesi&oacute;n con ubicaci&oacute;n</h3><pre class="prettyprint lang-html">&lt;form method="POST" action="/dologin.html"&gt;
+  Username: &lt;input type="text" name="httpd_username" value="" /&gt;
+  Password: &lt;input type="password" name="httpd_password" value="" /&gt;
+  &lt;input type="submit" name="login" value="Login" /&gt;
+  &lt;input type="hidden" name="httpd_location" value="http://example.com/success.html" /&gt;
+&lt;/form&gt;</pre>
+</div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="inline">Inicio de sesi&oacute;n en l&iacute;nea <a title="Enlace permanente" href="#inline" class="permalink">&para;</a></h2>
+
+      <div class="warning"><h3>Advertencia</h3>
+        <p>Existe el riesgo de que, bajo ciertas circunstancias, el formulario de inicio de sesi&oacute;n configurado
+        con inicio de sesi&oacute;n en l&iacute;nea se env&iacute;e m&aacute;s de una vez, revelando las credenciales de inicio de sesi&oacute;n a
+        la aplicaci&oacute;n subyacente. El administrador debe asegurarse de que la aplicaci&oacute;n subyacente
+        est&eacute; debidamente protegida para evitar abusos. En caso de duda, use la
+        configuraci&oacute;n de inicio de sesi&oacute;n independiente.</p>
+      </div>
+
+      <p>Como alternativa a tener una p&aacute;gina de inicio de sesi&oacute;n dedicada para un sitio web, es posible
+      configurar <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> para autenticar a los usuarios en l&iacute;nea, sin ser
+      redirigidos a otra p&aacute;gina. Esto permite preservar el estado de la p&aacute;gina actual
+      durante el intento de inicio de sesi&oacute;n. Esto puede ser &uacute;til en una situaci&oacute;n en la que est&aacute; vigente una
+      sesi&oacute;n con tiempo l&iacute;mite y la sesi&oacute;n expira en medio de la petici&oacute;n del usuario. El
+      usuario puede volver a autenticarse in situ, y puede continuar donde lo dej&oacute;.</p>
+
+      <p>Si un usuario no autenticado intenta acceder a una p&aacute;gina protegida por
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> que no est&aacute; configurada con una directiva
+      <code class="directive"><a href="#authformloginrequiredlocation">AuthFormLoginRequiredLocation</a></code>,
+      se devuelve al navegador un c&oacute;digo de estado <var>HTTP_UNAUTHORIZED</var> indicando al usuario
+      que no est&aacute; autorizado a ver la p&aacute;gina.</p>
+
+      <p>Para configurar la autenticaci&oacute;n en l&iacute;nea, el administrador sobrescribe el documento de error
+      devuelto por el c&oacute;digo de estado <var>HTTP_UNAUTHORIZED</var> con un documento de error personalizado
+      que contenga el formulario de inicio de sesi&oacute;n, como sigue:</p>
+
+      <div class="example"><h3>Ejemplo b&aacute;sico en l&iacute;nea</h3><pre class="prettyprint lang-config">AuthFormProvider file
+ErrorDocument 401 "/login.shtml"
+AuthUserFile "conf/passwd"
+AuthType form
+AuthName /admin
+Session On
+SessionCookieName session path=/</pre>
+</div>
+
+      <p>La p&aacute;gina del documento de error debe contener un formulario de inicio de sesi&oacute;n con una propiedad action vac&iacute;a,
+      como en el siguiente ejemplo. Esto tiene el efecto de enviar el formulario a
+      la URL original protegida, sin que la p&aacute;gina tenga que saber cu&aacute;l es esa
+      URL.</p>
+
+      <div class="example"><h3>Ejemplo de formulario de inicio de sesi&oacute;n en l&iacute;nea</h3><pre class="prettyprint lang-html">&lt;form method="POST" <strong>action=""</strong>&gt;
+  Username: &lt;input type="text" name="httpd_username" value="" /&gt;
+  Password: &lt;input type="password" name="httpd_password" value="" /&gt;
+  &lt;input type="submit" name="login" value="Login" /&gt;
+&lt;/form&gt;</pre>
+</div>
+
+      <p>Cuando el usuario final ha rellenado sus datos de inicio de sesi&oacute;n, el formulario realizar&aacute;
+      una petici&oacute;n HTTP POST a la URL original protegida por contrase&ntilde;a.
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> interceptar&aacute; esta petici&oacute;n POST, y si
+      se encuentran presentes los campos HTML para el nombre de usuario y la contrase&ntilde;a, el usuario
+      iniciar&aacute; sesi&oacute;n, y la URL original protegida por contrase&ntilde;a se devolver&aacute;
+      al usuario como una petici&oacute;n GET.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="inlinepreservebody">Inicio de sesi&oacute;n en l&iacute;nea con preservaci&oacute;n del cuerpo <a title="Enlace permanente" href="#inlinepreservebody" class="permalink">&para;</a></h2>
+
+      <p>Una limitaci&oacute;n de la t&eacute;cnica de inicio de sesi&oacute;n en l&iacute;nea descrita anteriormente es que, si un
+      POST de formulario HTML ha dado lugar a la petici&oacute;n de autenticaci&oacute;n o
+      reautenticaci&oacute;n, el
+      contenido del formulario original enviado por el navegador se perder&aacute;. Dependiendo de
+      la funci&oacute;n del sitio web, esto podr&iacute;a suponer un inconveniente significativo para el
+      usuario final.</p>
+
+      <p><code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> resuelve esto permitiendo que el m&eacute;todo y el cuerpo
+      de la petici&oacute;n original se incrusten en el formulario de inicio de sesi&oacute;n. Si la autenticaci&oacute;n
+      tiene &eacute;xito, Apache httpd volver&aacute; a intentar el m&eacute;todo y el cuerpo originales, preservando
+      el estado de la petici&oacute;n original.</p>
+
+      <p>Para activar la preservaci&oacute;n del cuerpo, a&ntilde;ada tres campos adicionales al formulario de inicio de sesi&oacute;n
+      como en el siguiente ejemplo.</p>
+
+      <div class="example"><h3>Ejemplo con preservaci&oacute;n del cuerpo</h3><pre class="prettyprint lang-html">&lt;form method="POST" action=""&gt;
+  Username: &lt;input type="text" name="httpd_username" value="" /&gt;
+  Password: &lt;input type="password" name="httpd_password" value="" /&gt;
+  &lt;input type="submit" name="login" value="Login" /&gt;
+  <br>  <strong>&lt;input type="hidden" name="httpd_method" value="POST" /&gt;
+  &lt;input type="hidden" name="httpd_mimetype" value="application/x-www-form-urlencoded" /&gt;
+  &lt;input type="hidden" name="httpd_body" value="name1=value1&amp;name2=value2" /&gt;</strong><br>
+&lt;/form&gt;</pre>
+</div>
+
+      <p>La forma en que se incrustan el m&eacute;todo, el tipo MIME y el cuerpo de la petici&oacute;n original dentro del
+      formulario de inicio de sesi&oacute;n depender&aacute; de la plataforma y la tecnolog&iacute;a utilizadas en el sitio web.
+      </p>
+
+      <p>Una opci&oacute;n es usar el m&oacute;dulo <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> junto con la
+      directiva <code class="directive"><a href="../mod/mod_request.html#keptbodysize">KeptBodySize</a></code>, junto con un
+      script CGI adecuado para incrustar las variables en el formulario.</p>
+
+      <p>Otra opci&oacute;n es generar el formulario de inicio de sesi&oacute;n usando un script CGI u otra tecnolog&iacute;a
+      din&aacute;mica.</p>
+
+      <div class="example"><h3>Ejemplo CGI</h3><pre class="prettyprint lang-config">AuthFormProvider file
+ErrorDocument 401 "/cgi-bin/login.cgi"
+...</pre>
+</div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="loggingout">Cerrar sesi&oacute;n <a title="Enlace permanente" href="#loggingout" class="permalink">&para;</a></h2>
+
+      <p>Para permitir que un usuario cierre sesi&oacute;n en una sesi&oacute;n concreta, configure una p&aacute;gina para que
+      sea gestionada por el <var>form-logout-handler</var>. Cualquier intento de acceder a esta
+      URL har&aacute; que se elimine el nombre de usuario y la contrase&ntilde;a de la
+      sesi&oacute;n actual, cerrando efectivamente la sesi&oacute;n del usuario.</p>
+
+      <p>Estableciendo la directiva
+      <code class="directive"><a href="#authformlogoutlocation">AuthFormLogoutLocation</a></code>,
+      se puede especificar una URL a la que se redirigir&aacute; al navegador tras un
+      cierre de sesi&oacute;n correcto. Esta URL podr&iacute;a explicar al usuario que se ha cerrado la sesi&oacute;n, y
+      ofrecer al usuario la opci&oacute;n de volver a iniciar sesi&oacute;n.</p>
+
+      <div class="example"><h3>Ejemplo b&aacute;sico de cierre de sesi&oacute;n</h3><pre class="prettyprint lang-config">SetHandler form-logout-handler
+AuthName realm
+AuthFormLogoutLocation "http://example.com/loggedout.html"
+Session On
+SessionCookieName session path=/</pre>
+</div>
+
+      <p>Tenga en cuenta que cerrar la sesi&oacute;n de un usuario no elimina la sesi&oacute;n; simplemente elimina
+      el nombre de usuario y la contrase&ntilde;a de la sesi&oacute;n. Si esto da como resultado una sesi&oacute;n vac&iacute;a,
+      el efecto neto ser&aacute; la eliminaci&oacute;n de dicha sesi&oacute;n, pero esto no est&aacute;
+      garantizado. Si desea garantizar la eliminaci&oacute;n de una sesi&oacute;n, establezca la
+      directiva <code class="directive"><a href="../mod/mod_session.html#sessionmaxage">SessionMaxAge</a></code> con un valor
+      peque&ntilde;o, como 1 (establecer la directiva a cero significar&iacute;a que no hay l&iacute;mite de edad de sesi&oacute;n).
+      </p>
+
+      <div class="example"><h3>Ejemplo b&aacute;sico de caducidad de sesi&oacute;n</h3><pre class="prettyprint lang-config">SetHandler form-logout-handler
+AuthFormLogoutLocation "http://example.com/loggedout.html"
+Session On
+SessionMaxAge 1
+SessionCookieName session path=/</pre>
+</div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="urlencoding">Nombres de usuario y contrase&ntilde;as <a title="Enlace permanente" href="#urlencoding" class="permalink">&para;</a></h2>
+    <p>Tenga en cuenta que el env&iacute;o de formularios implica codificar como URL los datos del formulario:
+    en este caso el nombre de usuario y la contrase&ntilde;a. Por lo tanto, deber&iacute;a
+    elegir nombres de usuario y contrase&ntilde;as que eviten caracteres que se
+    codifiquen como URL al enviar el formulario, o podr&iacute;a obtener resultados inesperados.</p>
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformauthoritative">Directiva <span id="AuthFormAuthoritative">AuthFormAuthoritative</span> <a title="Enlace permanente" href="#authformauthoritative" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece si la autorizaci&oacute;n y la autenticaci&oacute;n se pasan a
+m&oacute;dulos de nivel inferior</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormAuthoritative On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormAuthoritative On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+</table>
+    <p>Normalmente, cada m&oacute;dulo de autorizaci&oacute;n listado en <code class="directive"><a href="#authformprovider">AuthFormProvider</a></code> intentar&aacute;
+    verificar al usuario, y si el usuario no se encuentra en ning&uacute;n proveedor,
+    se denegar&aacute; el acceso. Establecer expl&iacute;citamente la directiva
+    <code class="directive">AuthFormAuthoritative</code> con el valor
+    <code>Off</code> permite que tanto la autenticaci&oacute;n como la
+    autorizaci&oacute;n se pasen a otros m&oacute;dulos que no est&aacute;n basados en proveedores
+    si no hay <strong>ning&uacute;n userID</strong> o <strong>regla</strong>
+    que coincida con el userID proporcionado. Esto solo deber&iacute;a ser necesario cuando se
+    combine <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> con m&oacute;dulos de terceros
+    que no est&aacute;n configurados con la directiva
+    <code class="directive"><a href="#authformprovider">AuthFormProvider</a></code>.
+    Al usar dichos m&oacute;dulos, el orden de procesamiento
+    lo determina el c&oacute;digo fuente de los m&oacute;dulos y no es configurable.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformbody">Directiva <span id="AuthFormBody">AuthFormBody</span> <a title="Enlace permanente" href="#authformbody" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene el cuerpo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormBody <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormBody httpd_body</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormBody</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; el cuerpo de la petici&oacute;n
+    a enviar si el inicio de sesi&oacute;n tiene &eacute;xito.</p>
+
+    <p>Rellenando el formulario con los campos descritos por
+    <code class="directive"><a href="#authformmethod">AuthFormMethod</a></code>,
+    <code class="directive"><a href="#authformmimetype">AuthFormMimetype</a></code> y
+    <code class="directive">AuthFormBody</code>, un sitio web puede reintentar
+    una petici&oacute;n que pudiera haberse interrumpido por la pantalla de inicio de sesi&oacute;n, o por la caducidad
+    de una sesi&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformdisablenostore">Directiva <span id="AuthFormDisableNoStore">AuthFormDisableNoStore</span> <a title="Enlace permanente" href="#authformdisablenostore" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Desactiva la cabecera CacheControl no-store en la p&aacute;gina de inicio de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormDisableNoStore On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormDisableNoStore Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La bandera <code class="directive">AuthFormDisableNoStore</code>
+    desactiva el env&iacute;o de una cabecera <code>Cache-Control no-store</code> con la
+    p&aacute;gina de error 401 devuelta cuando el usuario a&uacute;n no ha iniciado sesi&oacute;n. El prop&oacute;sito de la cabecera
+    es dificultar que una aplicaci&oacute;n <code>ecmascript</code> intente reenviar el
+    formulario de inicio de sesi&oacute;n, y revelar el nombre de usuario y la contrase&ntilde;a a la aplicaci&oacute;n subyacente. Desact&iacute;vela
+    bajo su propia responsabilidad.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformfakebasicauth">Directiva <span id="AuthFormFakeBasicAuth">AuthFormFakeBasicAuth</span> <a title="Enlace permanente" href="#authformfakebasicauth" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Simular una cabecera de autenticaci&oacute;n b&aacute;sica</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormFakeBasicAuth On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormFakeBasicAuth Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La bandera <code class="directive">AuthFormFakeBasicAuth</code>
+    determina si se a&ntilde;adir&aacute; una cabecera de <code>Basic Authentication</code> a
+    las cabeceras de la petici&oacute;n. Esto puede usarse para exponer el nombre de usuario y la contrase&ntilde;a
+    a una aplicaci&oacute;n subyacente, sin que la aplicaci&oacute;n subyacente tenga que saber
+    c&oacute;mo se realiz&oacute; el inicio de sesi&oacute;n.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformlocation">Directiva <span id="AuthFormLocation">AuthFormLocation</span> <a title="Enlace permanente" href="#authformlocation" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene una URL a la que redirigir tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormLocation <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormLocation httpd_location</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormLocation</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; una URL a la que redirigir el navegador
+    si el inicio de sesi&oacute;n tiene &eacute;xito.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformloginrequiredlocation">Directiva <span id="AuthFormLoginRequiredLocation">AuthFormLoginRequiredLocation</span> <a title="Enlace permanente" href="#authformloginrequiredlocation" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL de la p&aacute;gina a la que redirigir si se requiere iniciar sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormLoginRequiredLocation <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores. El uso del analizador
+de expresiones se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.4.</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormLoginRequiredLocation</code>
+    especifica la URL a la que redirigir si el usuario no est&aacute; autorizado para ver una p&aacute;gina. El valor
+    se analiza con el analizador <a href="../expr.html">ap_expr</a> antes de enviarse al cliente.
+    Por defecto, si un usuario no est&aacute; autorizado para ver una p&aacute;gina, se devolver&aacute; el c&oacute;digo de respuesta HTTP
+    <code>HTTP_UNAUTHORIZED</code> con la p&aacute;gina especificada por la
+    directiva <code class="directive"><a href="../mod/core.html#errordocument">ErrorDocument</a></code>. Esta directiva sobrescribe ese
+    comportamiento por defecto.</p>
+
+    <p>Use esta directiva si tiene una p&aacute;gina de inicio de sesi&oacute;n dedicada a la que redirigir a los usuarios.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformloginsuccesslocation">Directiva <span id="AuthFormLoginSuccessLocation">AuthFormLoginSuccessLocation</span> <a title="Enlace permanente" href="#authformloginsuccesslocation" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL de la p&aacute;gina a la que redirigir si el inicio de sesi&oacute;n tiene &eacute;xito</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormLoginSuccessLocation <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores. El uso del analizador
+de expresiones se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.4.</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormLoginSuccessLocation</code>
+    especifica la URL a la que redirigir si el usuario ha iniciado sesi&oacute;n correctamente. El valor se
+    analiza con el analizador <a href="../expr.html">ap_expr</a> antes de enviarse al cliente.
+    Esta directiva puede sobrescribirse si se ha definido un campo de formulario que contiene otra URL
+    mediante la directiva <code class="directive"><a href="#authformlocation">AuthFormLocation</a></code>.</p>
+
+    <p>Use esta directiva si tiene una URL de inicio de sesi&oacute;n dedicada y no ha incrustado la
+    p&aacute;gina de destino en el formulario de inicio de sesi&oacute;n.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformlogoutlocation">Directiva <span id="AuthFormLogoutLocation">AuthFormLogoutLocation</span> <a title="Enlace permanente" href="#authformlogoutlocation" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL a la que redirigir despu&eacute;s de que un usuario haya cerrado sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormLogoutLocation <var>uri</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores. El uso del analizador
+de expresiones se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.4.</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormLogoutLocation</code>
+    especifica la URL de una p&aacute;gina del servidor a la que redirigir si el usuario intenta cerrar
+    sesi&oacute;n. El valor se analiza con el analizador <a href="../expr.html">ap_expr</a> antes de
+    enviarse al cliente.</p>
+
+    <p>Cuando se accede a una URI servida por el manejador <code>form-logout-handler</code>,
+    se mostrar&aacute; al usuario final la p&aacute;gina especificada por esta directiva. Por ejemplo:</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Location "/logout"&gt;
+    SetHandler form-logout-handler
+    AuthFormLogoutLocation "http://example.com/loggedout.html"
+    Session on
+    #...
+&lt;/Location&gt;</pre>
+</div>
+
+    <p>Un intento de acceder a la URI <var>/logout/</var> har&aacute; que se cierre la sesi&oacute;n del usuario,
+    y se mostrar&aacute; la p&aacute;gina <var>/loggedout.html</var>. Aseg&uacute;rese de que la p&aacute;gina
+    <var>loggedout.html</var> no est&eacute; protegida por contrase&ntilde;a, ya que de lo contrario la p&aacute;gina no se
+    mostrar&aacute;.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformmethod">Directiva <span id="AuthFormMethod">AuthFormMethod</span> <a title="Enlace permanente" href="#authformmethod" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene el m&eacute;todo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormMethod <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormMethod httpd_method</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormMethod</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; el m&eacute;todo de la petici&oacute;n
+    a enviar si el inicio de sesi&oacute;n tiene &eacute;xito.</p>
+
+    <p>Rellenando el formulario con los campos descritos por
+    <code class="directive">AuthFormMethod</code>,
+    <code class="directive"><a href="#authformmimetype">AuthFormMimetype</a></code> y
+    <code class="directive"><a href="#authformbody">AuthFormBody</a></code>, un sitio web puede reintentar
+    una petici&oacute;n que pudiera haberse interrumpido por la pantalla de inicio de sesi&oacute;n, o por la caducidad
+    de una sesi&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformmimetype">Directiva <span id="AuthFormMimetype">AuthFormMimetype</span> <a title="Enlace permanente" href="#authformmimetype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene el tipo MIME del cuerpo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormMimetype <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormMimetype httpd_mimetype</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormMimetype</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; el
+    tipo MIME de la petici&oacute;n a enviar si el inicio de sesi&oacute;n tiene &eacute;xito.</p>
+
+    <p>Rellenando el formulario con los campos descritos por
+    <code class="directive"><a href="#authformmethod">AuthFormMethod</a></code>,
+    <code class="directive">AuthFormMimetype</code> y
+    <code class="directive"><a href="#authformbody">AuthFormBody</a></code>, un sitio web puede reintentar
+    una petici&oacute;n que pudiera haberse interrumpido por la pantalla de inicio de sesi&oacute;n, o por la caducidad
+    de una sesi&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformpassword">Directiva <span id="AuthFormPassword">AuthFormPassword</span> <a title="Enlace permanente" href="#authformpassword" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene la contrase&ntilde;a de inicio de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormPassword <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormPassword httpd_password</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormPassword</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; la contrase&ntilde;a que se usar&aacute; para
+    iniciar sesi&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformprovider">Directiva <span id="AuthFormProvider">AuthFormProvider</span> <a title="Enlace permanente" href="#authformprovider" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece los proveedores de autenticaci&oacute;n para esta ubicaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormProvider <var>provider-name</var>
+[<var>provider-name</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormProvider file</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormProvider</code> establece
+    qu&eacute; proveedor se usa para autenticar a los usuarios para esta ubicaci&oacute;n.
+    El proveedor por defecto, <code>file</code>, est&aacute; implementado
+    por el m&oacute;dulo <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>. Aseg&uacute;rese de
+    que el m&oacute;dulo proveedor elegido est&eacute; presente en el servidor.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Location "/secure"&gt;
+    AuthType form
+    AuthName "private area"
+    AuthFormProvider  dbm
+    AuthDBMType        SDBM
+    AuthDBMUserFile    "/www/etc/dbmpasswd"
+    Require            valid-user
+    #...
+&lt;/Location&gt;</pre>
+</div>
+
+    <p>Los proveedores los implementan <code class="module"><a href="../mod/mod_authn_dbm.html">mod_authn_dbm</a></code>,
+    <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>, <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>,
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> y <code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformsitepassphrase">Directiva <span id="AuthFormSitePassphrase">AuthFormSitePassphrase</span> <a title="Enlace permanente" href="#authformsitepassphrase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Omitir las comprobaciones de autenticaci&oacute;n para sitios de alto tr&aacute;fico</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormSitePassphrase <var>secret</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormSitePassphrase</code>
+    especifica una frase de paso que, si est&aacute; presente en la sesi&oacute;n del usuario, hace que Apache httpd
+    omita las comprobaciones de autenticaci&oacute;n para la URL indicada. Puede usarse
+    en sitios web de alto tr&aacute;fico para reducir la carga inducida en la infraestructura de autenticaci&oacute;n.</p>
+
+    <p>La frase de paso puede insertarse en una sesi&oacute;n de usuario a&ntilde;adiendo esta directiva a la
+    configuraci&oacute;n del <var>form-login-handler</var>. El propio <var>form-login-handler</var>
+    siempre ejecutar&aacute; las comprobaciones de autenticaci&oacute;n, independientemente de si se especifica o no
+    una frase de paso.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>Si la sesi&oacute;n se expone al usuario mediante el uso de
+      <code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code>, y la sesi&oacute;n no est&aacute; protegida con
+      <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code>, la frase de paso queda expuesta a un posible ataque
+      de diccionario. Independientemente de c&oacute;mo est&eacute; configurada la sesi&oacute;n,
+      aseg&uacute;rese de que esta directiva no se use en espacios de URL donde se pudieran exponer
+      datos privados de usuarios, o donde se puedan realizar transacciones sensibles. &Uacute;sela bajo su propia responsabilidad.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformsize">Directiva <span id="AuthFormSize">AuthFormSize</span> <a title="Enlace permanente" href="#authformsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&aacute;ximo en bytes del formulario que se analizar&aacute; para obtener los datos de inicio de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormSize <var>size</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormSize 8192</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormSize</code> especifica
+    el tama&ntilde;o m&aacute;ximo del cuerpo de la petici&oacute;n que se analizar&aacute; para encontrar el formulario de inicio de sesi&oacute;n.</p>
+
+    <p>Si llega una petici&oacute;n de inicio de sesi&oacute;n que supera este tama&ntilde;o, se abortar&aacute; toda la petici&oacute;n
+    con el c&oacute;digo de respuesta HTTP <code>HTTP_REQUEST_TOO_LARGE</code>.</p>
+
+    <p>Si ha rellenado el formulario con los campos descritos por
+    <code class="directive"><a href="#authformmethod">AuthFormMethod</a></code>,
+    <code class="directive"><a href="#authformmimetype">AuthFormMimetype</a></code> y
+    <code class="directive"><a href="#authformbody">AuthFormBody</a></code>, probablemente querr&aacute; establecer este
+    valor con un tama&ntilde;o similar al de la directiva <code class="directive"><a href="../mod/mod_request.html#keptbodysize">KeptBodySize</a></code>.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authformusername">Directiva <span id="AuthFormUsername">AuthFormUsername</span> <a title="Enlace permanente" href="#authformusername" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El nombre de un campo del formulario que contiene el nombre de usuario de inicio de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthFormUsername <var>fieldname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthFormUsername httpd_username</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_auth_form</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthFormUsername</code> especifica
+    el nombre de un campo HTML que, si est&aacute; presente, contendr&aacute; el nombre de usuario que se usar&aacute; para
+    iniciar sesi&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_auth_form.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_auth_form.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_auth_form.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

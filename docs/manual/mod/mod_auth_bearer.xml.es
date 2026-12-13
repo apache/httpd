@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.es.xsl"?>
-<!-- English Revision: 1933179 -->
+<!-- English Revision: 1933179:1907762 (outdated) -->
 <!-- Spanish Translation: Arturo Bernal <arturobernalg@gmail.com> -->
 
 <!--

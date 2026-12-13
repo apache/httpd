@@ -5613,6 +5613,17 @@ static conn_rec *core_create_secondary_conn(apr_pool_t *ptrans,
     /* we copied everything, now replace what is different */
     c->master = master;
     c->pool = pool;
+    /* The address objects were copied by pointer and still belong to the
+     * master connection's pool, whose allocator the master thread uses
+     * without a lock. A per-request name lookup writes the resolved name
+     * back into that pool, so give this connection its own address copies
+     * allocated from its own pool. */
+    if (master->client_addr) {
+        apr_sockaddr_info_copy(&c->client_addr, master->client_addr, pool);
+    }
+    if (master->local_addr) {
+        apr_sockaddr_info_copy(&c->local_addr, master->local_addr, pool);
+    }
     c->bucket_alloc = alloc;
     c->conn_config = ap_create_conn_config(pool);
     c->notes = apr_table_make(pool, 5);

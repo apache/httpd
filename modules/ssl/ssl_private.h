@@ -657,7 +657,8 @@ typedef struct {
     ssl_shutdown_type_e shutdown_type;
     const char *verify_info;
     const char *verify_error;
-    int verify_depth;
+    int verified_depth;        /* depth of the client certificate chain as
+                                * last verified, UNSET if not known */
     int disabled;
     enum {
         NON_SSL_OK = 0,        /* is SSL request, or error handling completed */
@@ -680,6 +681,10 @@ typedef struct {
     const char *cipher_suite; /* cipher suite used in last reneg */
     int service_unavailable;  /* thouugh we negotiate SSL, no requests will be served */
     int vhost_found;          /* whether we found vhost from SNI already */
+    int client_cert_expected; /* set during the initial handshake and while a
+                               * request's access checks run: the only times
+                               * a client certificate is accepted */
+    int initial_handshake_done;
 
 #if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
     modssl_clienthello_vars *clienthello_vars;  /* info from clienthello callback */
