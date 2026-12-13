@@ -90,7 +90,6 @@
 <default>ProxyExpressEnable off</default>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>The <directive>ProxyExpressEnable</directive> directive
@@ -104,7 +103,6 @@
 <syntax>ProxyExpressDBMFile <var>pathname</var></syntax>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>The <directive>ProxyExpressDBMFile</directive> directive
@@ -148,7 +146,6 @@ ProxyExpressDBMFile emap
 <default>ProxyExpressDBMType default</default>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>The <directive>ProxyExpressDBMType</directive> directive
