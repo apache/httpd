@@ -126,6 +126,14 @@ static int xlate_name(request_rec *r)
         return DECLINED;
     }
 
+    /* Nothing here needs a symbol of mod_proxy, so this module loads
+     * without it. A mapped request would then have no handler. */
+    if (!proxy_available) {
+        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r,
+                      "proxy_express: mod_proxy is not loaded, declining");
+        return DECLINED;
+    }
+
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01001) "proxy_express: Enabled");
     if (!sconf->dbmfile || (r->filename && strncmp(r->filename, "proxy:", 6) == 0)) {
         /* it should be go on as an internal proxy request */
