@@ -31,6 +31,81 @@
 
 #include "apr_date.h"
 
+/*
+ * Kernel TLS (kTLS) transmit offload.
+ *
+ * When OpenSSL is told to use kTLS ("SSLOpenSSLConfCmd Options KTLS"), it
+ * asks the write BIO to install the traffic keys into the kernel once the
+ * handshake keys are switched.  OpenSSL's own socket BIO does this with a
+ * setsockopt(); mod_ssl's BIO is not a socket BIO, so without the code
+ * below OpenSSL silently falls back to user space encryption.
+ *
+ * With transmit offload active the kernel encrypts everything written to
+ * the socket as TLS application data.  OpenSSL then writes plaintext to
+ * the BIO, and mod_ssl can pass data buckets (including FILE buckets, so
+ * that the core can use sendfile) straight to the network.  Records of
+ * other types (alerts, post-handshake messages) are sent by OpenSSL as
+ * "control messages" which go to the socket with sendmsg() and a record
+ * type control message.
+ *
+ * Only the transmit direction is offloaded; received data is still
+ * decrypted by OpenSSL in user space.
+ */
+#if !defined(OPENSSL_NO_KTLS) && OPENSSL_VERSION_NUMBER >= 0x30000000L \
+    && !MODSSL_USE_OPENSSL_PRE_1_1_API
+#if defined(__FreeBSD__) && defined(HAVE_SYS_KTLS_H)
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/ktls.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <errno.h>
+#include <poll.h>
+#if defined(TCP_TXTLS_ENABLE) && defined(TLS_SET_RECORD_TYPE)
+#define MODSSL_HAVE_KTLS 1
+#define MODSSL_KTLS_CMSG_LEVEL IPPROTO_TCP
+#endif
+#elif defined(__linux__) && defined(HAVE_LINUX_TLS_H)
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <linux/tls.h>
+#include <errno.h>
+#include <poll.h>
+#ifndef SOL_TLS
+#define SOL_TLS 282
+#endif
+#ifndef TCP_ULP
+#define TCP_ULP 31
+#endif
+#if defined(TLS_TX) && defined(TLS_SET_RECORD_TYPE)
+#define MODSSL_HAVE_KTLS 1
+#define MODSSL_KTLS_CMSG_LEVEL SOL_TLS
+#endif
+#endif /* __FreeBSD__ / __linux__ */
+#endif /* !OPENSSL_NO_KTLS */
+
+#ifdef MODSSL_HAVE_KTLS
+/* BIO controls used by OpenSSL's record layer for kTLS.
+ * BIO_CTRL_GET_KTLS_SEND/RECV (73/76) are public in <openssl/bio.h>; the
+ * other three are defined in OpenSSL's internal bio.h only, with their
+ * values reserved (commented out) in the public header.  They have been
+ * the same from OpenSSL 3.0 through at least 4.1.  The keys passed with
+ * BIO_CTRL_SET_KTLS are the platform's own setsockopt() structure (struct
+ * tls_enable on FreeBSD; on Linux a struct tls12_crypto_info_* at the
+ * start of OpenSSL's wrapper), whose size is taken from the kernel headers
+ * here, not from OpenSSL. */
+#ifndef BIO_CTRL_SET_KTLS
+#define BIO_CTRL_SET_KTLS                   72
+#endif
+#ifndef BIO_CTRL_SET_KTLS_TX_SEND_CTRL_MSG
+#define BIO_CTRL_SET_KTLS_TX_SEND_CTRL_MSG  74
+#endif
+#ifndef BIO_CTRL_CLEAR_KTLS_TX_CTRL_MSG
+#define BIO_CTRL_CLEAR_KTLS_TX_CTRL_MSG     75
+#endif
+#endif /* MODSSL_HAVE_KTLS */
+
 APR_IMPLEMENT_OPTIONAL_HOOK_RUN_ALL(ssl, SSL, int, proxy_post_handshake,
                                     (conn_rec *c,SSL *ssl),
                                     (c,ssl),OK,DECLINED);
@@ -115,6 +190,13 @@ typedef struct {
     conn_rec *c;
     apr_bucket_brigade *bb;    /* Brigade used as a buffer. */
     apr_status_t rc;
+#ifdef MODSSL_HAVE_KTLS
+    int ktls_tx;               /* kernel encrypts outgoing data */
+    int ktls_ctrl_pending;     /* next BIO write is a control record */
+    unsigned char ktls_rectype; /* ... of this TLS record type */
+    unsigned int ktls_tx_keys; /* transmit keys handed to the kernel */
+    int ktls_failed;           /* kernel and OpenSSL keys out of sync */
+#endif
 } bio_filter_out_ctx_t;
 
 static bio_filter_out_ctx_t *bio_filter_out_ctx_new(ssl_filter_ctx_t *filter_ctx,
@@ -125,6 +207,13 @@ static bio_filter_out_ctx_t *bio_filter_out_ctx_new(ssl_filter_ctx_t *filter_ctx
     outctx->filter_ctx = filter_ctx;
     outctx->c = c;
     outctx->bb = apr_brigade_create(c->pool, c->bucket_alloc);
+#ifdef MODSSL_HAVE_KTLS
+    outctx->ktls_tx = 0;
+    outctx->ktls_ctrl_pending = 0;
+    outctx->ktls_rectype = 0;
+    outctx->ktls_tx_keys = 0;
+    outctx->ktls_failed = 0;
+#endif
 
     return outctx;
 }
@@ -162,6 +251,234 @@ static int bio_filter_out_flush(BIO *bio)
 
     return bio_filter_out_pass(outctx);
 }
+
+#ifdef MODSSL_HAVE_KTLS
+
+static int ssl_ktls_conn_fd(conn_rec *c, apr_os_sock_t *fd,
+                            apr_interval_time_t *timeout)
+{
+    apr_socket_t *sock = ap_get_conn_socket(c);
+
+    if (sock == NULL || apr_os_sock_get(fd, sock) != APR_SUCCESS) {
+        return 0;
+    }
+    if (timeout) {
+        if (apr_socket_timeout_get(sock, timeout) != APR_SUCCESS
+            || *timeout <= 0) {
+            *timeout = c->base_server->timeout;
+        }
+    }
+    return 1;
+}
+
+/* Hand the transmit traffic keys prepared by OpenSSL to the kernel.
+ * crypto_info is OpenSSL's ktls_crypto_info_t, i.e. the structure the
+ * platform's setsockopt() expects.  Returns 1 on success. */
+static int ssl_ktls_start_tx(apr_os_sock_t fd, void *crypto_info)
+{
+#if defined(__FreeBSD__)
+    return setsockopt(fd, IPPROTO_TCP, TCP_TXTLS_ENABLE,
+                      crypto_info, sizeof(struct tls_enable)) == 0;
+#else /* __linux__ */
+    const struct tls_crypto_info *info = crypto_info;
+    socklen_t len;
+
+    switch (info->cipher_type) {
+#ifdef TLS_CIPHER_AES_GCM_128
+    case TLS_CIPHER_AES_GCM_128:
+        len = sizeof(struct tls12_crypto_info_aes_gcm_128);
+        break;
+#endif
+#ifdef TLS_CIPHER_AES_GCM_256
+    case TLS_CIPHER_AES_GCM_256:
+        len = sizeof(struct tls12_crypto_info_aes_gcm_256);
+        break;
+#endif
+#ifdef TLS_CIPHER_AES_CCM_128
+    case TLS_CIPHER_AES_CCM_128:
+        len = sizeof(struct tls12_crypto_info_aes_ccm_128);
+        break;
+#endif
+#ifdef TLS_CIPHER_CHACHA20_POLY1305
+    case TLS_CIPHER_CHACHA20_POLY1305:
+        len = sizeof(struct tls12_crypto_info_chacha20_poly1305);
+        break;
+#endif
+    default:
+        errno = EINVAL;
+        return 0;
+    }
+    /* Like OpenSSL, ignore failure here (EEXIST if already attached);
+     * the TLS_TX setsockopt below fails if the ULP is missing. */
+    (void)setsockopt(fd, SOL_TCP, TCP_ULP, "tls", sizeof("tls"));
+    return setsockopt(fd, SOL_TLS, TLS_TX, crypto_info, len) == 0;
+#endif
+}
+
+/* Send one TLS record of the given (non application data) type through
+ * the kernel.  The socket may be non-blocking, so wait for writability
+ * as needed; such records are small and rare (session tickets, alerts,
+ * key updates), so blocking here is acceptable. */
+static apr_status_t ssl_ktls_send_ctrl(conn_rec *c, unsigned char rectype,
+                                       const char *data, apr_size_t len)
+{
+    apr_os_sock_t fd;
+    apr_interval_time_t timeout;
+
+    if (!ssl_ktls_conn_fd(c, &fd, &timeout)) {
+        return APR_ENOTSOCK;
+    }
+
+    for (;;) {
+        struct msghdr msg;
+        struct iovec iov;
+        struct cmsghdr *cmsg;
+        union {
+            struct cmsghdr hdr;
+            char buf[CMSG_SPACE(sizeof(unsigned char))];
+        } cbuf;
+        ssize_t n;
+
+        memset(&msg, 0, sizeof(msg));
+        memset(&cbuf, 0, sizeof(cbuf));
+        msg.msg_control = cbuf.buf;
+        msg.msg_controllen = sizeof(cbuf.buf);
+        cmsg = CMSG_FIRSTHDR(&msg);
+        cmsg->cmsg_level = MODSSL_KTLS_CMSG_LEVEL;
+        cmsg->cmsg_type = TLS_SET_RECORD_TYPE;
+        cmsg->cmsg_len = CMSG_LEN(sizeof(unsigned char));
+        *((unsigned char *)CMSG_DATA(cmsg)) = rectype;
+        msg.msg_controllen = cmsg->cmsg_len;
+        iov.iov_base = (void *)data;
+        iov.iov_len = len;
+        msg.msg_iov = &iov;
+        msg.msg_iovlen = 1;
+
+#ifdef MSG_NOSIGNAL
+        n = sendmsg(fd, &msg, MSG_NOSIGNAL);
+#else
+        n = sendmsg(fd, &msg, 0);
+#endif
+        if (n >= 0) {
+            /* FreeBSD sends the whole record or fails with EAGAIN;
+             * Linux may accept part of it. */
+            if ((apr_size_t)n >= len) {
+                return APR_SUCCESS;
+            }
+            data += n;
+            len -= n;
+            continue;
+        }
+        if (errno == EINTR) {
+            continue;
+        }
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            struct pollfd pfd;
+            int rc, ms = (int)apr_time_as_msec(timeout);
+
+            pfd.fd = fd;
+            pfd.events = POLLOUT;
+            pfd.revents = 0;
+            do {
+                rc = poll(&pfd, 1, ms > 0 ? ms : -1);
+            } while (rc < 0 && errno == EINTR);
+            if (rc == 0) {
+                return APR_TIMEUP;
+            }
+            if (rc < 0) {
+                return APR_FROM_OS_ERROR(errno);
+            }
+            continue;
+        }
+        return APR_FROM_OS_ERROR(errno);
+    }
+}
+
+/* Send low-water mark for HTTP/2 connections with kTLS: one full TLS
+ * record of payload. */
+#ifndef MODSSL_KTLS_H2_SNDLOWAT
+#define MODSSL_KTLS_H2_SNDLOWAT 16384
+#endif
+
+/* BIO_CTRL_SET_KTLS: called by OpenSSL right after it has flushed the
+ * BIO, when switching to new traffic keys.  Returning 0 makes OpenSSL
+ * fall back to user space encryption (at handshake time) or abort the
+ * connection (on a later key update the kernel cannot handle). */
+static long bio_filter_out_ktls_enable(bio_filter_out_ctx_t *outctx,
+                                       long is_tx, void *crypto_info)
+{
+    conn_rec *c = outctx->c;
+    apr_os_sock_t fd;
+
+    if (!is_tx || crypto_info == NULL || c->outgoing) {
+        return 0;
+    }
+    /* All previously written records must have reached the socket, or
+     * the kernel would encrypt them a second time.  OpenSSL flushed
+     * just before this call, which with a FLUSH bucket means the core
+     * output filter has written everything; double-check our side. */
+    if (!APR_BRIGADE_EMPTY(outctx->bb) || c->aborted) {
+        goto failed;
+    }
+    if (!ssl_ktls_conn_fd(c, &fd, NULL)) {
+        goto failed;
+    }
+    if (!ssl_ktls_start_tx(fd, crypto_info)) {
+        int err = errno;
+
+        ap_log_cerror(APLOG_MARK, outctx->ktls_tx ? APLOG_INFO : APLOG_DEBUG,
+                      APR_FROM_OS_ERROR(err), c,
+                      APLOGNO() "kTLS: could not %s transmit offload",
+                      outctx->ktls_tx ? "rekey" : "enable");
+        goto failed;
+    }
+    if (!outctx->ktls_tx) {
+        ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, c,
+                      APLOGNO() "kTLS: transmit offload enabled");
+#if defined(__FreeBSD__) && defined(SO_SNDLOWAT)
+        /* The kernel makes a TLS record of every write.  With the
+         * default send low-water mark (2 KB) a non-blocking writer on a
+         * full socket buffer is woken whenever a little space frees up
+         * and writes it in small pieces, giving many short records that
+         * cost the peer (and us) per-record work.  For HTTP/1.1 most
+         * bodies go out with sendfile(2), which raises the mark itself
+         * (SB_AUTOLOWAT) and setting it here would disable that, so only
+         * do this for HTTP/2, which writes from memory. */
+        {
+            const unsigned char *proto = NULL;
+            unsigned int plen = 0;
+
+            SSL_get0_alpn_selected(outctx->filter_ctx->pssl, &proto, &plen);
+            if (plen == 2 && memcmp(proto, "h2", 2) == 0) {
+                int lowat = MODSSL_KTLS_H2_SNDLOWAT;
+
+                if (setsockopt(fd, SOL_SOCKET, SO_SNDLOWAT,
+                               &lowat, sizeof(lowat)) != 0) {
+                    ap_log_cerror(APLOG_MARK, APLOG_DEBUG,
+                                  APR_FROM_OS_ERROR(errno), c,
+                                  APLOGNO() "kTLS: setting SO_SNDLOWAT failed");
+                }
+            }
+        }
+#endif
+    }
+    outctx->ktls_tx = 1;
+    outctx->ktls_tx_keys++;
+    return 1;
+
+failed:
+    if (outctx->ktls_tx) {
+        /* A TLS 1.3 key update the kernel could not take (FreeBSD cannot
+         * rekey a transmit session: EALREADY).  The kernel keeps
+         * encrypting with the old key, while OpenSSL >= 3.2 falls back to
+         * encrypting the next records itself; neither is usable here, so
+         * nothing more may be sent on this connection. */
+        outctx->ktls_failed = 1;
+    }
+    return 0;
+}
+
+#endif /* MODSSL_HAVE_KTLS */
 
 static int bio_filter_create(BIO *bio)
 {
@@ -209,6 +526,35 @@ static int bio_filter_out_write(BIO *bio, const char *in, int inl)
 
     ap_log_cerror(APLOG_MARK, APLOG_TRACE6, 0, outctx->c,
                   "bio_filter_out_write: %i bytes", inl);
+
+#ifdef MODSSL_HAVE_KTLS
+    if (outctx->ktls_failed) {
+        /* The kernel no longer has OpenSSL's transmit key: anything we
+         * could send now would be garbage to the peer. */
+        outctx->rc = APR_ECONNABORTED;
+        return -1;
+    }
+    if (outctx->ktls_ctrl_pending) {
+        /* A non application data record (alert, session ticket, key
+         * update) which must bypass the brigade.  Flush first so that
+         * it cannot overtake data still queued in the filter stack. */
+        outctx->ktls_ctrl_pending = 0;
+        if (bio_filter_out_flush(bio) < 0) {
+            return -1;
+        }
+        outctx->rc = ssl_ktls_send_ctrl(outctx->c, outctx->ktls_rectype,
+                                        in, (apr_size_t)inl);
+        if (outctx->rc != APR_SUCCESS) {
+            ap_log_cerror(APLOG_MARK, APLOG_DEBUG, outctx->rc, outctx->c,
+                          APLOGNO() "kTLS: sending TLS record type %d failed",
+                          (int)outctx->ktls_rectype);
+            return -1;
+        }
+        return inl;
+    }
+    /* Otherwise (with kTLS) this is application data plaintext, which
+     * the kernel encrypts; it takes the same path as ciphertext. */
+#endif
 
     /* Use a transient bucket for the output data - any downstream
      * filter must setaside if necessary. */
@@ -272,6 +618,31 @@ static long bio_filter_out_ctrl(BIO *bio, int cmd, long num, void *ptr)
       case BIO_CTRL_DUP:
         ret = 1;
         break;
+#ifdef MODSSL_HAVE_KTLS
+      case BIO_CTRL_GET_KTLS_SEND:
+        ret = outctx->ktls_tx;
+        break;
+      case BIO_CTRL_GET_KTLS_RECV:
+        ret = 0;
+        break;
+      case BIO_CTRL_SET_KTLS:
+        ret = bio_filter_out_ktls_enable(outctx, num, ptr);
+        break;
+      case BIO_CTRL_SET_KTLS_TX_SEND_CTRL_MSG:
+        if (outctx->ktls_tx) {
+            outctx->ktls_rectype = (unsigned char)num;
+            outctx->ktls_ctrl_pending = 1;
+            ret = 1;
+        }
+        else {
+            ret = 0;
+        }
+        break;
+      case BIO_CTRL_CLEAR_KTLS_TX_CTRL_MSG:
+        outctx->ktls_ctrl_pending = 0;
+        ret = 1;
+        break;
+#endif
         /* N/A */
       case BIO_C_SET_BUF_MEM:
       case BIO_C_GET_BUF_MEM_PTR:
@@ -569,6 +940,13 @@ static long bio_filter_in_ctrl(BIO *bio, int cmd, long num, void *ptr)
 #ifdef BIO_CTRL_EOF
     case BIO_CTRL_EOF:
         return inctx->rc == APR_EOF;
+#endif
+#ifdef MODSSL_HAVE_KTLS
+    /* Receive offload is not supported: OpenSSL keeps decrypting. */
+    case BIO_CTRL_SET_KTLS:
+    case BIO_CTRL_GET_KTLS_SEND:
+    case BIO_CTRL_GET_KTLS_RECV:
+        return 0;
 #endif
     default:
         break;
@@ -1773,6 +2151,18 @@ static apr_status_t ssl_io_filter_coalesce(ap_filter_t *f,
     apr_size_t bytes = 0;
     struct coalesce_ctx *ctx = f->ctx;
     unsigned count = 0;
+#ifdef MODSSL_HAVE_KTLS
+    /* With kernel TLS the kernel builds the records and FILE buckets
+     * are sent with sendfile(), so reading (part of) a file into the
+     * buffer only adds a copy and a read() racing sendfile on the same
+     * pages.  Still coalesce small in-memory buckets. */
+    SSLConnRec *sslconn = myConnConfig(f->c);
+    int ktls = sslconn && sslconn->ssl
+               && BIO_get_ktls_send(SSL_get_wbio(sslconn->ssl));
+#define COALESCE_SKIP_FILE(e) (ktls && APR_BUCKET_IS_FILE(e))
+#else
+#define COALESCE_SKIP_FILE(e) 0
+#endif
 
     if (ctx) {
         ap_filter_reinstate_brigade(f, ctx->buffer, NULL);
@@ -1798,6 +2188,7 @@ static apr_status_t ssl_io_filter_coalesce(ap_filter_t *f,
     for (e = APR_BRIGADE_FIRST(bb);
          e != APR_BRIGADE_SENTINEL(bb)
              && !APR_BUCKET_IS_METADATA(e)
+             && !COALESCE_SKIP_FILE(e)
              && e->length != (apr_size_t)-1
              && e->length <= COALESCE_BYTES
              && (ctx->bytes + bytes + e->length) <= COALESCE_BYTES;
@@ -1817,7 +2208,8 @@ static apr_status_t ssl_io_filter_coalesce(ap_filter_t *f,
     if (bytes + ctx->bytes > 0
         && bytes + ctx->bytes < COALESCE_BYTES
         && e != APR_BRIGADE_SENTINEL(bb)
-        && !APR_BUCKET_IS_METADATA(e)) {
+        && !APR_BUCKET_IS_METADATA(e)
+        && !COALESCE_SKIP_FILE(e)) {
         apr_status_t rv = APR_SUCCESS;
 
         /* For an indeterminate length bucket (PIPE/CGI/...), try a
@@ -1971,6 +2363,91 @@ static apr_status_t ssl_io_filter_coalesce(ap_filter_t *f,
 
     return ap_pass_brigade(f->next, bb);
 }
+#undef COALESCE_SKIP_FILE
+
+#ifdef MODSSL_HAVE_KTLS
+/* Output path once the kernel encrypts outgoing data: pass data buckets
+ * down unchanged (FILE buckets can then be sent with sendfile), except
+ * that EOC must first make OpenSSL send its close_notify alert, after
+ * everything that precedes it. */
+static apr_status_t ssl_io_filter_output_ktls(ap_filter_t *f,
+                                              ssl_filter_ctx_t *filter_ctx,
+                                              bio_filter_out_ctx_t *outctx,
+                                              apr_bucket_brigade *bb)
+{
+    apr_status_t status = APR_SUCCESS;
+
+    AP_DEBUG_ASSERT(APR_BRIGADE_EMPTY(outctx->bb));
+
+    if (outctx->ktls_failed) {
+        f->c->aborted = 1;
+        apr_brigade_cleanup(bb);
+        return APR_ECONNABORTED;
+    }
+
+    /* Application data no longer goes through SSL_write(), which is
+     * where OpenSSL sends a pending KeyUpdate (e.g. one requested by the
+     * peer, RFC 8446 4.6.3: before any further application data).  A
+     * zero length write does just that, after which the kernel must
+     * have been given the new transmit key.  That is checked here rather
+     * than trusted: OpenSSL < 3.2 updates its own key without passing it
+     * to the BIO at all, and OpenSSL >= 3.2 continues without kTLS when
+     * the kernel refuses it (FreeBSD cannot rekey).  Either way the
+     * kernel would go on with the old key, so close the connection
+     * instead; the peer sees the KeyUpdate followed by a close. */
+    if (SSL_get_key_update_type(filter_ctx->pssl) != SSL_KEY_UPDATE_NONE) {
+        unsigned int keys = outctx->ktls_tx_keys;
+        size_t written;
+        int ok;
+
+        ERR_clear_error();
+        ok = SSL_write_ex(filter_ctx->pssl, "", 0, &written);
+        if (!ok || outctx->ktls_failed || outctx->ktls_tx_keys == keys) {
+            outctx->ktls_failed = 1;
+            ap_log_cerror(APLOG_MARK, APLOG_INFO, outctx->rc, f->c,
+                          APLOGNO() "kTLS: the TLS 1.3 KeyUpdate could not "
+                          "be applied to the kernel, closing connection");
+            if (!ok) {
+                ssl_log_ssl_error(SSLLOG_MARK, APLOG_INFO,
+                                  mySrvFromConn(f->c));
+            }
+            f->c->aborted = 1;
+            apr_brigade_cleanup(bb);
+            return APR_ECONNABORTED;
+        }
+    }
+
+    while (!APR_BRIGADE_EMPTY(bb) && status == APR_SUCCESS) {
+        apr_bucket *bucket = APR_BRIGADE_FIRST(bb);
+
+        if (AP_BUCKET_IS_EOC(bucket)) {
+            ssl_filter_io_shutdown(filter_ctx, f->c, 0);
+            /* Pass EOC (and anything after it) on as usual. */
+            status = ap_pass_brigade(f->next, bb);
+            if (status == APR_SUCCESS && f->c->aborted) {
+                status = APR_ECONNRESET;
+            }
+            break;
+        }
+
+        /* Move everything up to the next EOC (or the end). */
+        do {
+            APR_BUCKET_REMOVE(bucket);
+            APR_BRIGADE_INSERT_TAIL(outctx->bb, bucket);
+            bucket = APR_BRIGADE_FIRST(bb);
+        } while (bucket != APR_BRIGADE_SENTINEL(bb)
+                 && !AP_BUCKET_IS_EOC(bucket));
+
+        status = ap_pass_brigade(f->next, outctx->bb);
+        if (status == APR_SUCCESS && f->c->aborted) {
+            status = APR_ECONNRESET;
+        }
+        apr_brigade_cleanup(outctx->bb);
+    }
+
+    return status;
+}
+#endif /* MODSSL_HAVE_KTLS */
 
 static apr_status_t ssl_io_filter_output(ap_filter_t *f,
                                          apr_bucket_brigade *bb)
@@ -2008,6 +2485,12 @@ static apr_status_t ssl_io_filter_output(ap_filter_t *f,
     if ((status = ssl_io_filter_handshake(filter_ctx)) != APR_SUCCESS) {
         return ssl_io_filter_error(inctx, bb, status, 0);
     }
+
+#ifdef MODSSL_HAVE_KTLS
+    if (outctx->ktls_tx) {
+        return ssl_io_filter_output_ktls(f, filter_ctx, outctx, bb);
+    }
+#endif
 
     while (!APR_BRIGADE_EMPTY(bb) && status == APR_SUCCESS) {
         apr_bucket *bucket = APR_BRIGADE_FIRST(bb);
