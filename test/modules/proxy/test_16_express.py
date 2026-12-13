@@ -1,4 +1,5 @@
 import os
+import re
 
 import pytest
 
@@ -124,3 +125,79 @@ class TestProxyExpressDBMType:
     def test_proxy_16_011(self, env):
         assert _host_seen(env, self.d_inherit) == "generic"
         env.httpd_error_log.ignore_recent(lognos=["AH10275"])
+
+
+DIRECTIVES = [
+    "ProxyExpressEnable On",
+    "ProxyExpressDBMFile express-map",
+    "ProxyExpressDBMType default",
+]
+
+
+class TestProxyExpressContext:
+
+    # The directives configure the server or virtual host as a whole and
+    # are not accepted in a directory context.
+
+    @pytest.mark.parametrize("directive", DIRECTIVES)
+    def test_proxy_16_020(self, env, directive):
+        _require_express(env)
+        conf = HttpdConf(env)
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"],
+                         port=env.http_port, doc_root='htdocs/test1')
+        conf.add([
+            '<Location "/">',
+            f"  {directive}",
+            "</Location>",
+        ])
+        conf.end_vhost()
+        conf.install()
+        # Check the configuration with httpd -t, which reports the error
+        # on stderr on every platform; the server is not restarted.
+        r = env.run([os.path.join(env.bin_dir, "httpd"),
+                     "-d", env.server_dir,
+                     "-f", os.path.join(env.server_dir, "conf", "httpd.conf"),
+                     "-t"])
+        assert r.exit_code != 0, f"{directive}: accepted"
+        name = directive.split()[0]
+        assert f"{name} not allowed in <Location> context" in r.stderr, \
+            r.stderr
+
+
+class TestProxyExpressHtaccess:
+
+    # Nor in .htaccess, whatever AllowOverride permits there.
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        _require_express(env)
+        cls.ht_dir = os.path.join(env.server_dir, "htdocs", "test1",
+                                  "express-ht")
+        os.makedirs(cls.ht_dir, exist_ok=True)
+        with open(os.path.join(cls.ht_dir, "index.html"), "w") as fd:
+            fd.write("hello\n")
+        conf = HttpdConf(env)
+        conf.add([
+            f'<Directory "{cls.ht_dir}">',
+            "  AllowOverride All",
+            "</Directory>",
+        ])
+        conf.add_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port,
+                       doc_root='htdocs/test1')
+        conf.install()
+        assert env.apache_restart() == 0
+        yield
+        os.remove(os.path.join(cls.ht_dir, ".htaccess"))
+
+    @pytest.mark.parametrize("directive", DIRECTIVES)
+    def test_proxy_16_021(self, env, directive):
+        with open(os.path.join(self.ht_dir, ".htaccess"), "w") as fd:
+            fd.write(f"{directive}\n")
+        r = env.curl_get(
+            f"http://test1.{env.http_tld}:{env.http_port}/express-ht/", 5)
+        assert r.response["status"] == 500
+        name = directive.split()[0]
+        rejected = rf'.*{name} not allowed here.*'
+        assert env.httpd_error_log.scan_recent(re.compile(rejected))
+        env.httpd_error_log.ignore_recent(matches=[rejected])

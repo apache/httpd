@@ -224,11 +224,11 @@ static int xlate_name(request_rec *r)
 }
 
 static const command_rec command_table[] = {
-    AP_INIT_FLAG("ProxyExpressEnable", set_enabled, NULL, OR_FILEINFO,
+    AP_INIT_FLAG("ProxyExpressEnable", set_enabled, NULL, RSRC_CONF,
                  "Enable the ProxyExpress functionality"),
-    AP_INIT_TAKE1("ProxyExpressDBMFile", set_dbmfile, NULL, OR_FILEINFO,
+    AP_INIT_TAKE1("ProxyExpressDBMFile", set_dbmfile, NULL, RSRC_CONF,
                   "Location of ProxyExpressDBMFile file"),
-    AP_INIT_TAKE1("ProxyExpressDBMType", set_dbmtype, NULL, OR_FILEINFO,
+    AP_INIT_TAKE1("ProxyExpressDBMType", set_dbmtype, NULL, RSRC_CONF,
                   "Type of ProxyExpressDBMFile file"),
     { NULL }
 };

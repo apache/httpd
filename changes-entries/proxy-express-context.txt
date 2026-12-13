@@ -1,0 +1,4 @@
+  *) mod_proxy_express: ProxyExpressEnable, ProxyExpressDBMFile and
+     ProxyExpressDBMType are no longer accepted in .htaccess or in
+     directory sections; they configure the server or virtual host.
+     [Eric Covener]
