@@ -80,6 +80,55 @@ class TestProxyExpressEnable:
         assert _host_seen(env, self.d_off) == "generic"
 
 
+class TestProxyExpressRedirect:
+
+    # A redirect from the backend which names the backend itself. The
+    # module maps the request only: the Location header reaches the client
+    # as the backend sent it, unless the virtual host has a ProxyPassReverse
+    # of its own for that backend.
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        _require_express(env)
+        cls.backend = f"http://127.0.0.1:{env.http_port}"
+        cls.d_plain = f"plain.{env.http_tld}"
+        cls.d_reverse = f"reverse.{env.http_tld}"
+        map_dbm = _make_map(env, [cls.d_plain, cls.d_reverse])
+
+        conf = HttpdConf(env)
+        conf.add([
+            "ProxyExpressEnable On",
+            f"ProxyExpressDBMFile {map_dbm}",
+        ])
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"],
+                         port=env.http_port, doc_root='htdocs/test1')
+        conf.add(f"Redirect 302 /express-redir {cls.backend}/alive.json")
+        conf.end_vhost()
+        conf.add_vhost(domains=[cls.d_plain], port=env.http_port)
+        conf.start_vhost(domains=[cls.d_reverse], port=env.http_port)
+        conf.add(f"ProxyPassReverse / {cls.backend}/")
+        conf.end_vhost()
+        conf.install()
+        assert env.apache_restart() == 0
+
+    def _location(self, env, domain):
+        r = env.curl_get(f"http://{domain}:{env.http_port}/express-redir", 5)
+        assert r.response["status"] == 302
+        return r.response["header"]["location"]
+
+    # no ProxyPassReverse: the backend's own address is passed on
+    def test_proxy_16_030(self, env):
+        assert self._location(env, self.d_plain) == \
+            f"{self.backend}/alive.json"
+
+    # ProxyPassReverse in the virtual host maps it back, every time
+    def test_proxy_16_031(self, env):
+        for _ in range(3):
+            assert self._location(env, self.d_reverse) == \
+                f"http://{self.d_reverse}:{env.http_port}/alive.json"
+
+
 class TestProxyExpressDBMType:
 
     # ProxyExpressDBMType in the main server names a type which cannot

@@ -1,0 +1,4 @@
+  *) mod_proxy_express: Remove the code which was meant to add a
+     ProxyPassReverse mapping for the mapped backend. It never took
+     effect, and document that redirects from the backend are only
+     mapped back where ProxyPassReverse is configured.  [Eric Covener]

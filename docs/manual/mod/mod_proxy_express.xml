@@ -66,12 +66,17 @@
 &lt;VirtualHost *:80&gt;
    ServerName front.end.server
    ProxyPass        "/" "back.end.server:port"
-   ProxyPassReverse "/" "back.end.server:port"
 &lt;/VirtualHost&gt;
       </highlight>
       That is, the entire URL is appended to the mapped backend
       URL. This is in keeping with the intent of being a simple
       but fast reverse proxy switch.
+    </li>
+    <li>Only the request is mapped. Response headers such as
+      <code>Location</code> are passed on as the backend sent them: a
+      redirect which names the backend is not mapped back to the
+      front-end, unless a <directive module="mod_proxy"
+      >ProxyPassReverse</directive> is configured for that backend.
     </li>
   </ul>
 </note>

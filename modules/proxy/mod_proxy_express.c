@@ -108,14 +108,11 @@ static int post_config(apr_pool_t *p,
 
 static int xlate_name(request_rec *r)
 {
-    int i;
     const char *name;
     char *backend = NULL;
     apr_dbm_t *db;
     apr_status_t rv;
     apr_datum_t key, val;
-    struct proxy_alias *ralias;
-    proxy_dir_conf *dconf;
     express_server_conf *sconf;
     const char *dbmtype;
 #if APU_MAJOR_VERSION > 1 || (APU_MAJOR_VERSION == 1 && APU_MINOR_VERSION >= 7)
@@ -124,7 +121,6 @@ static int xlate_name(request_rec *r)
 #endif
 
     sconf = ap_get_module_config(r->server->module_config, &proxy_express_module);
-    dconf = ap_get_module_config(r->per_dir_config, &proxy_module);
 
     if (sconf->enabled <= 0) {
         return DECLINED;
@@ -191,32 +187,11 @@ static int xlate_name(request_rec *r)
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01005)
                   "proxy_express: rewritten as: %s", r->filename);
 
-    ralias = (struct proxy_alias *)dconf->raliases->elts;
     /*
-     * See if we have already added a ProxyPassReverse entry
-     * for this host... If so, don't do it again.
+     * Only the request is mapped. Nothing is done for the response: a
+     * Location header which names the backend is rewritten only where
+     * the configuration has a ProxyPassReverse for it.
      */
-    /*
-     * NOTE: dconf is process specific so this will only
-     *       work as long as we maintain that this process
-     *       or thread is handling the backend
-     */
-    for (i = 0; i < dconf->raliases->nelts; i++, ralias++) {
-        if (strcasecmp(backend, ralias->real) == 0) {
-            ralias = NULL;
-            break;
-        }
-    }
-
-    /* Didn't find one... add it */
-    if (!ralias) {
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01006)
-                      "proxy_express: adding PPR entry");
-        ralias = apr_array_push(dconf->raliases);
-        ralias->fake = "/";
-        ralias->real = apr_pstrdup(dconf->raliases->pool, backend);
-        ralias->flags = 0;
-    }
     return OK;
 }
 
