@@ -48,7 +48,7 @@
             goto out; \
             }
 #define ecmp(s1, s2, n)    (strncmp(s1, s2, n) == 0)
-#define uletter(c) (isalpha(c) || c == '_')
+#define uletter(c) (apr_isalpha(c) || (c) == '_')
 
 
 static unsigned char bittab[] = { 1, 2, 4, 8, 16, 32, 64, 128 };
@@ -451,7 +451,7 @@ static int _advance(char *lp, char *ep, step_vars_storage *vars)
             neg = 1;
 
         case CCL:
-            c = *lp++;
+            c = (unsigned char)*lp++;
             if (((c & 0200) == 0 && ISTHERE(c)) ^ neg) {
                 ep += 16;
                 continue;
@@ -523,13 +523,13 @@ static int _advance(char *lp, char *ep, step_vars_storage *vars)
         case CCL | RNGE:
             getrnge(ep + 16, vars);
             while (vars->low--) {
-                c = *lp++;
+                c = (unsigned char)*lp++;
                 if (((c & 0200) || !ISTHERE(c)) ^ neg)
                     return (0);
             }
             curlp = lp;
             while (vars->size--) {
-                c = *lp++;
+                c = (unsigned char)*lp++;
                 if (((c & 0200) || !ISTHERE(c)) ^ neg)
                     break;
             }
@@ -599,7 +599,7 @@ static int _advance(char *lp, char *ep, step_vars_storage *vars)
         case CCL | STAR:
             curlp = lp;
             do {
-                c = *lp++;
+                c = (unsigned char)*lp++;
             } while (((c & 0200) == 0 && ISTHERE(c)) ^ neg);
             ep += 16;
             goto star;

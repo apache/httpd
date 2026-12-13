@@ -1414,12 +1414,21 @@ static const char *sha1_func(ap_expr_eval_ctx_t *ctx, const void *data,
 {
     apr_sha1_ctx_t context;
     apr_byte_t sha1[APR_SHA1_DIGESTSIZE];
+    apr_size_t len = strlen(arg);
+    const char *p = arg;
     char *out;
 
     out = apr_palloc(ctx->p, APR_SHA1_DIGESTSIZE*2+1);
 
     apr_sha1_init(&context);
-    apr_sha1_update(&context, arg, (unsigned int)strlen(arg));
+    /* apr_sha1_update() takes an unsigned int length. */
+    while (len > 0) {
+        unsigned int n = len > UINT_MAX ? UINT_MAX : (unsigned int)len;
+
+        apr_sha1_update(&context, p, n);
+        p += n;
+        len -= n;
+    }
     apr_sha1_final(sha1, &context);
 
     ap_bin2hex(sha1, APR_SHA1_DIGESTSIZE, out);

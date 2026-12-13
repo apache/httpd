@@ -861,10 +861,14 @@ static void fake_basic_authentication(request_rec *r, auth_form_config_rec *conf
 {
     if (conf->fakebasicauth) {
         char *basic = apr_pstrcat(r->pool, user, ":", pw, NULL);
-        apr_size_t size = (apr_size_t) strlen(basic);
-        char *base64 = apr_palloc(r->pool,
-                                  apr_base64_encode_len(size + 1) * sizeof(char));
-        apr_base64_encode(base64, basic, size);
+        apr_size_t size = strlen(basic);
+        char *base64;
+        if (size > (apr_size_t)(((APR_INT32_MAX - 1) / 4) * 3)) {
+            return;
+        }
+        base64 = apr_palloc(r->pool,
+                            apr_base64_encode_len((int)size));
+        apr_base64_encode(base64, basic, (int)size);
         apr_table_setn(r->headers_in, "Authorization",
                        apr_pstrcat(r->pool, "Basic ", base64, NULL));
     }

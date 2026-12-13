@@ -62,6 +62,11 @@ void ctutil_buffer_to_array(apr_pool_t *p, const char *b,
     apr_array_header_t *arr = apr_array_make(p, 10, sizeof(char *));
     const char *ch, *last;
 
+    if (b_size == 0) {
+        *out = arr;
+        return;
+    }
+
     ch = b;
     last = b + b_size - 1;
     while (ch < last) {
@@ -71,14 +76,14 @@ void ctutil_buffer_to_array(apr_pool_t *p, const char *b,
         if (!end) {
             end = last + 1;
         }
-        while (apr_isspace(*ch) && ch < end) {
+        while (ch < end && apr_isspace(*ch)) {
             ch++;
         }
         if (ch < end) {
             const char *tmpend = end - 1;
 
             while (tmpend > ch
-                   && isspace(*tmpend)) {
+                   && apr_isspace(*tmpend)) {
                 --tmpend;
             }
             
@@ -663,6 +668,15 @@ void ctutil_run_internal_tests(apr_pool_t *p)
     ap_assert(ap_array_str_contains(arr, TESTURL2));
     ap_assert(ap_array_str_contains(arr, TESTURL3));
     ap_assert(!ap_array_str_contains(arr, TESTURL1 "x"));
+
+    ctutil_buffer_to_array(p, "", 0, &arr);
+    ap_assert(arr->nelts == 0);
+
+    ctutil_buffer_to_array(p, "    ", 4, &arr);
+    ap_assert(arr->nelts == 0);
+
+    ctutil_buffer_to_array(p, "\x80\xa0\xff \xfe ", 6, &arr);
+    ap_assert(arr->nelts == 1);
 
     ch = buf;
     avail = 8;

@@ -1028,36 +1028,39 @@ static const char *md_config_set_pkeys(cmd_parms *cmd, void *dc,
             && (ptype[0] == 'R' || ptype[0] == 'r')
             && (ptype[1] == 'S' || ptype[1] == 's')
             && (ptype[2] == 'A' || ptype[2] == 'a')
-            && isdigit(ptype[3])) {
-            bits = (int)apr_atoi64(ptype+3);
-            if (bits < MD_PKEY_RSA_BITS_MIN) {
+            && apr_isdigit(ptype[3])) {
+            apr_int64_t raw_bits = apr_atoi64(ptype+3);
+            if (raw_bits < MD_PKEY_RSA_BITS_MIN) {
                 return apr_psprintf(cmd->pool,
                                     "must be %d or higher in order to be considered safe.",
                                     MD_PKEY_RSA_BITS_MIN);
             }
-            if (bits >= INT_MAX) {
+            if (raw_bits >= INT_MAX) {
                 return apr_psprintf(cmd->pool, "is too large for an RSA key length.");
             }
+            bits = (int)raw_bits;
             if (md_pkeys_spec_contains_rsa(config->pks)) {
                 return "two keys of type 'RSA' are not possible.";
             }
             md_pkeys_spec_add_rsa(config->pks, (unsigned int)bits);
         }
         else if (!apr_cstr_casecmp("RSA", ptype)) {
-            if (i+1 >= argc || !isdigit(argv[i+1][0])) {
+            if (i+1 >= argc || !apr_isdigit(argv[i+1][0])) {
                 bits = MD_PKEY_RSA_BITS_DEF;
             }
             else {
+                apr_int64_t raw_bits;
                 ++i;
-                bits = (int)apr_atoi64(argv[i]);
-                if (bits < MD_PKEY_RSA_BITS_MIN) {
+                raw_bits = apr_atoi64(argv[i]);
+                if (raw_bits < MD_PKEY_RSA_BITS_MIN) {
                     return apr_psprintf(cmd->pool, 
                                         "must be %d or higher in order to be considered safe.", 
                                         MD_PKEY_RSA_BITS_MIN);
                 }
-                if (bits >= INT_MAX) {
+                if (raw_bits >= INT_MAX) {
                     return apr_psprintf(cmd->pool, "is too large for an RSA key length.");
                 }
+                bits = (int)raw_bits;
             }
             if (md_pkeys_spec_contains_rsa(config->pks)) {
                 return "two keys of type 'RSA' are not possible.";
