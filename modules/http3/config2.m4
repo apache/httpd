@@ -17,7 +17,7 @@ dnl #  start of module specific part
 APACHE_MODPATH_INIT(http3)
 
 dnl #  list of module object files
-dnl #  Sources live under src/, src/quic/, src/quic/detail/;
+dnl #  Sources live in modules/http3, quic/ and quic/detail/;
 dnl #  VPATH in Makefile.in resolves the subdirectory paths.
 http3_objs="dnl
 mod_http3.lo dnl
@@ -273,6 +273,9 @@ is usually linked shared and requires loading. ], $http3_objs, , no, [
         fi
         if test "$ac_cv_nghttp3" = "yes" -a "$ap_h3_quic_ok" = "yes" ; then
             APR_ADDTO(MOD_CFLAGS, [-I\$(top_srcdir)/$modpath_current/include])
+            dnl make depend in Makefile.in finds the sources of these
+            dnl objects which are in subdirectories.
+            echo "H3_OBJS = $http3_objs" >> $modpath_current/modules.mk
             if test "x$enable_http3" = "xshared"; then
                # The only symbol which needs to be exported is the module
                # structure, so ask libtool to hide everything else:
