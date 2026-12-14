@@ -321,17 +321,30 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
                       r->server->limit_req_line);
         r->status = HTTP_REQUEST_URI_TOO_LARGE;
     }
+    if (h3s->headers)
+    {
+        apr_table_overlap(r->headers_in, h3s->headers, APR_OVERLAP_TABLES_SET);
+    }
+    /* Derive Host and Scheme after the client's own fields are in, so that a
+     * Host or Scheme field sent alongside cannot override the pseudo-header.
+     * RFC 9114 4.3.1: a Host that differs from :authority is malformed; host
+     * names are case-insensitive, so only a real difference is rejected.
+     */
     if (h3s->authority)
     {
+        const char* host = apr_table_get(r->headers_in, "Host");
+        if (host && ap_cstr_casecmp(host, h3s->authority) != 0)
+        {
+            ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, APLOGNO()
+                         "HTTP/3 stream %" APR_INT64_T_FMT ": 'Host: %s' differs from :authority '%s'; rejecting with 400",
+                         (apr_int64_t)h3s->stream_id, host, h3s->authority);
+            r->status = HTTP_BAD_REQUEST;
+        }
         apr_table_setn(r->headers_in, "Host", apr_pstrdup(r->pool, h3s->authority));
     }
     if (h3s->scheme)
     {
         apr_table_setn(r->headers_in, "Scheme", apr_pstrdup(r->pool, h3s->scheme));
-    }
-    if (h3s->headers)
-    {
-        apr_table_overlap(r->headers_in, h3s->headers, APR_OVERLAP_TABLES_SET);
     }
     if (h3s->request_body_len > 0)
     {
