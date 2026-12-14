@@ -378,6 +378,14 @@ AP_DECLARE(void) ap_set_core_module_config(ap_conf_vector_t *cv, void *val);
  */
 AP_DECLARE(apr_socket_t *) ap_get_conn_socket(conn_rec *c);
 
+/** Set the socket in the core network filter. This should be used instead
+ * of accessing the core connection config directly, whose layout is
+ * private to the core.
+ * @param c The connection record
+ * @param s The socket
+ */
+AP_DECLARE(void) ap_set_conn_socket(conn_rec *c, apr_socket_t *s);
+
 #ifndef AP_DEBUG
 #define AP_CORE_MODULE_INDEX  0
 #define ap_get_core_module_config(v) \
