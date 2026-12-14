@@ -616,9 +616,14 @@ h2_stream *h2_stream_create(int id, apr_pool_t *pool, h2_session *session,
 
 #ifdef H2_NG2_LOCAL_WIN_SIZE
     if (id) {
-        stream->in_window_size =
-            nghttp2_session_get_stream_local_window_size(
-                stream->session->ngh2, stream->id);
+        /* Use the configured value directly instead of reading it back
+         * from nghttp2: right after session start, the SETTINGS frame
+         * carrying it may not have been applied to the library's stream
+         * bookkeeping yet, which would leave the very first stream on a
+         * connection pinned to the library default (H2_INITIAL_WINDOW_SIZE)
+         * instead of H2WindowSize.
+         */
+        stream->in_window_size = h2_config_sgeti(session->s, H2_CONF_WIN_SIZE);
     }
 #endif
     ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
@@ -1359,20 +1364,36 @@ apr_status_t h2_stream_in_consumed(h2_stream *stream, apr_off_t amount)
             int cur_size = nghttp2_session_get_stream_local_window_size(
                 session->ngh2, stream->id);
             int win = stream->in_window_size;
-            int thigh = win * 8/10;
-            int tlow = win * 2/10;
-            const int win_max = 2*1024*1024;
-            const int win_min = 32*1024;
-            
-            /* Work in progress, probably should add directives for these
-             * values once this stabilizes somewhat. The general idea is
-             * to adapt stream window sizes if the input window changes
+            const int win_min = h2_config_sgeti(session->s, H2_CONF_WIN_SIZE);
+            /* win_max scales with the configured floor, keeping the same
+             * ratio (32x) that the previous hardcoded 2MiB ceiling had
+             * against the previous hardcoded 64KiB floor, capped at what
+             * nghttp2 can actually represent in a stream window.
+             */
+            const int win_max = (win_min <= NGHTTP2_MAX_WINDOW_SIZE / 32)?
+                                 win_min * 32 : NGHTTP2_MAX_WINDOW_SIZE;
+            apr_int64_t thigh, tlow;
+
+            /* H2WindowSize is the administrator-configured floor: never
+             * let the adaptive size drop, or start, below it. */
+            if (win < win_min) {
+                win = win_min;
+            }
+            thigh = ((apr_int64_t)win * 8) / 10;
+            tlow = ((apr_int64_t)win * 2) / 10;
+
+            /* The general idea is to adapt stream window sizes if the
+             * input window changes
              * a) very quickly (< good RTT) from full to empty
              * b) only a little bit (> bad RTT)
-             * where in a) it grows and in b) it shrinks again.
+             * where in a) it grows and in b) it shrinks again. Consumption
+             * is accumulated across calls before comparing against thigh,
+             * since real callers tend to report many reads well below a
+             * grown window's 80% mark rather than one single large one.
              */
-            if (cur_size > thigh && amount > thigh && win < win_max) {
-                /* almost empty again with one reported consumption, how
+            stream->in_window_consumed += amount;
+            if (cur_size > thigh && stream->in_window_consumed > thigh && win < win_max) {
+                /* almost empty again with the recent consumption, how
                  * long did this take? */
                 long ms = apr_time_msec(apr_time_now() - stream->in_last_write);
                 if (ms < 40) {
@@ -1386,12 +1407,14 @@ apr_status_t h2_stream_in_consumed(h2_stream *stream, apr_off_t amount)
                     win = H2MAX(win_min, win - (32*1024));
                 }
             }
-            
+
             if (win != stream->in_window_size) {
                 stream->in_window_size = win;
-                nghttp2_session_set_local_window_size(session->ngh2, 
+                nghttp2_session_set_local_window_size(session->ngh2,
                         NGHTTP2_FLAG_NONE, stream->id, win);
-            } 
+                /* Demand already acted on; start accumulating fresh. */
+                stream->in_window_consumed = 0;
+            }
             ap_log_cerror(APLOG_MARK, APLOG_TRACE2, 0, session->c1,
                           H2_STRM_MSG(stream, "consumed %ld bytes, window now %d/%d"),
                           (long)amount, cur_size, stream->in_window_size);

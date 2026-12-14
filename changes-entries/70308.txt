@@ -1,0 +1,6 @@
+  *) mod_http2: Fix the per-stream receive window used for uploads: it
+     could get stuck well below the configured H2WindowSize right from
+     the start of a connection, and once small, the adaptive resizing
+     almost never grew it back, making uploads far slower than the
+     configured window should allow. PR 70308.
+     [Arturo Bernal]
