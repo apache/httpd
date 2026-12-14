@@ -1,3 +1,4 @@
+import datetime
 import hashlib
 import os
 import platform
@@ -6,6 +7,12 @@ import subprocess
 
 import pytest
 
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
+
+from pyhttpd.certs import CertificateSpec
 from pyhttpd.conf import HttpdConf
 
 # "SSLOpenSSLConfCmd Options KTLS" lets OpenSSL hand the transmit
@@ -175,3 +182,60 @@ class TestKTLS:
                                  extra_cmds=("{keyup:noreq}",))
         assert b"bad record mac" not in out.lower(), out
         assert n in (1, 2), out
+
+    def _ca_bundle(self, env, cn_len, count=260):
+        """The test CA plus `count` self-signed CAs whose names are mostly
+        0x18 bytes, so that the CertificateRequest listing them is larger
+        than one TLS record and a record boundary inside the list most
+        likely falls on a 0x18 byte (the KeyUpdate message type)."""
+        path = os.path.join(env.gen_dir, f"ktls-ca-bundle-{cn_len}.pem")
+        key = ec.generate_private_key(ec.SECP256R1())
+        start = datetime.datetime(2026, 1, 1)
+        with open(env.ca.cert_file, "rb") as f:
+            pem = [f.read()]
+        for i in range(count):
+            cn = "\x18" * (cn_len - 5) + f"{i:05d}"
+            name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+            cert = (x509.CertificateBuilder()
+                    .subject_name(name).issuer_name(name)
+                    .public_key(key.public_key())
+                    .serial_number(x509.random_serial_number())
+                    .not_valid_before(start)
+                    .not_valid_after(start + datetime.timedelta(days=3650))
+                    .add_extension(x509.BasicConstraints(ca=True,
+                                                         path_length=None),
+                                   critical=True)
+                    .sign(key, hashes.SHA256()))
+            pem.append(cert.public_bytes(serialization.Encoding.PEM))
+        with open(path, "wb") as f:
+            f.write(b"".join(pem))
+        return path
+
+    # TLS 1.3 post-handshake authentication with many acceptable CA names:
+    # the CertificateRequest is split over several records, each sent on
+    # the kTLS control path.  A record that merely continues the message
+    # must not be taken for a KeyUpdate (which would close a healthy
+    # connection), whatever its first byte.  The name length is varied
+    # to move the record boundary within the list.
+    @pytest.mark.parametrize("cn_len", [64, 60, 56, 52, 48])
+    def test_ssl_012_09_pha_large_cert_request(self, env, cn_len):
+        doc_dir = os.path.join(env.server_dir, "htdocs", "test1",
+                               "ktls-pha")
+        os.makedirs(doc_dir, exist_ok=True)
+        with open(os.path.join(doc_dir, "index.html"), "w") as f:
+            f.write("secret\n")
+        self.install(env, extra=f"""
+            SSLCACertificateFile "{self._ca_bundle(env, cn_len)}"
+            <Location "/ktls-pha">
+                SSLVerifyClient require
+            </Location>
+            """)
+        creds = env.ca.issue_cert(
+            CertificateSpec(name="ktls-pha-client", client=True))
+        url = env.mkurl("https", "test1", "/ktls-pha/index.html")
+        r = env.curl_get(url, options=["--http1.1", "--tlsv1.3",
+                                       "--cert", creds.cert_file,
+                                       "--key", creds.pkey_file])
+        assert r.exit_code == 0, r.stderr
+        assert r.response["status"] == 200
+        assert r.response["body"] == b"secret\n"

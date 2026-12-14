@@ -60,7 +60,6 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <errno.h>
-#include <poll.h>
 #if defined(TCP_TXTLS_ENABLE) && defined(TLS_SET_RECORD_TYPE)
 #define MODSSL_HAVE_KTLS 1
 #define MODSSL_KTLS_CMSG_LEVEL IPPROTO_TCP
@@ -71,14 +70,8 @@
 #include <netinet/tcp.h>
 #include <linux/tls.h>
 #include <errno.h>
-#include <poll.h>
-#ifndef SOL_TLS
-#define SOL_TLS 282
-#endif
-#ifndef TCP_ULP
-#define TCP_ULP 31
-#endif
-#if defined(TLS_TX) && defined(TLS_SET_RECORD_TYPE)
+#if defined(TLS_TX) && defined(TLS_SET_RECORD_TYPE) && defined(SOL_TLS) \
+    && defined(TCP_ULP)
 #define MODSSL_HAVE_KTLS 1
 #define MODSSL_KTLS_CMSG_LEVEL SOL_TLS
 #endif
@@ -256,21 +249,11 @@ static int bio_filter_out_flush(BIO *bio)
 
 #ifdef MODSSL_HAVE_KTLS
 
-static int ssl_ktls_conn_fd(conn_rec *c, apr_os_sock_t *fd,
-                            apr_interval_time_t *timeout)
+static int ssl_ktls_conn_fd(conn_rec *c, apr_os_sock_t *fd)
 {
     apr_socket_t *sock = ap_get_conn_socket(c);
 
-    if (sock == NULL || apr_os_sock_get(fd, sock) != APR_SUCCESS) {
-        return 0;
-    }
-    if (timeout) {
-        if (apr_socket_timeout_get(sock, timeout) != APR_SUCCESS
-            || *timeout <= 0) {
-            *timeout = c->base_server->timeout;
-        }
-    }
-    return 1;
+    return sock != NULL && apr_os_sock_get(fd, sock) == APR_SUCCESS;
 }
 
 /* Hand the transmit traffic keys prepared by OpenSSL to the kernel.
@@ -318,17 +301,33 @@ static int ssl_ktls_start_tx(apr_os_sock_t fd, void *crypto_info)
 }
 
 /* Send one TLS record of the given (non application data) type through
- * the kernel.  The socket may be non-blocking, so wait for writability
- * as needed; such records are small and rare (session tickets, alerts,
- * key updates), so blocking here is acceptable. */
+ * the kernel: a sendmsg() with a TLS_SET_RECORD_TYPE control message,
+ * which APR has no interface for.
+ *
+ * This is only ever called from bio_filter_out_write() for a record that
+ * OpenSSL has asked to send as a control message, and OpenSSL flushes the
+ * BIO first.  mod_ssl implements that flush with a FLUSH bucket, so by
+ * now the core output filter has written everything pending, blocking
+ * (apr_poll() up to the socket timeout) as needed.  This record must
+ * follow on the wire right away and is written the same way: on EAGAIN,
+ * wait for writability with apr_poll() and the socket's timeout, as
+ * ap_core_output_filter() does for a flush.  The filter BIO never reports
+ * a retryable write to OpenSSL, and the callers of SSL_do_handshake(),
+ * SSL_read() and SSL_shutdown() in mod_ssl do not handle
+ * SSL_ERROR_WANT_WRITE, so returning EAGAIN here is not an option. */
 static apr_status_t ssl_ktls_send_ctrl(conn_rec *c, unsigned char rectype,
                                        const char *data, apr_size_t len)
 {
-    apr_os_sock_t fd;
+    apr_socket_t *sock = ap_get_conn_socket(c);
     apr_interval_time_t timeout;
+    apr_os_sock_t fd;
 
-    if (!ssl_ktls_conn_fd(c, &fd, &timeout)) {
+    if (sock == NULL || apr_os_sock_get(&fd, sock) != APR_SUCCESS) {
         return APR_ENOTSOCK;
+    }
+    if (apr_socket_timeout_get(sock, &timeout) != APR_SUCCESS
+        || timeout <= 0) {
+        timeout = c->base_server->timeout;
     }
 
     for (;;) {
@@ -375,20 +374,20 @@ static apr_status_t ssl_ktls_send_ctrl(conn_rec *c, unsigned char rectype,
             continue;
         }
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            struct pollfd pfd;
-            int rc, ms = (int)apr_time_as_msec(timeout);
+            apr_pollfd_t pfd;
+            apr_int32_t nfd;
+            apr_status_t rv;
 
-            pfd.fd = fd;
-            pfd.events = POLLOUT;
-            pfd.revents = 0;
+            memset(&pfd, 0, sizeof(pfd));
+            pfd.reqevents = APR_POLLOUT;
+            pfd.desc_type = APR_POLL_SOCKET;
+            pfd.desc.s = sock;
+            pfd.p = c->pool;
             do {
-                rc = poll(&pfd, 1, ms > 0 ? ms : -1);
-            } while (rc < 0 && errno == EINTR);
-            if (rc == 0) {
-                return APR_TIMEUP;
-            }
-            if (rc < 0) {
-                return APR_FROM_OS_ERROR(errno);
+                rv = apr_poll(&pfd, 1, &nfd, timeout);
+            } while (APR_STATUS_IS_EINTR(rv));
+            if (rv != APR_SUCCESS) {
+                return rv;
             }
             continue;
         }
@@ -422,7 +421,7 @@ static long bio_filter_out_ktls_enable(bio_filter_out_ctx_t *outctx,
     if (!APR_BRIGADE_EMPTY(outctx->bb) || c->aborted) {
         goto failed;
     }
-    if (!ssl_ktls_conn_fd(c, &fd, NULL)) {
+    if (!ssl_ktls_conn_fd(c, &fd)) {
         goto failed;
     }
     if (!ssl_ktls_start_tx(fd, crypto_info)) {
@@ -511,29 +510,6 @@ static int bio_filter_destroy(BIO *bio)
     return 1;
 }
 
-#ifdef MODSSL_HAVE_KTLS
-/* Does this handshake record payload contain a TLS 1.3 KeyUpdate? */
-static int ssl_ktls_has_key_update(const char *in, apr_size_t len)
-{
-    const unsigned char *p = (const unsigned char *)in;
-
-    while (len >= 4) {
-        apr_size_t mlen = ((apr_size_t)p[1] << 16) | ((apr_size_t)p[2] << 8)
-                          | p[3];
-
-        if (p[0] == SSL3_MT_KEY_UPDATE) {
-            return 1;
-        }
-        if (mlen > len - 4) {
-            break;
-        }
-        p += 4 + mlen;
-        len -= 4 + mlen;
-    }
-    return 0;
-}
-#endif
-
 static int bio_filter_out_write(BIO *bio, const char *in, int inl)
 {
     bio_filter_out_ctx_t *outctx = (bio_filter_out_ctx_t *)BIO_get_data(bio);
@@ -579,9 +555,16 @@ static int bio_filter_out_write(BIO *bio, const char *in, int inl)
                                         in, (apr_size_t)inl);
         if (outctx->rc == APR_SUCCESS
             && outctx->ktls_rectype == SSL3_RT_HANDSHAKE
-            && ssl_ktls_has_key_update(in, (apr_size_t)inl)) {
-            /* Nothing else may be sent until the kernel has the new key
-             * (BIO_CTRL_SET_KTLS, which OpenSSL >= 3.2 issues next). */
+            && SSL_get_state(outctx->filter_ctx->pssl)
+               == TLS_ST_SW_KEY_UPDATE) {
+            /* OpenSSL's state machine is writing our KeyUpdate (a 5 byte
+             * message, so this is its only record).  Nothing else may be
+             * sent until the kernel has the new key (BIO_CTRL_SET_KTLS,
+             * which OpenSSL >= 3.2 issues next).  The state is used rather
+             * than the record bytes: a large post-handshake message (e.g.
+             * a CertificateRequest with many CA names) is split over
+             * several records, and a continuation can start with any
+             * byte. */
             outctx->ktls_rekey_pending = 1;
         }
         if (outctx->rc != APR_SUCCESS) {
