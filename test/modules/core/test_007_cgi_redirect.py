@@ -16,6 +16,11 @@ class TestCGIRedirectHandler:
                     ForceType application/x-httpd-cgi
                 </FilesMatch>
             </Directory>
+            ScriptAlias /cgi-bin-redir/ "{env.server_docs_dir}/cgiredir/"
+            <Directory "{env.server_docs_dir}/noexec">
+                Options -ExecCGI
+                AddHandler cgi-script .cgi
+            </Directory>
             """)
         })
         conf.install()
@@ -41,4 +46,20 @@ class TestCGIRedirectHandler:
         assert r.response["status"] == 200
         body = r.response["body"].decode("utf-8")
         assert "#!/usr/bin/env python3" in body
+        assert "EXECUTED-AS-CGI" not in body
+
+    def test_cgi_007_03(self, env):
+        """
+        A local redirect from a ScriptAlias'd CGI script must not let the
+        redirect target inherit the "this is a scriptaliased request" note:
+        the target here lives under Options -ExecCGI with no ScriptAlias
+        of its own, so it must stay forbidden rather than execute.
+        """
+        # mod_cgi/mod_cgid logs the script's own "Options ExecCGI is off"
+        # stderr line (AH02809/AH01262) when the 403 correctly blocks it.
+        env.httpd_error_log.add_ignored_lognos(['AH01262', 'AH02809'])
+        url = env.mkurl("http", "htdocs", "/cgi-bin-redir/redir.cgi?/noexec/evil.cgi")
+        r = env.curl_get(url)
+        assert r.response["status"] == 403, f"{r}"
+        body = r.response["body"].decode("utf-8")
         assert "EXECUTED-AS-CGI" not in body
