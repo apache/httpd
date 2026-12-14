@@ -65,13 +65,19 @@
       <highlight language="config">
 &lt;VirtualHost *:80&gt;
    ServerName front.end.server
-   ProxyPass        "/" "back.end.server:port"
-   ProxyPassReverse "/" "back.end.server:port"
+   ProxyPass        "/" "http://back.end.server:port/"
+   ProxyPassReverse "/" "http://back.end.server:port/"
 &lt;/VirtualHost&gt;
       </highlight>
       That is, the entire URL is appended to the mapped backend
-      URL. This is in keeping with the intent of being a simple
-      but fast reverse proxy switch.
+      URL, and the <code>Location</code>, <code>Content-Location</code>
+      and <code>URI</code> response headers are mapped back to the
+      front-end server. This is in keeping with the intent of being a
+      simple but fast reverse proxy switch.
+    </li>
+    <li>As for <directive module="mod_proxy">ProxyPass</directive>,
+      a request for which the <code>no-proxy</code> environment
+      variable is set is not mapped.
     </li>
   </ul>
 </note>
@@ -109,6 +115,15 @@
     points to the location of the Express map DBM file. This
     file serves to map the incoming server name, obtained from
     the <code>Host:</code> header, to a backend URL.</p>
+
+    <p>The server name is looked up in lower case, so the names in
+    the map must be in lower case too. Each backend URL must include
+    its scheme, such as <code>http://</code>.</p>
+
+    <p>A request whose server name is not in the map is served by the
+    virtual host itself. So is every request when the map cannot be
+    opened, which is logged on each request. A map which is missing or
+    of an unknown type is also reported at startup.</p>
 
     <note><title>Note</title>
       <p>The file is constructed from a plain text file format using
