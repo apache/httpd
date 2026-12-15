@@ -1,0 +1,252 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_unique_id - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_unique_id</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_unique_id.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_unique_id.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_unique_id.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_unique_id.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_unique_id.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Proporciona una variable de entorno con un identificador
+&uacute;nico para cada petici&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>unique_id_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_unique_id.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <p>Este m&oacute;dulo proporciona un token m&aacute;gico para cada petici&oacute;n que est&aacute;
+    garantizado que es &uacute;nico entre "todas" las peticiones bajo condiciones
+    muy espec&iacute;ficas. El identificador &uacute;nico es incluso &uacute;nico entre
+    varias m&aacute;quinas en un cl&uacute;ster de m&aacute;quinas configurado correctamente. La
+    variable de entorno <code>UNIQUE_ID</code> se establece con el
+    identificador de cada petici&oacute;n. Los identificadores &uacute;nicos son &uacute;tiles
+    por varias razones que est&aacute;n fuera del alcance de este documento.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#theory">Teor&iacute;a</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<p>Este m&oacute;dulo no suministra ninguna
+            directiva.</p>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_unique_id">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_unique_id">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="theory">Teor&iacute;a <a title="Enlace permanente" href="#theory" class="permalink">&para;</a></h2>
+    
+
+    <p>Primero, un breve resumen de c&oacute;mo funciona el servidor Apache en
+    m&aacute;quinas Unix. Esta caracter&iacute;stica actualmente no est&aacute; soportada en
+    Windows NT. En m&aacute;quinas Unix, Apache crea varios procesos hijos, que
+    procesan las peticiones de una en una. Cada hijo puede servir varias
+    peticiones durante su vida. A efectos de esta discusi&oacute;n, los procesos
+    hijos no comparten ning&uacute;n dato entre s&iacute;. Nos referiremos a ellos como
+    <dfn>procesos httpd</dfn>.</p>
+
+    <p>Su sitio web tiene una o m&aacute;s m&aacute;quinas bajo su control
+    administrativo, a las que llamaremos conjuntamente un cl&uacute;ster de
+    m&aacute;quinas. Cada m&aacute;quina puede ejecutar posiblemente varias instancias de
+    Apache. Todas ellas en conjunto se consideran "el universo", y con
+    ciertas suposiciones mostraremos que en este universo podemos generar
+    identificadores &uacute;nicos para cada petici&oacute;n, sin necesidad de una
+    comunicaci&oacute;n extensa entre las m&aacute;quinas del cl&uacute;ster.</p>
+
+    <p>Las m&aacute;quinas de su cl&uacute;ster deben cumplir estos requisitos. (Incluso
+    si solo tiene una m&aacute;quina, deber&iacute;a sincronizar su reloj con NTP.)</p>
+
+    <ul>
+      <li>Los relojes de las m&aacute;quinas est&aacute;n sincronizados mediante NTP u
+      otro protocolo de tiempo de red.</li>
+    </ul>
+
+    <div class="note"><h3>Cambio en la versi&oacute;n 2.4.29 y posteriores</h3>
+    <p>En versiones anteriores, la unicidad tambi&eacute;n requer&iacute;a que cada
+    m&aacute;quina tuviera una direcci&oacute;n IP distinta. Desde la versi&oacute;n 2.4.29, el
+    m&oacute;dulo usa un generador de n&uacute;meros pseudoaleatorios criptogr&aacute;fico
+    (PRNG) inicializado al arrancar, lo que elimina la direcci&oacute;n IP y el
+    pid del identificador y suprime la necesidad de nombres de host
+    distintos o de un retardo de arranque.</p></div>
+
+    <p>En cuanto a las suposiciones sobre el sistema operativo, asumimos
+    que los pids (identificadores de proceso) caben en 32 bits. Si el
+    sistema operativo usa m&aacute;s de 32 bits para un pid, la correcci&oacute;n es
+    trivial, pero debe realizarse en el c&oacute;digo.</p>
+
+    <p>Dadas esas suposiciones, en un &uacute;nico punto en el tiempo podemos
+    identificar cualquier proceso httpd en cualquier m&aacute;quina del cl&uacute;ster
+    frente a todos los dem&aacute;s procesos httpd. El valor ra&iacute;z generado por el
+    PRNG y el &iacute;ndice de hilo son suficientes para lograrlo. Un proceso
+    httpd puede gestionar varias peticiones simult&aacute;neamente si usa un MPM
+    multihilo. Para identificar los hilos, usamos un &iacute;ndice de hilo que
+    Apache httpd utiliza internamente. As&iacute; que para generar identificadores
+    &uacute;nicos para las peticiones solo necesitamos distinguir entre distintos
+    puntos en el tiempo.</p>
+
+    <p>Para distinguir el tiempo usaremos una marca de tiempo Unix
+    (segundos desde el 1 de enero de 1970 UTC) y un contador de 16 bits. La
+    marca de tiempo solo tiene una granularidad de un segundo, por lo que
+    el contador se usa para representar hasta 65536 valores durante un
+    mismo segundo. La cu&aacute;drupla <em>( ip_addr, pid, time_stamp, counter
+    )</em> es suficiente para enumerar 65536 peticiones por segundo por
+    proceso httpd. Sin embargo, existen problemas con la reutilizaci&oacute;n de
+    pids a lo largo del tiempo, y el contador se usa para mitigar este
+    problema.</p>
+
+    <p>Cuando se crea un hijo httpd, el contador se inicializa con (los
+    microsegundos actuales divididos por 10) m&oacute;dulo 65536 (esta f&oacute;rmula se
+    eligi&oacute; para eliminar algunos problemas de varianza con los bits de
+    orden bajo de los temporizadores de microsegundos en algunos sistemas).
+    Cuando se genera un identificador &uacute;nico, la marca de tiempo usada es el
+    momento en que la petici&oacute;n lleg&oacute; al servidor web. El contador se
+    incrementa cada vez que se genera un identificador (y se le permite dar
+    la vuelta).</p>
+
+    <p>El kernel genera un pid para cada proceso al bifurcarlo, y se
+    permite que los pids den la vuelta (son de 16 bits en muchos Unix,
+    aunque los sistemas m&aacute;s recientes los han ampliado a 32 bits). As&iacute; que,
+    con el tiempo, el mismo pid se reutilizar&aacute;. Sin embargo, a menos que se
+    reutilice dentro del mismo segundo, no se destruye la unicidad de
+    nuestra cu&aacute;drupla. Es decir, asumimos que el sistema no genera 65536
+    procesos en un intervalo de un segundo (incluso podr&iacute;an ser 32768
+    procesos en algunos Unix, pero ni siquiera eso es probable que
+    ocurra).</p>
+
+    <p>Suponga que el tiempo se repite por alguna raz&oacute;n. Es decir, suponga
+    que el reloj del sistema se estropea y vuelve a un momento pasado (o se
+    adelanta demasiado, se corrige correctamente, y luego vuelve a visitar
+    ese momento futuro). En este caso podemos demostrar f&aacute;cilmente que
+    podemos obtener una reutilizaci&oacute;n del pid y de la marca de tiempo. La
+    elecci&oacute;n del inicializador del contador est&aacute; pensada para ayudar a
+    evitar esto. Tenga en cuenta que realmente queremos un n&uacute;mero aleatorio
+    para inicializar el contador, pero no hay n&uacute;meros f&aacute;cilmente
+    disponibles en la mayor&iacute;a de los sistemas (<em>es decir</em>, no se
+    puede usar rand() porque hay que inicializar el generador, y no se
+    puede inicializar con la hora porque la hora, al menos con una
+    resoluci&oacute;n de un segundo, se ha repetido).
+    Esta no es una defensa perfecta.</p>
+
+    <p>&iquest;Qu&eacute; tan buena es esta defensa? Suponga que una de sus m&aacute;quinas
+    sirve como m&aacute;ximo 500 peticiones por segundo (lo cual es un l&iacute;mite
+    superior bastante razonable a d&iacute;a de hoy, porque los sistemas en
+    general hacen algo m&aacute;s que servir simplemente archivos est&aacute;ticos).
+    Para hacerlo, requerir&aacute; un n&uacute;mero de hijos que depende de cu&aacute;ntos
+    clientes concurrentes tenga. Pero seremos pesimistas y supondremos que
+    un &uacute;nico hijo es capaz de servir 500 peticiones por segundo. Hay 1000
+    valores de inicio posibles para el contador tales que dos secuencias de
+    500 peticiones se solapan. As&iacute; que hay un 1,5% de probabilidad de que,
+    si el tiempo (con una resoluci&oacute;n de un segundo) se repite, este hijo
+    repita un valor de contador, y se rompa la unicidad. Este fue un
+    ejemplo muy pesimista, y con valores del mundo real es a&uacute;n menos
+    probable que ocurra. Si su sistema es tal que todav&iacute;a es probable que
+    ocurra, entonces quiz&aacute; deber&iacute;a hacer el contador de 32 bits (editando
+    el c&oacute;digo).</p>
+
+    <p>Puede que le preocupe que el reloj se "retrase" durante el horario
+    de verano. Sin embargo, esto no es un problema porque las horas usadas
+    aqu&iacute; son UTC, que "siempre" avanzan. Tenga en cuenta que los Unix
+    basados en x86 pueden necesitar una configuraci&oacute;n adecuada para que
+    esto sea cierto: deben configurarse para asumir que el reloj de la
+    placa base est&aacute; en UTC y compensar en consecuencia. Pero aun as&iacute;, si
+    est&aacute; ejecutando NTP, su hora UTC ser&aacute; correcta muy poco despu&eacute;s de
+    reiniciar.</p>
+
+    
+    <p>Desde la versi&oacute;n 2.4.29, la variable de entorno
+    <code>UNIQUE_ID</code> se construye codificando un valor de 160 bits
+    (marca de tiempo de 32 bits, ra&iacute;z del PRNG de 80 bits, contador de 16
+    bits, &iacute;ndice de hilo de 32 bits) usando el
+    alfabeto <code>[A-Za-z0-9_-]</code> de una forma similar a la
+    codificaci&oacute;n base64 de MIME, produciendo 27 caracteres. El alfabeto
+    base64 de MIME es en realidad <code>[A-Za-z0-9+/]</code>, pero
+    <code>+</code> y <code>/</code> necesitan codificarse de forma especial
+    en las URL, lo que los hace menos deseables. Todos los valores se
+    codifican en orden de bytes de red, de modo que la codificaci&oacute;n es
+    comparable entre arquitecturas con distinto orden de bytes. El orden
+    real de la codificaci&oacute;n es: marca de tiempo, ra&iacute;z, contador, &iacute;ndice de
+    hilo. Este orden tiene un prop&oacute;sito, pero debe subrayarse que las
+    aplicaciones no deber&iacute;an analizar la codificaci&oacute;n. Las aplicaciones
+    deber&iacute;an tratar el <code>UNIQUE_ID</code> codificado completo como un
+    token opaco, que solo puede compararse con otros
+    <code>UNIQUE_ID</code>s para comprobar la igualdad.</p>
+
+    <p>El orden se eligi&oacute; de forma que sea posible cambiar la codificaci&oacute;n
+    en el futuro sin preocuparse por colisiones con una base de datos
+    existente de <code>UNIQUE_ID</code>s. Las nuevas codificaciones tambi&eacute;n
+    deber&iacute;an mantener la marca de tiempo como primer elemento, y por lo
+    dem&aacute;s pueden usar el mismo alfabeto y longitud de bits. Dado que las
+    marcas de tiempo son esencialmente una secuencia creciente, basta con
+    tener un <em>segundo bandera</em> en el que todas las m&aacute;quinas del
+    cl&uacute;ster dejen de servir peticiones y dejen de usar el formato de
+    codificaci&oacute;n antiguo. Despu&eacute;s pueden reanudar las peticiones y empezar
+    a emitir las nuevas codificaciones.</p>
+
+    <p>Creemos que esta es una soluci&oacute;n razonablemente portable a este
+    problema. Los identificadores generados tienen esencialmente una vida
+    infinita porque los identificadores futuros se pueden hacer m&aacute;s largos
+    seg&uacute;n se necesite. Esencialmente no se requiere ninguna comunicaci&oacute;n
+    entre las m&aacute;quinas del cl&uacute;ster (solo se necesita la sincronizaci&oacute;n NTP,
+    que tiene poca sobrecarga), ni comunicaci&oacute;n entre procesos httpd (la
+    comunicaci&oacute;n es impl&iacute;cita en la semilla del PRNG asignada al
+    arrancar).</p>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_unique_id.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_unique_id.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_unique_id.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_unique_id.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_unique_id.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

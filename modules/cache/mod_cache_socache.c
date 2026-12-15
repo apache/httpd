@@ -936,6 +936,35 @@ static apr_status_t store_headers(cache_handle_t *h, request_rec *r,
 
     sobj->body_offset = slider;
 
+    /* On a conditional revalidation (a 304 Not Modified from the origin) the
+     * generic cache updates the stored headers through store_headers() and
+     * commits, without calling store_body() again. Unlike mod_cache_disk,
+     * mod_cache_socache keeps the headers and the body together in a single
+     * socache blob, and the code above has just rebuilt that blob in a fresh
+     * buffer holding the new headers only. Carry the previously cached body
+     * (loaded by open_entity() into sobj->body) into the new buffer so
+     * commit_entity() stores it again instead of dropping it. */
+    if (sobj->body && !APR_BRIGADE_EMPTY(sobj->body)) {
+        apr_off_t blen = 0;
+        apr_size_t flat;
+
+        apr_brigade_length(sobj->body, 1, &blen);
+        if (blen < 0
+                || (apr_uint64_t)blen > (apr_uint64_t)sobj->buffer_len
+                || (apr_uint64_t)slider
+                        > (apr_uint64_t)sobj->buffer_len - (apr_uint64_t)blen) {
+            ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO(10711)
+                    "revalidated body does not fit in buffer, ignoring: %s",
+                    sobj->name);
+            apr_pool_destroy(sobj->pool);
+            sobj->pool = NULL;
+            return APR_EGENERAL;
+        }
+        flat = (apr_size_t)blen;
+        apr_brigade_flatten(sobj->body, (char *) sobj->buffer + slider, &flat);
+        sobj->body_length = flat;
+    }
+
     return APR_SUCCESS;
 }
 
@@ -1264,7 +1293,7 @@ static const char *set_cache_max(cmd_parms *parms, void *in_struct_ptr,
 {
     cache_socache_dir_conf *dconf = (cache_socache_dir_conf *) in_struct_ptr;
 
-    if (apr_strtoff(&dconf->max, arg, NULL, 10) != APR_SUCCESS
+    if (ap_size_parameter_parse(arg, &dconf->max) != APR_SUCCESS
             || dconf->max < 1024 || dconf->max > APR_UINT32_MAX) {
         return "CacheSocacheMaxSize argument must be a integer representing "
                "the max size of a cached entry (headers and body), at least 1024 "
@@ -1280,7 +1309,7 @@ static const char *set_cache_maxtime(cmd_parms *parms, void *in_struct_ptr,
     cache_socache_dir_conf *dconf = (cache_socache_dir_conf *) in_struct_ptr;
     apr_off_t seconds;
 
-    if (apr_strtoff(&seconds, arg, NULL, 10) != APR_SUCCESS || seconds < 0) {
+    if (ap_size_parameter_parse(arg, &seconds) != APR_SUCCESS || seconds < 0) {
         return "CacheSocacheMaxTime argument must be the maximum amount of time in seconds to cache an entry.";
     }
     dconf->maxtime = apr_time_from_sec(seconds);
@@ -1294,7 +1323,7 @@ static const char *set_cache_mintime(cmd_parms *parms, void *in_struct_ptr,
     cache_socache_dir_conf *dconf = (cache_socache_dir_conf *) in_struct_ptr;
     apr_off_t seconds;
 
-    if (apr_strtoff(&seconds, arg, NULL, 10) != APR_SUCCESS || seconds < 0) {
+    if (ap_size_parameter_parse(arg, &seconds) != APR_SUCCESS || seconds < 0) {
         return "CacheSocacheMinTime argument must be the minimum amount of time in seconds to cache an entry.";
     }
     dconf->mintime = apr_time_from_sec(seconds);
@@ -1307,7 +1336,7 @@ static const char *set_cache_readsize(cmd_parms *parms, void *in_struct_ptr,
 {
     cache_socache_dir_conf *dconf = (cache_socache_dir_conf *) in_struct_ptr;
 
-    if (apr_strtoff(&dconf->readsize, arg, NULL, 10) != APR_SUCCESS
+    if (ap_size_parameter_parse(arg, &dconf->readsize) != APR_SUCCESS
             || dconf->readsize < 0) {
         return "CacheSocacheReadSize argument must be a non-negative integer representing the max amount of data to cache in go.";
     }
@@ -1321,7 +1350,7 @@ static const char *set_cache_readtime(cmd_parms *parms, void *in_struct_ptr,
     cache_socache_dir_conf *dconf = (cache_socache_dir_conf *) in_struct_ptr;
     apr_off_t milliseconds;
 
-    if (apr_strtoff(&milliseconds, arg, NULL, 10) != APR_SUCCESS
+    if (ap_size_parameter_parse(arg, &milliseconds) != APR_SUCCESS
             || milliseconds < 0) {
         return "CacheSocacheReadTime argument must be a non-negative integer representing the max amount of time taken to cache in go.";
     }

@@ -1,0 +1,250 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_file_cache - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_file_cache</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_file_cache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_file_cache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_file_cache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_file_cache.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Cachea en memoria una lista est&aacute;tica de archivos</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>file_cache_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_file_cache.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <div class="warning">
+      Este m&oacute;dulo debe usarse con cuidado. Puede romper f&aacute;cilmente un
+      sitio usando <code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code>, as&iacute; que lea este
+      documento con atenci&oacute;n.
+    </div>
+
+    <p><em>Cachear</em> los archivos solicitados con frecuencia que
+    cambian muy poco es una t&eacute;cnica para reducir la carga del servidor.
+    <code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code> proporciona dos t&eacute;cnicas para cachear
+    archivos <em>est&aacute;ticos</em> solicitados con frecuencia. Mediante
+    directivas de configuraci&oacute;n, puede indicar a
+    <code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code> que abra y haga <code>mmap()</code>
+    de un archivo, o que abra previamente un archivo y guarde su
+    <em>handle de archivo</em> abierto. Ambas t&eacute;cnicas reducen la carga
+    del servidor al procesar peticiones de estos archivos, haciendo parte
+    del trabajo (en concreto, la E/S de archivos) necesario para servir
+    el archivo cuando se arranca el servidor en lugar de en cada
+    petici&oacute;n.</p>
+
+    <p>Aviso: no puede usar esto para acelerar programas CGI u otros
+    archivos que se sirvan mediante manejadores de contenido especiales.
+    Solo puede usarse con archivos regulares, que normalmente son
+    servidos por el manejador de contenido del n&uacute;cleo de Apache.</p>
+
+    <p>Este m&oacute;dulo es una extensi&oacute;n que toma prestado gran parte de su
+    dise&ntilde;o del m&oacute;dulo <code>mod_mmap_static</code> de Apache 1.3.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#using">Uso de mod_file_cache</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cachefile">CacheFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mmapfile">MMapFile</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_file_cache">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_file_cache">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="using">Uso de mod_file_cache <a title="Enlace permanente" href="#using" class="permalink">&para;</a></h2>
+
+    <p><code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code> cachea una lista de archivos
+    configurados est&aacute;ticamente mediante las directivas <code class="directive"><a href="#mmapfile">MMapFile</a></code> o <code class="directive"><a href="#cachefile">CacheFile</a></code> en la configuraci&oacute;n
+    principal del servidor.</p>
+
+    <p>No todas las plataformas soportan ambas directivas. Recibir&aacute; un
+    mensaje de error en el log de errores del servidor si intenta usar
+    una directiva no soportada. Si se indica una directiva no soportada,
+    el servidor arrancar&aacute;, pero el archivo no se cachear&aacute;. En las
+    plataformas que soportan ambas directivas, deber&iacute;a probar con las dos
+    para ver cu&aacute;l le funciona mejor.</p>
+
+    <h3>Directiva MMapFile</h3>
+
+      <p>La directiva <code class="directive"><a href="#mmapfile">MMapFile</a></code> de <code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code> mapea en
+      memoria una lista de archivos configurados est&aacute;ticamente mediante
+      la llamada al sistema <code>mmap()</code>. Esta llamada al sistema
+      est&aacute; disponible en la mayor&iacute;a de los derivados modernos de Unix,
+      pero no en todos. A veces hay l&iacute;mites espec&iacute;ficos del sistema sobre
+      el tama&ntilde;o y el n&uacute;mero de archivos que se pueden mapear con
+      <code>mmap()</code>; probablemente, experimentar sea la forma m&aacute;s
+      sencilla de averiguarlo.</p>
+
+      <p>Este mapeo con <code>mmap()</code> se realiza una sola vez, al
+      arrancar o reiniciar el servidor. As&iacute; que, siempre que uno de los
+      archivos mapeados cambie en el sistema de archivos, <em>tiene</em>
+      que reiniciar el servidor (consulte la documentaci&oacute;n sobre <a href="../stopping.html">Detener y reiniciar</a>). Para insistir en
+      este punto: si los archivos se modifican <em>en el propio
+      lugar</em> sin reiniciar el servidor, puede terminar sirviendo
+      peticiones completamente err&oacute;neas. Deber&iacute;a actualizar los archivos
+      eliminando la copia antigua y poniendo una copia nueva en su lugar.
+      La mayor&iacute;a de las herramientas, como <code>rdist</code> y
+      <code>mv</code>, hacen esto. La raz&oacute;n por la que este m&oacute;dulo no se
+      encarga de los cambios en los archivos es que esa comprobaci&oacute;n
+      necesitar&iacute;a un <code>stat()</code> adicional cada vez, lo cual es
+      un desperdicio y va en contra del objetivo de reducir la E/S.</p>
+    
+
+    <h3>Directiva CacheFile</h3>
+
+      <p>La directiva <code class="directive"><a href="#cachefile">CacheFile</a></code> de <code class="module"><a href="../mod/mod_file_cache.html">mod_file_cache</a></code> abre un
+      <em>handle</em> o <em>descriptor de archivo</em> activo para el
+      archivo (o archivos) listados en la directiva de configuraci&oacute;n, y
+      coloca estos handles de archivo abiertos en la cach&eacute;. Cuando se
+      solicita el archivo, el servidor recupera el handle de la cach&eacute; y
+      lo pasa a la API de sockets <code>sendfile()</code> (o
+      <code>TransmitFile()</code> en Windows).</p>
+
+      
+
+      <p>Este cacheo de handles de archivo se realiza una sola vez, al
+      arrancar o reiniciar el servidor. As&iacute; que, siempre que uno de los
+      archivos cacheados cambie en el sistema de archivos, <em>tiene</em>
+      que reiniciar el servidor (consulte la documentaci&oacute;n sobre <a href="../stopping.html">Detener y reiniciar</a>). Para insistir en
+      este punto: si los archivos se modifican <em>en el propio
+      lugar</em> sin reiniciar el servidor, puede terminar sirviendo
+      peticiones completamente err&oacute;neas. Deber&iacute;a actualizar los archivos
+      eliminando la copia antigua y poniendo una copia nueva en su lugar.
+      La mayor&iacute;a de las herramientas, como <code>rdist</code> y
+      <code>mv</code>, hacen esto.</p>
+    
+
+    <div class="note"><h3>Nota</h3>
+      <p>No se moleste en pedir una directiva que cachee recursivamente
+      todos los archivos de un directorio. En su lugar, pruebe esto...
+      Consulte la directiva <code class="directive"><a href="../mod/core.html#include">Include</a></code>,
+      y considere este comando:</p>
+
+      <div class="example"><p><code>
+        find /www/htdocs -type f -print \<br>
+        | sed -e 's/.*/mmapfile &amp;/' &gt; /www/conf/mmap.conf
+      </code></p></div>
+    </div>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachefile">Directiva <span id="CacheFile">CacheFile</span> <a title="Enlace permanente" href="#cachefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cachea una lista de handles de archivo al arrancar el servidor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheFile <var>file-path</var> [<var>file-path</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_file_cache</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheFile</code> abre handles para
+    uno o m&aacute;s archivos (indicados como argumentos separados por
+    espacios) y coloca estos handles en la cach&eacute; al arrancar el
+    servidor. Los handles de los archivos cacheados se cierran
+    autom&aacute;ticamente al apagar el servidor. Cuando los archivos hayan
+    cambiado en el sistema de archivos, el servidor deber&iacute;a reiniciarse
+    para volver a cachearlos.</p>
+
+    <p>Tenga cuidado con los argumentos <var>file-path</var>: deben
+    coincidir literalmente con la ruta del sistema de archivos que
+    generan los manejadores de traducci&oacute;n de URL a nombre de archivo de
+    Apache. No podemos comparar inodos ni otros datos para hacer
+    coincidir rutas a trav&eacute;s de enlaces simb&oacute;licos, <em>etc.</em>, porque
+    eso de nuevo supondr&iacute;a llamadas <code>stat()</code> adicionales, lo
+    cual no es aceptable. Este m&oacute;dulo puede funcionar o no con nombres de
+    archivo reescritos por <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code> o
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">CacheFile /usr/local/apache/htdocs/index.html</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mmapfile">Directiva <span id="MMapFile">MMapFile</span> <a title="Enlace permanente" href="#mmapfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Mapea en memoria una lista de archivos al arrancar el servidor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MMapFile <var>file-path</var> [<var>file-path</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_file_cache</td></tr>
+</table>
+    <p>La directiva <code class="directive">MMapFile</code> mapea en memoria uno
+    o m&aacute;s archivos (indicados como argumentos separados por espacios) al
+    arrancar el servidor. Se desmapean autom&aacute;ticamente al apagar el
+    servidor. Cuando los archivos hayan cambiado en el sistema de
+    archivos, debe enviarse al menos una se&ntilde;al <code>HUP</code> o
+    <code>USR1</code> al servidor para volver a hacerles
+    <code>mmap()</code>.</p>
+
+    <p>Tenga cuidado con los argumentos <var>file-path</var>: deben
+    coincidir literalmente con la ruta del sistema de archivos que
+    generan los manejadores de traducci&oacute;n de URL a nombre de archivo de
+    Apache. No podemos comparar inodos ni otros datos para hacer
+    coincidir rutas a trav&eacute;s de enlaces simb&oacute;licos, <em>etc.</em>, porque
+    eso de nuevo supondr&iacute;a llamadas <code>stat()</code> adicionales, lo
+    cual no es aceptable. Este m&oacute;dulo puede funcionar o no con nombres de
+    archivo reescritos por <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code> o
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MMapFile /usr/local/apache/htdocs/index.html</pre>
+</div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_file_cache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_file_cache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_file_cache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_file_cache.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -45,15 +45,15 @@
 #include "h2_protocol.h"
 #include "mod_http2.h"
 
-const char *h2_protocol_ids_tls[] = {
+const char *const h2_protocol_ids_tls[] = {
     "h2", NULL
 };
 
-const char *h2_protocol_ids_clear[] = {
+const char *const h2_protocol_ids_clear[] = {
     "h2c", NULL
 };
 
-const char *H2_MAGIC_TOKEN = "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
+const char *const H2_MAGIC_TOKEN = "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 
 /*******************************************************************************
  * HTTP/2 error stuff
@@ -77,7 +77,7 @@ static const char *const h2_err_descr[] = {
 
 const char *h2_protocol_err_description(unsigned int h2_error)
 {
-    if (h2_error < (sizeof(h2_err_descr)/sizeof(h2_err_descr[0]))) {
+    if (h2_error < AP_ARRAY_LEN(h2_err_descr)) {
         return h2_err_descr[h2_error];
     }
     return "unknown http/2 error code";
@@ -395,7 +395,7 @@ static const char *const RFC7540_names[] = {
     "SSL3_CK_SCSV",                     /* TLS_EMPTY_RENEGOTIATION_INFO_SCSV */
     "SSL3_CK_FALLBACK_SCSV"
 };
-static size_t RFC7540_names_LEN = sizeof(RFC7540_names)/sizeof(RFC7540_names[0]);
+static size_t RFC7540_names_LEN = AP_ARRAY_LEN(RFC7540_names);
 
 
 static apr_hash_t *BLCNames;

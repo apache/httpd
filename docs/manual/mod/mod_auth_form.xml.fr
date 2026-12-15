@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1933179 -->
+<!-- English Revision: 1939369 -->
 <!-- French translation : Lucien GENTIS -->
 <!-- Reviewed by : Vincent Deffontaines -->
 
@@ -615,11 +615,13 @@ requête à effectuer en cas de connexion réussie</description>
 <name>AuthFormSize</name>
 <description>La taille maximale en octets du formulaire dont seront
 extraites les informations de connexion</description>
-<syntax>AuthFormSize <var>taille</var></syntax>
+<syntax>AuthFormSize <var>size</var>[B|K|M|G]</syntax>
 <default>AuthFormSize 8192</default>
 <contextlist><context>directory</context>
 </contextlist>
-<compatibility>Disponible depuis la version 2.3.0 du serveur HTTP Apache</compatibility>
+<compatibility>Disponible depuis la version 2.3.0 du serveur HTTP Apache.
+Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et <code>G</code>
+sont disponibles à partir de la version 2.4.72 du serveur HTTP Apache.</compatibility>
 
 <usage>
     <p>La directive <directive
@@ -637,6 +639,12 @@ extraites les informations de connexion</description>
     module="mod_auth_form">AuthFormBody</directive>, il est recommandé
     de définir cette directive à une valeur similaire à celle de la
     directive <directive module="mod_request">KeptBodySize</directive>.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>8K</code> est équivalent à <code>8192</code>.</p>
 
 </usage>
 </directivesynopsis>

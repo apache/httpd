@@ -4,6 +4,7 @@ DISTCLEAN_TARGETS = apxs apxs-ng apachectl dbmmanage dbmmanage-ng \
 	envvars-std
 
 CLEAN_TARGETS = suexec
+CLEAN_SUBDIRS = a2md
 
 bin_PROGRAMS = htpasswd htdigest htdbm firehose ab logresolve httxt2dbm
 sbin_PROGRAMS = htcacheclean rotatelogs $(EXTRA_SBIN_PROGRAMS)

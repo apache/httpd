@@ -1,0 +1,206 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="zh-cn"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>绑定指定地址与端口 - Apache HTTP 服务器 版本 2.5</title>
+<link href="./style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="./style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="./style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="./style/css/prettify.css">
+<script src="./style/scripts/prettify.min.js">
+</script>
+
+<link href="./images/favicon.png" rel="shortcut icon"></head>
+<body id="manual-page"><div id="page-header">
+<p class="menu"><a href="./mod/">模块</a> | <a href="./mod/quickreference.html">指令</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">常见问题</a> | <a href="./glossary.html">术语</a> | <a href="./sitemap.html">网站导航</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p>
+<p class="apache">Apache HTTP 服务器版本 2.5</p>
+<img alt="Apache HTTP Server" src="./images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="./images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">HTTP 服务器</a> &gt; <a href="https://httpd.apache.org/docs/">文档</a> &gt; <a href="./">版本 2.5</a></div><div id="page-content"><div id="preamble"><h1>绑定指定地址与端口</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>可用语言: </span><a href="./de/bind.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="./en/bind.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="./es/bind.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="./fr/bind.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="./ja/bind.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="./ko/bind.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="./pt-br/bind.html" hreflang="pt-br" rel="alternate" title="Portugu&ecirc;s (Brasil)">&nbsp;pt-br&nbsp;</a> |
+<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a> |
+<a href="./zh-cn/bind.html" title="Simplified Chinese">&nbsp;zh-cn&nbsp;</a></p>
+</div>
+
+    <p>配置Apache HTTP Server监听特定地址和端口。</p>
+  </div>
+<div id="quickview"><ul id="toc"><li><img alt="" src="./images/down.gif"> <a href="#overview">概览</a></li>
+<li><img alt="" src="./images/down.gif"> <a href="#reload">Changing Listen configuration on restart</a></li>
+<li><img alt="" src="./images/down.gif"> <a href="#ipv6">IPv6特别注意事项</a></li>
+<li><img alt="" src="./images/down.gif"> <a href="#protocol">指定监听的协议</a></li>
+<li><img alt="" src="./images/down.gif"> <a href="#virtualhost">虚拟主机如何工作</a></li>
+</ul><h3>参见</h3><ul class="seealso"><li><a href="vhosts/">虚拟主机</a></li><li><a href="dns-caveats.html">DNS问题</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
+<div class="section">
+<h2 id="overview">概览 <a title="Permanent link" href="#overview" class="permalink">&para;</a></h2>
+    
+
+    <table class="related"><tr><th>相关模块</th><th>相关指令</th></tr><tr><td><ul><li><code class="module"><a href="./mod/core.html">core</a></code></li><li><code class="module"><a href="./mod/mpm_common.html">mpm_common</a></code></li></ul></td><td><ul><li><code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code></li><li><code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code></li></ul></td></tr></table>
+
+
+    <p>httpd在启动时会绑定到本地机器的某些端口和地址，以接受入站请求。
+    默认情况下，httpd会监听本地机器的所有地址。不过，有时可能需要对其进行配置，
+    指定它监听哪些端口、仅监听哪些特定地址，或者同时指定端口和地址。
+    这通常会与<a href="vhosts/">虚拟主机</a>功能结合使用，决定<code>httpd</code>如何响应发往
+    不同IP地址、主机名、端口的请求。</p>
+
+    <p><code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令用于指示服务器仅接受发往特定端口或
+    特定地址、端口组合的请求。如果仅在<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>处指定
+    端口，那么服务器将会在所有接口上监听此端口的请求。如果同时指定了IP地址和端口，那么服务器将会监听
+    指定端口和接口。也可以使用多个<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令指示服务器
+    监听多个地址和端口，服务器会响应任何来自列在<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令中
+    端口和地址的请求。</p>
+
+    <p>例如，如果按下面的配置设置，服务器会接受所有接口中来自80、8000端口的连接：</p>
+
+    <div class="example"><pre class="prettyprint lang-config">Listen 80
+Listen 8000</pre>
+</div>
+
+    <p>通过下面的设置，可以让服务器在一个接口上监听80端口，在另一个接口上监听8000端口。</p>
+
+    <div class="example"><pre class="prettyprint lang-config">Listen 192.0.2.1:80
+Listen 192.0.2.5:8000</pre>
+</div>
+
+    <p>IPv6地址必须包含在下例所示的方括号内：</p>
+
+    <div class="example"><pre class="prettyprint lang-config">Listen [2001:db8::a00:20ff:fea7:ccea]:80</pre>
+</div>
+
+    <div class="warning"><p>相互重叠或冲突的<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令会产生致命错误，从而导致服务器无法正常启动。</p>
+
+    <div class="example"><p><code>
+      (48)Address already in use: make_sock: could not bind to address [::]:80
+    </code></p></div>
+
+    <p>请查阅<a href="https://cwiki.apache.org/confluence/display/httpd/CouldNotBindToAddress">wiki上的相关讨论</a>
+    以进一步了解如何排查问题。</p>
+
+</div>
+
+  </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
+<div class="section">
+<h2 id="reload">Changing Listen configuration on restart <a title="Permanent link" href="#reload" class="permalink">&para;</a></h2>
+    
+
+    <p>重启httpd时，需要特别注意与<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令相关的更改。
+    重启过程中，httpd会保持原有绑定端口（即原始配置中指示服务器绑定的端口）的绑定状态不变以避免其他客户端在尝试连接
+    服务器时出现&ldquo;Connection refused&rdquo;错误。如果修改后的<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令与原有配置冲突，
+    那么服务器将会停止运行。</p>
+
+    <p>例如下面的配置</p>
+    
+    <div class="example"><pre class="prettyprint lang-config">Listen 127.0.0.1:80</pre>
+</div>
+
+    <p>修改为下面的配置可能会失败，因为在所有IP地址绑定80端口与仅在127.0.0.1绑定端口相冲突。</p>
+    
+    <div class="example"><pre class="prettyprint lang-config">Listen 80</pre>
+</div>
+
+    <p>如果想要此类修改生效，就必须先停止服务器，然后再重新启动服务器。</p>
+    
+  </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
+<div class="section">
+<h2 id="ipv6">IPv6特别注意事项 <a title="Permanent link" href="#ipv6" class="permalink">&para;</a></h2>
+    
+
+    <p>越来越多的平台开始支持IPv6，而<a class="glossarylink" href="./glossary.html#apr" title="参见术语">APR</a>在大多数平台上也都支持IPv6，
+    这使得httpd可以分配IPv6套接字，并能够处理通过IPv6发送的请求。
+
+    对于httpd管理员而言，有一个比较复杂的问题，即IPv6套接字是否能够同时处理IPv4和IPv6连接。
+    在大多数平台上，默认情况下可以使用IPv4映射的IPv6地址来在IPv6套接字上处理IPv4连接。为保持与
+    FreeBSD、NetBSD、OpenBSD的系统策略一致，在这些平台上默认是禁止使用IPv4映射的IPv6地址的。对于禁止
+    使用IPv4映射的IPv6地址的系统上，可以使用一个特殊的<code class="program"><a href="./programs/configure.html">configure</a></code>参数来改变httpd的行为。</p>
+
+    <p>此外，在某些平台（例如Linux和Tru64）上则是<strong>只能</strong>使用IPv4映射的IPv6地址来同时处理IPv6和IPv4连接。
+    如果您希望使用尽可能少的套接字来处理IPv4和IPv6连接，请指定<code>--enable-v4-mapped</code><code class="program"><a href="./programs/configure.html">configure</a></code>选项以启用IPv4映射的IPv6地址。</p>
+
+    <p>除FreeBSD、NetBSD、OpenBSD外，所有平台都默认启用<code>--enable-v4-mapped</code>。</p>
+
+    <p>如果您希望httpd不考虑平台和APR支持的功能，只处理IPv4连接，请如下例所示，在所有<code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>
+    指令处指定IPv4地址。</p>
+
+    <div class="example"><pre class="prettyprint lang-config">Listen 0.0.0.0:80
+Listen 192.0.2.1:80</pre>
+</div>
+
+    <p>如果您正在使用的平台支持，且您希望httpd通过独立的套接字处理IPv4和IPv6连接（即禁用IPv4映射的IPv6地址），
+    请指定<code class="program"><a href="./programs/configure.html">configure</a></code>的<code>--disable-v4-mapped</code>选项。在FreeBSD、NetBSD、OpenBSD上，
+    <code>--disable-v4-mapped</code>是默认选项。</p>
+  </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
+<div class="section">
+<h2 id="protocol">指定监听的协议 <a title="Permanent link" href="#protocol" class="permalink">&para;</a></h2>
+    
+    <p><code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令中可选的第二个参数，大多数情况下不是必须的。
+    如果没有指定，443端口的默认协议是<code>https</code>，其他端口的默认协议则是<code>http</code>。该参数用于
+    确定由哪个模块处理请求，以及适用通过<code class="directive"><a href="./mod/core.html#acceptfilter">AcceptFilter</a></code>指令设置的针对特定协议的优化。</p>
+
+    <p>只有在使用非标准端口时，才需要设置协议参数。例如，在8443端口上运行一个<code>https</code>网站。</p>
+
+    <div class="example"><pre class="prettyprint lang-config">Listen 192.170.2.1:8443 https</pre>
+</div>
+  </div><div class="top"><a href="#page-header"><img alt="top" src="./images/up.gif"></a></div>
+<div class="section">
+<h2 id="virtualhost">虚拟主机如何工作 <a title="Permanent link" href="#virtualhost" class="permalink">&para;</a></h2>
+    
+
+    <p><code class="directive"><a href="./mod/mpm_common.html#listen">Listen</a></code>指令本身不能实现虚拟主机的功能，它仅用于告知主服务器需要监听哪些地址和端口。
+    如果没有指定<code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>指令，那么服务器将以相同方式处理接收到的所有请求。
+    可以使用<code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>指令来为一个或多个特定的地址或端口给服务器设置不同的行为。
+    要实现虚拟主机功能，首先需要指示服务器监听所要使用的地址和端口。然后设置<code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
+    区块，为该虚拟主机设置相应的地址、端口，以及服务器处理请求时的行为。
+    注意，如果<code class="directive"><a href="./mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>中指示的地址和端口并未被服务器监听，那么客户端无法访问虚拟主机。</p>
+  </div></div>
+<div class="bottomlang">
+<p><span>可用语言: </span><a href="./de/bind.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="./en/bind.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="./es/bind.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="./fr/bind.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="./ja/bind.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="./ko/bind.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="./pt-br/bind.html" hreflang="pt-br" rel="alternate" title="Portugu&ecirc;s (Brasil)">&nbsp;pt-br&nbsp;</a> |
+<a href="./tr/bind.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a> |
+<a href="./zh-cn/bind.html" title="Simplified Chinese">&nbsp;zh-cn&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>基于 <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a> 许可证.</p>
+<p class="menu"><a href="./mod/">模块</a> | <a href="./mod/quickreference.html">指令</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">常见问题</a> | <a href="./glossary.html">术语</a> | <a href="./sitemap.html">网站导航</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Report a bug</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

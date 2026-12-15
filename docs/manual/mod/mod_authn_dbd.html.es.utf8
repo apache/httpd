@@ -1,0 +1,248 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authn_dbd - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authn_dbd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autenticaci&oacute;n de usuarios usando una base de datos SQL</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authn_dbd_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authn_dbd.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona a los front-ends de autenticaci&oacute;n como
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code> y <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>
+    la capacidad de autenticar usuarios busc&aacute;ndolos en tablas SQL.
+    Una funcionalidad similar la proporciona, por ejemplo,
+    <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>.</p>
+    <p>Este m&oacute;dulo depende de <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> para especificar
+    el controlador de la base de datos backend y los par&aacute;metros de conexi&oacute;n, y
+    para gestionar las conexiones a la base de datos.</p>
+
+    <p>Cuando se usa <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>, este m&oacute;dulo se invoca mediante
+    <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code> o
+    <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code>
+    con el valor <code>dbd</code>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#socache">Rendimiento y cach&eacute;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#example">Ejemplo de configuraci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#exposed">Exponer informaci&oacute;n de inicio de sesi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#security">Prevenci&oacute;n de inyecciones SQL</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authdbduserpwquery">AuthDBDUserPWQuery</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authdbduserrealmquery">AuthDBDUserRealmQuery</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authn_dbd">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authn_dbd">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code></li>
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authtype">AuthType</a></code></li>
+<li>
+  <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>
+</li>
+<li>
+  <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code>
+</li>
+<li><code class="directive"><a href="../mod/mod_dbd.html#dbdriver">DBDriver</a></code></li>
+<li><code class="directive"><a href="../mod/mod_dbd.html#dbdparams">DBDParams</a></code></li>
+<li><a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="socache">Rendimiento y cach&eacute; <a title="Enlace permanente" href="#socache" class="permalink">&para;</a></h2>
+
+<p>Algunos usuarios de autenticaci&oacute;n DBD en HTTPD 2.2/2.4 han informado de que
+impone una carga problem&aacute;tica en la base de datos. Esto es m&aacute;s probable cuando
+una p&aacute;gina HTML contiene cientos de objetos (por ejemplo, im&aacute;genes, scripts, etc.)
+cada uno de los cuales requiere autenticaci&oacute;n. Los usuarios afectados (o preocupados)
+por este tipo de problema deber&iacute;an usar <code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code>
+para cachear las credenciales y quitar la mayor parte de la carga de la base de datos.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Ejemplo de configuraci&oacute;n <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+
+<p>Este sencillo ejemplo muestra el uso de este m&oacute;dulo en el contexto de
+los frameworks de Autenticaci&oacute;n y DBD.</p>
+<pre class="prettyprint lang-config"># configuraci&oacute;n de mod_dbd
+# ACTUALIZADO para incluir la cach&eacute; de autenticaci&oacute;n
+DBDriver pgsql
+DBDParams "dbname=apacheauth user=apache password=xxxxxx"
+
+DBDMin  4
+DBDKeep 8
+DBDMax  20
+DBDExptime 300
+
+&lt;Directory "/usr/www/myhost/private"&gt;
+  # configuraci&oacute;n de mod_authn_core y mod_auth_basic
+  # para mod_authn_dbd
+  AuthType Basic
+  AuthName "My Server"
+
+  # Para cachear credenciales, ponga socache antes de dbd aqu&iacute;
+  AuthBasicProvider socache dbd
+
+  # Tambi&eacute;n necesario para la cach&eacute;: &iexcl;indique a la cach&eacute; que cachee las b&uacute;squedas de dbd!
+  AuthnCacheProvideFor dbd
+  AuthnCacheContext my-server
+
+  # configuraci&oacute;n de mod_authz_core
+  Require valid-user
+
+  # consulta SQL de mod_authn_dbd para autenticar a un usuario
+  AuthDBDUserPWQuery "SELECT password FROM authn WHERE user = %s"
+&lt;/Directory&gt;</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="exposed">Exponer informaci&oacute;n de inicio de sesi&oacute;n <a title="Enlace permanente" href="#exposed" class="permalink">&para;</a></h2>
+
+<p>
+Cada vez que se realiza una consulta al servidor de la base de datos, todos
+los valores de columna de la primera fila devuelta por la consulta se colocan en el
+entorno, usando variables de entorno con el prefijo "AUTHENTICATE_".
+</p>
+<p>Si, por ejemplo, una consulta a la base de datos devolviera el nombre de usuario, el nombre completo
+y el n&uacute;mero de tel&eacute;fono de un usuario, un programa CGI tendr&aacute; acceso a
+esta informaci&oacute;n sin necesidad de realizar una segunda consulta independiente a la base de datos
+para obtener esta informaci&oacute;n adicional.</p>
+<p>Esto tiene el potencial de simplificar dr&aacute;sticamente la codificaci&oacute;n y
+la configuraci&oacute;n necesarias en algunas aplicaciones web.
+</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Prevenci&oacute;n de inyecciones SQL <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+
+  <p>El hecho de que necesite preocuparse por la seguridad SQL depende de qu&eacute; controlador DBD
+  y backend use. Con la mayor&iacute;a de los controladores no tiene que hacer nada:
+  la sentencia es preparada por la base de datos en el arranque, y la entrada del usuario se
+  usa solo como datos. Pero puede necesitar sanear su entrada. En el momento
+  de escribir esto, el &uacute;nico controlador que requiere que tenga cuidado es FreeTDS.</p>
+  <p>Por favor, lea la documentaci&oacute;n de <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> para m&aacute;s informaci&oacute;n
+  sobre la seguridad en este &aacute;mbito.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authdbduserpwquery">Directiva <span id="AuthDBDUserPWQuery">AuthDBDUserPWQuery</span> <a title="Enlace permanente" href="#authdbduserpwquery" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Consulta SQL para buscar la contrase&ntilde;a de un usuario</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthDBDUserPWQuery <var>query</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthDBDUserPWQuery</code> especifica una
+    consulta SQL para buscar la contrase&ntilde;a de un usuario especificado. El ID del
+    usuario se pasar&aacute; como un &uacute;nico par&aacute;metro de tipo cadena cuando se ejecute la consulta
+    SQL. Puede referenciarse dentro de la sentencia de la consulta usando
+    un especificador de formato <code>%s</code>.</p>
+    <pre class="prettyprint lang-config">AuthDBDUserPWQuery "SELECT password FROM authn WHERE user = %s"</pre>
+
+    <p>El primer valor de columna de la primera fila devuelta por la sentencia
+    de la consulta deber&iacute;a ser una cadena que contenga la contrase&ntilde;a cifrada.
+    Las filas siguientes se ignorar&aacute;n. Si no se devuelve ninguna fila, el usuario
+    no se autenticar&aacute; mediante <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>.</p>
+    <p>Cualquier valor de columna adicional en la primera fila devuelta por
+    la sentencia de la consulta se almacenar&aacute; como variables de entorno con
+    nombres de la forma <code>AUTHENTICATE_<var>COLUMN</var></code>.
+    </p>
+    <p>El formato de la contrase&ntilde;a cifrada depende de qu&eacute; front-end de autenticaci&oacute;n
+    (por ejemplo, <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>) se est&eacute; usando. Consulte <a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a> para
+    m&aacute;s informaci&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authdbduserrealmquery">Directiva <span id="AuthDBDUserRealmQuery">AuthDBDUserRealmQuery</span> <a title="Enlace permanente" href="#authdbduserrealmquery" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Consulta SQL para buscar el hash de la contrase&ntilde;a de un usuario y un realm.
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthDBDUserRealmQuery <var>query</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthDBDUserRealmQuery</code> especifica una
+    consulta SQL para buscar la contrase&ntilde;a de un usuario y un realm especificados en un
+    proceso de autenticaci&oacute;n digest.
+    El ID del usuario y el realm, en ese orden, se pasar&aacute;n como par&aacute;metros de tipo cadena
+    cuando se ejecute la consulta SQL. Pueden referenciarse
+    dentro de la sentencia de la consulta usando especificadores de formato <code>%s</code>.</p>
+    <pre class="prettyprint lang-config">AuthDBDUserRealmQuery "SELECT password FROM authn WHERE user = %s AND realm = %s"</pre>
+
+    <p>El primer valor de columna de la primera fila devuelta por la sentencia
+    de la consulta deber&iacute;a ser una cadena que contenga la contrase&ntilde;a cifrada.
+    Las filas siguientes se ignorar&aacute;n. Si no se devuelve ninguna fila, el usuario
+    no se autenticar&aacute; mediante <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>.</p>
+    <p>Cualquier valor de columna adicional en la primera fila devuelta por
+    la sentencia de la consulta se almacenar&aacute; como variables de entorno con
+    nombres de la forma <code>AUTHENTICATE_<var>COLUMN</var></code>.
+    </p>
+    <p>El formato de la contrase&ntilde;a cifrada depende de qu&eacute; front-end de autenticaci&oacute;n
+    (por ejemplo, <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>) se est&eacute; usando. Consulte <a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a> para
+    m&aacute;s informaci&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

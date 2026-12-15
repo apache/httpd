@@ -1,0 +1,618 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_ssl_ct - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_ssl_ct</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_ssl_ct.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_ssl_ct.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_ssl_ct.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Implementaci&oacute;n de Certificate Transparency (RFC 6962)
+</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>ssl_ct_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_ssl_ct.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+<p>Este m&oacute;dulo proporciona una implementaci&oacute;n de Certificate Transparency, junto
+con <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> y las herramientas de l&iacute;nea de comandos del proyecto
+de c&oacute;digo abierto <a href="https://certificate.transparency.dev/">certificate-transparency</a>.
+El objetivo de Certificate Transparency es exponer el uso de certificados de
+servidor en los que conf&iacute;an los navegadores pero que fueron emitidos por error o
+de forma malintencionada. Hay m&aacute;s informaci&oacute;n sobre Certificate Transparency
+disponible en <a href="http://www.certificate-transparency.org/">
+http://www.certificate-transparency.org/</a>. Terminolog&iacute;a clave usada en
+esta documentaci&oacute;n:</p>
+
+<dl>
+  <dt>Certificate log</dt>
+  <dd>Un certificate log, al que en esta documentaci&oacute;n se hace referencia
+  simplemente como <q>log</q>, es un servicio de red al que se han enviado
+  certificados de servidor. Un user agent puede confirmar que el certificado de
+  un servidor al que accede se ha enviado a un log en el que conf&iacute;a, y que el
+  propio log no ha sido manipulado.</dd>
+
+  <dt>Signed Certificate Timestamp (SCT)</dt>
+  <dd>Este es un acuse de recibo de un log de que ha aceptado un certificado
+  v&aacute;lido. Est&aacute; firmado con la clave p&uacute;blica del log. Se pasa uno o m&aacute;s SCTs a
+  los clientes durante el handshake, ya sea en el ServerHello (extensi&oacute;n TLS),
+  en una extensi&oacute;n del certificado, o en una respuesta OCSP stapled.</dd>
+</dl>
+
+<p>Esta implementaci&oacute;n para Apache httpd proporciona estas funcionalidades para
+servidores y proxies TLS:</p>
+
+<ul>
+  <li>Los Signed Certificate Timestamps (SCTs) se pueden obtener de los logs de
+  forma autom&aacute;tica y, junto con los SCTs configurados est&aacute;ticamente, se env&iacute;an a
+  los clientes que los reconocen en el ServerHello (durante el handshake).</li>
+  <li>El proxy puede recibir SCTs de los servidores de origen en el ServerHello,
+  en una extensi&oacute;n del certificado o en respuestas OCSP stapled; los SCTs
+  recibidos pueden validarse parcialmente en l&iacute;nea y, opcionalmente, quedar en
+  cola para una auditor&iacute;a fuera de l&iacute;nea.</li>
+  <li>El proxy se puede configurar para que no permita la comunicaci&oacute;n con un
+  servidor de origen que no proporcione un SCT que pase la validaci&oacute;n en
+  l&iacute;nea.</li>
+</ul>
+
+<p>La informaci&oacute;n de configuraci&oacute;n sobre los logs se puede definir de forma
+est&aacute;tica en la configuraci&oacute;n del servidor web o mantenerse en una base de datos
+SQLite3. En este &uacute;ltimo caso, <code class="module"><a href="../mod/mod_ssl_ct.html">mod_ssl_ct</a></code> volver&aacute; a cargar la
+base de datos peri&oacute;dicamente, de modo que cualquier infraestructura espec&iacute;fica
+del sitio para mantener y propagar la informaci&oacute;n de configuraci&oacute;n de los logs
+no tiene que reiniciar tambi&eacute;n httpd para que surta efecto.</p>
+
+<div class="note">Este m&oacute;dulo es experimental por las siguientes razones:
+<ul>
+  <li>Pruebas y revisi&oacute;n insuficientes</li>
+  <li>Dependencia de una versi&oacute;n de OpenSSL a&uacute;n no publicada (1.0.2, Beta 3 o
+  posterior) para el funcionamiento b&aacute;sico</li>
+  <li>Capacidad de <a href="#audit">auditor&iacute;a fuera de l&iacute;nea</a> incompleta</li>
+</ul>
+
+<p>Los mecanismos de configuraci&oacute;n, el formato de los datos guardados para la
+auditor&iacute;a fuera de l&iacute;nea y otras caracter&iacute;sticas est&aacute;n sujetos a cambios en
+funci&oacute;n de futuros comentarios y pruebas.</p>
+</div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#server">Resumen del procesamiento en el servidor</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxy">Resumen del procesamiento en el proxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logconf">Configuraci&oacute;n de logs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#static">Almacenar SCTs en un formato que pueda usar mod_ssl_ct</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logging">Registrar el estado de CT en el access log</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#audit">Auditor&iacute;a fuera de l&iacute;nea para el proxy</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#ctauditstorage">CTAuditStorage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctlogclient">CTLogClient</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctlogconfigdb">CTLogConfigDB</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctmaxsctage">CTMaxSCTAge</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctproxyawareness">CTProxyAwareness</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctsctstorage">CTSCTStorage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctserverhellosctlimit">CTServerHelloSCTLimit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctstaticlogconfig">CTStaticLogConfig</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ctstaticscts">CTStaticSCTs</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_ssl_ct">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_ssl_ct">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="server">Resumen del procesamiento en el servidor <a title="Enlace permanente" href="#server" class="permalink">&para;</a></h2>
+  
+
+  <p>Los servidores necesitan enviar SCTs a sus clientes. Los SCTs en una
+  extensi&oacute;n del certificado o en una respuesta OCSP stapled se enviar&aacute;n sin
+  ninguna l&oacute;gica de programa especial. Este m&oacute;dulo gestiona el env&iacute;o de los SCTs
+  configurados por el administrador o recibidos de los logs configurados.</p>
+
+  <p>El n&uacute;mero de SCTs enviados en el ServerHello (es decir, sin incluir los de
+  una extensi&oacute;n del certificado o de una respuesta OCSP stapled) se puede
+  limitar con la directiva <code class="directive"><a href="#ctserverhellosctlimit">CTServerHelloSCTLimit</a></code>.</p>
+
+  <p>Para cada certificado de servidor, un proceso daemon mantiene una lista de
+  SCTs para enviar en el ServerHello, creada a partir de los SCTs configurados
+  est&aacute;ticamente, as&iacute; como de los recibidos de los logs. Los logs marcados como
+  no fiables o con una marca de tiempo m&aacute;xima v&aacute;lida anterior al momento actual
+  se ignorar&aacute;n. Peri&oacute;dicamente, el daemon enviar&aacute; certificados a un log seg&uacute;n
+  sea necesario (debido a cambios en la configuraci&oacute;n del log o por antig&uuml;edad)
+  y reconstruir&aacute; la concatenaci&oacute;n de SCTs.</p>
+
+  <p>La lista de SCTs de un certificado de servidor se enviar&aacute; a cualquier
+  cliente que indique que la reconoce en el ClientHello cuando se use ese
+  certificado de servidor concreto.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="proxy">Resumen del procesamiento en el proxy <a title="Enlace permanente" href="#proxy" class="permalink">&para;</a></h2>
+  
+
+  <p>El proxy indica que reconoce Certificate Transparency en el ClientHello
+  incluyendo la extensi&oacute;n <em>signed_certificate_timestamp</em>. Puede
+  reconocer SCTs recibidos en el ServerHello, en una extensi&oacute;n del certificado
+  de un servidor de origen, o en una respuesta OCSP stapled.</p>
+
+  <p>Se intenta la verificaci&oacute;n en l&iacute;nea para cada SCT recibido:</p>
+
+  <ul>
+    <li>Para cualquier SCT, se puede comprobar la marca de tiempo para ver si
+    a&uacute;n no es v&aacute;lida, en funci&oacute;n de la hora actual y de cualquier intervalo de
+    tiempo v&aacute;lido configurado para el log.</li>
+    <li>Para un SCT de un log para el que haya una clave p&uacute;blica configurada,
+    se comprobar&aacute; la firma del servidor.</li>
+  </ul>
+
+  <p>Si la verificaci&oacute;n falla para al menos un SCT y no se ha logrado verificar
+  con &eacute;xito al menos un SCT, la conexi&oacute;n se aborta si <code class="directive"><a href="#ctproxyawareness">CTProxyAwareness</a></code> est&aacute; establecida en
+  <em>require</em>.</p>
+
+  <p>Adem&aacute;s, la cadena de certificados del servidor y los SCTs se almacenan
+  para su verificaci&oacute;n fuera de l&iacute;nea si est&aacute; configurada la directiva
+  <code class="directive"><a href="#ctauditstorage">CTAuditStorage</a></code>.</p>
+
+  <p>Como optimizaci&oacute;n, la verificaci&oacute;n en l&iacute;nea y el almacenamiento de los
+  datos del servidor solo se realizan la primera vez que un proceso hijo del
+  servidor web recibe los datos. Esto ahorra algo de tiempo de procesamiento,
+  as&iacute; como espacio en disco. En configuraciones de proxy inverso t&iacute;picas, se
+  necesitar&aacute; muy poca sobrecarga de procesamiento.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logconf">Configuraci&oacute;n de logs <a title="Enlace permanente" href="#logconf" class="permalink">&para;</a></h2>
+  
+
+  <p>Los servidores y los proxies usan informaci&oacute;n distinta sobre los logs para
+  su procesamiento. Esta <em>configuraci&oacute;n de log</em> se puede establecer de
+  dos formas:</p>
+
+  <ul>
+    <li>Crear una base de datos de configuraci&oacute;n de logs con <code class="program"><a href="../programs/ctlogconfig.html">ctlogconfig</a></code>,
+    y configurar la ruta a esa base de datos con la directiva <code class="directive"><a href="#ctlogconfig">
+    CTLogConfig</a></code>. Este m&eacute;todo de configuraci&oacute;n admite actualizaciones
+    din&aacute;micas; <code class="module"><a href="../mod/mod_ssl_ct.html">mod_ssl_ct</a></code> volver&aacute; a leer la base de datos a
+    intervalos regulares. Adem&aacute;s, el programa de auditor&iacute;a fuera de l&iacute;nea
+    <code>ctauditscts</code> puede usar esta configuraci&oacute;n para encontrar la URL
+    de los logs.</li>
+
+    <li>Configurar la informaci&oacute;n sobre los logs de forma est&aacute;tica con la
+    directiva <code class="directive"><a href="#ctstaticlogconfig">CTStaticLogConfig</a></code>. Como
+    con todas las dem&aacute;s directivas, el servidor debe reiniciarse para que los
+    cambios en las directivas tengan efecto.</li>
+  </ul>
+
+  <p>A continuaci&oacute;n se describe la informaci&oacute;n que se puede configurar sobre un
+  log con cualquiera de los dos mecanismos:</p>
+
+  <dl>
+    <dt>log id</dt>
+    <dd>El log id es el hash SHA-256 de la clave p&uacute;blica del log, y forma parte
+    de todos los SCTs. Es una forma pr&aacute;ctica de identificar un log concreto al
+    configurar intervalos de marca de tiempo v&aacute;lidos u otra informaci&oacute;n
+    determinada.</dd>
+
+    <dt>clave p&uacute;blica del log</dt>
+    <dd>Un proxy debe tener la clave p&uacute;blica del log para poder comprobar la
+    firma de los SCTs que recibe y que se obtuvieron del log.
+    <br>
+    Un servidor debe tener la clave p&uacute;blica del log para poder enviarle
+    certificados.</dd>
+
+    <dt>ajuste general de confianza/desconfianza</dt>
+    <dd>Este es un mecanismo para dejar de confiar o restaurar la confianza en
+    un log concreto, por cualquier motivo (incluido simplemente evitar la
+    interacci&oacute;n con el log en situaciones en las que est&aacute; fuera de l&iacute;nea).</dd>
+
+    <dt>marcas de tiempo v&aacute;lidas m&iacute;nima y/o m&aacute;xima</dt>
+    <dd>Cuando est&aacute; configurado, el proxy comprobar&aacute; que las marcas de tiempo de
+    los SCTs est&eacute;n dentro del intervalo v&aacute;lido.</dd>
+
+    <dt>URL del log</dt>
+    <dd>La URL del log (para su API) la necesita un servidor para poder enviarle
+    certificados de servidor. El servidor enviar&aacute; cada certificado de servidor
+    con el fin de obtener un SCT por cada log que tenga una URL configurada,
+    excepto cuando el log tambi&eacute;n est&eacute; marcado como no fiable o la hora actual
+    no est&eacute; dentro de ning&uacute;n intervalo de marca de tiempo v&aacute;lido configurado.
+    <br>
+    La URL del log tambi&eacute;n es necesaria para la auditor&iacute;a fuera de l&iacute;nea de los
+    SCTs recibidos por un proxy.</dd>
+  </dl>
+
+  <p>Por lo general, solo se configura un peque&ntilde;o subconjunto de esta
+  informaci&oacute;n para un log concreto. Consulte la documentaci&oacute;n de la directiva
+  <code class="directive"><a href="#ctstaticlogconfig">CTStaticLogConfig</a></code> y del comando
+  <code class="program"><a href="../programs/ctlogconfig.html">ctlogconfig</a></code> para obtener informaci&oacute;n m&aacute;s espec&iacute;fica.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="static">Almacenar SCTs en un formato que pueda usar mod_ssl_ct <a title="Enlace permanente" href="#static" class="permalink">&para;</a></h2>
+  
+
+  <p><code class="module"><a href="../mod/mod_ssl_ct.html">mod_ssl_ct</a></code> permite configurar SCTs de forma est&aacute;tica
+  usando la directiva <code class="directive">CTStaticSCTs</code>. Deben estar en forma
+  binaria, listos para enviarse a un cliente.</p>
+
+  <p>En el <a href="https://github.com/tomrittervg/ct-tools">repositorio
+  ct-tools de Tom Ritter</a> se puede encontrar c&oacute;digo de ejemplo en forma de un
+  script de Python para construir un SCT en el formato correcto a partir de los
+  datos recibidos de un log. Consulte <code>write-sct.py</code></p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="logging">Registrar el estado de CT en el access log <a title="Enlace permanente" href="#logging" class="permalink">&para;</a></h2>
+  
+
+  <p>Los modos de proxy y de servidor establecen las variables
+  <code>SSL_CT_PROXY_STATUS</code> y <code>SSL_CT_CLIENT_STATUS</code>,
+  respectivamente, para indicar si el correspondiente peer reconoce CT.</p>
+
+  <p>El modo de proxy establece la variable <code>SSL_CT_PROXY_SCT_SOURCES</code>
+  para indicar si se obtuvieron SCTs y de d&oacute;nde (ServerHello, extensi&oacute;n del
+  certificado, etc.).</p>
+
+  <p>Estas variables se pueden registrar con el formato <code>%{<em>varname</em>}e</code>
+  de <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="audit">Auditor&iacute;a fuera de l&iacute;nea para el proxy <a title="Enlace permanente" href="#audit" class="permalink">&para;</a></h2>
+  
+
+  <p>El soporte experimental para esto est&aacute; implementado en el comando
+  <code>ctauditscts</code>, que a su vez depende de la herramienta
+  <code>verify_single_proof.py</code> del proyecto de c&oacute;digo abierto
+  <em>certificate-transparency</em>. <code>ctauditscts</code> puede analizar
+  datos para la auditor&iacute;a fuera de l&iacute;nea (habilitada con la directiva <code class="directive"><a href="#ctauditstorage">CTAuditStorage</a></code>) e invocar
+  <code>verify_single_proof.py</code>.
+  </p>
+
+  <p>A continuaci&oacute;n hay unas notas generales para usar <code>ctauditscts</code>:</p>
+
+  <ul>
+    <li>Cree un <em>virtualenv</em> con el archivo <code>requirements.txt</code>
+    del proyecto <em>certificate-transparency</em> y ejecute los siguientes pasos
+    con ese <em>virtualenv</em> activado.</li>
+    <li>Establezca <code>PYTHONPATH</code> para que incluya el directorio
+    <code>python</code> dentro de las herramientas de <em>certificate-transparency</em>.</li>
+    <li>Establezca <code>PATH</code> para que incluya el directorio
+    <code>python/ct/client/tools</code>.</li>
+    <li>Ejecute <code>ctauditscts</code>, pasando el valor de la directiva
+    <code class="directive">CTAuditStorage</code> y, opcionalmente, la ruta a la base de
+    datos de configuraci&oacute;n de logs. Esta &uacute;ltima se usar&aacute; para buscar URLs de
+    logs por log id.</li>
+  </ul>
+
+  <p>Los datos guardados para la auditor&iacute;a tambi&eacute;n pueden ser usados por otros
+  programas; consulte el c&oacute;digo fuente de <code>ctauditscts</code> para obtener
+  detalles sobre el procesamiento de los datos.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctauditstorage">Directiva <span id="CTAuditStorage">CTAuditStorage</span> <a title="Enlace permanente" href="#ctauditstorage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Directorio existente donde se almacenar&aacute;n los datos para la auditor&iacute;a fuera de l&iacute;nea</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTAuditStorage <em>directory</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>La directiva <code class="directive">CTAuditStorage</code> establece el nombre de
+  un directorio donde se almacenar&aacute;n los datos para la auditor&iacute;a fuera de
+  l&iacute;nea. Si <em>directory</em> no es absoluto, se asume que es relativo a
+  <code class="directive"><a href="../mod/core.html#defaultruntimedir">DefaultRuntimeDir</a></code>.</p>
+
+  <p>Si no se especifica esta directiva, los datos no se almacenar&aacute;n para la
+  auditor&iacute;a fuera de l&iacute;nea.</p>
+
+  <p>El directorio contendr&aacute; archivos llamados <code><em>PID</em>.tmp</code>
+  para los procesos hijo activos y archivos llamados <code><em>PID</em>.out</code>
+  para los procesos hijo que hayan finalizado. Estos archivos <code>.out</code>
+  est&aacute;n listos para la auditor&iacute;a fuera de l&iacute;nea. El comando experimental
+  <code>ctauditscts</code> (en el &aacute;rbol de fuentes de httpd, no instalado
+  actualmente) se integra con las herramientas de
+  <em>certificate-transparency</em> para realizar la auditor&iacute;a.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctlogclient">Directiva <span id="CTLogClient">CTLogClient</span> <a title="Enlace permanente" href="#ctlogclient" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ubicaci&oacute;n de la herramienta cliente de log de certificate-transparency</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTLogClient <em>executable</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p><em>executable</em> es la ruta completa a la herramienta cliente de log,
+  que normalmente es el archivo <code>cpp/client/ct</code> (o <code>ct.exe</code>)
+  dentro del &aacute;rbol de fuentes del proyecto de c&oacute;digo abierto
+  <a href="https://certificate.transparency.dev/">
+  certificate-transparency</a>.</p>
+
+  <p>Se podr&iacute;a usar una implementaci&oacute;n alternativa para obtener SCTs de un
+  certificado de servidor siempre que la interfaz de l&iacute;nea de comandos sea
+  equivalente.</p>
+
+  <p>Si esta directiva no est&aacute; configurada, no se podr&aacute;n enviar certificados de
+  servidor a los logs para obtener SCTs; por lo tanto, solo se proporcionar&aacute;n a
+  los clientes los SCTs gestionados por el administrador o los SCTs en
+  extensiones del certificado.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctlogconfigdb">Directiva <span id="CTLogConfigDB">CTLogConfigDB</span> <a title="Enlace permanente" href="#ctlogconfigdb" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Base de datos de configuraci&oacute;n de logs que admite actualizaciones din&aacute;micas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTLogConfigDB <em>filename</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>La directiva <code class="directive">CTLogConfigDB</code> establece el nombre de
+  una base de datos que contiene la configuraci&oacute;n de los logs conocidos. Si
+  <em>filename</em> no es absoluto, se asume que es relativo a
+  <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</p>
+
+  <p>Consulte la documentaci&oacute;n del programa <code class="program"><a href="../programs/ctlogconfig.html">ctlogconfig</a></code>, que
+  gestiona la base de datos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctmaxsctage">Directiva <span id="CTMaxSCTAge">CTMaxSCTAge</span> <a title="Enlace permanente" href="#ctmaxsctage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Antig&uuml;edad m&aacute;xima de un SCT obtenido de un log, antes de que se
+renueve</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTMaxSCTAge <em>num-seconds</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>1 day</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>Los certificados de servidor con SCTs que tengan una antig&uuml;edad mayor que
+  este m&aacute;ximo se volver&aacute;n a enviar a los logs configurados. Por lo general, el
+  log devolver&aacute; el mismo SCT que antes, pero esto depende del funcionamiento del
+  log. Los SCTs se renovar&aacute;n seg&uacute;n sea necesario durante el funcionamiento
+  normal del servidor, devolvi&eacute;ndose nuevos SCTs a los clientes en cuanto est&eacute;n
+  disponibles.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctproxyawareness">Directiva <span id="CTProxyAwareness">CTProxyAwareness</span> <a title="Enlace permanente" href="#ctproxyawareness" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nivel de reconocimiento y cumplimiento de CT para un proxy
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTProxyAwareness <em>oblivious|aware|require</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>aware</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>Esta directiva controla el reconocimiento y las comprobaciones de SCTs
+  v&aacute;lidos para un proxy. Hay varias opciones disponibles:</p>
+
+  <dl>
+    <dt>oblivious</dt>
+    <dd>El proxy ni pedir&aacute; ni examinar&aacute; SCTs. El procesamiento de Certificate
+    Transparency para el proxy est&aacute; completamente desactivado.</dd>
+
+    <dt>aware</dt>
+    <dd>El proxy realizar&aacute; todo el procesamiento de Certificate Transparency
+    correspondiente, como pedir y examinar SCTs. Sin embargo, el proxy no
+    impedir&aacute; la comunicaci&oacute;n si el servidor de origen no proporciona ning&uacute;n SCT
+    v&aacute;lido.</dd>
+
+    <dt>require</dt>
+    <dd>El proxy abortar&aacute; la comunicaci&oacute;n con el servidor de origen si este no
+    proporciona al menos un SCT que pase la validaci&oacute;n en l&iacute;nea.</dd>
+  </dl>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctsctstorage">Directiva <span id="CTSCTStorage">CTSCTStorage</span> <a title="Enlace permanente" href="#ctsctstorage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Directorio existente donde se gestionan los SCTs</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTSCTStorage <em>directory</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>La directiva <code class="directive">CTSCTStorage</code> establece el nombre de un
+  directorio donde se almacenar&aacute;n los SCTs y las listas de SCTs. Si
+  <em>directory</em> no es absoluto, se asume que es relativo a
+  <code class="directive"><a href="../mod/core.html#defaultruntimedir">DefaultRuntimeDir</a></code>.</p>
+
+  <p>Un subdirectorio para cada certificado de servidor contiene informaci&oacute;n
+  relativa a ese certificado; el nombre del subdirectorio es el hash SHA-256
+  del certificado.</p>
+
+  <p>El directorio espec&iacute;fico del certificado contiene los SCTs obtenidos de
+  los logs configurados, las listas de SCTs preparadas a partir de los SCTs
+  configurados est&aacute;ticamente y de los SCTs obtenidos, y otra informaci&oacute;n usada
+  para gestionar los SCTs.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctserverhellosctlimit">Directiva <span id="CTServerHelloSCTLimit">CTServerHelloSCTLimit</span> <a title="Enlace permanente" href="#ctserverhellosctlimit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>L&iacute;mite del n&uacute;mero de SCTs que se pueden devolver en el
+ServerHello</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTServerHelloSCTLimit <em>limit</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>100</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>Esta directiva se puede usar para limitar el n&uacute;mero de SCTs que un
+  servidor TLS puede devolver en el ServerHello, en caso de que el n&uacute;mero de
+  logs configurados y de SCTs definidos est&aacute;ticamente sea relativamente
+  alto.</p>
+
+  <p>Por lo general, solo habr&iacute;a disponibles unos pocos SCTs, por lo que esta
+  directiva solo es necesaria en circunstancias especiales.</p>
+
+  <p>La directiva no tiene en cuenta los SCTs que puedan proporcionarse en
+  extensiones del certificado o en respuestas OCSP stapled.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctstaticlogconfig">Directiva <span id="CTStaticLogConfig">CTStaticLogConfig</span> <a title="Enlace permanente" href="#ctstaticlogconfig" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configuraci&oacute;n est&aacute;tica de informaci&oacute;n sobre un log</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTStaticLogConfig <em>log-id|-</em> <em>public-key-file|-</em>
+<em>1|0|-</em> <em>min-timestamp|-</em> <em>max-timestamp|-</em>
+<em>log-URL|-</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>Esta directiva se usa para configurar informaci&oacute;n sobre un log concreto.
+  Esta directiva es apropiada cuando la informaci&oacute;n de configuraci&oacute;n cambia con
+  poca frecuencia. Si se deben admitir actualizaciones de configuraci&oacute;n
+  din&aacute;micas, consulte la directiva <code class="directive"><a href="#ctlogconfigdb">CTLogConfigDB</a></code>.</p>
+
+  <p>Se deben especificar los seis campos, aunque normalmente solo se debe
+  configurar una peque&ntilde;a cantidad de informaci&oacute;n para cada log; use <em>-</em>
+  cuando no haya informaci&oacute;n disponible para el campo. Por ejemplo, para
+  configurar &uacute;nicamente un servidor (es decir, sin proxy), el administrador
+  podr&iacute;a configurar solo la URL del log que se usar&aacute; al enviar certificados de
+  servidor y obtener un Signed Certificate Timestamp.</p>
+
+  <p>Los campos se definen de la siguiente manera:</p>
+
+  <dl>
+    <dt><em>log-id</em></dt>
+    <dd>Este es el id del log, que es el hash SHA-256 de la clave p&uacute;blica del
+    log, proporcionado en formato hexadecimal. Esta cadena tiene 64 caracteres
+    de longitud.
+    <br>
+    Este campo debe omitirse cuando se proporciona <em>public-key-file</em>.</dd>
+
+    <dt><em>public-key-file</em></dt>
+    <dd>Este es el nombre de un archivo que contiene la codificaci&oacute;n PEM de la
+    clave p&uacute;blica del log. Si el nombre no es absoluto, se asume que es
+    relativo a <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</dd>
+
+    <dt><em>trust/distrust</em></dt>
+    <dd>Establezca este campo en <em>1</em> para desconfiar de este log, o para
+    evitar de cualquier otra forma usarlo para el env&iacute;o de certificados de
+    servidor. Establ&eacute;zcalo en <em>-</em> o <em>0</em> (el valor por defecto)
+    para tratar el log de forma normal.</dd>
+
+    <dt><em>min-timestamp</em> y <em>max-timestamp</em></dt>
+    <dd>Una marca de tiempo es una hora expresada como el n&uacute;mero de
+    milisegundos desde la &eacute;poca, sin tener en cuenta los segundos
+    intercalares. Esta es la forma de hora usada en los Signed Certificate
+    Timestamps. Se debe proporcionar como un n&uacute;mero decimal.
+    <br>
+    Especifique <strong><code>-</code></strong> para una de las marcas de
+    tiempo si se desconoce. Por ejemplo, al configurar la marca de tiempo
+    m&iacute;nima v&aacute;lida para un log que sigue siendo v&aacute;lido, especifique
+    <strong><code>-</code></strong> para <em>max-timestamp</em>.
+    <br>
+    Los SCTs recibidos de este log por el proxy no son v&aacute;lidos si la marca de
+    tiempo es anterior a <em>min-timestamp</em> o posterior a <em>max-timestamp</em>.</dd>
+
+    <dt><em>log-URL</em></dt>
+    <dd>Esta es la URL del log, que se usa para enviar certificados de servidor
+    y, a su vez, obtener un SCT que se enviar&aacute; a los clientes.</dd>
+  </dl>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="#logconf">Configuraci&oacute;n de logs</a> contiene informaci&oacute;n m&aacute;s
+general sobre los campos que se pueden configurar con esta directiva.</li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ctstaticscts">Directiva <span id="CTStaticSCTs">CTStaticSCTs</span> <a title="Enlace permanente" href="#ctstaticscts" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configuraci&oacute;n est&aacute;tica de uno o m&aacute;s SCTs para un certificado de servidor
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CTStaticSCTs <em>certificate-pem-file</em> <em>sct-directory</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl_ct</td></tr>
+</table>
+  <p>Esta directiva se usa para definir est&aacute;ticamente uno o m&aacute;s SCTs
+  correspondientes a un certificado de servidor. Este mecanismo se puede usar
+  en lugar de, o adem&aacute;s de, obtener din&aacute;micamente SCTs de los logs
+  configurados. Cualquier cambio en el conjunto de SCTs de un certificado de
+  servidor concreto se adoptar&aacute; din&aacute;micamente sin necesidad de reiniciar el
+  servidor.</p>
+
+  <p><em>certificate-pem-file</em> hace referencia al certificado de servidor
+  en formato PEM. Si el nombre no es absoluto, se asume que es relativo a
+  <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</p>
+
+  <p><em>sct-directory</em> debe contener uno o m&aacute;s archivos con la extensi&oacute;n
+  <code>.sct</code>, que representan uno o m&aacute;s SCTs correspondientes al
+  certificado de servidor. Si <em>sct-directory</em> no es absoluto, se asume
+  que es relativo a <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</p>
+
+  <p>Si <em>sct-directory</em> est&aacute; vac&iacute;o, no se generar&aacute; ning&uacute;n error.</p>
+
+  <p>Esta directiva se podr&iacute;a usar para identificar directorios de SCTs
+  gestionados por otra infraestructura, siempre que se guarden en formato
+  binario con la extensi&oacute;n de archivo <em>.sct</em></p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_ssl_ct.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_ssl_ct.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_ssl_ct.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

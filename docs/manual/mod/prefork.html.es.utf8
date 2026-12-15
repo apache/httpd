@@ -1,0 +1,230 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>prefork - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>MPM de Apache prefork</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../de/mod/prefork.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="../en/mod/prefork.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/prefork.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/prefork.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/prefork.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../tr/mod/prefork.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Implementa un servidor web sin hilos y con prebifurcaci&oacute;n (pre-forking)</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>mpm_prefork_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>prefork.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este M&oacute;dulo de Multiproceso (MPM) implementa un servidor web sin hilos y
+    con prebifurcaci&oacute;n. Cada proceso del servidor puede responder a las peticiones
+    entrantes, y un proceso padre gestiona el tama&ntilde;o del grupo de servidores.
+    Es apropiado para sitios que necesitan evitar
+    el uso de hilos por compatibilidad con bibliotecas que no son seguras para hilos. Tambi&eacute;n
+    es el mejor MPM para aislar cada petici&oacute;n, de forma que un problema
+    con una sola petici&oacute;n no afecte a ninguna otra.</p>
+
+    <p>Este MPM se autorregula en gran medida, por lo que raramente es necesario
+    ajustar sus directivas de configuraci&oacute;n. Lo m&aacute;s importante es que
+    <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code> sea lo bastante grande
+    para gestionar tantas peticiones simult&aacute;neas como espere recibir, pero
+    lo bastante peque&ntilde;a para garantizar que haya suficiente RAM f&iacute;sica para todos los
+    procesos.</p>
+
+    <p>Cuando se compila como m&oacute;dulo DSO, puede cargarse con:</p>
+
+    <pre class="prettyprint lang-config">LoadModule mpm_prefork_module modules/mod_mpm_prefork.so</pre>
+
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#how-it-works">C&oacute;mo funciona</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#coredumpdirectory">CoreDumpDirectory</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#enableexceptionhook">EnableExceptionHook</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#group">Group</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listen">Listen</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#listenbacklog">ListenBacklog</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxmemfree">MaxMemFree</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#maxspareservers">MaxSpareServers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#minspareservers">MinSpareServers</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#pidfile">PidFile</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#receivebuffersize">ReceiveBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#scoreboardfile">ScoreBoardFile</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#sendbuffersize">SendBufferSize</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#serverlimit">ServerLimit</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mpm_common.html#startservers">StartServers</a></li>
+<li><img alt="" src="../images/right.gif"> <a href="mod_unixd.html#user">User</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mpm_prefork">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mpm_prefork">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../mpm.html">M&oacute;dulos de Multiproceso (MPMs)</a></li>
+<li><a href="../bind.html">C&oacute;mo establecer qu&eacute; direcciones y puertos usa el
+servidor Apache HTTP</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="how-it-works">C&oacute;mo funciona <a title="Enlace permanente" href="#how-it-works" class="permalink">&para;</a></h2>
+    <p>Un &uacute;nico proceso de control es responsable de lanzar los procesos hijo
+    que escuchan las conexiones y las atienden cuando llegan. Apache httpd siempre intenta
+    mantener varios procesos del servidor <dfn>de reserva</dfn> (spare) o
+    inactivos, que est&aacute;n listos para atender las peticiones entrantes. De esta forma,
+    los clientes no necesitan esperar a que se bifurque un nuevo proceso hijo
+    antes de que sus peticiones puedan ser atendidas.</p>
+
+    <p>Las directivas <code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code>,
+    <code class="directive"><a href="#minspareservers">MinSpareServers</a></code>,
+    <code class="directive"><a href="#maxspareservers">MaxSpareServers</a></code> y
+    <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code> regulan c&oacute;mo
+    crea el proceso padre los procesos hijo para atender las peticiones. En general,
+    Apache httpd se autorregula en gran medida, por lo que la mayor&iacute;a de los sitios no necesitan
+    ajustar estas directivas respecto a sus valores por defecto. Los sitios que
+    necesitan atender m&aacute;s de 256 peticiones simult&aacute;neas pueden necesitar
+    aumentar <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>,
+    mientras que los sitios con memoria limitada pueden necesitar disminuir <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code> para evitar que el servidor caiga en
+    thrashing (intercambiar memoria a disco y viceversa). En la documentaci&oacute;n sobre
+    <a href="../misc/perf-tuning.html">sugerencias de rendimiento</a>
+    se ofrece m&aacute;s informaci&oacute;n sobre el ajuste de la creaci&oacute;n de procesos.</p>
+
+    <p>Aunque el proceso padre normalmente se inicia como <code>root</code>
+    en Unix para poder vincularse al puerto 80, los procesos hijo son
+    lanzados por Apache httpd como un usuario con menos privilegios. Las directivas <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> y <code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code> se usan para establecer
+    los privilegios de los procesos hijo de Apache httpd. Los procesos hijo
+    deben poder leer todo el contenido que se va a servir, pero
+    deber&iacute;an tener tan pocos privilegios adicionales como sea posible.</p>
+
+    <p><code class="directive"><a href="../mod/mpm_common.html#maxconnectionsperchild">MaxConnectionsPerChild</a></code>
+    controla con qu&eacute; frecuencia el servidor recicla los procesos matando
+    los antiguos y lanzando otros nuevos.</p>
+
+    <p>Este MPM usa el mutex <code>mpm-accept</code> para serializar
+    el acceso a las conexiones entrantes cuando est&aacute; sujeto al problema del
+    "reba&ntilde;o atronador" (thundering herd) (en general, cuando hay m&uacute;ltiples sockets
+    a la escucha). Los aspectos de implementaci&oacute;n de este mutex se pueden configurar con la
+    directiva <code class="directive"><a href="../mod/core.html#mutex">Mutex</a></code>. La documentaci&oacute;n sobre
+    <a href="../misc/perf-tuning.html">sugerencias de rendimiento</a>
+    contiene informaci&oacute;n adicional sobre este mutex.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="maxspareservers">Directiva <span id="MaxSpareServers">MaxSpareServers</span> <a title="Enlace permanente" href="#maxspareservers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de procesos hijo del servidor inactivos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MaxSpareServers <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MaxSpareServers 10</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>prefork</td></tr>
+</table>
+    <p>La directiva <code class="directive">MaxSpareServers</code> establece el
+    n&uacute;mero m&aacute;ximo deseado de procesos hijo del servidor <em>inactivos</em>. Un
+    proceso inactivo es aquel que no est&aacute; atendiendo ninguna petici&oacute;n. Si hay
+    m&aacute;s procesos inactivos que los indicados por <code class="directive">MaxSpareServers</code>, el
+    proceso padre eliminar&aacute; los procesos sobrantes.</p>
+
+    <p>El ajuste de este par&aacute;metro solo deber&iacute;a ser necesario en sitios muy
+    concurridos. Establecer este par&aacute;metro con un n&uacute;mero grande casi
+    siempre es una mala idea. Si intenta establecer el valor igual o inferior a
+    <code class="directive"><a href="#minspareservers">MinSpareServers</a></code>, el servidor Apache HTTP
+    lo ajustar&aacute; autom&aacute;ticamente a <code class="directive">MinSpareServers</code><code> + 1</code>.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#minspareservers">MinSpareServers</a></code></li>
+<li><code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code></li>
+<li><code class="directive"><a href="../mod/mpm_common.html#maxsparethreads">MaxSpareThreads</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="minspareservers">Directiva <span id="MinSpareServers">MinSpareServers</span> <a title="Enlace permanente" href="#minspareservers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&iacute;nimo de procesos hijo del servidor inactivos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MinSpareServers <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MinSpareServers 5</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>MPM</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>prefork</td></tr>
+</table>
+    <p>La directiva <code class="directive">MinSpareServers</code> establece el
+    n&uacute;mero m&iacute;nimo deseado de procesos hijo del servidor <em>inactivos</em>. Un
+    proceso inactivo es aquel que no est&aacute; atendiendo ninguna petici&oacute;n. Si hay
+    menos procesos inactivos que los indicados por <code class="directive">MinSpareServers</code>, el proceso
+    padre crea nuevos procesos hijo: lanzar&aacute; uno, esperar&aacute; un segundo, luego lanzar&aacute;
+    dos, esperar&aacute; un segundo, luego lanzar&aacute; cuatro, y
+    continuar&aacute; exponencialmente hasta lanzar 32 procesos hijo por segundo. Se
+    detendr&aacute; en cuanto satisfaga el valor establecido por <code class="directive">MinSpareServers</code>.</p>
+
+    <p>El ajuste de este par&aacute;metro solo deber&iacute;a ser necesario en sitios muy
+    concurridos. Establecer este par&aacute;metro con un n&uacute;mero grande casi
+    siempre es una mala idea.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#maxspareservers">MaxSpareServers</a></code></li>
+<li><code class="directive"><a href="../mod/mpm_common.html#startservers">StartServers</a></code></li>
+<li><code class="directive"><a href="../mod/mpm_common.html#minsparethreads">MinSpareThreads</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../de/mod/prefork.html" hreflang="de" rel="alternate" title="Deutsch">&nbsp;de&nbsp;</a> |
+<a href="../en/mod/prefork.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/prefork.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/prefork.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/prefork.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../tr/mod/prefork.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

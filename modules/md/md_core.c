@@ -23,6 +23,7 @@
 #include <apr_tables.h>
 #include <apr_time.h>
 #include <apr_date.h>
+#include <ap_config.h>
 
 #include "md_json.h"
 #include "md.h"
@@ -165,6 +166,9 @@ md_t *md_get_by_name(struct apr_array_header_t *mds, const char *name)
 md_t *md_get_by_domain(struct apr_array_header_t *mds, const char *domain)
 {
     int i;
+    if (!domain) {
+        return NULL;
+    }
     for (i = 0; i < mds->nelts; ++i) {
         md_t *md = APR_ARRAY_IDX(mds, i, md_t *);
         if (md_contains(md, domain, 0)) {
@@ -425,12 +429,14 @@ typedef struct {
 #define LE_ACMEv2_STAGING   "https://acme-staging-v02.api.letsencrypt.org/directory"
 #define BUYPASS_ACME        "https://api.buypass.com/acme/directory"
 #define BUYPASS_ACME_TEST   "https://api.test4.buypass.no/acme/directory"
+#define ACTALIS             "https://acme-api.actalis.com/acme/directory"
 
 static md_ca_t KNOWN_CAs[] = {
     { "LetsEncrypt", LE_ACMEv2_PROD },
     { "LetsEncrypt-Test", LE_ACMEv2_STAGING },
     { "Buypass", BUYPASS_ACME },
     { "Buypass-Test", BUYPASS_ACME_TEST },
+    { "Actalis", ACTALIS },
 };
 
 const char *md_get_ca_name_from_url(apr_pool_t *p, const char *url)
@@ -438,7 +444,7 @@ const char *md_get_ca_name_from_url(apr_pool_t *p, const char *url)
     apr_uri_t uri_parsed;
     unsigned int i;
 
-    for (i = 0; i < sizeof(KNOWN_CAs)/sizeof(KNOWN_CAs[0]); ++i) {
+    for (i = 0; i < AP_ARRAY_LEN(KNOWN_CAs); ++i) {
         if (!apr_cstr_casecmp(KNOWN_CAs[i].url, url)) {
             return KNOWN_CAs[i].name;
         }
@@ -456,7 +462,7 @@ apr_status_t md_get_ca_url_from_name(const char **purl, apr_pool_t *p, const cha
     apr_status_t rv = APR_SUCCESS;
 
     *purl = NULL;
-    for (i = 0; i < sizeof(KNOWN_CAs)/sizeof(KNOWN_CAs[0]); ++i) {
+    for (i = 0; i < AP_ARRAY_LEN(KNOWN_CAs); ++i) {
         if (!apr_cstr_casecmp(KNOWN_CAs[i].name, name)) {
             *purl = KNOWN_CAs[i].url;
             goto leave;
@@ -468,7 +474,7 @@ apr_status_t md_get_ca_url_from_name(const char **purl, apr_pool_t *p, const cha
         apr_array_header_t *names;
 
         names = apr_array_make(p, 10, sizeof(const char*));
-        for (i = 0; i < sizeof(KNOWN_CAs)/sizeof(KNOWN_CAs[0]); ++i) {
+        for (i = 0; i < AP_ARRAY_LEN(KNOWN_CAs); ++i) {
             APR_ARRAY_PUSH(names, const char *) = KNOWN_CAs[i].name;
         }
         *purl = apr_psprintf(p,

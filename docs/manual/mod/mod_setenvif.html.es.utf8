@@ -1,0 +1,386 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_setenvif - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_setenvif</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_setenvif.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_setenvif.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_setenvif.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_setenvif.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_setenvif.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_setenvif.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite establecer variables de entorno seg&uacute;n
+las caracter&iacute;sticas de la petici&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>setenvif_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_setenvif.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code> le permite establecer
+    variables de entorno internas seg&uacute;n si distintos aspectos de la
+    petici&oacute;n coinciden con expresiones regulares que usted especifique.
+    Estas variables de entorno pueden ser usadas por otras partes del
+    servidor para tomar decisiones sobre las acciones a realizar, adem&aacute;s
+    de estar disponibles para los scripts CGI y las p&aacute;ginas SSI.</p>
+
+    <p>Las directivas se consideran en el orden en que aparecen en
+    los archivos de configuraci&oacute;n. As&iacute; se pueden usar secuencias m&aacute;s
+    complejas, como este ejemplo, que establece <code>netscape</code> si
+    el navegador es mozilla pero no MSIE.</p>
+
+<pre class="prettyprint lang-config">BrowserMatch ^Mozilla netscape
+BrowserMatch MSIE !netscape</pre>
+
+
+   <p>Cuando el servidor busca una ruta mediante una <a class="glossarylink" href="../glossary.html#subrequest" title="ver glosario">subpetici&oacute;n</a> interna, como al buscar un
+   <code class="directive"><a href="../mod/mod_dir.html#directoryindex">DirectoryIndex</a></code> o al generar
+   un listado de directorio con <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code>, las
+   variables de entorno por petici&oacute;n <em>no</em> se heredan en la
+   subpetici&oacute;n. Adem&aacute;s, las directivas
+   <code class="directive"><a href="#setenvif">SetEnvIf</a></code> no se eval&uacute;an
+   por separado en la subpetici&oacute;n debido a las fases de la API en las
+   que act&uacute;a <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code>.</p>
+
+   <p>Una expresi&oacute;n regular solo necesita comillas cuando contiene un
+   espacio, en cuyo caso las comillas simples y dobles son equivalentes.
+   A diferencia de <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>, <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code>
+   elimina cada segunda barra invertida al analizar la expresi&oacute;n; as&iacute;,
+   <code>\\</code> requiere <code>\\\</code>, y <code>\\\</code> requiere
+   <code>\\\\\</code>.</p>
+
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#browsermatch">BrowserMatch</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#browsermatchnocase">BrowserMatchNoCase</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#setenvif">SetEnvIf</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#setenvifexpr">SetEnvIfExpr</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#setenvifnocase">SetEnvIfNoCase</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_setenvif">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_setenvif">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../env.html">Variables de entorno en Apache HTTP Server</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="browsermatch">Directiva <span id="BrowserMatch">BrowserMatch</span> <a title="Enlace permanente" href="#browsermatch" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece variables de entorno condicionadas por la
+cabecera HTTP User-Agent
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrowserMatch <em>regex [!]env-variable</em>[=<em>value</em>]
+[[!]<em>env-variable</em>[=<em>value</em>]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_setenvif</td></tr>
+</table>
+  <p>La directiva <code class="directive">BrowserMatch</code> es un caso especial de
+  la directiva <code class="directive"><a href="#setenvif">SetEnvIf</a></code> que
+  establece variables de entorno condicionadas por la cabecera de
+  petici&oacute;n HTTP <code>User-Agent</code>. Las siguientes dos l&iacute;neas
+  tienen el mismo efecto:</p>
+<pre class="prettyprint lang-config">BrowserMatch Robot is_a_robot
+SetEnvIf User-Agent Robot is_a_robot</pre>
+
+
+    <p>Algunos ejemplos adicionales:</p>
+<pre class="prettyprint lang-config">BrowserMatch ^Mozilla forms jpeg=yes browser=netscape
+BrowserMatch "^Mozilla/[2-3]" tables agif frames javascript
+BrowserMatch MSIE !javascript</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="browsermatchnocase">Directiva <span id="BrowserMatchNoCase">BrowserMatchNoCase</span> <a title="Enlace permanente" href="#browsermatchnocase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece variables de entorno condicionadas por User-Agent sin
+distinguir may&uacute;sculas y min&uacute;sculas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrowserMatchNoCase  <em>regex [!]env-variable</em>[=<em>value</em>]
+    [[!]<em>env-variable</em>[=<em>value</em>]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_setenvif</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">BrowserMatchNoCase</code> es
+    sem&aacute;nticamente id&eacute;ntica a la directiva <code class="directive"><a href="#browsermatch">BrowserMatch</a></code>.
+    Sin embargo, realiza la coincidencia sin distinguir may&uacute;sculas y
+    min&uacute;sculas. Por ejemplo:</p>
+<pre class="prettyprint lang-config">BrowserMatchNoCase mac platform=macintosh
+BrowserMatchNoCase win platform=windows</pre>
+
+
+    <p>Las directivas <code class="directive">BrowserMatch</code> y
+    <code class="directive">BrowserMatchNoCase</code> son casos especiales de
+    las directivas <code class="directive"><a href="#setenvif">SetEnvIf</a></code> y <code class="directive"><a href="#setenvifnocase">SetEnvIfNoCase</a></code>.
+    Las siguientes dos l&iacute;neas tienen el mismo efecto:</p>
+<pre class="prettyprint lang-config">BrowserMatchNoCase Robot is_a_robot
+SetEnvIfNoCase User-Agent Robot is_a_robot</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="setenvif">Directiva <span id="SetEnvIf">SetEnvIf</span> <a title="Enlace permanente" href="#setenvif" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece variables de entorno en funci&oacute;n de los atributos de
+la petici&oacute;n
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SetEnvIf <em>attribute
+    regex [!]env-variable</em>[=<em>value</em>]
+    [[!]<em>env-variable</em>[=<em>value</em>]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_setenvif</td></tr>
+</table>
+    <p>La directiva <code class="directive">SetEnvIf</code> define
+    variables de entorno en funci&oacute;n de los atributos de la petici&oacute;n. El
+    <em>atributo</em> especificado en el primer argumento puede ser uno
+    de los siguientes:</p>
+
+<ol>
+<li>Un campo de cabecera de petici&oacute;n HTTP (consulte <a href="https://www.rfc-editor.org/rfc/rfc2616">RFC 2616</a>
+    para m&aacute;s informaci&oacute;n sobre estos); por ejemplo: <code>Host</code>,
+    <code>User-Agent</code>, <code>Referer</code> y
+    <code>Accept-Language</code>. Puede usarse una expresi&oacute;n regular
+    para especificar un conjunto de cabeceras de petici&oacute;n.</li>
+
+<li>Uno de los siguientes aspectos de la petici&oacute;n:
+    <ul>
+      <li><code>Remote_Host</code> - el nombre de host (si est&aacute;
+      disponible) del cliente que realiza la petici&oacute;n</li>
+
+      <li><code>Remote_Addr</code> - la direcci&oacute;n IP del cliente
+      que realiza la petici&oacute;n</li>
+
+      <li><code>Server_Addr</code> - la direcci&oacute;n IP del servidor
+      en el que se recibi&oacute; la petici&oacute;n (solo en versiones
+      posteriores a la 2.0.43)</li>
+
+      <li><code>Request_Method</code> - el nombre del m&eacute;todo
+      usado (<code>GET</code>, <code>POST</code>, <em>etc.</em>)</li>
+
+      <li><code>Request_Protocol</code> - el nombre y versi&oacute;n del
+      protocolo con el que se realiz&oacute; la petici&oacute;n (<em>por
+      ejemplo</em>, "HTTP/0.9", "HTTP/1.1", <em>etc.</em>)</li>
+
+      <li><code>Request_URI</code> - el recurso solicitado en la l&iacute;nea
+       de petici&oacute;n HTTP, generalmente la parte de la URL
+      que sigue al esquema y a la parte del host, sin la cadena de
+      consulta. Vea la directiva <code class="directive"><a href="../mod/mod_rewrite.html#rewritecond">RewriteCond</a></code>
+      de <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> para m&aacute;s informaci&oacute;n sobre
+      c&oacute;mo hacer coincidir su cadena de consulta.</li>
+    </ul>
+</li>
+
+<li>El nombre de una variable de entorno de la lista de las asociadas
+con la petici&oacute;n. Esto permite que las directivas
+<code class="directive">SetEnvIf</code> comprueben el resultado de
+coincidencias anteriores. Solo est&aacute;n disponibles para esta comprobaci&oacute;n
+las variables de entorno definidas por directivas
+<code>SetEnvIf[NoCase]</code> anteriores. 'Anteriores' significa que se
+definieron en un &aacute;mbito m&aacute;s amplio (como a nivel de todo el servidor) o
+previamente dentro del &aacute;mbito de la directiva actual. Las variables de
+entorno solo se tendr&aacute;n en cuenta si no hubo coincidencia entre las
+caracter&iacute;sticas de la petici&oacute;n y no se us&oacute; una expresi&oacute;n regular para
+el <em>atributo</em>.</li>
+
+</ol>
+
+<p>El segundo argumento (<em>regex</em>) es una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>. Si la <em>regex</em>
+coincide con el <em>atributo</em>, entonces se eval&uacute;a el resto de los
+argumentos.</p>
+
+<p>El resto de los argumentos indican los nombres de las variables a
+establecer, y opcionalmente los valores a los que deben establecerse.
+Tienen la forma de</p>
+
+    <ol>
+      <li><code><em>varname</em></code>, o</li>
+
+      <li><code>!<em>varname</em></code>, o</li>
+
+      <li><code><em>varname</em>=<em>value</em></code></li>
+    </ol>
+
+    <p>En la primera forma, el valor se establecer&aacute; en "1". La segunda
+    eliminar&aacute; la variable dada si ya estaba definida, y la
+    tercera establecer&aacute; la variable con el valor literal dado por
+    <code><em>value</em></code>. Desde la versi&oacute;n 2.0.51, Apache httpd
+    reconocer&aacute; las apariciones de <code>$1</code>..<code>$9</code> dentro
+    de <var>value</var> y las sustituir&aacute; por las subexpresiones entre
+    par&eacute;ntesis de <var>regex</var>. <code>$0</code> da acceso a la
+    cadena completa coincidente con ese patr&oacute;n.</p>
+
+    <p>Si se especifica el valor especial <code>--early</code>, y esta
+    directiva no est&aacute; en un contexto de directorio, la directiva se
+    evaluar&aacute; antes durante el procesamiento de la petici&oacute;n. Esto permite
+    que las variables de salida establecidas por esta directiva se usen
+    como entrada para la opci&oacute;n "early mode" de la
+    directiva <code class="directive"><a href="../mod/mod_headers.html#requestheader">RequestHeader</a></code>.
+    Disponible en la versi&oacute;n 2.5.1 y posteriores.</p>
+
+<pre class="prettyprint lang-config">SetEnvIf Request_URI "\.gif$" object_is_image=gif
+SetEnvIf Request_URI "\.jpg$" object_is_image=jpg
+SetEnvIf Request_URI "\.xbm$" object_is_image=xbm
+
+SetEnvIf Referer www\.mydomain\.example\.com intra_site_referral
+
+SetEnvIf object_is_image xbm XBIT_PROCESSING=1
+
+SetEnvIf Request_URI "\.(.*)$" EXTENSION=$1
+
+SetEnvIf ^TS  ^[a-z]  HAVE_TS</pre>
+
+
+    <p>Las primeras tres establecer&aacute;n la variable de entorno
+    <code>object_is_image</code> si la petici&oacute;n era de un archivo de
+    imagen, y la cuarta establece <code>intra_site_referral</code> si
+    la p&aacute;gina de referencia estaba en alg&uacute;n lugar del sitio web
+    <code>www.mydomain.example.com</code>.</p>
+
+    <p>El &uacute;ltimo ejemplo establecer&aacute; la variable de entorno
+    <code>HAVE_TS</code> si la petici&oacute;n contiene alguna cabecera que
+    comience con "TS" cuyo valor comience con cualquier car&aacute;cter del
+    conjunto [a-z].</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../env.html">Variables de entorno en Apache HTTP Server</a>,
+para m&aacute;s ejemplos.
+</li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="setenvifexpr">Directiva <span id="SetEnvIfExpr">SetEnvIfExpr</span> <a title="Enlace permanente" href="#setenvifexpr" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece variables de entorno bas&aacute;ndose en una expresi&oacute;n ap_expr</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SetEnvIfExpr <em>expr
+    [!]env-variable</em>[=<em>value</em>]
+    [[!]<em>env-variable</em>[=<em>value</em>]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_setenvif</td></tr>
+</table>
+    <p>La directiva <code class="directive">SetEnvIfExpr</code> define
+    variables de entorno bas&aacute;ndose en una <a href="../expr.html">expresi&oacute;n</a>.
+    Estas expresiones se evaluar&aacute;n en tiempo de ejecuci&oacute;n,
+    y se aplicar&aacute;n a <em>env-variable</em> de la misma forma que
+    <code class="directive">SetEnvIf</code>, incluyendo las referencias
+    inversas.</p>
+
+<pre class="prettyprint lang-config">    SetEnvIfExpr "tolower(req('X-Sendfile')) == 'd:\images\very_big.iso')" iso_delivered
+    SetEnvIfExpr "tolower(req('X-Sendfile')) =~ /(.*\.iso$)/" iso-path=$1</pre>
+
+
+    <p>Esto establecer&iacute;a la variable de entorno <code>iso_delivered</code>
+    cada vez que nuestra aplicaci&oacute;n intente enviarlo mediante <code>X-Sendfile</code></p>
+
+    <p>Un ejemplo m&aacute;s &uacute;til ser&iacute;a establecer la variable rfc1918 si la
+    direcci&oacute;n IP remota es una direcci&oacute;n privada seg&uacute;n RFC 1918:</p>
+
+<pre class="prettyprint lang-config">SetEnvIfExpr "-R '10.0.0.0/8' || -R '172.16.0.0/12' || -R '192.168.0.0/16'" rfc1918</pre>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../expr.html">Expresiones en Apache HTTP Server</a>,
+para una referencia completa y m&aacute;s ejemplos.</li>
+<li><code class="directive"><a href="../mod/core.html#if">&lt;If&gt;</a></code> puede usarse para lograr
+resultados similares.</li>
+<li><code class="module"><a href="../mod/mod_filter.html">mod_filter</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="setenvifnocase">Directiva <span id="SetEnvIfNoCase">SetEnvIfNoCase</span> <a title="Enlace permanente" href="#setenvifnocase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece variables de entorno en funci&oacute;n de los atributos de
+la petici&oacute;n sin distinguir may&uacute;sculas y min&uacute;sculas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SetEnvIfNoCase <em>attribute regex
+        [!]env-variable</em>[=<em>value</em>]
+    [[!]<em>env-variable</em>[=<em>value</em>]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_setenvif</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">SetEnvIfNoCase</code> es
+    sem&aacute;nticamente id&eacute;ntica a la directiva <code class="directive"><a href="#setenvif">SetEnvIf</a></code>,
+    y solo se diferencia en que la coincidencia de la expresi&oacute;n regular
+    se realiza sin distinguir may&uacute;sculas y min&uacute;sculas. Por ejemplo:</p>
+<pre class="prettyprint lang-config">SetEnvIfNoCase Host Example\.Org site=example</pre>
+
+
+    <p>Esto har&aacute; que la variable de entorno <code>site</code>
+    se establezca en "<code>example</code>" si se incluy&oacute; el campo de
+    cabecera de petici&oacute;n HTTP <code>Host:</code> y conten&iacute;a
+    <code>Example.Org</code>, <code>example.org</code>, o cualquier otra
+    combinaci&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_setenvif.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_setenvif.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_setenvif.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_setenvif.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_setenvif.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_setenvif.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

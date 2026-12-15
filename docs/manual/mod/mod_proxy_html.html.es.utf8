@@ -1,0 +1,591 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_html - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_html</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_html.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_html.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_html.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Reescribe los enlaces HTML para asegurar que sean direccionables
+desde las redes de los clientes en un contexto de proxy.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_html_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_html.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+<p>Este m&oacute;dulo proporciona un filtro de salida para reescribir enlaces HTML en una
+situaci&oacute;n de proxy, con el fin de asegurar que los enlaces funcionen para los usuarios
+que est&aacute;n fuera del proxy. Cumple el mismo prop&oacute;sito que la directiva
+<code class="directive"><a href="../mod/mod_proxy.html#proxypassreverse">ProxyPassReverse</a></code> de Apache para las
+cabeceras HTTP, y es un componente esencial de un proxy inverso.</p>
+
+<p>Por ejemplo, si una empresa tiene un servidor de aplicaciones en
+<code>appserver.example.com</code> que solo es visible desde dentro de
+la red interna de la empresa, y un servidor web p&uacute;blico
+<code>www.example.com</code>, puede que quiera ofrecer una puerta de enlace al
+servidor de aplicaciones en <code>http://www.example.com/appserver/</code>.
+Cuando el servidor de aplicaciones enlaza consigo mismo, esos enlaces necesitan
+reescribirse para que funcionen a trav&eacute;s de la puerta de enlace. <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code> sirve para reescribir
+<code>&lt;a href="http://appserver.example.com/foo/bar.html"&gt;foobar&lt;/a&gt;</code> como
+<code>&lt;a href="http://www.example.com/appserver/foo/bar.html"&gt;foobar&lt;/a&gt;</code>
+haci&eacute;ndolo accesible desde fuera.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#intro">Introducci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#custom">An&aacute;lisis de HTML personalizado</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#i18n">Internacionalizaci&oacute;n</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlbufsize">ProxyHTMLBufSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlcharsetout">ProxyHTMLCharsetOut</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmldoctype">ProxyHTMLDocType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlenable">ProxyHTMLEnable</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlevents">ProxyHTMLEvents</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlextended">ProxyHTMLExtended</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlfixups">ProxyHTMLFixups</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlinterp">ProxyHTMLInterp</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmllinks">ProxyHTMLLinks</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlmeta">ProxyHTMLMeta</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlstripcomments">ProxyHTMLStripComments</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_html">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_html">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="intro">Introducci&oacute;n <a title="Enlace permanente" href="#intro" class="permalink">&para;</a></h2>
+<p>mod_proxy_html fue originalmente un m&oacute;dulo de terceros para Apache HTTPD
+2.0.x y versiones posteriores. Se don&oacute; a la ASF en 2011 junto con
+<code class="module"><a href="../mod/mod_xml2enc.html">mod_xml2enc</a></code> (vea <a href="#i18n">Internacionalizaci&oacute;n</a>)
+y es un m&oacute;dulo est&aacute;ndar en HTTPD 2.4 y en las versiones de desarrollo.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="custom">An&aacute;lisis de HTML personalizado <a title="Enlace permanente" href="#custom" class="permalink">&para;</a></h2>
+<p>Internamente, mod_proxy_html usa el m&oacute;dulo HTMLParser de la
+biblioteca de terceros <a href="http://xmlsoft.org/">libxml2</a>.
+A diferencia de otros analizadores de libxml2, HTMLParser trata el HTML sin
+exigir que sea XML bien formado. En particular, entiende
+las etiquetas impl&iacute;citas, como un &lt;/p&gt; de cierre, y las inserta
+en el flujo de eventos SAX que usa mod_proxy_html. Tambi&eacute;n tiene
+conocimiento expl&iacute;cito de los est&aacute;ndares W3C HTML 4 y XHTML 1, y puede
+corregir ciertos errores en ellos.</p>
+<p>mod_proxy_html ofrece una serie de opciones para controlar el an&aacute;lisis de HTML.
+La correcci&oacute;n de errores puede activarse (seg&uacute;n el est&aacute;ndar HTML que elija)
+o desactivarse mediante <code class="directive">ProxyHTMLDocType</code>.
+Y, atendiendo a una demanda habitual, puede configurarse
+para tratar elementos y atributos no est&aacute;ndar como enlaces que puedan
+necesitar reescritura, y para reescribir enlaces en contenido no HTML incrustado
+(hojas de estilo y scripts). Tenga en cuenta que no es adecuado para
+hojas de estilo o scripts externos: para esos casos deber&iacute;a usar otro analizador, como
+<code class="module"><a href="../mod/mod_substitute.html">mod_substitute</a></code> o <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code>.
+Las principales directivas de personalizaci&oacute;n son <code class="directive">ProxyHTMLLinks</code>
+y <code class="directive">ProxyHTMLEvents</code>. Por defecto, estas se establecen en el
+archivo de configuraci&oacute;n <var>proxy-html.conf</var>, que tambi&eacute;n contiene
+comentarios para ayudarle a personalizar su analizador si lo necesita.</p>
+<div class="note">Por razones hist&oacute;ricas, configurar mod_proxy_html para reescribir
+URLs en eventos de scripting no reescribe por defecto las URLs en hojas de estilo.
+Esto puede cambiarse descomentando la l&iacute;nea correspondiente en
+<var>proxy-html.conf</var>, tal y como se documenta all&iacute;.</div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="i18n">Internacionalizaci&oacute;n <a title="Enlace permanente" href="#i18n" class="permalink">&para;</a></h2>
+<p>Internamente, mod_proxy_html usa un analizador de HTML inteligente de la
+biblioteca de terceros <a href="http://xmlsoft.org/">libxml2</a>.
+El analizador usa Unicode (utf-8) internamente. Esto convierte en una
+tarea algo compleja el manejo de otras codificaciones necesarias para procesar
+muchos sitios web en idiomas distintos del ingl&eacute;s. Si esto no se gestiona correctamente,
+los sitios web que muestran caracteres no ASCII en codificaciones distintas de
+utf-8 (Unicode) se mostrar&aacute;n incorrectamente.</p>
+<p>Desde la primera versi&oacute;n en 2003 hasta la donaci&oacute;n a Apache en 2011,
+el soporte de internacionalizaci&oacute;n (i18n) evolucion&oacute; desde casi nada hasta un
+marco sofisticado capaz de aplicar reglas de HTTP, HTML y XML
+para detectar la codificaci&oacute;n de un documento y gestionarla correctamente. Sin embargo,
+este procesamiento era com&uacute;n a mod_proxy_html y a otros m&oacute;dulos que usan
+libxml2, as&iacute; que ten&iacute;a sentido moverlo a un m&oacute;dulo independiente en lugar de
+mantenerlo en varios sitios. Ese m&oacute;dulo es <code class="module"><a href="../mod/mod_xml2enc.html">mod_xml2enc</a></code>,
+y debe cargarse para que i18n funcione.</p>
+<p>La interacci&oacute;n de mod_proxy_html con mod_xml2enc es demasiado compleja para
+configurarse usando la configuraci&oacute;n de filtros habitual, incluidas las directivas de
+<code class="module"><a href="../mod/mod_filter.html">mod_filter</a></code>. As&iacute;, aunque mod_proxy_html todav&iacute;a puede
+configurarse usando las directivas de filtro habituales, esto no admitir&aacute;
+i18n en absoluto. En su lugar, se ha introducido una nueva directiva, <code class="directive">ProxyHTMLEnable</code>,
+para configurar tanto el filtro de mod_proxy_html como mod_xml2enc.
+Se recomienda usar siempre ProxyHTMLEnable, incluso cuando no se necesite
+el soporte de i18n.</p>
+<div class="note">Esto supone un cambio respecto a versiones
+anteriores, en las que se usaban directivas de filtro para activar mod_proxy_html.</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlbufsize">Directiva <span id="ProxyHTMLBufSize">ProxyHTMLBufSize</span> <a title="Enlace permanente" href="#proxyhtmlbufsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el incremento del tama&ntilde;o del b&uacute;fer para almacenar
+scripts y hojas de estilo incrustados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLBufSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLBufSize 8192</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Para analizar contenido no HTML (hojas de estilo y scripts) incrustado
+en documentos HTML, <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code>
+tiene que leer el script o la hoja de estilo completos en un b&uacute;fer. Este b&uacute;fer se
+ampliar&aacute; seg&uacute;n sea necesario para contener el script o la hoja de estilo m&aacute;s grande de una p&aacute;gina,
+en incrementos de <var>bytes</var> seg&uacute;n establezca esta directiva.</p>
+<p>El valor por defecto es 8192, y funcionar&aacute; bien para casi todas las p&aacute;ginas. Sin embargo,
+si sabe que est&aacute; haciendo de proxy de p&aacute;ginas con hojas de estilo y/o
+scripts mayores de 8K (es decir, por cada script o hoja de estilo individual,
+no en total), ser&aacute; m&aacute;s eficiente establecer un tama&ntilde;o de b&uacute;fer
+mayor y evitar la necesidad de redimensionarlo din&aacute;micamente durante una petici&oacute;n.
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlcharsetout">Directiva <span id="ProxyHTMLCharsetOut">ProxyHTMLCharsetOut</span> <a title="Enlace permanente" href="#proxyhtmlcharsetout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica un juego de caracteres para la salida de mod_proxy_html.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLCharsetOut <var>Charset | *</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLCharsetOut UTF-8</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Esto selecciona una codificaci&oacute;n para la salida de mod_proxy_html. Normalmente no
+deber&iacute;a usarse, ya que cualquier cambio respecto al valor por defecto <code>UTF-8</code>
+(Unicode, el que usa internamente libxml2) impondr&aacute; una sobrecarga de
+procesamiento adicional. El token especial <code>ProxyHTMLCharsetOut *</code>
+generar&aacute; la salida usando la misma codificaci&oacute;n que la de la entrada.</p>
+<p>Tenga en cuenta que esto depende de que <code class="module"><a href="../mod/mod_xml2enc.html">mod_xml2enc</a></code> est&eacute; cargado.</p>
+<div class="note">
+<p>Esto no admite la codificaci&oacute;n de entidades HTML. Si un documento contiene
+caracteres que no pueden representarse en el juego de caracteres de destino, fallar&aacute;
+y es probable que el documento quede da&ntilde;ado. Esto se aplica incluso si
+dichos caracteres est&aacute;n representados como entidades en el documento de entrada.</p>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmldoctype">Directiva <span id="ProxyHTMLDocType">ProxyHTMLDocType</span> <a title="Enlace permanente" href="#proxyhtmldoctype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece una declaraci&oacute;n de tipo de documento HTML o XHTML.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLDocType HTML|XHTML [Legacy]<br><strong>O BIEN</strong>
+<br>ProxyHTMLDocType <var>fpi</var> [SGML|XML]<br><strong>O BIEN</strong>
+<br>ProxyHTMLDocType html5<br><strong>O BIEN</strong>
+<br>ProxyHTMLDocType auto</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLDocType auto (versiones 2.5/trunk); sin FPI (2.4.x)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>En la primera forma, los documentos se declarar&aacute;n como HTML 4.01 o XHTML 1.0
+seg&uacute;n la opci&oacute;n elegida. Esta opci&oacute;n tambi&eacute;n determina si se usa
+sintaxis HTML o XHTML para la salida. Tenga en cuenta que el formato de los
+documentos que proceden del servidor de origen es indiferente: el analizador se
+encargar&aacute; de ello autom&aacute;ticamente. Si el segundo argumento opcional se establece en
+<code>Legacy</code>, los documentos se declarar&aacute;n "Transitional", una opci&oacute;n que puede
+ser necesaria si est&aacute; haciendo de proxy de contenido anterior a 1998 o trabaja con
+herramientas de autor&iacute;a/publicaci&oacute;n defectuosas.</p>
+<p>En la segunda forma, insertar&aacute; su propio FPI. El segundo argumento opcional
+determina si se usar&aacute; sintaxis SGML/HTML o XML/XHTML.</p>
+<p>La tercera forma declara los documentos como HTML 5.</p>
+<p>La cuarta forma es nueva en el trunk de HTTPD y todav&iacute;a no est&aacute; disponible en
+las versiones publicadas, y usa el analizador HTML de libxml2 para detectar el doctype.</p>
+<p>Si se usa la primera forma, mod_proxy_html
+tambi&eacute;n limpiar&aacute; el HTML seg&uacute;n el est&aacute;ndar especificado. No puede
+corregir todos los errores, pero eliminar&aacute; elementos y atributos
+espurios. Tambi&eacute;n puede, opcionalmente, registrar otros errores con <code class="directive"><a href="../mod/core.html#loglevel">LogLevel</a></code> Debug.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlenable">Directiva <span id="ProxyHTMLEnable">ProxyHTMLEnable</span> <a title="Enlace permanente" href="#proxyhtmlenable" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva el filtro proxy_html.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLEnable On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLEnable Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como m&oacute;dulo de terceros
+para versiones 2.x anteriores.</td></tr>
+</table>
+    <p>Un simple interruptor para activar o desactivar el filtro proxy_html.
+    Si <code class="module"><a href="../mod/mod_xml2enc.html">mod_xml2enc</a></code> est&aacute; cargado, tambi&eacute;n configurar&aacute;
+    autom&aacute;ticamente el soporte de internacionalizaci&oacute;n.</p>
+    <p>Tenga en cuenta que el filtro proxy_html solo actuar&aacute; sobre datos HTML
+    (Content-Type text/html o application/xhtml+xml) y cuando los
+    datos se env&iacute;en a trav&eacute;s de un proxy. Puede anular esto (bajo su propio riesgo)
+    estableciendo la variable de entorno <var>PROXY_HTML_FORCE</var>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlevents">Directiva <span id="ProxyHTMLEvents">ProxyHTMLEvents</span> <a title="Enlace permanente" href="#proxyhtmlevents" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica atributos que se deben tratar como eventos de scripting.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLEvents <var>attribute [attribute ...]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como m&oacute;dulo de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Especifica uno o m&aacute;s atributos que se deben tratar como eventos de scripting y
+a los que se aplican las reglas de <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code> donde est&eacute;n activadas.
+Puede especificar cualquier n&uacute;mero de atributos en una o m&aacute;s
+directivas <code class="directive">ProxyHTMLEvents</code>.</p>
+<div class="note"><h3>Requiere ProxyHTMLExtended</h3>
+<p>Los eventos de scripting solo se procesan cuando
+<code class="directive"><a href="#proxyhtmlextended">ProxyHTMLExtended</a></code> est&aacute; establecido en
+<var>On</var>. Sin ello, los atributos de evento se dejan pasar sin modificar,
+incluso si se indican en <code class="directive">ProxyHTMLEvents</code>.</p>
+</div>
+<p>Normalmente, esto se establece globalmente. Si establece <code class="directive">ProxyHTMLEvents</code> en m&aacute;s de
+un &aacute;mbito de modo que uno anule al otro, deber&aacute; especificar un conjunto
+completo en cada uno de esos &aacute;mbitos.</p>
+<p>En <var>proxy-html.conf</var> se proporciona una configuraci&oacute;n por defecto
+que define los eventos est&aacute;ndar de HTML 4 y XHTML 1. Esto puede
+ampliarse para aplicarse a URLs incrustadas en atributos de hojas de estilo CSS
+a&ntilde;adiendo el atributo <var>style</var> a ProxyHTMLEvents, aunque
+esto no est&aacute; activado en la configuraci&oacute;n por defecto suministrada.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlextended">Directiva <span id="ProxyHTMLExtended">ProxyHTMLExtended</span> <a title="Enlace permanente" href="#proxyhtmlextended" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si se corrigen los enlaces en scripts, hojas de estilo
+y eventos de scripting incrustados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLExtended On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLExtended Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Si se establece en <code>Off</code>, los enlaces HTML se reescriben seg&uacute;n las
+directivas <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code>, pero los enlaces que aparecen
+en Javascript y CSS se ignoran.</p>
+<p>Si se establece en <code>On</code>, todos los eventos de scripting (seg&uacute;n determine
+<code class="directive"><a href="#proxyhtmlevents">ProxyHTMLEvents</a></code>) y los scripts u hojas
+de estilo incrustados tambi&eacute;n se procesan mediante las reglas de <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code>,
+seg&uacute;n las marcas establecidas para cada regla. Dado que esto requiere m&aacute;s
+an&aacute;lisis, el rendimiento ser&aacute; mejor si solo lo activa cuando sea estrictamente necesario.
+</p><p>
+Tambi&eacute;n deber&aacute; tener cuidado con los patrones usados, ya que el analizador no
+sabe qu&eacute; es una URL dentro de un script o una hoja de estilo incrustados.
+En particular, es probable que la coincidencia extendida de <code>/</code> provoque
+coincidencias falsas.
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlfixups">Directiva <span id="ProxyHTMLFixups">ProxyHTMLFixups</span> <a title="Enlace permanente" href="#proxyhtmlfixups" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Correcciones para errores sencillos de HTML.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLFixups [lowercase] [dospath] [reset]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLFixups none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Esta directiva admite de uno a tres argumentos, como sigue:</p>
+<ul>
+<li><code>lowercase</code> Las URLs se reescriben en min&uacute;sculas</li>
+<li><code>dospath</code> Las barras invertidas en las URLs se reescriben como barras normales.</li>
+<li><code>reset</code> Desactiva cualquier opci&oacute;n establecida en un nivel superior de la configuraci&oacute;n.</li>
+</ul>
+<p>Tenga cuidado al usarlas. Las correcciones arreglar&aacute;n ciertos errores de autor&iacute;a,
+pero tambi&eacute;n corren el riesgo de corregir err&oacute;neamente enlaces que ya eran correctos.
+&Uacute;selas solo si sabe que tiene un servidor de origen defectuoso.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlinterp">Directiva <span id="ProxyHTMLInterp">ProxyHTMLInterp</span> <a title="Enlace permanente" href="#proxyhtmlinterp" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la interpolaci&oacute;n por petici&oacute;n de las reglas de
+<code class="directive">ProxyHTMLURLMap</code>.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLInterp On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLInterp Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+    <p>Esto activa la interpolaci&oacute;n por petici&oacute;n en los patrones de origen y destino
+    de <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code>.</p>
+    <p>Si la interpolaci&oacute;n no est&aacute; activada, todas las reglas se precompilan al arrancar.
+    Con la interpolaci&oacute;n, deben recompilarse en cada petici&oacute;n, lo que
+    implica una sobrecarga de procesamiento adicional. Por ello, deber&iacute;a
+    activarse solo cuando sea necesario.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmllinks">Directiva <span id="ProxyHTMLLinks">ProxyHTMLLinks</span> <a title="Enlace permanente" href="#proxyhtmllinks" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica elementos HTML que tienen atributos de URL que deben reescribirse.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLLinks <var>element attribute [attribute2 ...]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Especifica elementos que tienen atributos de URL que deben reescribirse
+usando las reglas est&aacute;ndar de <code class="directive"><a href="#proxyhtmlurlmap">ProxyHTMLURLMap</a></code>.
+Necesitar&aacute; una directiva <code class="directive">ProxyHTMLLinks</code> por cada elemento,
+pero puede tener cualquier n&uacute;mero de atributos.</p>
+<p>Normalmente, esto se establece globalmente. Si establece <code class="directive">ProxyHTMLLinks</code> en m&aacute;s de
+un &aacute;mbito de modo que uno anule al otro, deber&aacute; especificar un conjunto
+completo en cada uno de esos &aacute;mbitos.</p>
+<p>En <var>proxy-html.conf</var> se proporciona una configuraci&oacute;n por defecto
+que define los enlaces HTML para HTML 4 y XHTML 1 est&aacute;ndar.</p>
+<div class="example"><h3>Ejemplos de proxy-html.conf</h3><pre class="prettyprint lang-config">ProxyHTMLLinks  a          href
+ProxyHTMLLinks  area       href
+ProxyHTMLLinks  link       href
+ProxyHTMLLinks  img        src longdesc usemap
+ProxyHTMLLinks  object     classid codebase data usemap
+ProxyHTMLLinks  q          cite
+ProxyHTMLLinks  blockquote cite
+ProxyHTMLLinks  ins        cite
+ProxyHTMLLinks  del        cite
+ProxyHTMLLinks  form       action
+ProxyHTMLLinks  input      src usemap
+ProxyHTMLLinks  head       profile
+ProxyHTMLLinks  base       href
+ProxyHTMLLinks  script     src for</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlmaxbufsize">Directiva <span id="ProxyHTMLMaxBufSize">ProxyHTMLMaxBufSize</span> <a title="Enlace permanente" href="#proxyhtmlmaxbufsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Sets the maximum size of an inline script, stylesheet or
+comment which is rewritten.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLMaxBufSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLMaxBufSize 1M</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in version 2.5.1 and later.</td></tr>
+</table><p>The documentation for this directive has
+            not been translated yet. Please have a look at the English
+            version.</p></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlmeta">Directiva <span id="ProxyHTMLMeta">ProxyHTMLMeta</span> <a title="Enlace permanente" href="#proxyhtmlmeta" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva el prean&aacute;lisis adicional de metadatos en las
+secciones <code>&lt;head&gt;</code> del HTML.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLMeta On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLMeta Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como m&oacute;dulo de terceros
+para versiones 2.x anteriores.</td></tr>
+</table>
+    <div class="note">
+      <p>ProxyHTMLMeta formaba parte del soporte de i18n en versiones anteriores
+      de mod_proxy_html, incluidas las de Apache HTTPD 2.0 y 2.2.
+      Esa funcionalidad se ha separado ahora en el m&oacute;dulo independiente
+      <code class="module"><a href="../mod/mod_xml2enc.html">mod_xml2enc</a></code>. ProxyHTMLMeta ya no
+      sirve para nada que probablemente sea &uacute;til en un servidor en producci&oacute;n,
+      aunque puede servir como ayuda de pruebas/depuraci&oacute;n para desarrolladores
+      de software como navegadores.</p>
+    </div>
+
+    <p>Esto activa o desactiva el prean&aacute;lisis de metadatos en las
+    secciones <code>&lt;head&gt;</code> del HTML.</p>
+
+    <p>Activar <code class="directive">ProxyHTMLMeta</code> analizar&aacute; todas
+    las declaraciones <code>&lt;meta http-equiv=...&gt;</code> y las convertir&aacute;
+    en cabeceras HTTP reales, en l&iacute;nea con el prop&oacute;sito original
+    de esta forma del elemento HTML &lt;meta&gt;.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      Debido a que ProxyHTMLMeta promueve a cabeceras HTTP <strong>todos</strong>
+      los elementos <code>http-equiv</code>, es importante activarlo
+      &uacute;nicamente en los casos en los que conf&iacute;e en el contenido HTML tanto como
+      conf&iacute;a en el servidor de origen. Si el HTML est&aacute; controlado por actores
+      maliciosos, estos podr&aacute;n inyectar cabeceras HTTP arbitrarias, posiblemente
+      maliciosas, en las respuestas de su servidor.
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlstripcomments">Directiva <span id="ProxyHTMLStripComments">ProxyHTMLStripComments</span> <a title="Enlace permanente" href="#proxyhtmlstripcomments" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si se eliminan los comentarios HTML.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLStripComments On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHTMLStripComments Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como de terceros
+para versiones 2.x anteriores</td></tr>
+</table>
+<p>Esta directiva hace que mod_proxy_html elimine los comentarios HTML.
+Tenga en cuenta que esto tambi&eacute;n eliminar&aacute; cualquier script o estilo incrustado en
+comentarios (una pr&aacute;ctica dudosa introducida en 1995/6 con Netscape 2 en
+beneficio de navegadores entonces m&aacute;s antiguos, pero que todav&iacute;a se usa hoy).
+Tambi&eacute;n puede interferir con procesadores basados en comentarios, como SSI o ESI:
+&iexcl;aseg&uacute;rese de ejecutar cualquiera de ellos <em>antes</em> de mod_proxy_html en la
+cadena de filtros si va a eliminar comentarios!</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhtmlurlmap">Directiva <span id="ProxyHTMLURLMap">ProxyHTMLURLMap</span> <a title="Enlace permanente" href="#proxyhtmlurlmap" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una regla para reescribir enlaces HTML</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHTMLURLMap <var>from-pattern to-pattern [flags] [cond]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_html</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.4 y posteriores; disponible como m&oacute;dulo de terceros
+para versiones 2.x anteriores.</td></tr>
+</table>
+<p>Esta es la directiva clave para reescribir enlaces HTML. Al analizar un documento,
+cada vez que el destino de un enlace coincida con <var>from-pattern</var>, la parte
+coincidente se reescribir&aacute; como <var>to-pattern</var>, modificada seg&uacute;n las
+marcas (flags) indicadas y seg&uacute;n la directiva
+<code class="directive"><a href="#proxyhtmlextended">ProxyHTMLExtended</a></code>.
+Solo se considerar&aacute;n enlaces HTML los elementos especificados mediante
+la directiva <code class="directive"><a href="#proxyhtmllinks">ProxyHTMLLinks</a></code>.</p>
+
+<p>El tercer argumento, opcional, puede definir cualquiera de las siguientes
+<strong>Flags</strong> (marcas). Las marcas distinguen entre may&uacute;sculas y min&uacute;sculas.</p>
+<dl>
+<dt>h</dt>
+<dd><p>Ignora los enlaces HTML (los deja pasar sin cambios)</p></dd>
+<dt>e</dt>
+<dd><p>Ignora los eventos de scripting (los deja pasar sin cambios)</p></dd>
+<dt>c</dt>
+<dd><p>Deja pasar sin tocar las secciones de script y estilo incrustadas.</p></dd>
+
+<dt>L</dt>
+<dd><p>&Uacute;ltima coincidencia (last-match). Si esta regla coincide, no se aplican
+m&aacute;s reglas (tenga en cuenta que esto sucede autom&aacute;ticamente con los enlaces HTML).</p></dd>
+<dt>l</dt>
+<dd><p>Opuesto a L. Anula el comportamiento por defecto de un &uacute;nico cambio
+con los enlaces HTML.</p></dd>
+<dt>R</dt>
+<dd><p>Usa coincidencia y sustituci&oacute;n con expresiones regulares. <code>from-pattern</code>
+es una expresi&oacute;n regular, y <code>to-pattern</code> una cadena de sustituci&oacute;n que puede
+basarse en dicha expresi&oacute;n regular. Se admite la memoria de la expresi&oacute;n regular: puede usar par&eacute;ntesis ()
+en <code>from-pattern</code> y recuperar las coincidencias con $1 a $9
+en <code>to-pattern</code>.</p>
+
+<p>Si no se establece R, se usar&aacute; b&uacute;squeda y sustituci&oacute;n de cadena literal.
+La l&oacute;gica es de tipo <em>empieza-por</em> en los enlaces HTML, pero de tipo
+<em>contiene</em> en los eventos de scripting y en las secciones de script y estilo incrustadas.
+</p>
+</dd>
+<dt>x</dt>
+<dd><p>Usa expresiones regulares extendidas POSIX. Solo se aplica con R.</p></dd>
+<dt>i</dt>
+<dd><p>Coincidencia sin distinguir may&uacute;sculas y min&uacute;sculas. Solo se aplica con R.</p></dd>
+
+<dt>n</dt>
+<dd><p>Desactiva la memoria de la expresi&oacute;n regular (por velocidad). Solo se aplica con R.</p></dd>
+<dt>s</dt>
+<dd><p>Coincidencia de expresi&oacute;n regular por l&iacute;neas. Solo se aplica con R.</p></dd>
+<dt>^</dt>
+<dd><p>Coincide solo al principio. Esto solo se aplica a la coincidencia de cadenas
+(no a las expresiones regulares) y es irrelevante para los enlaces HTML.</p></dd>
+<dt>$</dt>
+<dd><p>Coincide solo al final. Esto solo se aplica a la coincidencia de cadenas
+(no a las expresiones regulares) y es irrelevante para los enlaces HTML.</p></dd>
+<dt>V</dt>
+<dd><p>Interpola variables de entorno en <code>to-pattern</code>.
+Una cadena de la forma <code>${varname|default}</code> se sustituir&aacute; por el
+valor de la variable de entorno <code>varname</code>. Si no est&aacute; establecida, se
+sustituye por <code>default</code>. El <code>|default</code> es opcional.</p>
+<p>NOTA: la interpolaci&oacute;n solo se activar&aacute; si
+<code class="directive"><a href="#proxyhtmlinterp">ProxyHTMLInterp</a></code> est&aacute; en <var>On</var>.</p>
+</dd>
+
+<dt>v</dt>
+<dd><p>Interpola variables de entorno en <code>from-pattern</code>.
+Los patrones admitidos son los mismos que arriba.</p>
+<p>NOTA: la interpolaci&oacute;n solo se activar&aacute; si
+<code class="directive"><a href="#proxyhtmlinterp">ProxyHTMLInterp</a></code> est&aacute; en <var>On</var>.</p>
+</dd>
+</dl>
+
+<p>El cuarto argumento, opcional, <strong>cond</strong>, define una condici&oacute;n
+que se evaluar&aacute; por cada petici&oacute;n, siempre que
+<code class="directive"><a href="#proxyhtmlinterp">ProxyHTMLInterp</a></code> est&eacute; en <var>On</var>.
+Si la condici&oacute;n se eval&uacute;a como FALSE, el mapa no se aplicar&aacute; en esa petici&oacute;n.
+Si se eval&uacute;a como TRUE, o si no se define ninguna condici&oacute;n, el mapa se aplica.</p>
+<p>Un <strong>cond</strong> se eval&uacute;a mediante el <a href="../expr.html">analizador de expresiones</a>. Adem&aacute;s, tambi&eacute;n se admite la sintaxis m&aacute;s sencilla
+de las condiciones de mod_proxy_html 3.x para HTTPD 2.0 y 2.2.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_html.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_html.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_html.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

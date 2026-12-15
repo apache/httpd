@@ -1,0 +1,391 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_session_dbd - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_session_dbd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte de sesiones basado en DBD/SQL</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>session_dbd_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_session_dbd.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>Los m&oacute;dulos de sesi&oacute;n hacen uso de cookies HTTP y, por tanto, pueden ser
+      v&iacute;ctimas de ataques de Cross Site Scripting, o exponer informaci&oacute;n
+      potencialmente privada a los clientes. Aseg&uacute;rese de haber tenido en cuenta
+      los riesgos pertinentes antes de activar la funcionalidad de sesiones en
+      su servidor.</p>
+    </div>
+
+    <p>Este subm&oacute;dulo de <code class="module"><a href="../mod/mod_session.html">mod_session</a></code> proporciona soporte para el
+    almacenamiento de sesiones de usuario en una base de datos SQL usando el
+    m&oacute;dulo <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code>.</p>
+
+    <p>Las sesiones pueden ser <strong>an&oacute;nimas</strong>, donde la sesi&oacute;n se
+    identifica mediante una cadena UUID &uacute;nica almacenada en el navegador en una
+    cookie, o <strong>por usuario</strong>, donde la sesi&oacute;n se identifica con
+    el id de usuario del usuario que ha iniciado sesi&oacute;n.</p>
+
+    <p>Las sesiones basadas en SQL permanecen ocultas al navegador, por lo que
+    ofrecen cierto nivel de privacidad sin necesidad de cifrado.</p>
+
+    <p>Distintos servidores web dentro de una granja de servidores pueden optar
+    por compartir una base de datos, y as&iacute; compartir sesiones entre ellos.</p>
+
+    <p>Para m&aacute;s detalles sobre la interfaz de sesi&oacute;n, consulte la documentaci&oacute;n
+    del m&oacute;dulo <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#dbdconfig">Configuraci&oacute;n de DBD</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#anonymous">Sesiones an&oacute;nimas</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#peruser">Sesiones por usuario</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#housekeeping">Mantenimiento de la base de datos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdcookiename">SessionDBDCookieName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdcookiename2">SessionDBDCookieName2</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdcookieremove">SessionDBDCookieRemove</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbddeletelabel">SessionDBDDeleteLabel</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdinsertlabel">SessionDBDInsertLabel</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdperuser">SessionDBDPerUser</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdselectlabel">SessionDBDSelectLabel</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessiondbdupdatelabel">SessionDBDUpdateLabel</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_session_dbd">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_session_dbd">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_session.html">mod_session</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code></li>
+<li><code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="dbdconfig">Configuraci&oacute;n de DBD <a title="Enlace permanente" href="#dbdconfig" class="permalink">&para;</a></h2>
+
+      <p>Antes de poder configurar el m&oacute;dulo <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code>
+      para mantener una sesi&oacute;n, el m&oacute;dulo <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> debe estar
+      configurado para poner a disposici&oacute;n del servidor las distintas consultas
+      a la base de datos.</p>
+
+      <p>Se requieren cuatro consultas para mantener una sesi&oacute;n: una para
+      seleccionar una sesi&oacute;n existente, otra para actualizar una sesi&oacute;n
+      existente, otra para insertar una nueva sesi&oacute;n y otra para eliminar una
+      sesi&oacute;n caducada o vac&iacute;a. Estas consultas se configuran seg&uacute;n el ejemplo
+      siguiente.</p>
+
+      <div class="example"><h3>Ejemplo de configuraci&oacute;n de DBD</h3><pre class="prettyprint lang-config">DBDriver pgsql
+DBDParams "dbname=apachesession user=apache password=xxxxx host=localhost"
+DBDPrepareSQL "delete from session where key = %s" deletesession
+DBDPrepareSQL "update session set value = %s, expiry = %lld, key = %s where key = %s" updatesession
+DBDPrepareSQL "insert into session (value, expiry, key) values (%s, %lld, %s)" insertsession
+DBDPrepareSQL "select value from session where key = %s and (expiry = 0 or expiry &gt; %lld)" selectsession
+DBDPrepareSQL "delete from session where expiry != 0 and expiry &lt; %lld" cleansession</pre>
+</div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="anonymous">Sesiones an&oacute;nimas <a title="Enlace permanente" href="#anonymous" class="permalink">&para;</a></h2>
+
+      <p>Las sesiones an&oacute;nimas se identifican mediante un UUID &uacute;nico, y se
+      almacenan en el navegador dentro de una cookie HTTP. Este m&eacute;todo es
+      similar al que usan la mayor&iacute;a de los servidores de aplicaciones para
+      almacenar informaci&oacute;n de sesi&oacute;n.</p>
+
+      <p>Para crear una sesi&oacute;n an&oacute;nima sencilla y almacenarla en una tabla de
+      una base de datos postgres llamada <var>apachesession</var>, guardando el
+      ID de sesi&oacute;n en una cookie llamada <var>session</var>, configure la
+      sesi&oacute;n de la siguiente manera:</p>
+
+      <div class="example"><h3>Sesi&oacute;n an&oacute;nima basada en SQL</h3><pre class="prettyprint lang-config">Session On
+SessionDBDCookieName session path=/</pre>
+</div>
+
+      <p>Para m&aacute;s ejemplos sobre c&oacute;mo puede configurarse la sesi&oacute;n para que una
+      aplicaci&oacute;n CGI la lea y escriba en ella, consulte la secci&oacute;n de ejemplos
+      de <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+      <p>Para documentaci&oacute;n sobre c&oacute;mo puede usarse la sesi&oacute;n para almacenar
+      datos de nombre de usuario y contrase&ntilde;a, consulte el m&oacute;dulo
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="peruser">Sesiones por usuario <a title="Enlace permanente" href="#peruser" class="permalink">&para;</a></h2>
+
+      <p>Las sesiones por usuario se identifican con el nombre de usuario de un
+      usuario autenticado correctamente. Ofrecen la mayor privacidad, ya que no
+      existe ning&uacute;n identificador externo de la sesi&oacute;n fuera del dominio
+      autenticado.</p>
+
+      <p>Las sesiones por usuario funcionan dentro de un entorno autenticado
+      correctamente configurado, ya sea usando autenticaci&oacute;n b&aacute;sica,
+      autenticaci&oacute;n digest o certificados de cliente SSL. Debido a las
+      limitaciones de qu&eacute; fue primero, el huevo o la gallina, las sesiones por
+      usuario no pueden usarse para almacenar credenciales de autenticaci&oacute;n
+      procedentes de un m&oacute;dulo como <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>.</p>
+
+      <p>Para crear una sesi&oacute;n por usuario sencilla y almacenarla en una tabla
+      de una base de datos postgres llamada <var>apachesession</var>, con la
+      sesi&oacute;n identificada por el id de usuario, configure la sesi&oacute;n de la
+      siguiente manera:</p>
+
+      <div class="example"><h3>Sesi&oacute;n por usuario basada en SQL</h3><pre class="prettyprint lang-config">Session On
+SessionDBDPerUser On</pre>
+</div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="housekeeping">Mantenimiento de la base de datos <a title="Enlace permanente" href="#housekeeping" class="permalink">&para;</a></h2>
+      <p>Con el paso del tiempo, cabe esperar que la base de datos comience a
+      acumular sesiones caducadas. Por el momento, el m&oacute;dulo
+      <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code> todav&iacute;a no es capaz de gestionar la
+      caducidad de sesiones de forma autom&aacute;tica.</p>
+
+      <div class="warning"><h3>Advertencia</h3>
+      <p>El administrador deber&aacute; configurar un proceso externo mediante cron
+      para eliminar las sesiones caducadas.</p>
+      </div>
+
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdcookiename">Directiva <span id="SessionDBDCookieName">SessionDBDCookieName</span> <a title="Enlace permanente" href="#sessiondbdcookiename" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre y atributos de la cookie RFC2109 que almacena el ID de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDCookieName <var>name</var> <var>attributes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDCookieName</code> especifica el
+    nombre y los atributos opcionales de una cookie conforme a RFC2109 en la que
+    se almacenar&aacute; el ID de sesi&oacute;n. Las cookies RFC2109 se establecen mediante la
+    cabecera HTTP <code>Set-Cookie</code>.
+    </p>
+
+    <p>Se puede especificar una lista opcional de atributos de la cookie, seg&uacute;n
+    el ejemplo siguiente. Estos atributos se insertan en la cookie tal cual, y
+    no son interpretados por Apache. Aseg&uacute;rese de que sus atributos est&eacute;n
+    definidos correctamente seg&uacute;n la especificaci&oacute;n de cookies.
+    </p>
+
+    <div class="example"><h3>Cookie con atributos</h3><pre class="prettyprint lang-config">Session On
+SessionDBDCookieName session path=/private;domain=example.com;httponly;secure;version=1;</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdcookiename2">Directiva <span id="SessionDBDCookieName2">SessionDBDCookieName2</span> <a title="Enlace permanente" href="#sessiondbdcookiename2" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre y atributos de la cookie RFC2965 que almacena el ID de sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDCookieName2 <var>name</var> <var>attributes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDCookieName2</code> especifica el
+    nombre y los atributos opcionales de una cookie conforme a RFC2965 en la que
+    se almacenar&aacute; el ID de sesi&oacute;n. Las cookies RFC2965 se establecen mediante la
+    cabecera HTTP <code>Set-Cookie2</code>.
+    </p>
+
+    <p>Se puede especificar una lista opcional de atributos de la cookie, seg&uacute;n
+    el ejemplo siguiente. Estos atributos se insertan en la cookie tal cual, y
+    no son interpretados por Apache. Aseg&uacute;rese de que sus atributos est&eacute;n
+    definidos correctamente seg&uacute;n la especificaci&oacute;n de cookies.
+    </p>
+
+    <div class="example"><h3>Cookie2 con atributos</h3><pre class="prettyprint lang-config">Session On
+SessionDBDCookieName2 session path=/private;domain=example.com;httponly;secure;version=1;</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdcookieremove">Directiva <span id="SessionDBDCookieRemove">SessionDBDCookieRemove</span> <a title="Enlace permanente" href="#sessiondbdcookieremove" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Control de si las cookies con el ID de sesi&oacute;n deben eliminarse de las cabeceras HTTP entrantes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDCookieRemove On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDCookieRemove On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>El indicador <code class="directive">SessionDBDCookieRemove</code> controla si
+    las cookies que contienen el ID de sesi&oacute;n se eliminar&aacute;n de las cabeceras
+    durante el procesamiento de la petici&oacute;n.</p>
+
+    <p>En una situaci&oacute;n de proxy inverso en la que el servidor Apache act&uacute;a
+    como frontend para un servidor de origen en el backend, revelar el
+    contenido de la cookie del ID de sesi&oacute;n al backend podr&iacute;a suponer una
+    posible violaci&oacute;n de la privacidad. Cuando se establece a on, la cookie
+    del ID de sesi&oacute;n se eliminar&aacute; de las cabeceras HTTP entrantes.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbddeletelabel">Directiva <span id="SessionDBDDeleteLabel">SessionDBDDeleteLabel</span> <a title="Enlace permanente" href="#sessiondbddeletelabel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La consulta SQL a usar para eliminar sesiones de la base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDDeleteLabel <var>label</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDDeleteLabel deletesession</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDDeleteLabel</code> establece la
+    etiqueta de consulta de eliminaci&oacute;n por defecto que se usar&aacute; para eliminar
+    una sesi&oacute;n caducada o vac&iacute;a. Esta etiqueta debe haberse definido previamente
+    mediante la directiva <code class="directive"><a href="../mod/mod_dbd.html#dbdpreparesql">DBDPrepareSQL</a></code>.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdinsertlabel">Directiva <span id="SessionDBDInsertLabel">SessionDBDInsertLabel</span> <a title="Enlace permanente" href="#sessiondbdinsertlabel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La consulta SQL a usar para insertar sesiones en la base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDInsertLabel <var>label</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDInsertLabel insertsession</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDInsertLabel</code> establece la
+    etiqueta de consulta de inserci&oacute;n por defecto que se usar&aacute; para cargar una
+    sesi&oacute;n. Esta etiqueta debe haberse definido previamente mediante la
+    directiva <code class="directive"><a href="../mod/mod_dbd.html#dbdpreparesql">DBDPrepareSQL</a></code>.</p>
+
+    <p>Si un intento de actualizar la sesi&oacute;n no afecta a ninguna fila, se
+    invocar&aacute; esta consulta para insertar la sesi&oacute;n en la base de datos.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdperuser">Directiva <span id="SessionDBDPerUser">SessionDBDPerUser</span> <a title="Enlace permanente" href="#sessiondbdperuser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa una sesi&oacute;n por usuario</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDPerUser On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDPerUser Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>El indicador <code class="directive">SessionDBDPerUser</code> activa una sesi&oacute;n
+    por usuario identificada con el nombre de inicio de sesi&oacute;n del usuario. Si
+    el usuario no ha iniciado sesi&oacute;n, esta directiva ser&aacute; ignorada.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdselectlabel">Directiva <span id="SessionDBDSelectLabel">SessionDBDSelectLabel</span> <a title="Enlace permanente" href="#sessiondbdselectlabel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La consulta SQL a usar para seleccionar sesiones de la base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDSelectLabel <var>label</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDSelectLabel selectsession</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDSelectLabel</code> establece la
+    etiqueta de consulta de selecci&oacute;n por defecto que se usar&aacute; para cargar una
+    sesi&oacute;n. Esta etiqueta debe haberse definido previamente mediante la
+    directiva <code class="directive"><a href="../mod/mod_dbd.html#dbdpreparesql">DBDPrepareSQL</a></code>.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessiondbdupdatelabel">Directiva <span id="SessionDBDUpdateLabel">SessionDBDUpdateLabel</span> <a title="Enlace permanente" href="#sessiondbdupdatelabel" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La consulta SQL a usar para actualizar sesiones existentes en la base de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionDBDUpdateLabel <var>label</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionDBDUpdateLabel updatesession</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_dbd</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionDBDUpdateLabel</code> establece la
+    etiqueta de consulta de actualizaci&oacute;n por defecto que se usar&aacute; para cargar
+    una sesi&oacute;n. Esta etiqueta debe haberse definido previamente mediante la
+    directiva <code class="directive"><a href="../mod/mod_dbd.html#dbdpreparesql">DBDPrepareSQL</a></code>.</p>
+
+    <p>Si un intento de actualizar la sesi&oacute;n no afecta a ninguna fila, se
+    invocar&aacute; la consulta de inserci&oacute;n para insertar la sesi&oacute;n en la base de
+    datos. Si la base de datos admite InsertOrUpdate, sobrescriba esta consulta
+    para realizar la actualizaci&oacute;n en una sola consulta en lugar de dos.</p>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -908,7 +908,12 @@ static util_ldap_connection_t *
         l->st = st;
 
 #if APR_HAS_THREADS
-        apr_thread_mutex_create(&l->lock, APR_THREAD_MUTEX_DEFAULT, l->pool);
+        /* uldap_connection_find() relies on apr_thread_mutex_trylock() failing
+         * for a connection this thread already holds. APR_THREAD_MUTEX_DEFAULT
+         * is a recursive critical section on Windows, which would hand the same
+         * connection back to a nested caller, so ask for a non-recursive lock.
+         */
+        apr_thread_mutex_create(&l->lock, APR_THREAD_MUTEX_UNNESTED, l->pool);
         apr_thread_mutex_lock(l->lock);
 #endif
         l->bound = 0;
@@ -1033,8 +1038,10 @@ static int uldap_cache_comparedn(request_rec *r, util_ldap_connection_t *ldc,
         /* is it in the compare cache? */
         newnode.reqdn = (char *)reqdn;
         node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
-        if (node != NULL) {
-            /* If it's in the cache, it's good */
+        if (node != NULL && strcmp(dn, node->dn) == 0) {
+            /* The cached entry records the DN that reqdn resolved to on
+             * the server; it only applies to a caller with that same DN.
+             * Otherwise fall through to the server side compare. */
             ldap_cache_unlock(st, r);
             ldc->reason = "DN Comparison TRUE (cached)";
             return LDAP_COMPARE_TRUE;

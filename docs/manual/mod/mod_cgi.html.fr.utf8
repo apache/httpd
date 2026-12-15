@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_cgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cgi.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_cgi.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_cgi.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_cgi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
@@ -50,7 +51,7 @@
 
     <p>Le module <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code> doit &ecirc;tre utilis&eacute; &agrave; la place
     du module <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code> lorsqu'on utilise un module MPM
-    multi-thread&eacute; sous Unix. Vus de l'utilisateur, les deux modules
+    multi-thread&eacute; sous UNIX. Vus de l'utilisateur, les deux modules
     sont pratiquement identiques.</p>
 
     <p>&Agrave; des fins de compatibilit&eacute; ascendante, le gestionnaire
@@ -264,11 +265,14 @@ CGI</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Taille maximale des requ&ecirc;tes PUT ou POST qui seront
 enregistr&eacute;es dans le journal du script</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ScriptLogBuffer <var>octets</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ScriptLogBuffer <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>ScriptLogBuffer 1024</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Base</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td><code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code></td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
 </table>
     <p>Cette directive limite la taille du corps de toute
     entit&eacute; PUT ou POST qui sera enregistr&eacute;e dans le journal, afin
@@ -277,17 +281,27 @@ enregistr&eacute;es dans le journal du script</td></tr>
     Cette directive modifie cette taille maximale, dont la
     valeur par d&eacute;faut est de 1024 octets.</p>
 
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets, sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>4K</code> est &eacute;quivalent &agrave;
+    <code>4096</code>.</p>
+
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="scriptloglength">Directive <span id="ScriptLogLength">ScriptLogLength</span> <a title="Lien permanent" href="#scriptloglength" class="permalink">&para;</a></h2>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Taille maximale du fichier journal des scripts
 CGI</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ScriptLogLength <var>octets</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ScriptLogLength <var>bytes</var>[B|K|M|G]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>ScriptLogLength 10385760</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Base</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td><code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code></td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles &agrave; partir de la version 2.4.72 du serveur HTTP
+Apache.</td></tr>
 </table>
     <p>La directive <code class="directive">ScriptLogLength</code>
     d&eacute;finit la taille maximale du fichier journal des scripts CGI. Comme
@@ -299,10 +313,18 @@ CGI</td></tr>
     cette taille maximale, plus aucune information n'y est
     enregistr&eacute;e.</p>
 
+    <p>La valeur peut &ecirc;tre suivie d&rsquo;un <code>K</code>, d&rsquo;un <code>M</code> ou
+    d&rsquo;un <code>G</code>, en capitales ou en minuscules, pour la sp&eacute;cifier
+    respectivement en KiloOctets, M&eacute;gaOctets ou GigaOctets, sous forme d&rsquo;un
+    multiple de 1024&nbsp;; <code>B</code> est aussi accept&eacute; pour sp&eacute;cifier des
+    octets. Par exemple, <code>10M</code> est &eacute;quivalent &agrave;
+    <code>10485760</code>.</p>
+
 </div>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_cgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cgi.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_cgi.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_cgi.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_cgi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>

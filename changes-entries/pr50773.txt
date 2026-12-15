@@ -1,0 +1,4 @@
+  *) mod_dav_fs: Fix 500 errors from LOCK after a lock expires on a
+     collection in which a resource was created.  PR 50773.
+     [Samuel Gallacier <samuel.gallacier innes.fr>,
+     Wim Lewis <wiml omnigroup.com>, Graham Leggett]

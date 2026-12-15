@@ -53,7 +53,7 @@ struct h2_stream;
  * The magic PRIamble of RFC 7540 that is always sent when starting
  * a h2 communication.
  */
-extern const char *H2_MAGIC_TOKEN;
+extern const char *const H2_MAGIC_TOKEN;
 
 #define H2_ERR_NO_ERROR             (0x00)
 #define H2_ERR_PROTOCOL_ERROR       (0x01)
@@ -94,8 +94,6 @@ extern const char *H2_MAGIC_TOKEN;
 #define H2_INITIAL_WINDOW_SIZE      ((64*1024)-1)
 
 #define H2_STREAM_CLIENT_INITIATED(id)      (id&0x01)
-
-#define H2_ALEN(a)          (sizeof(a)/sizeof((a)[0]))
 
 #define H2MAX(x,y) ((x) > (y) ? (x) : (y))
 #define H2MIN(x,y) ((x) < (y) ? (x) : (y))

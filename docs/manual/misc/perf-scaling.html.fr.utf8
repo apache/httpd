@@ -17,7 +17,7 @@
 <body id="manual-page"><div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Documentations diverses</a></div><div id="page-content"><div id="preamble"><h1>Am&eacute;lioration des performances</h1>
@@ -831,7 +831,7 @@ Swap:       3903784      12540  3891244</pre></div>
 	    &eacute;crire des MPMs qui pouvaient fonctionner avec l'architecture
 	    &agrave; base de processus ou de threads de leur syst&egrave;me
 	    d'exploitation sp&eacute;cifique. httpd 2 est fourni avec des MPMs
-	    sp&eacute;cifiques pour Windows, OS/2, Netware et BeOS. Pour les
+	    sp&eacute;cifiques pour Windows, OS/2, NetWare et BeOS. Pour les
 	    plateformes de style unix, les deux MPMS les plus connus
 	    sont Prefork et Worker. Le MPM Prefork offre le m&ecirc;me mod&egrave;le
 	    de processus enfants pr&eacute;lanc&eacute;s que celui de httpd 1.3. Le
@@ -1349,7 +1349,7 @@ Swap:       3903784      12540  3891244</pre></div>
         <p>Les requ&ecirc;tes impliquant des contenus dynamiques n&eacute;cessitent
 	en g&eacute;n&eacute;ral d'avantage de ressources que les
 	requ&ecirc;tes pour des contenus statiques. Les contenus statiques
-	consistent en simples pages issues de documents ou images
+	consistent en simples fichiers, pages, images, etc.
 	sur disque, et sont servis tr&egrave;s rapidement. En outre, de
 	nombreux syst&egrave;mes d'exploitation mettent automatiquement en
 	cache en m&eacute;moire les contenus des fichiers fr&eacute;quemment acc&eacute;d&eacute;s. 

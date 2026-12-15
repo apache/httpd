@@ -10,6 +10,7 @@ on:
       - README*
       - '**.md'
       - changes-entries/*
+      - .asf.yaml
     tags:
       - 2.*
   pull_request:
@@ -21,14 +22,13 @@ on:
       - README*
       - '**.md'
       - changes-entries/*
+      - .asf.yaml
 
 permissions:
   contents: read
 
 env:
   CFLAGS: "-g"
-  # This will need updating as the ubuntu-latest image changes:
-  PHP_FPM: "/usr/sbin/php-fpm8.3"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -144,6 +144,33 @@ jobs:
               TEST_PYTEST=1
               TEST_MD=1
           # -------------------------------------------------------------------------
+          # As above, on a 64-bit ARM runner.
+          - name: Python pytest test suites, 64-bit ARM
+            config: --enable-mods-shared=reallyall --with-mpm=event --enable-mpms-shared=all
+            os: ubuntu-24.04-arm
+            pkgs: nghttp2-client
+            env: |
+              APR_VERSION=1.7.6
+              APU_VERSION=1.6.5
+              APU_CONFIG="--with-crypto"
+              NO_TEST_FRAMEWORK=1
+              TEST_PYTEST=1
+              TEST_MD=1
+          # -------------------------------------------------------------------------
+          # The classic pytest suite against the motorz MPM (the other suites
+          # assume event), plus the restart tests: MPM= selects it for those.
+          - name: Python pytest_suite, motorz MPM
+            config: --enable-mods-shared=reallyall --with-mpm=motorz --enable-mpms-shared=all
+            pkgs: nghttp2-client
+            env: |
+              APR_VERSION=1.7.6
+              APU_VERSION=1.6.5
+              APU_CONFIG="--with-crypto"
+              NO_TEST_FRAMEWORK=1
+              TEST_PYTEST=1
+              MPM=motorz
+              PYTEST_ARGS=test_build.py pytest_suite/tests modules/core/test_008_restart.py
+          # -------------------------------------------------------------------------
           # Test against a newer nghttp2 than in the Ubuntu images.
           - name: mod_http2 w/nghttp2 1.68.0
             config: --enable-mods-shared=reallyall --enable-maintainer-mode --with-mpm=event
@@ -152,8 +179,22 @@ jobs:
               TEST_NGHTTP2=1.68.0
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/http2
-              PYTEST_ARGS=--only=pyhttpd
+              PYTEST_ARGS=modules/http2
+          # -------------------------------------------------------------------------
+          # mod_http3 needs OpenSSL >= 3.5 and libnghttp3, which Ubuntu
+          # 26.04 has, and ngtcp2 >= 1.22.1, which it has not. Its curl
+          # has no HTTP/3. ngtcp2 and curl are built from source.
+          # Strict mode turns a skip for a missing dependency into a failure.
+          - name: mod_http3
+            os: ubuntu-26.04
+            config: --enable-mods-shared=reallyall --enable-maintainer-mode --with-mpm=event --enable-http3
+            pkgs: libnghttp3-dev
+            env: |
+              TEST_CURL_H3=8.18.0
+              NO_TEST_FRAMEWORK=1
+              TEST_PYTEST=1
+              PYTEST_ARGS=modules/http3
+              PYHTTPD_STRICT_OPTIONAL=1
           # -------------------------------------------------------------------------
           - name: Default
             # Check the defaults expected for a default build on Linux.
@@ -201,11 +242,13 @@ jobs:
             env: |
               TEST_ARGS=-order=random
           # -------------------------------------------------------------------------
-          - name: GCC 12 maintainer-mode w/-Werror, install + VPATH
+          - name: GCC 15 maintainer-mode w/-Werror, install + VPATH
+            os: ubuntu-26.04
             config: --enable-mods-shared=reallyall --enable-maintainer-mode
             notest-cflags: -Werror -O2
+            pkgs: gcc-15
             env: |
-              CC=gcc-12
+              CC=gcc-15
               TEST_VPATH=1
               TEST_INSTALL=1
               SKIP_TESTING=1
@@ -259,9 +302,12 @@ jobs:
           # -------------------------------------------------------------------------
           - name: APR trunk thread debugging
             config: --enable-mods-shared=reallyall --with-mpm=event
+            pkgs: nghttp2-client
             env: |
               APR_VERSION=trunk
-              APR_CONFIG="--with-crypto --enable-thread-debug"
+              APR_CONFIG="--with-crypto --enable-thread-debug --enable-pool-concurrency-check"
+              NO_TEST_FRAMEWORK=1
+              TEST_PYTEST=1
           # -------------------------------------------------------------------------
           - name: Pool-debug
             config: --enable-mods-shared=reallyall
@@ -306,8 +352,7 @@ jobs:
               TEST_INSTALL=1
               NO_TEST_FRAMEWORK=1
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/arch
-              PYTEST_ARGS=--only=pyhttpd
+              PYTEST_ARGS=modules/arch
           # -------------------------------------------------------------------------
           ### TODO if: *condition_not_24x
           ### TODO: Fails because :i386 packages are not being found.
@@ -325,73 +370,125 @@ jobs:
           #     APU_VERSION=1.6.5
           # APU_CONFIG="--with-crypto --with-ldap"
           # -------------------------------------------------------------------------
-          - name: OpenSSL 3.0 LTS
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
-            config-no-output: HAVE_NGHTTP2 HAVE_CURL
+          # In each OpenSSL version job curl is built against that OpenSSL
+          # and mod_md against that libcurl; the system libcurl links
+          # against the system OpenSSL.  TEST_MD installs pebble for the
+          # modules/md tests.  curl 8.17.0 is the last release which
+          # builds against OpenSSL 1.1.1.
+          - name: OpenSSL 1.1.1 -Werror
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
+            notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL3=3.0.22
+              TEST_OPENSSL=1.1.1w
+              TEST_CURL=8.17.0
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/ssl
-              PYTEST_ARGS=--only=pyhttpd
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
+          # -------------------------------------------------------------------------
+          - name: OpenSSL 3.0 LTS
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
+            env: |
+              TEST_OPENSSL=3.0.22
+              TEST_CURL=8.23.0
+              APR_VERSION=1.7.6
+              APU_VERSION=1.6.5
+              APU_CONFIG="--without-crypto"
+              TEST_PYTEST=1
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 -Werror
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL3=3.4.8
+              TEST_OPENSSL=3.4.8
+              TEST_CURL=8.23.0
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/ssl
-              PYTEST_ARGS=--only=pyhttpd
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.4 no-engine
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
             env: |
-              TEST_OPENSSL3=3.4.8
+              TEST_OPENSSL=3.4.8
+              TEST_CURL=8.23.0
               OPENSSL_CONFIG=no-engine
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/ssl
-              PYTEST_ARGS=--only=pyhttpd
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 3.5 no-engine -Werror
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL3=3.5.9
+              TEST_OPENSSL=3.5.10
+              TEST_CURL=8.23.0
               OPENSSL_CONFIG=no-engine
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/ssl
-              PYTEST_ARGS=--only=pyhttpd
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
           - name: OpenSSL 4.0
-            config: --enable-mods-shared=most --enable-maintainer-mode --disable-md --disable-http2 --disable-ldap --disable-crypto
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
             notest-cflags: -Werror -O2
             env: |
-              TEST_OPENSSL3=4.0.3
+              TEST_OPENSSL=4.0.4
+              TEST_CURL=8.23.0
               OPENSSL_CONFIG=
               APR_VERSION=1.7.6
               APU_VERSION=1.6.5
               APU_CONFIG="--without-crypto"
               TEST_PYTEST=1
-              PYHTTPD_TARGETS=modules/ssl
-              PYTEST_ARGS=--only=pyhttpd
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
+          # -------------------------------------------------------------------------
+          - name: OpenSSL 4.1
+            config: --enable-mods-shared=most --enable-maintainer-mode --enable-md --enable-http2 --enable-proxy-http2 --disable-ldap --disable-crypto
+            pkgs: nghttp2-client
+            config-output: HAVE_NGHTTP2 HAVE_CURL
+            notest-cflags: -Werror -O2
+            env: |
+              TEST_OPENSSL=4.1.1
+              TEST_CURL=8.23.0
+              OPENSSL_CONFIG=
+              APR_VERSION=1.7.6
+              APU_VERSION=1.6.5
+              APU_CONFIG="--without-crypto"
+              TEST_PYTEST=1
+              TEST_MD=1
+              PYTEST_ARGS=modules/ssl modules/http2 modules/md
           # -------------------------------------------------------------------------
     runs-on: ${{ matrix.os == '' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 30
     env:
       NOTEST_CFLAGS: ${{ matrix.notest-cflags }}
       CONFIG: ${{ matrix.config }}
+      # Built from source for a job with --enable-http3.
+      NGTCP2_VERSION: 1.25.0
     name: ${{ matrix.name }}
     steps:
     # JOBID names the artifacts uploaded on failure; see "Artifacts" in
@@ -407,6 +504,17 @@ jobs:
         # CPUs the runner has, unless the matrix entry set it already
         # (the ap_expr job sets it empty on purpose).
         grep -q '^MFLAGS=' $GITHUB_ENV || echo "MFLAGS=-j`nproc`" >> $GITHUB_ENV
+        # Use whichever php-fpm the runner image ships, so this doesn't
+        # break when the image moves to a new PHP version, unless the
+        # matrix entry set PHP_FPM already.
+        if ! grep -q '^PHP_FPM=' $GITHUB_ENV; then
+          PHP_FPM=`ls -1 /usr/sbin/php-fpm* 2>/dev/null | sort -V | tail -n1`
+          if test -z "$PHP_FPM"; then
+            echo "::error::No php-fpm found in /usr/sbin"
+            exit 1
+          fi
+          echo "PHP_FPM=$PHP_FPM" >> $GITHUB_ENV
+        fi
         echo JOBID=`printf '%s-%s' "${{ strategy.job-index }}" "$MATRIX_NAME" \
            | tr -cs '[:alnum:]._-' '-'` >> $GITHUB_ENV
     - name: apt refresh
@@ -446,7 +554,7 @@ jobs:
       if: env.ROOTID != ''
       with:
         path: ~/root
-        key: cache-libs-1-${{ env.IMAGEOS }}-${{ runner.arch }}-${{ env.ROOTID }}
+        key: cache-libs-2-${{ env.IMAGEOS }}-${{ runner.arch }}-${{ env.ROOTID }}
     # ~/perl5 does not vary by job: the module list is fixed and the
     # modules are always built with CC=gcc.  It varies only by the perl
     # ABI, which $PERLID identifies, and by the module list itself, so
@@ -508,3 +616,4 @@ jobs:
           test/perl-framework/t/logs/error_log
           test/pytest_suite/t/logs/error_log
           test/gen/apache/logs/error_log
+          test/gen/failed-tests/**

@@ -33,6 +33,12 @@ docs/log-message-tags/next-number accordingly.
 The toplevel Makefile has a target update-log-msg-tags to run the script
 over all *.c files in the source tree.
 
+To reserve numbers without running the script, the toplevel Makefile
+has a target allocate-aplogno, which prints the next number and
+increases docs/log-message-tags/next-number by one, or by N for
+"make allocate-aplogno N=3". In a git checkout it also commits that
+change, and nothing else.
+
 The script also puts a list of all messages in docs/log-message-tags/list.
 This list should not be committed to svn.
 

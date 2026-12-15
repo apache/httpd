@@ -1,0 +1,332 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authz_dbd - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authz_dbd</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autorizaci&oacute;n de grupos e inicio de sesi&oacute;n usando SQL</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authz_dbd_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authz_dbd.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona capacidades de autorizaci&oacute;n para que a los
+       usuarios autenticados se les pueda permitir o denegar el acceso a partes
+       del sitio web seg&uacute;n su pertenencia a grupos. <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> y
+       <code class="module"><a href="../mod/mod_authz_dbm.html">mod_authz_dbm</a></code> ofrecen una funcionalidad similar,
+       con la excepci&oacute;n de que este m&oacute;dulo consulta una base de datos SQL
+       para determinar si un usuario pertenece a un grupo.</p>
+    <p>Este m&oacute;dulo tambi&eacute;n puede proporcionar capacidades de inicio/cierre de sesi&oacute;n
+       de usuario respaldadas por base de datos. Es probable que sean m&aacute;s &uacute;tiles
+       cuando se usan junto con <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>.</p>
+    <p>Este m&oacute;dulo depende de <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> para especificar
+       el driver de base de datos del backend y los par&aacute;metros de conexi&oacute;n, y
+       gestionar las conexiones a la base de datos.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#requiredirectives">Las directivas Require</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#login">Inicio de sesi&oacute;n en base de datos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#client">Integraci&oacute;n con el inicio de sesi&oacute;n del cliente</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#example">Ejemplo de configuraci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#security">Prevenci&oacute;n de inyecciones SQL</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authzdbdlogintoreferer">AuthzDBDLoginToReferer</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authzdbdquery">AuthzDBDQuery</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authzdbdredirectquery">AuthzDBDRedirectQuery</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authz_dbd">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authz_dbd">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code></li>
+<li>
+  <code class="directive"><a href="../mod/mod_authn_dbd.html#authdbduserpwquery">AuthDBDUserPWQuery</a></code>
+</li>
+<li><code class="directive"><a href="../mod/mod_dbd.html#dbdriver">DBDriver</a></code></li>
+<li><code class="directive"><a href="../mod/mod_dbd.html#dbdparams">DBDParams</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="requiredirectives">Las directivas Require <a title="Enlace permanente" href="#requiredirectives" class="permalink">&para;</a></h2>
+
+    <p>Las directivas <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>
+    de Apache se usan durante la fase de autorizaci&oacute;n para asegurar que
+    un usuario tiene permiso para acceder a un recurso. mod_authz_dbd extiende
+    los tipos de autorizaci&oacute;n con <code>dbd-group</code>, <code>dbd-login</code> y
+    <code>dbd-logout</code>.</p>
+
+    <p>Desde la v2.4.8, se admiten <a href="../expr.html">expresiones</a>
+    dentro de las directivas Require de DBD.</p>
+
+<h3 id="reqgroup">Require dbd-group</h3>
+
+    <p>Esta directiva especifica la pertenencia a grupo que se requiere para que el
+    usuario obtenga acceso.</p>
+
+    <pre class="prettyprint lang-config">Require dbd-group team
+AuthzDBDQuery "SELECT user_group FROM authz WHERE user = %s"</pre>
+
+
+
+
+<h3 id="reqlogin">Require dbd-login</h3>
+
+    <p>Esta directiva especifica una consulta que se ejecutar&aacute; para indicar que el
+    usuario ha iniciado sesi&oacute;n.</p>
+
+    <pre class="prettyprint lang-config">Require dbd-login
+AuthzDBDQuery "UPDATE authn SET login = 'true' WHERE user = %s"</pre>
+
+
+
+
+<h3 id="reqlogout">Require dbd-logout</h3>
+
+    <p>Esta directiva especifica una consulta que se ejecutar&aacute; para indicar que el
+    usuario ha cerrado sesi&oacute;n.</p>
+
+    <pre class="prettyprint lang-config">Require dbd-logout
+AuthzDBDQuery "UPDATE authn SET login = 'false' WHERE user = %s"</pre>
+
+
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="login">Inicio de sesi&oacute;n en base de datos <a title="Enlace permanente" href="#login" class="permalink">&para;</a></h2>
+
+<p>
+Adem&aacute;s de la funci&oacute;n de autorizaci&oacute;n est&aacute;ndar de comprobar la pertenencia
+a grupos, este m&oacute;dulo tambi&eacute;n puede ofrecer gesti&oacute;n de sesi&oacute;n de usuario del
+lado del servidor mediante capacidades de inicio/cierre de sesi&oacute;n respaldadas por base de datos.
+En concreto, puede actualizar el estado de la sesi&oacute;n de un usuario en la base de datos
+cada vez que el usuario visita las URLs designadas (sujeto, por supuesto, a que el usuario
+proporcione las credenciales necesarias).</p>
+<p>Esto funciona definiendo dos tipos especiales de
+<code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>:
+<code>Require dbd-login</code> y <code>Require dbd-logout</code>.
+Para m&aacute;s detalles de uso, vea el ejemplo de configuraci&oacute;n siguiente.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="client">Integraci&oacute;n con el inicio de sesi&oacute;n del cliente <a title="Enlace permanente" href="#client" class="permalink">&para;</a></h2>
+
+<p>Algunos administradores pueden querer implementar una gesti&oacute;n de sesi&oacute;n del
+lado del cliente que funcione junto con las capacidades de inicio/cierre de sesi&oacute;n
+del lado del servidor que ofrece este m&oacute;dulo, por ejemplo, estableciendo o eliminando
+una cookie HTTP u otro token similar cuando un usuario inicia o cierra sesi&oacute;n.</p>
+<p>Para dar soporte a esta integraci&oacute;n, <code class="module"><a href="../mod/mod_authz_dbd.html">mod_authz_dbd</a></code> exporta un
+hook opcional que se ejecutar&aacute; cada vez que se actualice el estado de un usuario en
+la base de datos. Otros m&oacute;dulos de gesti&oacute;n de sesi&oacute;n pueden entonces usar el hook
+para implementar funciones que inicien y terminen sesiones del lado del cliente.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Ejemplo de configuraci&oacute;n <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+
+<pre class="prettyprint lang-config"># configuraci&oacute;n de mod_dbd
+DBDriver pgsql
+DBDParams "dbname=apacheauth user=apache pass=xxxxxx"
+
+DBDMin  4
+DBDKeep 8
+DBDMax  20
+DBDExptime 300
+
+&lt;Directory "/usr/www/my.site/team-private/"&gt;
+  # configuraci&oacute;n de mod_authn_core y mod_auth_basic
+  # para mod_authn_dbd
+  AuthType Basic
+  AuthName Team
+  AuthBasicProvider dbd
+
+  # consulta SQL de mod_authn_dbd para autenticar a un usuario que ha iniciado sesi&oacute;n
+  AuthDBDUserPWQuery \
+    "SELECT password FROM authn WHERE user = %s AND login = 'true'"
+
+  # configuraci&oacute;n de mod_authz_core para mod_authz_dbd
+  Require dbd-group team
+
+  # configuraci&oacute;n de mod_authz_dbd
+  AuthzDBDQuery "SELECT group FROM authz WHERE user = %s"
+
+  # cuando un usuario no consigue autenticarse o autorizarse,
+  # se le invita a iniciar sesi&oacute;n; esta p&aacute;gina deber&iacute;a incluir un enlace
+  # a /team-private/login.html
+  ErrorDocument 401 /login-info.html
+
+  &lt;Files "login.html"&gt;
+    # no exigir que el usuario ya haya iniciado sesi&oacute;n
+    AuthDBDUserPWQuery "SELECT password FROM authn WHERE user = %s"
+
+    # la acci&oacute;n dbd-login ejecuta una instrucci&oacute;n para iniciar la sesi&oacute;n del usuario
+    Require dbd-login
+    AuthzDBDQuery "UPDATE authn SET login = 'true' WHERE user = %s"
+
+    # devolver al usuario a la p&aacute;gina de referencia (si la hay) tras
+    # iniciar sesi&oacute;n correctamente
+    AuthzDBDLoginToReferer On
+  &lt;/Files&gt;
+
+  &lt;Files "logout.html"&gt;
+    # la acci&oacute;n dbd-logout ejecuta una instrucci&oacute;n para cerrar la sesi&oacute;n del usuario
+    Require dbd-logout
+    AuthzDBDQuery "UPDATE authn SET login = 'false' WHERE user = %s"
+  &lt;/Files&gt;
+&lt;/Directory&gt;</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Prevenci&oacute;n de inyecciones SQL <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+
+  <p>Que necesite o no preocuparse por la seguridad SQL depende del driver DBD
+  y del backend que use. Con la mayor&iacute;a de los drivers no tiene que hacer nada:
+  la instrucci&oacute;n la prepara la base de datos al arrancar, y la entrada del usuario se
+  usa solo como datos. Pero puede que necesite sanear su entrada. En el momento
+  de escribir esto, el &uacute;nico driver que exige tener cuidado es FreeTDS.</p>
+  <p>Por favor, consulte la documentaci&oacute;n de <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code> para m&aacute;s informaci&oacute;n
+  sobre la seguridad en este aspecto.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authzdbdlogintoreferer">Directiva <span id="AuthzDBDLoginToReferer">AuthzDBDLoginToReferer</span> <a title="Enlace permanente" href="#authzdbdlogintoreferer" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si se redirige al cliente a la p&aacute;gina de referencia
+tras un inicio o cierre de sesi&oacute;n correcto si hay presente una cabecera
+de petici&oacute;n <code>Referer</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthzDBDLoginToReferer On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthzDBDLoginToReferer Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authz_dbd</td></tr>
+</table>
+    <p>Junto con <code>Require dbd-login</code> o
+    <code>Require dbd-logout</code>, esto ofrece la opci&oacute;n de
+    redirigir al cliente de vuelta a la p&aacute;gina de referencia (la URL en
+    la cabecera de petici&oacute;n HTTP <code>Referer</code>, si est&aacute; presente).
+    Cuando no hay cabecera <code>Referer</code>,
+    <code>AuthzDBDLoginToReferer On</code> se ignorar&aacute;.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authzdbdquery">Directiva <span id="AuthzDBDQuery">AuthzDBDQuery</span> <a title="Enlace permanente" href="#authzdbdquery" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la consulta SQL para la operaci&oacute;n requerida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthzDBDQuery <var>query</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authz_dbd</td></tr>
+</table>
+    <p><code class="directive">AuthzDBDQuery</code> especifica una consulta SQL
+    a ejecutar. El prop&oacute;sito de la consulta depende de la
+    directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code> en
+    vigor.</p>
+    <ul>
+    <li>Cuando se usa con una directiva <code>Require dbd-group</code>,
+    especifica una consulta para buscar los grupos del usuario actual. Esta es
+    la funcionalidad est&aacute;ndar de otros m&oacute;dulos de autorizaci&oacute;n como
+    <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> y <code class="module"><a href="../mod/mod_authz_dbm.html">mod_authz_dbm</a></code>.
+    El valor de la primera columna de cada fila devuelta por la instrucci&oacute;n de consulta
+    debe ser una cadena que contenga un nombre de grupo. Pueden devolverse cero, una
+    o m&aacute;s filas.
+    <pre class="prettyprint lang-config">Require dbd-group
+AuthzDBDQuery "SELECT group FROM groups WHERE user = %s"</pre>
+
+    </li>
+    <li>Cuando se usa con una directiva <code>Require dbd-login</code> o
+    <code>Require dbd-logout</code>, nunca denegar&aacute; el acceso,
+    sino que ejecutar&aacute; una instrucci&oacute;n SQL dise&ntilde;ada para iniciar o cerrar
+    la sesi&oacute;n del usuario. El usuario debe estar ya autenticado con
+    <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>.
+    <pre class="prettyprint lang-config">Require dbd-login
+AuthzDBDQuery "UPDATE authn SET login = 'true' WHERE user = %s"</pre>
+
+    </li>
+    </ul>
+    <p>En todos los casos, el ID del usuario se pasar&aacute; como &uacute;nico par&aacute;metro de tipo cadena
+    cuando se ejecute la consulta SQL. Se puede hacer referencia a &eacute;l dentro de
+    la instrucci&oacute;n de consulta usando un especificador de formato <code>%s</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authzdbdredirectquery">Directiva <span id="AuthzDBDRedirectQuery">AuthzDBDRedirectQuery</span> <a title="Enlace permanente" href="#authzdbdredirectquery" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica una consulta para buscar una p&aacute;gina de inicio de sesi&oacute;n para el usuario</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthzDBDRedirectQuery <var>query</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authz_dbd</td></tr>
+</table>
+    <p>Especifica una consulta SQL opcional que se usa tras un inicio de sesi&oacute;n
+    (o cierre de sesi&oacute;n) correcto para redirigir al usuario a una URL, que puede ser
+    espec&iacute;fica del usuario. El ID del usuario se pasar&aacute; como &uacute;nico par&aacute;metro de tipo cadena
+    cuando se ejecute la consulta SQL. Se puede hacer referencia a &eacute;l dentro de
+    la instrucci&oacute;n de consulta usando un especificador de formato <code>%s</code>.</p>
+    <pre class="prettyprint lang-config">AuthzDBDRedirectQuery "SELECT userpage FROM userpages WHERE user = %s"</pre>
+
+    <p>El valor de la primera columna de la primera fila devuelta por la instrucci&oacute;n
+    de consulta debe ser una cadena que contenga una URL a la que redirigir
+    al cliente. Las filas siguientes se ignorar&aacute;n. Si no se devuelve ninguna fila,
+    el cliente no se redirigir&aacute;.</p>
+    <p>Tenga en cuenta que <code class="directive">AuthzDBDLoginToReferer</code> tiene
+    prioridad si ambas est&aacute;n establecidas.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authz_dbd.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authz_dbd.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authz_dbd.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>
