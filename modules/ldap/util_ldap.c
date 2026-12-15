@@ -1804,7 +1804,8 @@ static int uldap_cache_checkuserid(request_rec *r, util_ldap_connection_t *ldc,
                 *binddn = apr_pstrdup(r->pool, search_nodep->dn);
                 if (attrs) {
                     int i;
-                    *retvals = apr_palloc(r->pool, sizeof(char *) * search_nodep->numvals);
+                    *retvals = ap_palloc_array(r->pool, search_nodep->numvals,
+                                       sizeof(char *));
                     for (i = 0; i < search_nodep->numvals; i++) {
                         (*retvals)[i] = apr_pstrdup(r->pool, search_nodep->vals[i]);
                     }
@@ -1950,7 +1951,7 @@ start_over:
         int k = 0;
         int i = 0;
         while (attrs[k++]);
-        vals = apr_pcalloc(r->pool, sizeof(char *) * (k+1));
+        vals = ap_pcalloc_array(r->pool, (apr_size_t)k + 1, sizeof(char *));
         numvals = k;
         while (attrs[i]) {
             char **values;
@@ -2075,7 +2076,8 @@ static int uldap_cache_getuserdn(request_rec *r, util_ldap_connection_t *ldc,
                 *binddn = apr_pstrdup(r->pool, search_nodep->dn);
                 if (attrs) {
                     int i;
-                    *retvals = apr_palloc(r->pool, sizeof(char *) * search_nodep->numvals);
+                    *retvals = ap_palloc_array(r->pool, search_nodep->numvals,
+                                       sizeof(char *));
                     for (i = 0; i < search_nodep->numvals; i++) {
                         (*retvals)[i] = apr_pstrdup(r->pool, search_nodep->vals[i]);
                     }
@@ -2160,7 +2162,7 @@ start_over:
         int k = 0;
         int i = 0;
         while (attrs[k++]);
-        vals = apr_pcalloc(r->pool, sizeof(char *) * (k+1));
+        vals = ap_pcalloc_array(r->pool, (apr_size_t)k + 1, sizeof(char *));
         numvals = k;
         while (attrs[i]) {
             char **values;

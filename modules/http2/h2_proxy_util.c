@@ -442,7 +442,7 @@ h2_proxy_ngheader *h2_proxy_util_nghd_make_req(apr_pool_t *p,
     apr_table_do(count_header, &n, req->headers, NULL);
     
     ngh = apr_pcalloc(p, sizeof(h2_proxy_ngheader));
-    ngh->nv =  apr_pcalloc(p, n * sizeof(nghttp2_nv));
+    ngh->nv = ap_pcalloc_array(p, n, sizeof(nghttp2_nv));
     NV_ADD_LIT_CS(ngh, ":scheme", req->scheme);
     NV_ADD_LIT_CS(ngh, ":authority", req->authority);
     NV_ADD_LIT_CS(ngh, ":path", req->path);
@@ -462,7 +462,7 @@ h2_proxy_ngheader *h2_proxy_util_nghd_make(apr_pool_t *p, apr_table_t *headers)
     apr_table_do(count_header, &n, headers, NULL);
     
     ngh = apr_pcalloc(p, sizeof(h2_proxy_ngheader));
-    ngh->nv =  apr_pcalloc(p, n * sizeof(nghttp2_nv));
+    ngh->nv = ap_pcalloc_array(p, n, sizeof(nghttp2_nv));
     apr_table_do(add_table_header, ngh, headers, NULL);
 
     return ngh;
