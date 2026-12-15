@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <!DOCTYPE manualpage SYSTEM "./style/manualpage.dtd">
 <?xml-stylesheet type="text/xsl" href="./style/manual.tr.xsl"?>
-<!-- English Revision: 1662015:1933779 (outdated) -->
+<!-- English Revision: 1933779 -->
+<!-- English Revision id: e2a3891480b71ef5e824e9008902a85d9c7b7f14 -->
 <!-- =====================================================
  Translated by: Nilgün Belma Bugüner <nilgun belgeler.gen.tr>
    Reviewed by: Orhan Berent <berent belgeler.gen.tr>
@@ -72,20 +73,66 @@ açıklanmıştır.</p>
     bulunur ve bir yönergenin birden fazla satıra yayılması daha iyi
     olacaksa satır katlanabilir; devamı bir alt satırda olan her satırın
     son karakteri "\" (tersbölü) olmalı, satırsonu karakteri ile bu tersbölü
-    karakteri arasında başka karakter bulunmamalıdır.</p>
+    karakteri arasında boşluk veya herhangi bir başka karakter bulunmamalıdır.
+    </p>
 
-    <p>Yönergelerdeki değiştirgeler boşluklarla ayrılır. Eğer bir değiştirge
-    kendi içinde boşluklar içeriyorsa tırnak içine alınır.</p>
+    <p>"#" karakteriyle başlayan satırlar açıklama (yorum) olarak kabul edilir
+     ve göz ardı edilir. Açıklamalar, bir yapılandırma yönergesiyle aynı
+     satırda yer alamaz; buna, önceki paragrafta açıklandığı üzere katlanan
+     satırların başlangıç ​​kısımları da dahildir. Açıklama içeren satırlar da
+     katlanabilir; yani, mantıksal satır bir "#" karakteriyle başladığı için,
+     onu takip eden fiziksel satır da açıklama olarak yorumlanır.</p>
+
+    <p>Bir yönergeden önce gelen boşluklar göz ardı edilir; bu nedenle, daha
+     anlaşılır olması için yönergeleri girintili yazabilirsiniz. Boş satırlar
+     da göz ardı edilir. Yönergelere verilen bağımsız değişkenler, aralarında
+     boşluk bırakılarak ayrılır. Eğer bir bağımsız değişken boşluk içeriyorsa,
+     onu tırnak işaretleri içine almanız gerekir.</p>
+
+    <section id="quotes"><title>Tırnaklar ve Önceleme</title>
+
+    <p>Boşluklar içeren bir bağımsız değişkeni sarmalamak için çift tırnak
+     (<code>"</code>) veya tek tırnak (<code>'</code>) kullanılabilir. Tırnak
+     işaretlerinin kendisi, bağımsız değişkenin bir parçası değildir.</p>
+
+    <p>Tırnak içine alınmış bir dizge içerisinde yalnızca iki tür öncelem
+     tanınır: <code>\\</code> ifadesi doğrudan bir ters eğik çizgi karakteri
+     üretir; <code>\"</code> ifadesi (veya tek tırnakla oluşturulmuş bir
+     dizgede <code>\'</code> ifadesi) ise dizgeyi sonlandırmadan, doğrudan bir
+     tırnak karakteri üretir. Diğer tüm ters eğik çizgi dizileri ise olduğu
+     gibi bırakılır; örneğin <code>\n</code> ifadesi, bir satır sonu karakteri
+     değil, <code>\n</code> şeklindeki iki karakterden oluşan bir dizidir.</p>
+
+    <p>Tırnak işaretlerinin dışında, ters eğik çizgilerin özel bir anlamı
+     yoktur ve bunlar düz karakterler olarak ele alınır. Bunun tek istisnası,
+     yukarıda açıklandığı üzere, bir satırın en sonunda yer alan ve satırın
+     devamını sağlayan ters eğik çizgidir.</p>
+
+    <p>Aralarında boşluk bulunmayan, yan yana yer alan tırnak içindeki
+     dizgelerin birleştirilmediğine —bunların ayrı bileşenler olarak
+     ayrıştırıldığına— dikkat edin. Örneğin:</p>
+
+    <example>
+# Burada iki dizge var, tek değil:<br />
+Header set X-Foo "bar""baz"
+    </example>
+
+    <p>Bazı yönergeler, kendi sözdizimlerine sahip alt ifadeler içeren
+     bileşenler kabul eder;
+     <directive module="mod_rewrite">RewriteRule</directive> bayrakları veya
+     <a href="expr.html">ap_expr</a> ifadeleri buna örnektir. Bu gibi
+     durumlarda, yapılandırma dosyası ayrıştırıcısı önce sarmalayan tırnak
+     işaretlerini kaldırır ve yukarıda açıklandığı şekilde ters eğik çizgi ile
+     yapılan öncelemeleri işler; ardından yönergenin kendi ayrıştırıcısı
+     ortaya çıkan sonucu işler. Tereddüt ettiğiniz durumlarda, ters eğik
+     çizgiler içeren bir bileşeni tek tırnak içine almak, öncelemlerin
+     beklenmedik bir şekilde iki kez işlenmesinin önüne geçebilir.</p>
+
+    </section>
 
     <p>Yapılandırma dosyalarındaki yönergelerin isimleri harf büyüklüğüne
-    duyarlı olduğu halde argümanları genellikle harf büyüklüğüne duyarlı
-    değildir. Diyez ("#") karakteri ile başlayan satırlar açıklama olarak
-    ele alınır ve yok sayılırlar. Yapılandırma yönergesi içeren satırlara
-    açıklama yerleştirilemez. Yönerge isminden önce yer alan boşluklar
-    yoksayılır; bu özellik, okunabilirliği sağlamak için yönergelerin
-    girintilenebilmesi olanağını verir. Ayrıca, boş satırlar da
-    yoksayılır.</p>
-
+    duyarlı olduğu halde bileşenleri genellikle harf büyüklüğüne duyarlı
+    değildir.</p>
 
     <p><directive module="core">Define</directive> ile veya kabuğun ortam
     değişkenleri ile tanımlanmış değişkenlerin değerleri, yapılandırma
