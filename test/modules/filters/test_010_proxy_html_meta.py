@@ -2,6 +2,7 @@ import os
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 from .env import FiltersTestEnv
@@ -46,6 +47,15 @@ END_TAGS = {
 CONTROL = "</head><body>control</body></html>"
 # Framing may legitimately differ from one document to the next.
 FRAMING_HEADERS = {"content-length", "transfer-encoding"}
+# Only "empty_name" fails without the fix, and it leaves AH02428 in the
+# error log when it does, so it is skipped rather than expected to fail.
+PARAMS = [
+    pytest.param(name, id=name,
+                 marks=skip_not_backported(
+                     "gh-783", "mod_proxy_html meta scan bounds")
+                 if name == "empty_name" else ())
+    for name in END_TAGS
+]
 
 
 def pad_to(text, size):
@@ -98,7 +108,7 @@ class TestProxyHtmlMeta:
 
     # A tag at the very end of the body is served without a crash or a 500
     # and, having no usable header name, lifts no header.
-    @pytest.mark.parametrize("name", list(END_TAGS))
+    @pytest.mark.parametrize("name", PARAMS)
     def test_filters_010_02(self, env, name):
         ctl = self.get(env, "control")
         assert ctl.response, "control: no response"
