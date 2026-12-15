@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE manualpage SYSTEM "style/manualpage.dtd">
 <?xml-stylesheet type="text/xsl" href="style/manual.tr.xsl"?>
-<!-- English Revision: 1836061:1933507 (outdated) -->
+<!-- English Revision: 1933507 -->
+<!-- English Revision id: 430705c82c785f369fe0fa8db8a443219550ad23 -->
 <!-- =====================================================
  Translated by: Nilgün Belma Bugüner <nilgun belgeler.gen.tr>
    Reviewed by: Orhan Berent <berent belgeler.gen.tr>
@@ -50,9 +51,8 @@
             <module>mod_cache</module> ve destek modülü
             <module>mod_cache_disk</module> akılcı ve HTTP'ye uygun
             önbellekleme sağlar. İçeriğin kendisi önbellekte saklanır ve
-            <module>mod_cache</module>, <a
-            href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html"
-            >RFC2616'nın 13. bölümü</a>nde açıklandığı gibi, içeriğin
+            <module>mod_cache</module>, <rfc section="13">2616</rfc>
+            RFC2616'nın 13. bölümünde açıklandığı gibi, içeriğin
             önbelleklenebilirliğini denetleyen çeşitli HTTP başlıklarının ve
             seçeneklerinin tümünü onurlandırmayı hedefler.
             Devingen yerel içerik veya vekalet edilen içerik ile ilgilendiğiniz
@@ -106,16 +106,16 @@
     </related>
 
     <p>HTTP protokolü
-      <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html"
-      >RFC2616'nın 13. bölümü</a>nde açıklanan satıriçi önbellekleme
-      mekanizması için yerleşik bir destek içerir ve bunun getirilerinden
+      <rfc section="13">2616</rfc> RFC2616'nın 13. bölümünde açıklanan
+      satır içi önbellekleme
+      düzeneği için yerleşik bir destek içerir ve bunun getirilerinden
       yararlanmak için <module>mod_cache</module> modülü kullanılabilir.</p>
 
     <p>İçeriğin taze olmadığı durumda içeriğin kaybolmasına sebep olan basit
       iki durumlu anahtar/değer önbelleklemesinin tersine, HTTP önbelleği
       eskimiş içeriği tutan ve bu eski içeriğin değişip değişmediğini özgün
       sunucuya soran ve duruma göre onu tekrar taze duruma getiren bir
-      mekanizma içerir.</p>
+      düzenek  içerir.</p>
 
     <p>HTTP önbelleğinde bulunan bir girdi şu üç durumdan birinde olabilir:</p>
 
@@ -154,8 +154,7 @@
     </dl>
 
     <p>HTTP önbelleklemesinin çalışması ile ilgili bütün ayrıntılar
-    <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html"
-    >RFC2616'nın 13. bölümünde</a> bulunabilir.</p>
+     <rfc section="13">2616</rfc> RFC2616'nın 13. bölümünde bulunabilir.</p>
 
     <section>
       <title>Sunucu ile etkileşim</title>
@@ -316,9 +315,9 @@
       <title>Neler Önbelleklenebilir?</title>
 
       <p>HTTP önbelleğin tarafından önbelleklenebilecek içerik
-<a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html#sec13.4">
-       RFC2616 Section 13.4 Response Cacheability</a> belgesinde tanımlanmış
-       olup, bunlar şöyle özetlenebilir:</p>
+        <rfc section="13.4">2616</rfc> RFC2616'nın 13.4 (Response
+        Cacheability) bölümünde tanımlanmış olup, bunlar şöyle
+        özetlenebilir:</p>
 
       <ol>
         <li>Önbellekleme bu URL ile etkin kılınabilmelidir. <directive
