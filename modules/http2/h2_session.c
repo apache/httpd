@@ -664,6 +664,10 @@ static int on_frame_not_send_cb(nghttp2_session *ngh2,
         h2_stream_rst(stream, NGHTTP2_PROTOCOL_ERROR);
         return 0;
     }
+    if (stream_id > 0 && ngh2_err == NGHTTP2_ERR_STREAM_CLOSED) {
+        /* stream already gone, e.g. client RST_STREAM raced our response; nothing to clean up */
+        return 0;
+    }
     return NGHTTP2_ERR_CALLBACK_FAILURE;
 }
 

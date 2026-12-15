@@ -1,0 +1,5 @@
+  *) mod_http2: Stop a client's RST_STREAM racing a just-submitted response
+     from tearing down the whole HTTP/2 connection. Only the cancelled
+     stream is affected now; other streams on the same connection no
+     longer fail alongside it.
+     PR 70410.  [Arturo Bernal]
