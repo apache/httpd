@@ -32,6 +32,8 @@ from .fcgi_faker import (FCGIFaker, FCGI_END_REQUEST, FCGI_PARAMS,
 _EXCESS = r".*response body exceeds its Content-Length.*"
 _SHORT = r".*response body is 5 bytes short of its Content-Length.*"
 _INVALID = r".*invalid or repeated Content-Length in the response.*"
+_STRICT_HEAD = (r".*response body to a HEAD request (exceeds|is 5 bytes "
+                r"short of) its Content-Length.*")
 _HEAD_BODY = r".*discarding the body sent for a HEAD request.*"
 _WARN_OR_WORSE = r"\[[^:\]]+:(warn|error|crit|alert|emerg)\]"
 
@@ -519,6 +521,9 @@ class _CgilikeClBase:
             "<Location /trustdrop/>",
             "  SetEnv ap_trust_cgilike_cl drop",
             "</Location>",
+            "<Location /stricthead/>",
+            "  SetEnv ap_cgilike_strict_head 1",
+            "</Location>",
             f"ProxyPass / {self.SCHEME}://127.0.0.1:{env.http_port2}/",
         ])
         conf.end_vhost()
@@ -822,6 +827,33 @@ class _CgilikeClBase:
                            [str(len(body))]) == [str(len(body))]
         self.assert_next_ok(cl)
         cl.close()
+
+    # ap_cgilike_strict_head: nothing is sent for HEAD until the body is
+    # known: none or one of the Content-Length gets the response, a short or
+    # overlong one a 502 (logged), and without the variable they are only
+    # logged
+    @pytest.mark.parametrize("name, length, failed", [
+        ("nobody", "5", False), ("exact", "5", False), ("long", "3", True),
+        ("short", "10", True),
+    ])
+    @pytest.mark.parametrize("mode", ["default", "stricthead"])
+    def test_strict_head(self, env, mode, name, length, failed):
+        pos = env.httpd_error_log.current_pos()
+        cl = self.client(env)
+        status, headers, body = cl.request(f"/{mode}/{name}", method="HEAD")
+        if mode == "stricthead" and failed:
+            assert status == 502
+            assert env.httpd_error_log.wait_for(re.compile(
+                r".*\[[^:\]]+:error\]" + _STRICT_HEAD), pos, timeout=2)
+        else:
+            assert status == 200
+            assert headers["content-length"] == [length]
+        self.assert_next_ok(cl)
+        cl.close()
+        if not failed:
+            assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
+        env.httpd_error_log.ignore_recent(
+            matches=[_STRICT_HEAD, _EXCESS, _SHORT])
 
     # the obsolete ap_trust_cgilike_cl has no effect, whatever its value:
     # the Content-Length is enforced
