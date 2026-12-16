@@ -400,21 +400,21 @@ class TestRemoteIp:
     # Bug 70263, bug 65584.
     NUMERIC_ONLY = not_backported("gh-1251", "mod_remoteip numeric addresses only")
 
-    def header_install(self, env):
+    def header_install(self, env, directive="RemoteIPInternalProxy"):
         """A RemoteIPHeader vhost which logs the client address and what
         mod_remoteip left in the header: nothing if it used the value."""
         conf = HttpdConf(env)
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port,
                          doc_root="htdocs/test1")
         conf.add(["RemoteIPHeader X-Forwarded-For",
-                  f"RemoteIPInternalProxy {self.PEER}",
+                  f"{directive} {self.PEER}",
                   f'CustomLog logs/{self.LOG_FILE} "%a %{{X-Forwarded-For}}i"'])
         conf.end_vhost()
         open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
         assert conf.install_conf_fast() == 0
 
-    def header_request(self, env, value):
-        self.header_install(env)
+    def header_request(self, env, value, **kwargs):
+        self.header_install(env, **kwargs)
         self.remote_port_clear_log(env)
         r = env.curl_get(env.mkurl("http", "test1", "/"), options=[
             '-H', f"X-Forwarded-For: {value}"])
@@ -464,3 +464,19 @@ class TestRemoteIp:
         assert status is None, f"a v1 header with address {addr} was answered"
         assert logged is None
         env.httpd_error_log.ignore_recent(lognos=["AH03502"])
+
+    # An IPv4-mapped IPv6 address is used as the IPv4 address: from a
+    # RemoteIPTrustedProxy, which may only present public addresses, it is
+    # accepted or refused as such.
+    @pytest.mark.parametrize(["value", "accepted"], [
+        # Linux (glibc) always took this one as IPv4
+        pytest.param("::ffff:203.0.113.7", "203.0.113.7", marks=not_backported(
+            "gh-1251", "mod_remoteip numeric addresses only",
+            platform="darwin")),
+        ["::ffff:10.1.2.3", None],
+    ])
+    def test_metadata_004_18_header_v4_mapped(self, env, value, accepted):
+        logged = self.header_request(env, value,
+                                     directive="RemoteIPTrustedProxy")
+        assert logged == (f"{accepted} -" if accepted
+                          else f"{self.PEER} {value}")

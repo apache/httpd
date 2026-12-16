@@ -227,8 +227,9 @@ static int looks_like_ip(const char *ipstr)
 /* Parse a client address received from the peer. Only numeric addresses are
  * accepted and the resolver is never consulted: apr_sockaddr_info_get() with
  * APR_IPV4_ADDR_OK tries getaddrinfo(AF_INET) first, which for an IPv6 literal
- * is a DNS query for a host named e.g. "2001:db8::1".
- * family is APR_INET, APR_INET6, or APR_UNSPEC to accept either.
+ * is, on some systems, a DNS query for a host named e.g. "2001:db8::1".
+ * family is APR_INET, APR_INET6, or APR_UNSPEC to accept either; with
+ * APR_UNSPEC an IPv4-mapped IPv6 address is returned as IPv4.
  */
 static apr_status_t numeric_sockaddr_get(apr_sockaddr_t **sa,
                                          const char *ipstr,
@@ -244,6 +245,15 @@ static apr_status_t numeric_sockaddr_get(apr_sockaddr_t **sa,
     }
 #if APR_HAVE_IPV6
     if (family != APR_INET && inet_pton(AF_INET6, ipstr, buf) == 1) {
+        static const unsigned char mapped[12] = {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff
+        };
+
+        if (family == APR_UNSPEC && !memcmp(buf, mapped, sizeof(mapped))) {
+            ipstr = apr_psprintf(p, "%d.%d.%d.%d",
+                                 buf[12], buf[13], buf[14], buf[15]);
+            return apr_sockaddr_info_get(sa, ipstr, APR_INET, port, 0, p);
+        }
         return apr_sockaddr_info_get(sa, ipstr, APR_INET6, port, 0, p);
     }
 #endif

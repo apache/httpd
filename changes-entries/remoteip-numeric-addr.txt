@@ -1,4 +1,5 @@
   *) mod_remoteip: Accept only numeric IP addresses from RemoteIPHeader and
      from a PROXY protocol v1 header, and never look them up in DNS.
-     Previously every IPv6 address was first sent as a DNS query.
+     Previously an IPv6 address was first sent as a DNS query on some
+     systems, such as FreeBSD.
      PR 70263, PR 65584.  [Serhii Vasylchenko]
