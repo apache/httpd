@@ -22,6 +22,8 @@ from .env import H1Conf
 _EXCESS = r".*response body exceeds its Content-Length.*"
 _SHORT = r".*response body is 5 bytes short of its Content-Length.*"
 _INVALID = r".*invalid or repeated Content-Length in the response.*"
+_STRICT_HEAD = (r".*response body to a HEAD request (exceeds|is 5 bytes "
+                r"short of) its Content-Length.*")
 _WARN_OR_WORSE = r"\[[^:\]]+:(warn|error|crit|alert|emerg)\]"
 _BIG_LENGTH = 32 * 1024 * 1024
 _BIG_CHUNK = bytes(range(256)) * 256
@@ -66,6 +68,8 @@ class TestCgiContentLength:
             'ap_trust_cgilike_cl=1',
             'SetEnvIf Request_URI "^/cl\\.py/trustdrop/" '
             'ap_trust_cgilike_cl=drop',
+            'SetEnvIf Request_URI "^/cl\\.py/stricthead/" '
+            'ap_cgilike_strict_head=1',
             f"ScriptLog {cls.script_log(env)}",
             # where the script creates the file named by its query string
             f"SetEnv CL_DONE_DIR {env.gen_dir}",
@@ -502,6 +506,34 @@ class TestCgiContentLength:
         self.assert_next_ok(env, c)
         c.close()
         assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
+
+    # ap_cgilike_strict_head: nothing is sent for HEAD until the body is
+    # known: none or one of the Content-Length gets the response, a short or
+    # overlong one a 502 (logged), and without the variable they are only
+    # logged
+    @pytest.mark.parametrize("name, length, failed", [
+        ("nobody", "5", False), ("exact", "5", False), ("long", "3", True),
+        ("short", "10", True),
+    ])
+    @pytest.mark.parametrize("mode", ["default", "stricthead"])
+    def test_h1_008_36(self, env, mode, name, length, failed):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/{mode}/{name}", method="HEAD")
+        r.read()
+        if mode == "stricthead" and failed:
+            assert r.status == 502
+            assert env.httpd_error_log.wait_for(re.compile(
+                r".*\[[^:\]]+:error\]" + _STRICT_HEAD), pos, timeout=2)
+        else:
+            assert r.status == 200
+            assert r.getheader("Content-Length") == length
+        self.assert_next_ok(env, c)
+        c.close()
+        if not failed:
+            assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
+        env.httpd_error_log.ignore_recent(
+            matches=[_STRICT_HEAD, _EXCESS, _SHORT])
 
 
 # The same with mod_cgi (forking the script itself) in place of mod_cgid

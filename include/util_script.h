@@ -321,6 +321,12 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
  */
 #define AP_CGILIKE_DROP_CL_ENVVAR "ap_cgilike_drop_cl"
 
+/** Variable asking that the body supplied by a CGI-like script for a HEAD
+ * request be checked against its Content-Length before the response is
+ * sent, see ap_cgilike_setup_content_length().
+ */
+#define AP_CGILIKE_STRICT_HEAD_ENVVAR "ap_cgilike_strict_head"
+
 /**
  * Set up the handling of the Content-Length header of a response produced
  * by a CGI-like script or backend, whose body is delimited by its own
@@ -348,7 +354,9 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
  * reset).
  * For a HEAD request, the body (not sent) may be missing or of the
  * Content-Length, otherwise it is logged and the source of the response
- * fails (not reused), while the response is sent.
+ * fails (not reused), while the response is sent; if the
+ * AP_CGILIKE_STRICT_HEAD_ENVVAR variable is set (to any value), nothing is
+ * sent until the body is known, and the response fails with a 502 then.
  * @param r The current request
  * @return OK, or HTTP_BAD_GATEWAY if the Content-Length is not valid (the
  *         error is logged already): the caller must then fail the response

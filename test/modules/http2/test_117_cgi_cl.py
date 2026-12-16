@@ -12,6 +12,8 @@ from .env import H2Conf, H2TestEnv
 _EXCESS = r".*response body exceeds its Content-Length.*"
 _SHORT = r".*response body is 5 bytes short of its Content-Length.*"
 _INVALID = r".*invalid or repeated Content-Length in the response.*"
+_STRICT_HEAD = (r".*response body to a HEAD request (exceeds|is 5 bytes "
+                r"short of) its Content-Length.*")
 
 @pytest.mark.skipif(condition=H2TestEnv.is_unsupported(),
                     reason="mod_http2 not supported here")
@@ -24,6 +26,8 @@ class TestCgiContentLength:
             f"cgi.{env.http_tld}": [
                 'SetEnvIf Request_URI "^/cl\\.py/drop/" '
                 'ap_cgilike_drop_cl=1',
+                'SetEnvIf Request_URI "^/cl\\.py/stricthead/" '
+                'ap_cgilike_strict_head=1',
             ],
         }).add_vhost_cgi().install()
         assert env.apache_restart() == 0
@@ -91,6 +95,22 @@ class TestCgiContentLength:
         assert r.response["status"] == 502
         env.httpd_error_log.ignore_recent(
             matches=[_INVALID])
+
+    # ap_cgilike_strict_head: a HEAD response is sent with the
+    # Content-Length if the body matches it, else it fails with a 502
+    @pytest.mark.parametrize("name, status", [
+        ("exact", 200), ("nobody", 200), ("short", 502), ("long", 502),
+    ])
+    def test_h2_117_07(self, env, name, status):
+        r = env.curl_get(env.mkurl("https", "cgi", f"/cl.py/stricthead/{name}"),
+                         options=["-I"])
+        assert r.exit_code == 0
+        assert r.response["protocol"] == "HTTP/2"
+        assert r.response["status"] == status
+        if status == 200:
+            assert r.response["header"]["content-length"] == "5"
+        env.httpd_error_log.ignore_recent(
+            matches=[_STRICT_HEAD])
 
     # a Content-Length with leading zeros is sent as its canonical number
     def test_h2_117_08(self, env):
