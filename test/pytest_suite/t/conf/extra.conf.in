@@ -859,6 +859,16 @@ LimitRequestFields    32
                 SetHandler form-login-handler
                 Require all granted
             </Location>
+            Alias /authz/form-inline @DocumentRoot@
+            <Location /authz/form-inline>
+                AuthFormProvider file
+                AuthType Form
+                AuthUserFile form1
+                AuthName form1
+                Session On
+                SessionCookieName session path=/
+                Require valid-user
+            </Location>
         </IfModule>
         </IfModule>
        SetEnvIf X-Allowed "yes" allowed
