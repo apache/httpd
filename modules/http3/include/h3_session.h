@@ -19,6 +19,7 @@
 
 #include <httpd.h>
 
+#include <apr_file_io.h>
 #include <apr_hash.h>
 #include <apr_pools.h>
 #include <apr_thread_cond.h>
@@ -113,6 +114,12 @@ struct h3_stream
     size_t request_body_offset;
     size_t request_body_capacity;
     int request_body_overflow;
+
+    /* Set once the body has grown past H3RequestBodySpoolSize: request_body_len
+     * bytes then live in this file instead of (or in addition to) request_body. */
+    apr_file_t* request_body_file;
+    /* A temp file could not be created; keep using the in-memory buffer. */
+    int request_body_spool_disabled;
 
     int malformed;
     int skip_ngh3_read;

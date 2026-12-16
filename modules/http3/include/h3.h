@@ -45,6 +45,11 @@
 #define H3_MAX_REQUEST_BODY_SIZE_DEFAULT (10 * 1024 * 1024)
 #define H3_MAX_REQUEST_BODY_SIZE_MAX (1024UL * 1024 * 1024)
 
+/* Bytes of a request body kept in memory before spooling the rest to a temp
+ * file; comparable in spirit to nginx's client_body_buffer_size. */
+#define H3_REQUEST_BODY_SPOOL_SIZE_DEFAULT (256 * 1024)
+#define H3_REQUEST_BODY_SPOOL_SIZE_MAX (64UL * 1024 * 1024)
+
 /* An explicit H3MaxResponseBodySize switches to bounded whole-response buffering. */
 #define H3_MAX_RESPONSE_BODY_SIZE_DEFAULT ((apr_size_t) - 1)
 #define H3_MAX_RESPONSE_BODY_SIZE_MAX (2UL * 1024 * 1024 * 1024)

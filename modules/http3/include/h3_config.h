@@ -43,6 +43,7 @@ struct h3_server_conf
     apr_uint32_t h3_max_connections;
     apr_size_t h3_stream_buffer_size;
     apr_size_t h3_max_request_body_size;
+    apr_size_t h3_request_body_spool_size;
     apr_size_t h3_max_response_body_size;
     h3_tri_flag h3_alt_svc;
     h3_tri_flag h3_address_validation;

@@ -19,6 +19,8 @@
 #include <http_config.h>
 #include <http_log.h>
 
+#include <apr_file_info.h>
+#include <apr_file_io.h>
 #include <apr_pools.h>
 #include <apr_strings.h>
 #include <apr_tables.h>
@@ -153,6 +155,55 @@ int on_end_headers(nghttp3_conn* conn H3_UNUSED, int64_t stream_id H3_UNUSED, in
     return 0;
 }
 
+/* Switch a stream from the in-memory body buffer to a spool file once the body
+ * would grow past H3RequestBodySpoolSize, so per-connection memory stays
+ * bounded regardless of how large the eventual body turns out to be. The bytes
+ * already buffered are written out first, so the file ends up holding the
+ * whole body from offset 0. On failure the stream keeps using the in-memory
+ * buffer; H3MaxRequestBodySize still caps how large that can grow.
+ */
+static void spool_request_body(h3_stream* stream)
+{
+    const char* temp_dir;
+    char* template;
+    apr_file_t* f = NULL;
+    apr_status_t rv = apr_temp_dir_get(&temp_dir, stream->pool);
+    if (rv == APR_SUCCESS)
+    {
+        rv = apr_filepath_merge(&template, temp_dir, "h3body.XXXXXX", APR_FILEPATH_NATIVE, stream->pool);
+    }
+    if (rv == APR_SUCCESS)
+    {
+        /* flags 0 asks for APR's default temp-file flags, which include
+         * APR_FOPEN_DELONCLOSE: the file is removed as soon as it is closed,
+         * which apr_pool_destroy(stream->pool) does on every teardown path. */
+        rv = apr_file_mktemp(&f, template, 0, stream->pool);
+    }
+    if (rv != APR_SUCCESS)
+    {
+        ap_log_error(APLOG_MARK, APLOG_ERR, rv, stream->session->s,
+                     "HTTP/3 stream %" APR_INT64_T_FMT ": could not create request body spool file; keeping the body in memory",
+                     stream->stream_id);
+        stream->request_body_spool_disabled = 1;
+        return;
+    }
+    if (stream->request_body_len > 0)
+    {
+        apr_size_t written = 0;
+        rv = apr_file_write_full(f, stream->request_body, stream->request_body_len, &written);
+        if (rv != APR_SUCCESS)
+        {
+            ap_log_error(APLOG_MARK, APLOG_ERR, rv, stream->session->s,
+                         "HTTP/3 stream %" APR_INT64_T_FMT ": could not spool the buffered request body to disk",
+                         stream->stream_id);
+            apr_file_close(f);
+            stream->request_body_spool_disabled = 1;
+            return;
+        }
+    }
+    stream->request_body_file = f;
+}
+
 int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t* data, size_t datalen, void* user_data H3_UNUSED, void* stream_user_data)
 {
     h3_stream* stream = stream_user_data;
@@ -175,6 +226,28 @@ int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t*
                      stream_id, conf->h3_max_request_body_size);
         return 0;
     }
+
+    if (!stream->request_body_file && !stream->request_body_spool_disabled && stream->request_body_len + datalen > conf->h3_request_body_spool_size)
+    {
+        spool_request_body(stream);
+    }
+
+    if (stream->request_body_file)
+    {
+        apr_size_t written = 0;
+        apr_status_t rv = apr_file_write_full(stream->request_body_file, data, datalen, &written);
+        if (rv != APR_SUCCESS)
+        {
+            ap_log_error(APLOG_MARK, APLOG_ERR, rv, stream->session->s,
+                         "HTTP/3 stream %" APR_INT64_T_FMT ": write to request body spool file failed; discarding the request",
+                         stream_id);
+            stream->request_body_overflow = 1;
+            return 0;
+        }
+        stream->request_body_len += datalen;
+        return 0;
+    }
+
     /* Grow the body buffer using a doubling strategy to avoid O(n^2) copies. */
     size_t needed = stream->request_body_len + datalen;
     if (needed > stream->request_body_capacity)
@@ -184,9 +257,9 @@ int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t*
         {
             new_cap *= 2;
         }
-        if (new_cap > conf->h3_max_request_body_size)
+        if (new_cap > conf->h3_request_body_spool_size)
         {
-            new_cap = conf->h3_max_request_body_size;
+            new_cap = conf->h3_request_body_spool_size;
         }
         uint8_t* grown = apr_palloc(stream->pool, new_cap);
         if (stream->request_body_len)
