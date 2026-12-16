@@ -257,7 +257,12 @@ int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t*
         {
             new_cap *= 2;
         }
-        if (new_cap > conf->h3_request_body_spool_size)
+        /* Once spooling is permanently disabled (temp file creation or write
+         * failed), this is the only growth path left, so the cap must allow
+         * up to H3MaxRequestBodySize, already enforced above; clamping to
+         * H3RequestBodySpoolSize here would allocate less than `needed` and
+         * the memcpy below would overflow it. */
+        if (!stream->request_body_spool_disabled && new_cap > conf->h3_request_body_spool_size)
         {
             new_cap = conf->h3_request_body_spool_size;
         }

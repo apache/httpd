@@ -154,12 +154,15 @@ def h3root():
     return root
 
 
-@pytest.fixture(scope="package")
-def h3server(h3root, tmp_path_factory):
-    instroot = str(tmp_path_factory.mktemp("h3"))
+def _make_instroot(tmp_path_factory, name="h3"):
+    instroot = str(tmp_path_factory.mktemp(name))
     for d in ("logs", "htdocs/upload", "conf/certs"):
         os.makedirs(os.path.join(instroot, d), exist_ok=True)
+    return instroot
 
+
+def _write_conf(h3root, instroot, port, spool_line="H3RequestBodySpoolSize 65536",
+                 max_body_size=20971520):
     crt = os.path.join(instroot, "conf/certs/localhost.crt")
     key = os.path.join(instroot, "conf/certs/localhost.key")
     subprocess.run(
@@ -168,9 +171,7 @@ def h3server(h3root, tmp_path_factory):
          "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"],
         capture_output=True, check=True, timeout=30)
 
-    port = _free_port_pair()
     conf = os.path.join(instroot, "h3test.conf")
-    spool_line = "" if os.environ.get("H3_TEST_NO_SPOOL_DIRECTIVE") else "H3RequestBodySpoolSize 65536"
     with open(conf, "w") as f:
         f.write(f"""\
 ServerRoot "{h3root}"
@@ -198,7 +199,7 @@ CoreDumpDirectory "{instroot}/logs"
 
 H3Port {port}
 H3IdleTimeout 5
-H3MaxRequestBodySize 20971520
+H3MaxRequestBodySize {max_body_size}
 {spool_line}
 
 SSLEngine on
@@ -221,12 +222,18 @@ Alias /upload "{instroot}/htdocs/upload"
     Require all granted
 </Directory>
 """)
+    return conf
 
+
+def _start_httpd(h3root, instroot, conf, port, extra_env=None):
     httpd = os.path.join(h3root, "bin", "httpd")
     check = subprocess.run([httpd, "-f", conf, "-t"], capture_output=True, text=True)
     assert check.returncode == 0, f"config check failed: {check.stderr}"
 
-    proc = subprocess.Popen([httpd, "-f", conf, "-DFOREGROUND"])
+    env = os.environ.copy()
+    if extra_env:
+        env.update(extra_env)
+    proc = subprocess.Popen([httpd, "-f", conf, "-DFOREGROUND"], env=env)
     inst = H3Instance(instroot, port)
     inst.proc = proc
 
@@ -247,5 +254,72 @@ Alias /upload "{instroot}/htdocs/upload"
 
 
 @pytest.fixture(scope="package")
+def h3server(h3root, tmp_path_factory):
+    instroot = _make_instroot(tmp_path_factory)
+    port = _free_port_pair()
+    spool_line = "" if os.environ.get("H3_TEST_NO_SPOOL_DIRECTIVE") else "H3RequestBodySpoolSize 65536"
+    conf = _write_conf(h3root, instroot, port, spool_line=spool_line)
+    return _start_httpd(h3root, instroot, conf, port)
+
+
+@pytest.fixture(scope="package")
 def env(h3server):
     return Env(h3server)
+
+
+@pytest.fixture(scope="session")
+def mktemp_fail_shim(tmp_path_factory):
+    """Build an LD_PRELOAD shim that makes mkstemp()/mkostemp() (and their
+    64-bit variants) fail with ENOSPC, but only for apr_file_mktemp()'s own
+    "h3body.XXXXXX" spool-file template; every other caller, including the
+    rest of httpd's own temp-file use, passes through untouched. Lets a test
+    force spool_request_body()'s apr_file_mktemp() failure path on demand,
+    without needing to exhaust or break a real filesystem.
+    """
+    src = tmp_path_factory.mktemp("shim") / "h3mktempfail.c"
+    so = src.with_suffix(".so")
+    src.write_text("""\
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <string.h>
+
+static int should_fail(const char *template)
+{
+    const char *base = strrchr(template, '/');
+    base = base ? base + 1 : template;
+    return strncmp(base, "h3body.", 7) == 0;
+}
+
+#define WRAP(name, params, args) \\
+    int name params { \\
+        if (should_fail(tmpl)) { errno = ENOSPC; return -1; } \\
+        static int (*real) params = NULL; \\
+        if (!real) real = (int (*) params)dlsym(RTLD_NEXT, #name); \\
+        return real args; \\
+    }
+
+WRAP(mkstemp, (char *tmpl), (tmpl))
+WRAP(mkstemp64, (char *tmpl), (tmpl))
+WRAP(mkostemp, (char *tmpl, int flags), (tmpl, flags))
+WRAP(mkostemp64, (char *tmpl, int flags), (tmpl, flags))
+""")
+    subprocess.run(["gcc", "-shared", "-fPIC", "-Wall", "-Wextra",
+                    "-o", str(so), str(src), "-ldl"],
+                   capture_output=True, check=True, timeout=30)
+    return str(so)
+
+
+@pytest.fixture
+def h3server_mktemp_fails(h3root, tmp_path_factory, mktemp_fail_shim):
+    """A dedicated, function-scoped instance (not the shared package-scoped
+    h3server) with LD_PRELOAD forcing every request body's spool file
+    creation to fail, so request bodies always take the in-memory fallback
+    path regardless of size."""
+    instroot = _make_instroot(tmp_path_factory, "h3mktempfail")
+    port = _free_port_pair()
+    conf = _write_conf(h3root, instroot, port, max_body_size=20971520)
+    inst = _start_httpd(h3root, instroot, conf, port,
+                         extra_env={"LD_PRELOAD": mktemp_fail_shim})
+    yield inst
+    inst.stop()
