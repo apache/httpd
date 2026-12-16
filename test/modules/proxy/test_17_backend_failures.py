@@ -11,8 +11,15 @@ import pytest
 
 from pyhttpd.conf import HttpdConf
 from .backend_fakers import (AjpBackend, FcgiAnswer, FcgiBackend, HttpBackend,
-                             MODE_ANSWER, http_request, script_output)
+                             MODE_ANSWER, MODE_EARLY, http_request,
+                             script_output)
 
+# The response headers of a FastCGI backend that fails after sending them:
+# none of them may reach the client.
+_FIRST_HEADERS = (b"Content-Type: text/x-first\r\n"
+                  b"Set-Cookie: first=1\r\n"
+                  b"X-First: 1\r\n"
+                  b"\r\n")
 _ERROR_HEADERS = [("Content-Type", "text/x-first"),
                   ("Set-Cookie", "first=1"),
                   ("X-First", "1")]
@@ -30,6 +37,14 @@ def _error_answer(uri):
                                         b"backend-body"), MODE_ANSWER)
     return FcgiAnswer(script_output("404 Not Found", _ERROR_HEADERS,
                                     b"backend-body"), MODE_ANSWER)
+
+
+def _wait(event):
+    assert event.wait(10)
+
+
+def _ok(done):
+    assert done
 
 
 @pytest.fixture(scope="module")
@@ -108,6 +123,11 @@ def backends(env):
                 "  ErrorDocument 404 \"errdoc-404\"",
                 "</Location>",
             ])
+        if env.has_shared_module("proxy_fcgi"):
+            b.fcgi_early = FcgiBackend("127.0.0.1",
+                                       FcgiAnswer(_FIRST_HEADERS, MODE_EARLY))
+            fakers.append(b.fcgi_early)
+            conf.add(f"ProxyPass /fcgi/ fcgi://127.0.0.1:{b.fcgi_early.port}/")
         conf.end_vhost()
         conf.install()
         for faker in fakers:
@@ -205,3 +225,37 @@ class TestFcgiErrorOverride:
         assert "x-first" not in r.response["header"]
         assert r.response["header"]["www-authenticate"] \
             == 'Basic realm="a", Digest realm="b"'
+
+
+class TestFcgiFailedHeaders:
+    """A request that fails (here, a malformed chunked body) after the FastCGI
+    backend sent its response headers: the error response carries none of
+    them."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_fcgi"),
+                    "mod_proxy_fcgi not available", dep="mod_proxy_fcgi",
+                    detected=f"no mod_proxy_fcgi.so in {env.libexec_dir}")
+
+    def test_proxy_17_08_bad_chunk_after_headers(self, env, backends):
+        # The last chunk size is invalid, sent once the backend sent its
+        # headers, and after two good chunks that the proxy forwarded to the
+        # backend: one of its loops, which reads the backend's headers along
+        # with the body, is done by then, so that the failing read of the
+        # body comes after the headers.
+        early = backends.fcgi_early
+        r = http_request(env.http_port, f"test1.{env.http_tld}", "/fcgi/x",
+                         method="POST",
+                         headers={"Transfer-Encoding": "chunked"},
+                         parts=[b"5\r\nhello\r\n",
+                                lambda: _wait(early.headers_sent),
+                                b"5\r\nworld\r\n",
+                                lambda: _ok(early.wait_stdin(10)),
+                                b"5\r\nworld\r\n",
+                                lambda: _ok(early.wait_stdin(15)),
+                                b"zz\r\n"])
+        env.httpd_error_log.ignore_recent(lognos=["AH01075"])
+        assert r.status == 400
+        assert "x-first" not in r.headers
+        assert "set-cookie" not in r.headers
