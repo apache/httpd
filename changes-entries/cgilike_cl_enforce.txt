@@ -1,0 +1,5 @@
+  *) core, mod_cgi, mod_cgid: Keep the Content-Length response header
+     supplied by a script and make the body sent match it. The new
+     ap_cgilike_drop_cl variable can be set to remove it instead, as done by
+     default since 2.4.59. The ap_trust_cgilike_cl variable is obsolete and
+     has no effect. [Maya Echtinaw, Yann Ylavic]
