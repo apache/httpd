@@ -5,6 +5,9 @@ start() and counts the requests it served ("requests"):
 
 - HttpBackend: answers every request with a fixed HTTP response (status,
   headers and body), such as an HTTP server or a uWSGI backend sends.
+- FcgiBackend: a configurable FastCGI backend (FcgiAnswer: what to answer, by
+  request URI, and how: the whole response), with optional keep-alive
+  connections.
 - AjpBackend: an AJP13 backend answering a fixed response.
 
 RawClient and http_request() send raw HTTP/1.1 requests and return the status,
@@ -12,8 +15,11 @@ every header line (repeated headers kept apart, unlike curl's) and the body.
 """
 import socket
 import struct
+import threading
 
 from .env import TCPFaker
+from .fcgi_faker import (FCGI_END_REQUEST, FCGI_PARAMS, FCGI_STDIN,
+                         FCGI_STDOUT, _parse_params, _record)
 
 
 class Backend(TCPFaker):
@@ -44,6 +50,105 @@ class HttpBackend(Backend):
         if not any(n.lower() == "content-length" for n, _ in self.headers):
             head += f"Content-Length: {len(self.body)}\r\n"
         return (head + "\r\n").encode() + self.body
+
+
+MODE_ANSWER = "answer"  # the whole response, then the end of the request
+
+
+def script_output(status=None, headers=(), body=b""):
+    """The CGI-style output of a script: "Status:" line (if status is given,
+    e.g. "404 Not Found"), the headers (a list of (name, value)), the body."""
+    out = b""
+    if status:
+        out += f"Status: {status}\r\n".encode()
+    out += b"".join(f"{n}: {v}\r\n".encode() for n, v in headers)
+    return out + b"\r\n" + body
+
+
+class FcgiAnswer:
+    """What a FcgiBackend answers a request with: the script output, and the
+    mode (MODE_*) to send it with."""
+
+    def __init__(self, output, mode):
+        self.output = output
+        self.mode = mode
+
+
+class FcgiBackend(Backend):
+    """A FastCGI backend (responder role). behavior is a FcgiAnswer for every
+    request, or a function of the REQUEST_URI returning one. A connection is
+    closed after its response unless keepalive is set, in which case the
+    requests of a connection are served until the client closes it.
+
+    requests, uris and params record the requests.
+    """
+
+    def __init__(self, host, behavior, keepalive=False):
+        super().__init__(host)
+        self.behavior = behavior
+        self.keepalive = keepalive
+        self.connections = 0
+        self.uris = []
+        self.params = None
+
+    def _answer(self, params):
+        if callable(self.behavior):
+            return self.behavior(params.get("REQUEST_URI", ""))
+        return self.behavior
+
+    def _process(self):
+        while not self._done:
+            try:
+                c, _ = self._socket.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            threading.Thread(target=self._serve, args=(c,),
+                             daemon=True).start()
+
+    def _serve(self, c):
+        try:
+            self.connections += 1
+            self._serve_requests(c)
+        except OSError:
+            # the client reset the connection
+            pass
+        finally:
+            c.close()
+
+    def _serve_requests(self, c):
+        buf = b""
+        params_raw = b""
+        answer = None
+        while True:
+            data = c.recv(65536)
+            if not data:
+                return
+            buf += data
+            while len(buf) >= 8:
+                _, rtype, rid, clen, plen = struct.unpack_from("!BBHHBx", buf, 0)
+                if len(buf) < 8 + clen + plen:
+                    break
+                content = buf[8:8 + clen]
+                buf = buf[8 + clen + plen:]
+                if rtype == FCGI_PARAMS and clen:
+                    params_raw += content
+                elif rtype == FCGI_PARAMS:
+                    self.params = _parse_params(params_raw)
+                    params_raw = b""
+                    self.requests += 1
+                    self.uris.append(self.params.get("REQUEST_URI", ""))
+                    answer = self._answer(self.params)
+                elif rtype == FCGI_STDIN and not clen:
+                    if answer.mode == MODE_ANSWER:
+                        c.sendall(_record(FCGI_STDOUT, rid, answer.output)
+                                  + _record(FCGI_STDOUT, rid, b"")
+                                  + _record(FCGI_END_REQUEST, rid,
+                                            struct.pack("!IBxxx", 0, 0)))
+                        if not self.keepalive:
+                            c.shutdown(socket.SHUT_WR)
+                            return
 
 
 def _ajp_string(value):

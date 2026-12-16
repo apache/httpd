@@ -15,6 +15,7 @@
  */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "util_fcgi.h"
 #include "util_script.h"
 #include "ap_expr.h"
@@ -608,7 +609,9 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
                              request_rec *r, apr_pool_t *setaside_pool,
                              apr_uint16_t request_id, const char **err,
                              int *bad_request, int *has_responded,
-                             apr_bucket_brigade *input_brigade)
+                             apr_bucket_brigade *input_brigade,
+                             apr_table_t *orig_err_headers,
+                             const apr_table_t *saved_err_headers)
 {
     apr_bucket_brigade *ib, *ob;
     int seen_end_of_headers = 0, done = 0, ignore_body = 0;
@@ -1025,6 +1028,24 @@ recv_again:
     apr_brigade_destroy(ob);
 
     if (script_error_status != HTTP_OK) {
+        /* The scanner of the backend's headers merged them into
+         * r->err_headers_out, which would send them with the error response
+         * ProxyErrorOverride asks for: restore the table as it was before
+         * dispatch(), but for the challenge of a 401 which is meant to reach
+         * the client.
+         */
+        apr_table_t *challenges = NULL;
+
+        if (script_error_status == HTTP_UNAUTHORIZED) {
+            challenges = apr_table_make(r->pool, 1);
+            ap_proxy_table_add_all(challenges, r->err_headers_out, "WWW-Authenticate");
+        }
+        ap_proxy_restore_err_headers(r, orig_err_headers, saved_err_headers);
+        if (challenges && !apr_is_empty_table(challenges)) {
+            apr_table_unset(r->err_headers_out, "WWW-Authenticate");
+            ap_proxy_table_add_all(r->err_headers_out, challenges, NULL);
+        }
+
         ap_die(script_error_status, r); /* send ErrorDocument */
         *has_responded = 1;
     }
@@ -1054,6 +1075,8 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     const char *err;
     int bad_request = 0,
         has_responded = 0;
+    apr_table_t *orig_err_headers = r->err_headers_out;
+    apr_table_t *saved_err_headers;
 
     /* Step 1: Send AP_FCGI_BEGIN_REQUEST */
     rv = send_begin_request(conn, request_id);
@@ -1077,9 +1100,10 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     }
 
     /* Step 3: Read records from the back end server and handle them. */
+    saved_err_headers = apr_table_copy(r->pool, orig_err_headers);
     rv = dispatch(conn, conf, r, temp_pool, request_id,
                   &err, &bad_request, &has_responded,
-                  input_brigade);
+                  input_brigade, orig_err_headers, saved_err_headers);
     if (rv != APR_SUCCESS) {
         /* If the client aborted the connection during retrieval or (partially)
          * sending the response, don't return a HTTP_SERVICE_UNAVAILABLE, since

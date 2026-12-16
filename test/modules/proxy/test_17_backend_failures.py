@@ -10,11 +10,26 @@ from types import SimpleNamespace
 import pytest
 
 from pyhttpd.conf import HttpdConf
-from .backend_fakers import AjpBackend, HttpBackend, http_request
+from .backend_fakers import (AjpBackend, FcgiAnswer, FcgiBackend, HttpBackend,
+                             MODE_ANSWER, http_request, script_output)
 
+_ERROR_HEADERS = [("Content-Type", "text/x-first"),
+                  ("Set-Cookie", "first=1"),
+                  ("X-First", "1")]
 _TEXT = [("Content-Type", "text/plain")]
 _CHALLENGES = [("WWW-Authenticate", 'Basic realm="a"'),
                ("WWW-Authenticate", 'Digest realm="b"')]
+
+
+def _error_answer(uri):
+    """The FastCGI backend's answer: a 404, or a 401 with two challenges,
+    along with headers that must not reach the client."""
+    if uri.endswith("/401"):
+        return FcgiAnswer(script_output("401 Unauthorized",
+                                        _ERROR_HEADERS + _CHALLENGES,
+                                        b"backend-body"), MODE_ANSWER)
+    return FcgiAnswer(script_output("404 Not Found", _ERROR_HEADERS,
+                                    b"backend-body"), MODE_ANSWER)
 
 
 @pytest.fixture(scope="module")
@@ -81,6 +96,16 @@ def backends(env):
                 "<Location /uwsgi/>",
                 "  ProxyErrorOverride On",
                 "  ErrorDocument 503 \"errdoc-503\"",
+                "</Location>",
+            ])
+        if env.has_shared_module("proxy_fcgi"):
+            b.fcgi_error = FcgiBackend("127.0.0.1", _error_answer)
+            fakers.append(b.fcgi_error)
+            conf.add([
+                f"ProxyPass /fcgi-error/ fcgi://127.0.0.1:{b.fcgi_error.port}/",
+                "<Location /fcgi-error/>",
+                "  ProxyErrorOverride On",
+                "  ErrorDocument 404 \"errdoc-404\"",
                 "</Location>",
             ])
         conf.end_vhost()
@@ -152,3 +177,31 @@ class TestUwsgiErrorOverride:
             env.curl_get(env.mkurl("http", "test1", "/uwsgi/y"))
         assert backends.uwsgi_busy.requests >= 2
         assert backends.uwsgi_ok.requests >= 1
+
+
+class TestFcgiErrorOverride:
+    """ProxyErrorOverride handles the error status of a FastCGI backend: the
+    error response carries none of the backend's headers, but the challenge
+    of a 401."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_fcgi"),
+                    "mod_proxy_fcgi not available", dep="mod_proxy_fcgi",
+                    detected=f"no mod_proxy_fcgi.so in {env.libexec_dir}")
+
+    def test_proxy_17_06_errordocument_no_backend_headers(self, env, backends):
+        r = env.curl_get(env.mkurl("http", "test1", "/fcgi-error/404"))
+        assert r.response["status"] == 404
+        assert r.response["body"] == b"errdoc-404"
+        assert "set-cookie" not in r.response["header"]
+        assert "x-first" not in r.response["header"]
+
+    def test_proxy_17_07_canned_challenge_only(self, env, backends):
+        r = env.curl_get(env.mkurl("http", "test1", "/fcgi-error/401"))
+        assert r.response["status"] == 401
+        assert b"backend-body" not in r.response["body"]
+        assert "set-cookie" not in r.response["header"]
+        assert "x-first" not in r.response["header"]
+        assert r.response["header"]["www-authenticate"] \
+            == 'Basic realm="a", Digest realm="b"'
