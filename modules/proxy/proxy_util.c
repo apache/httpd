@@ -4379,6 +4379,53 @@ PROXY_DECLARE(int) ap_proxy_should_override(proxy_dir_conf *conf, int code)
                                  code);
 }
 
+typedef struct {
+    apr_table_t *to;
+    int count;
+} proxy_table_add_t;
+
+static int proxy_table_add_cb(void *data, const char *key, const char *val)
+{
+    proxy_table_add_t *add = data;
+
+    apr_table_add(add->to, key, val);
+    add->count++;
+    return 1;
+}
+
+static int proxy_table_add_all(apr_table_t *dst, const apr_table_t *src, const char *key)
+{
+    proxy_table_add_t add;
+
+    add.to = dst;
+    add.count = 0;
+    apr_table_do(proxy_table_add_cb, &add, src, key, NULL);
+    return add.count;
+}
+
+PROXY_DECLARE(int) ap_proxy_keep_challenges(request_rec *r)
+{
+    const char *wa = "WWW-Authenticate";
+
+    if (!apr_table_get(r->headers_out, wa)) {
+        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01109)
+                      "origin server sent 401 without WWW-Authenticate header");
+        return 0;
+    }
+
+    /* A 401 can carry several challenges (e.g. Negotiate and Basic), each in
+     * its own header, which the client chooses from: all of them must reach
+     * it, not only the first one that apr_table_get() returns.
+     */
+    apr_table_unset(r->err_headers_out, wa);
+    return proxy_table_add_all(r->err_headers_out, r->headers_out, wa);
+}
+
+PROXY_DECLARE(int) ap_proxy_table_add_all(apr_table_t *dst, const apr_table_t *src, const char *key)
+{
+    return proxy_table_add_all(dst, src, key);
+}
+
 PROXY_DECLARE(void) ap_proxy_fill_error_brigade(request_rec *r, int status,
                                                 apr_bucket_brigade *bb,
                                                 int eoc)

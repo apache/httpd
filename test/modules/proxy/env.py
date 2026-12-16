@@ -23,22 +23,41 @@ class TCPFaker:
         self._done = False
         self._request = None
 
+    # Whether each connection is served in a thread of its own, for a
+    # backend that serves a connection for as long as its peer keeps it open
+    # not to hold up the others.
+    threaded = False
+
+    @property
+    def port(self):
+        """The port bound to (after bind() or start() when 0 was asked)."""
+        return self._port
+
+    def bind(self):
+        """Bind the socket, if not done yet: with port 0, to a free port that
+        is then known as port, before the faker is started."""
+        if self._socket is None:
+            self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self._socket.bind((self._host, self._port))
+            self._port = self._socket.getsockname()[1]
+
     def start(self):
         def process():
             self._socket.listen(1)
             self._socket.settimeout(0.5)
             self._process()
 
-        self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._socket.bind((self._host, self._port))
+        self.bind()
         self._thread = Thread(target=process, daemon=True)
         self._thread.start()
 
     def stop(self):
         self._done = True
-        self._thread.join(timeout=5)
-        self._socket.close()
+        if self._thread:
+            self._thread.join(timeout=5)
+        if self._socket:
+            self._socket.close()
 
     def _make_response(self, data):
         return """HTTP/1.1 200 OK
@@ -47,15 +66,22 @@ Content-Length: 5
 
 Hello""".encode()
     
+    def _serve_connection(self, c, read_buffer):
+        try:
+            self._handle_connection(c, read_buffer)
+        finally:
+            c.close()
+
     def _process(self):
         _read_buffer = 8192 if sys.platform == "win32" else 4096
         while not self._done:
             try:
                 c, client_address = self._socket.accept()
-                try:
-                    self._handle_connection(c, _read_buffer)
-                finally:
-                    c.close()
+                if self.threaded:
+                    Thread(target=self._serve_connection,
+                           args=(c, _read_buffer), daemon=True).start()
+                else:
+                    self._serve_connection(c, _read_buffer)
             except socket.timeout:
                 pass
             except ConnectionAbortedError:
