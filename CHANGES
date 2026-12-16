@@ -1,6 +1,11 @@
                                                          -*- coding: utf-8 -*-
 Changes with Apache 2.5.1
 
+  *) core: Add ap_palloc_array() and ap_pcalloc_array(), pool array
+     allocation helpers that check the element count * element size
+     product for overflow, and use them for the HTTP/2 header vector
+     and LDAP attribute value allocations.  [gofur triad]
+
   *) mpm_event, mpm_worker, mpm_winnt, mpm_prefork, mpm_motorz: Added optional
      functions to account for connections managed outside the MPM accept loop
      (e.g., UDP).
