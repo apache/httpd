@@ -478,24 +478,29 @@ static int set_cookie_doo_doo(void *v, const char *key, const char *val)
 #define HTTP_UNSET (-HTTP_OK)
 #define SCRIPT_LOG_MARK  __FILE__,__LINE__,module_index
 
-AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
-                                       int (*getsfunc) (char *, int, void *),
-                                       void *getsfunc_data,
-                                       int module_index)
+/* Copy the line that caused an error to the caller's buffer, if any */
+static void scan_script_error_line(const ap_scan_script_params_t *params, const char *line)
+{
+    if (params->errbuf && params->errbuf_size) {
+        apr_cpystrn(params->errbuf, line, params->errbuf_size);
+    }
+}
+
+static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int, void *),
+                                   void *getsfunc_data, const ap_scan_script_params_t *params)
 {
     char x[MAX_STRING_LEN];
-    char *w, *l;
+    char *w = x, *l;
     apr_size_t p;
     int cgi_status = HTTP_UNSET;
     apr_table_t *merge;
     apr_table_t *cookie_table;
+    int module_index = params->module_index;
     int trace_log = APLOG_R_MODULE_IS_LEVEL(r, module_index, APLOG_TRACE1);
     int first_header = 1;
 
-    if (buffer) {
-        *buffer = '\0';
-    }
-    w = buffer ? buffer : x;
+    *w = '\0';
+    scan_script_error_line(params, w);
 
     /* temporary place to hold headers to merge in later */
     merge = apr_table_make(r->pool, 10);
@@ -520,6 +525,7 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "%s: %s", msg,
                           apr_filepath_name_get(r->filename));
+            scan_script_error_line(params, w);
             return HTTP_INTERNAL_SERVER_ERROR;
         }
         else if (rv == -1) {
@@ -527,6 +533,7 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "Script timed out before returning headers: %s",
                           apr_filepath_name_get(r->filename));
+            scan_script_error_line(params, w);
             return HTTP_GATEWAY_TIME_OUT;
         }
 
@@ -629,8 +636,9 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "malformed header from script '%s': Bad header: %.30s",
                           apr_filepath_name_get(r->filename), w);
+            scan_script_error_line(params, w);
 
-            if (!buffer) {
+            if (!(params->flags & AP_SCAN_SCRIPT_NO_SOAK)) {
                 /* Soak up all the script output - may save an outright kill */
                 while ((*getsfunc)(w, MAX_STRING_LEN - 1, getsfunc_data) > 0) {
                     continue;
@@ -677,7 +685,13 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             apr_table_set(r->headers_out, w, l);
         }
         else if (!ap_cstr_casecmp(w, "Content-Length")) {
-            apr_table_set(r->headers_out, w, l);
+            if (params->flags & AP_SCAN_SCRIPT_CGILIKE) {
+                /* Each one is checked by ap_cgilike_setup_content_length() */
+                apr_table_add(r->headers_out, w, l);
+            }
+            else {
+                apr_table_set(r->headers_out, w, l);
+            }
         }
         else if (!ap_cstr_casecmp(w, "Content-Range")) {
             apr_table_set(r->headers_out, w, l);
@@ -749,6 +763,23 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
     }
     /* never reached - we leave this function within the while loop above */
     return OK;
+}
+
+AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
+                                       int (*getsfunc) (char *, int, void *),
+                                       void *getsfunc_data,
+                                       int module_index)
+{
+    ap_scan_script_params_t params = { 0 };
+
+    params.module_index = module_index;
+    if (buffer) {
+        /* The caller logs the line and the rest of the output itself */
+        params.errbuf = buffer;
+        params.errbuf_size = MAX_STRING_LEN;
+        params.flags |= AP_SCAN_SCRIPT_NO_SOAK;
+    }
+    return scan_script_header_core(r, getsfunc, getsfunc_data, &params);
 }
 
 AP_DECLARE(int) ap_scan_script_header_err_core(request_rec *r, char *buffer,
@@ -841,6 +872,12 @@ AP_DECLARE(int) ap_scan_script_header_err_brigade_ex(request_rec *r,
 {
     return ap_scan_script_header_err_core_ex(r, buffer, getsfunc_BRIGADE, bb,
                                              module_index);
+}
+
+AP_DECLARE(int) ap_scan_script_headers_brigade(request_rec *r, apr_bucket_brigade *bb,
+                                               const ap_scan_script_params_t *params)
+{
+    return scan_script_header_core(r, getsfunc_BRIGADE, bb, params);
 }
 
 

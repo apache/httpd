@@ -254,6 +254,51 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
                                         int (*getsfunc) (char *, int, void *),
                                         void *getsfunc_data, int module_index);
 
+/**
+ * Parameters of ap_scan_script_headers_brigade(), zero-initialized by the
+ * caller.
+ */
+typedef struct {
+    /** AP_SCAN_SCRIPT_* flags */
+    unsigned int flags;
+    /** The module index to be used for logging (APLOG_MODULE_INDEX) */
+    int module_index;
+    /** If not NULL, receives the (truncated) header line that caused an
+     * error, as a NUL-terminated string of at most errbuf_size bytes (an
+     * empty string if no line did)
+     */
+    char *errbuf;
+    /** The size of errbuf */
+    apr_size_t errbuf_size;
+} ap_scan_script_params_t;
+
+/** Add each Content-Length line of the script to the headers out (rather
+ * than keep the last one), for the caller to check them (to refuse a
+ * repeated one, for instance)
+ */
+#define AP_SCAN_SCRIPT_CGILIKE (1u << 0)
+/** On error, leave the rest of the script's output unread (for the caller
+ * to read or log it), rather than read and discard it
+ */
+#define AP_SCAN_SCRIPT_NO_SOAK (1u << 1)
+
+/**
+ * Read headers output from a script, ensuring that the output is valid.  If
+ * the output is valid, then the headers are added to the headers out of the
+ * current request. If the request method is GET or HEAD and the script's
+ * response will not meet the request's HTTP conditions, a conditional status
+ * code is returned.
+ * @param r The current request
+ * @param bb The brigade from which to read
+ * @param params The parameters of the scan, see ap_scan_script_params_t
+ * @return OK on success, HTTP_INTERNAL_SERVER_ERROR or other 5xx status
+ *         code on failure, or a conditional status code (HTTP_NOT_MODIFIED or
+ *         HTTP_PRECONDITION_FAILED) to indicate that the script's response does
+ *         not meet the request's conditions
+ */
+AP_DECLARE(int) ap_scan_script_headers_brigade(request_rec *r, apr_bucket_brigade *bb,
+                                               const ap_scan_script_params_t *params);
+
 
 /**
  * Parse query args for the request and store in a new table allocated
