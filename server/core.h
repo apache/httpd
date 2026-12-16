@@ -33,6 +33,12 @@ typedef struct conn_config_t {
     apr_socket_t *socket;
 } conn_config_t;
 
+/**
+ * The output filter used by ap_cgilike_setup_content_length() to make
+ * the body sent match the Content-Length (server/util_script.c).
+ */
+apr_status_t ap_cgilike_cl_filter(ap_filter_t *f, apr_bucket_brigade *bb);
+
 #endif /* CORE_H */
 /** @} */
 

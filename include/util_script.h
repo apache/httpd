@@ -273,8 +273,8 @@ typedef struct {
 } ap_scan_script_params_t;
 
 /** Add each Content-Length line of the script to the headers out (rather
- * than keep the last one), for the caller to check them (to refuse a
- * repeated one, for instance)
+ * than keep the last one), for ap_cgilike_setup_content_length() to refuse
+ * a repeated one
  */
 #define AP_SCAN_SCRIPT_CGILIKE (1u << 0)
 /** On error, leave the rest of the script's output unread (for the caller
@@ -310,7 +310,52 @@ AP_DECLARE(int) ap_scan_script_headers_brigade(request_rec *r, apr_bucket_brigad
  */
 AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
 
+/** Obsolete: this variable has no effect, the Content-Length supplied by a
+ * CGI-like script is kept and enforced unless AP_CGILIKE_DROP_CL_ENVVAR is
+ * set, see ap_cgilike_setup_content_length().
+ */
 #define AP_TRUST_CGILIKE_CL_ENVVAR "ap_trust_cgilike_cl"
+
+/** Variable asking that the Content-Length supplied by a CGI-like script be
+ * removed rather than enforced, see ap_cgilike_setup_content_length().
+ */
+#define AP_CGILIKE_DROP_CL_ENVVAR "ap_cgilike_drop_cl"
+
+/**
+ * Set up the handling of the Content-Length header of a response produced
+ * by a CGI-like script or backend, whose body is delimited by its own
+ * framing (end of the pipe or connection, FastCGI or AJP records...)
+ * rather than by the Content-Length it declares. Call it once the response's
+ * status and headers are final (in r->status and r->headers_out), and only
+ * for a response that sends the script's body, before any of it is passed
+ * down the filters.
+ *
+ * If r->headers_out has a Transfer-Encoding, both it and the Content-Length
+ * are removed (the core then frames the response by itself). In a
+ * subrequest, whose response is part of another one, for a status without
+ * a body (204 or 304), and if the AP_CGILIKE_DROP_CL_ENVVAR variable is set
+ * in r->subprocess_env (to any value), the Content-Length is removed: the
+ * core then determines the length (or the chunking) from the body actually
+ * sent. Otherwise the Content-Length in r->headers_out (each line of the
+ * script's header block with AP_SCAN_SCRIPT_CGILIKE, see
+ * ap_scan_script_headers_brigade()) is checked: an invalid value, or more
+ * than one line (whatever the values) is logged, removed, and
+ * HTTP_BAD_GATEWAY is returned. A valid one is kept, forwarded as its
+ * canonical number (without leading zeros nor trailing whitespace), and the
+ * body sent is made to match it: what exceeds it is discarded, and
+ * a body that ends short of it fails the response (with a 502 if nothing
+ * was sent yet, otherwise the connection is closed, or the HTTP/2 stream
+ * reset).
+ * For a HEAD request, the body (not sent) may be missing or of the
+ * Content-Length, otherwise it is logged and the source of the response
+ * fails (not reused), while the response is sent.
+ * @param r The current request
+ * @return OK, or HTTP_BAD_GATEWAY if the Content-Length is not valid (the
+ *         error is logged already): the caller must then fail the response
+ *         with this status, not send the script's body, and not reuse its
+ *         source (e.g. a backend connection)
+ */
+AP_DECLARE(int) ap_cgilike_setup_content_length(request_rec *r);
 
 #ifdef __cplusplus
 }
