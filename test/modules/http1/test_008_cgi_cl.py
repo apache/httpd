@@ -5,9 +5,12 @@ values) fails the response at once with a 502; with the 'ap_cgilike_drop_cl' var
 Content-Length is removed and the core works out the length from the body
 sent. The obsolete 'ap_trust_cgilike_cl' variable has no effect, whatever
 its value (the "enforce" and "trust" modes below set it to "enforce" and
-"1").
+"1"). A chunked body is decoded; one that is not validly chunked fails the
+response, unless the 'ap_cgilike_drop_te' variable is set: then the body is
+passed as is, not decoded.
 """
 
+import gzip
 import http.client
 import os
 import re
@@ -24,6 +27,7 @@ _SHORT = r".*response body is 5 bytes short of its Content-Length.*"
 _INVALID = r".*invalid or repeated Content-Length in the response.*"
 _STRICT_HEAD = (r".*response body to a HEAD request (exceeds|is 5 bytes "
                 r"short of) its Content-Length.*")
+_TE_INVALID = r".*invalid chunked response body.*"
 _WARN_OR_WORSE = r"\[[^:\]]+:(warn|error|crit|alert|emerg)\]"
 _BIG_LENGTH = 32 * 1024 * 1024
 _BIG_CHUNK = bytes(range(256)) * 256
@@ -73,14 +77,21 @@ class TestCgiContentLength:
             f"ScriptLog {cls.script_log(env)}",
             # where the script creates the file named by its query string
             f"SetEnv CL_DONE_DIR {env.gen_dir}",
+            'SetEnvIf Request_URI "^/cl\\.py/dropte/" '
+            'ap_cgilike_drop_te=1',
+            '<Location "/cl.py/deflate/">',
+            '  SetOutputFilter DEFLATE',
+            '</Location>',
         ]
         docs = os.path.join(env.gen_dir, "cgi-cl-docs")
         os.makedirs(docs, exist_ok=True)
         if env.has_shared_module("include"):
             # pages including the script's responses (subrequests)
-            for name in ("exact", "short", "long", "invalid", "dupdiff"):
+            for name in ("exact", "short", "long", "invalid", "dupdiff",
+                         "chunked"):
+                mode = "enforce"
                 with open(os.path.join(docs, f"{name}.shtml"), "w") as fd:
-                    fd.write(f'before <!--#include virtual="/cl.py/enforce/'
+                    fd.write(f'before <!--#include virtual="/cl.py/{mode}/'
                              f'{name}" --> after')
             extras.extend([
                 f"Alias /ssi/ {docs}/",
@@ -295,6 +306,22 @@ class TestCgiContentLength:
         c.close()
         assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
 
+    # a chunked body is not decoded in a subrequest (the script's
+    # Transfer-Encoding is removed), and the page is served whole
+    def test_h1_008_25(self, env):
+        env.require(env.has_shared_module("include"),
+                    "mod_include not available", dep="mod_include",
+                    detected=f"no mod_include.so in {env.libexec_dir}")
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, "/ssi/chunked.shtml")
+        assert r.status == 200
+        assert r.read() == (b"before 5\r\nHello\r\n6\r\n World\r\n0\r\n\r\n"
+                            b" after")
+        self.assert_next_ok(env, c)
+        c.close()
+        assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
+
     # an as-is file's differing Content-Length lines are not checked: the
     # last one is sent
     def test_h1_008_18(self, env):
@@ -448,17 +475,44 @@ class TestCgiContentLength:
         self.assert_next_ok(env, c)
         c.close()
 
-    # whether ap_cgilike_drop_cl is set or not, a script sending a
-    # Transfer-Encoding gets a 502
-    @pytest.mark.parametrize("mode", ["default", "enforce", "drop", "trust"])
+    # whether ap_cgilike_drop_cl is set or not, a body that is not chunked
+    # (despite "Transfer-Encoding: chunked", along with a Content-Length that
+    # is removed) fails the response, unless ap_cgilike_drop_te is set: then
+    # it is passed as is
+    @pytest.mark.parametrize("mode", ["default", "enforce", "drop", "trust",
+                                      "dropte"])
     def test_h1_008_09(self, env, mode):
         c = self.conn(env)
         r = self.get(env, c, f"/cl.py/{mode}/te")
-        assert r.status == 502
-        r.read()
+        if mode == "dropte":
+            assert r.status == 200
+            assert r.getheader("Content-Length") in (None, "5")
+            assert r.read() == b"Hello"
+            self.assert_next_ok(env, c)
+        elif r.status == 502:
+            r.read()
+        else:
+            # some of the response was sent before the body was read
+            assert r.status == 200
+            with pytest.raises(http.client.IncompleteRead):
+                r.read()
         c.close()
-        env.httpd_error_log.ignore_recent(
-            matches=[r".*script sent Transfer-Encoding.*"])
+        env.httpd_error_log.ignore_recent(matches=[_TE_INVALID])
+
+    # ap_cgilike_drop_te: not decoded, the Transfer-Encoding is removed and
+    # the chunk framing passed as is in the body, whatever the coding (no
+    # 502)
+    @pytest.mark.parametrize("name", ["chunked", "chunked-gzip",
+                                      "chunked-twice"])
+    def test_h1_008_35(self, env, name):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/dropte/{name}")
+        assert r.status == 200
+        assert r.read() == b"5\r\nHello\r\n6\r\n World\r\n0\r\n\r\n"
+        self.assert_next_ok(env, c)
+        c.close()
+        assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
 
     # the malformed header line of a script is logged in the ScriptLog
     def test_h1_008_26(self, env):
@@ -472,6 +526,118 @@ class TestCgiContentLength:
         assert "\n%response\nThis is not a header line\n" in log
         env.httpd_error_log.ignore_recent(
             matches=[r".*malformed header from script.*"])
+
+    # by default: a chunked body is decoded (also when its first line comes
+    # in two reads)
+    @pytest.mark.parametrize("name, expected", [
+        ("chunked", b"Hello World"), ("chunked-trailer", b"Hello"),
+        ("chunked-split", b"Hello"), ("chunked-ows", b"Hello World"),
+        ("chunked-case", b"Hello World"), ("chunked-trailer-ows", b"Hello"),
+        ("chunked-trailers-100", b"Hello"),
+    ])
+    def test_h1_008_20(self, env, name, expected):
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/te/{name}")
+        assert r.status == 200
+        assert r.getheader("Transfer-Encoding") in (None, "chunked")
+        assert r.read() == expected
+        self.assert_next_ok(env, c)
+        c.close()
+
+    # by default: decoded before DEFLATE (PR 68970)
+    def test_h1_008_21(self, env):
+        if not env.has_shared_module("deflate"):
+            pytest.skip("mod_deflate not available")
+        c = self.conn(env)
+        c.request("GET", "/cl.py/deflate/chunked",
+                  headers={"Host": f"cgi.{env.http_tld}",
+                           "Accept-Encoding": "gzip"})
+        r = c.getresponse()
+        assert r.status == 200
+        assert r.getheader("Content-Encoding") == "gzip"
+        assert gzip.decompress(r.read()) == b"Hello World"
+        c.close()
+
+    # by default: data after the last chunk is not sent
+    def test_h1_008_22(self, env):
+        c = self.conn(env)
+        r = self.get(env, c, "/cl.py/te/chunked-excess")
+        assert r.status == 200
+        assert r.read() == b"Hello"
+        c.close()
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*data after the chunked response body.*"])
+
+    # by default: a chunked body that is invalid after a valid start, or
+    # truncated, fails the response
+    @pytest.mark.parametrize("name", ["chunked-short", "chunked-bad"])
+    def test_h1_008_23(self, env, name):
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/te/{name}")
+        if r.status == 502:
+            r.read()
+        else:
+            assert r.status == 200
+            with pytest.raises(http.client.IncompleteRead):
+                r.read()
+        c.close()
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*chunked response body is truncated.*",
+                     r".*invalid chunked response body.*"])
+
+    # by default: a Transfer-Encoding that can't be decoded (not
+    # "chunked" alone) still gets a 502, logged
+    def test_h1_008_24(self, env):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, "/cl.py/te/chunked-gzip")
+        assert r.status == 502
+        r.read()
+        c.close()
+        assert env.httpd_error_log.wait_for(re.compile(
+            r".*\[[^:\]]+:error\].*cannot decode the response's "
+            r"Transfer-Encoding: gzip, chunked"), pos, timeout=2)
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*cannot decode the response's Transfer-Encoding.*"])
+
+    # by default: a repeated Transfer-Encoding, or one with other codings
+    # than a single "chunked", gets a 502, logged with the first two values
+    @pytest.mark.parametrize("name, values", [
+        ("chunked-twice", "chunked, chunked"),
+        ("chunked-comma", "chunked, chunked"),
+        ("chunked-lines", "gzip, chunked"),
+        ("chunked-trail", "chunked,"),
+    ])
+    def test_h1_008_39(self, env, name, values):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/te/{name}")
+        assert r.status == 502
+        r.read()
+        c.close()
+        assert env.httpd_error_log.wait_for(re.compile(
+            r".*\[[^:\]]+:error\].*cannot decode the response's "
+            r"Transfer-Encoding: " + re.escape(values) + r"$"),
+            pos, timeout=2)
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*cannot decode the response's Transfer-Encoding.*"])
+
+    # by default: a Transfer-Encoding that can't be decoded does
+    # not fail (nor is logged for) a response whose status has no body (a
+    # 304 or a 204)
+    @pytest.mark.parametrize("name, code", [
+        ("notmodte", 304), ("nocontte", 204),
+    ])
+    def test_h1_008_28(self, env, name, code):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/te/{name}")
+        assert r.status == code
+        assert r.getheader("Transfer-Encoding") is None
+        r.read()
+        self.assert_next_ok(env, c)
+        c.close()
+        assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
 
     # the obsolete ap_trust_cgilike_cl has no effect, whatever its value:
     # the Content-Length is enforced
@@ -534,6 +700,65 @@ class TestCgiContentLength:
             assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
         env.httpd_error_log.ignore_recent(
             matches=[_STRICT_HEAD, _EXCESS, _SHORT])
+
+    # ap_cgilike_strict_head: the same for a chunked body (decoded), whose
+    # truncation, invalidity or data after its end get a 502
+    @pytest.mark.parametrize("name, failed", [
+        ("chunked", False), ("chunked-short", True), ("chunked-bad", True),
+        ("chunked-excess", True),
+    ])
+    @pytest.mark.parametrize("mode", ["default", "stricthead"])
+    def test_h1_008_38(self, env, mode, name, failed):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/{mode}/{name}", method="HEAD")
+        r.read()
+        if mode == "stricthead" and failed:
+            assert r.status == 502
+            assert env.httpd_error_log.wait_for(re.compile(
+                r".*\[[^:\]]+:error\].*(chunked response body is truncated"
+                r"|invalid chunked response body"
+                r"|data after the chunked response body)"), pos, timeout=2)
+        else:
+            assert r.status == 200
+        self.assert_next_ok(env, c)
+        c.close()
+        if not failed:
+            assert not re.search(_WARN_OR_WORSE, self.log_since(env, pos))
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*chunked response body is truncated.*", _TE_INVALID,
+                     r".*data after the chunked response body.*"])
+
+    # by default: a trailer line is checked like a chunk line (ended by a
+    # CRLF, with no control character but HTAB), an invalid one fails the
+    # response (or a chunk line over the 8190 bytes limit of a line, refused at
+    # the limit rather than at a control character after it, a trailer line
+    # over it, or more than 100 trailer fields)
+    @pytest.mark.parametrize("name, pattern", [
+        ("chunked-trailer-lf", _TE_INVALID),
+        ("chunked-trailer-cr", _TE_INVALID),
+        ("chunked-trailer-ctl", _TE_INVALID),
+        ("chunked-longext", r".*No space left on device.*invalid chunked "
+                            r"response body.*"),
+        ("chunked-trailers-101", r".*No space left on device.*invalid chunked "
+                                 r"response body.*"),
+        ("chunked-trailer-long", r".*No space left on device.*invalid chunked "
+                                 r"response body.*"),
+    ])
+    def test_h1_008_40(self, env, name, pattern):
+        pos = env.httpd_error_log.current_pos()
+        c = self.conn(env)
+        r = self.get(env, c, f"/cl.py/te/{name}")
+        if r.status == 502:
+            r.read()
+        else:
+            assert r.status == 200
+            with pytest.raises(http.client.IncompleteRead):
+                r.read()
+        c.close()
+        assert env.httpd_error_log.wait_for(re.compile(
+            r".*\[[^:\]]+:error\]" + pattern), pos, timeout=2)
+        env.httpd_error_log.ignore_recent(matches=[_TE_INVALID])
 
 
 # The same with mod_cgi (forking the script itself) in place of mod_cgid
