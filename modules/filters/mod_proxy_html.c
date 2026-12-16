@@ -421,7 +421,7 @@ static void pcdata(void *ctxt, const xmlChar *uchars, int length)
 {
     const char *chars = (const char*) uchars;
     saxctxt *ctx = (saxctxt*) ctxt;
-    if (ctx->cfg->extfix) {
+    if (ctx->cfg->extfix > 0) {
         buffer_text(ctx, chars, length);
     }
     else {
@@ -435,10 +435,10 @@ static void pcomment(void *ctxt, const xmlChar *uchars)
 {
     const char *chars = (const char*) uchars;
     saxctxt *ctx = (saxctxt*) ctxt;
-    if (ctx->cfg->strip_comments)
+    if (ctx->cfg->strip_comments > 0)
         return;
 
-    if (ctx->cfg->extfix) {
+    if (ctx->cfg->extfix > 0) {
         buffer_text(ctx, "<!--", 4);
         buffer_text(ctx, chars, strlen(chars));
         buffer_text(ctx, "-->", 3);
@@ -617,7 +617,7 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
                         }
                     }
                 }
-                if ((is_uri == ATTR_IGNORE) && ctx->cfg->extfix
+                if ((is_uri == ATTR_IGNORE) && ctx->cfg->extfix > 0
                     && (ctx->cfg->events != NULL)) {
                     for (i=0; i < ctx->cfg->events->nelts; ++i) {
                         tattr *attrs = (tattr*) ctx->cfg->events->elts;
@@ -980,7 +980,7 @@ static void fixup_rules(saxctxt *ctx)
     urlmap *p;
     urlmap *prev = NULL;
     request_rec *r = ctx->f->r;
-    int interp = ctx->cfg->interp;
+    int interp = (ctx->cfg->interp > 0);
 
     for (p = ctx->cfg->map; p; p = p->next) {
         if (interp && p->cond != NULL) {
@@ -1079,7 +1079,7 @@ static saxctxt *check_filter_init (ap_filter_t *f)
         ap_varbuf_init(f->r->pool, &fctx->vb, bufsz);
         apr_table_unset(f->r->headers_out, "Content-Length");
 
-        if (cfg->interp || has_request_regex(cfg->map))
+        if (cfg->interp > 0 || has_request_regex(cfg->map))
             fixup_rules(fctx);
         else
             fctx->map = cfg->map;
@@ -1219,7 +1219,7 @@ static apr_status_t proxy_html_filter(ap_filter_t *f, apr_bucket_brigade *bb)
                     ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, f->r, APLOGNO(01423)
                                   "Unsupported parser opts %x", xmlopts);
 #endif
-                if (ctxt->cfg->metafix) {
+                if (ctxt->cfg->metafix > 0) {
                     meta *m = metafix(f->r, buf, bytes);
                     if (m) {
                         consume_buffer(ctxt, buf, m->start, 0);
@@ -1251,6 +1251,8 @@ static void *proxy_html_config(apr_pool_t *pool, char *x)
     ret->etag = DEFAULT_ETAG;
     ret->bufsz = DEFAULT_BUFSZ;
     ret->maxbufsz = DEFAULT_MAXBUFSZ;
+    ret->enabled = ret->interp = ret->extfix = ret->metafix
+                 = ret->strip_comments = -1;
     /* ret->interp = 1; */
     /* don't initialise links and events until they get set/used */
     return ret;
@@ -1294,19 +1296,21 @@ static void *proxy_html_merge(apr_pool_t *pool, void *BASE, void *ADD)
     conf->maxbufsz_set = add->maxbufsz_set | base->maxbufsz_set;
     if (add->flags & NORM_RESET) {
         conf->flags = add->flags ^ NORM_RESET;
-        conf->metafix = add->metafix;
-        conf->extfix = add->extfix;
-        conf->interp = add->interp;
-        conf->strip_comments = add->strip_comments;
-        conf->enabled = add->enabled;
+        conf->metafix = (add->metafix == -1) ? 0 : add->metafix;
+        conf->extfix = (add->extfix == -1) ? 0 : add->extfix;
+        conf->interp = (add->interp == -1) ? 0 : add->interp;
+        conf->strip_comments = (add->strip_comments == -1)
+                               ? 0 : add->strip_comments;
+        conf->enabled = (add->enabled == -1) ? 0 : add->enabled;
     }
     else {
         conf->flags = base->flags | add->flags;
-        conf->metafix = base->metafix | add->metafix;
-        conf->extfix = base->extfix | add->extfix;
-        conf->interp = base->interp | add->interp;
-        conf->strip_comments = base->strip_comments | add->strip_comments;
-        conf->enabled = add->enabled | base->enabled;
+        conf->metafix = (add->metafix == -1) ? base->metafix : add->metafix;
+        conf->extfix = (add->extfix == -1) ? base->extfix : add->extfix;
+        conf->interp = (add->interp == -1) ? base->interp : add->interp;
+        conf->strip_comments = (add->strip_comments == -1)
+                               ? base->strip_comments : add->strip_comments;
+        conf->enabled = (add->enabled == -1) ? base->enabled : add->enabled;
     }
     return conf;
 }
@@ -1585,7 +1589,7 @@ static void proxy_html_insert(request_rec *r)
 {
     proxy_html_conf *cfg;
     cfg = ap_get_module_config(r->per_dir_config, &proxy_html_module);
-    if (cfg->enabled) {
+    if (cfg->enabled > 0) {
         if (xml2enc_filter)
             xml2enc_filter(r, NULL, ENCIO_INPUT_CHECKS);
         ap_add_output_filter("proxy-html", NULL, r, r->connection);
