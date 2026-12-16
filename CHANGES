@@ -1,6 +1,11 @@
                                                          -*- coding: utf-8 -*-
 Changes with Apache 2.5.1
 
+  *) mod_dav: Fix DAVMSext Off/None in a child context being ignored
+     when the parent enables it: the merge treated 0 as unset, so the
+     child inherited the parent's MS-WDV options. Use an unset sentinel.
+     [Adrian Martinez Garcia]
+
   *) mpm_event, mpm_worker, mpm_winnt, mpm_prefork, mpm_motorz: Added optional
      functions to account for connections managed outside the MPM accept loop
      (e.g., UDP).
