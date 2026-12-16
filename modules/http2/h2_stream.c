@@ -1365,12 +1365,14 @@ apr_status_t h2_stream_in_consumed(h2_stream *stream, apr_off_t amount)
                 session->ngh2, stream->id);
             int win = stream->in_window_size;
             const int win_min = h2_config_sgeti(session->s, H2_CONF_WIN_SIZE);
-            /* win_max scales with the configured floor, keeping the same
-             * ratio (32x) that the previous hardcoded 2MiB ceiling had
-             * against the previous hardcoded 64KiB floor, capped at what
-             * nghttp2 can actually represent in a stream window.
+            const int win_max_cfg = h2_config_sgeti(session->s, H2_CONF_WIN_SIZE_MAX);
+            /* H2MaxWindowSize lets an admin cap the adaptive ceiling
+             * independently of the floor. Left unset (0), it keeps the
+             * previous ratio (32x the floor), capped at what nghttp2 can
+             * actually represent in a stream window.
              */
-            const int win_max = (win_min <= NGHTTP2_MAX_WINDOW_SIZE / 32)?
+            const int win_max = win_max_cfg? win_max_cfg :
+                                 (win_min <= NGHTTP2_MAX_WINDOW_SIZE / 32)?
                                  win_min * 32 : NGHTTP2_MAX_WINDOW_SIZE;
             apr_int64_t thigh, tlow;
 
