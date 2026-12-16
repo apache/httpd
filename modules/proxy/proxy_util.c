@@ -4403,6 +4403,18 @@ static int proxy_table_add_all(apr_table_t *dst, const apr_table_t *src, const c
     return add.count;
 }
 
+PROXY_DECLARE(void) ap_proxy_restore_err_headers(request_rec *r, apr_table_t *orig, const apr_table_t *saved)
+{
+    /* Restore the table in place, since it can be shared with another request
+     * (an ErrorDocument's, after ap_internal_redirect()), which would keep the
+     * headers otherwise. The saved entries are added back with apr_table_add()
+     * so that repeated headers (e.g. Set-Cookie) are all kept.
+     */
+    apr_table_clear(orig);
+    proxy_table_add_all(orig, saved, NULL);
+    r->err_headers_out = orig;
+}
+
 PROXY_DECLARE(int) ap_proxy_keep_challenges(request_rec *r)
 {
     const char *wa = "WWW-Authenticate";

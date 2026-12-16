@@ -71,6 +71,16 @@ PROXY_DECLARE(const apr_array_header_t *) ap_proxy_balancer_snap_workers(proxy_b
 PROXY_DECLARE(int) ap_proxy_table_add_all(apr_table_t *dst, const apr_table_t *src, const char *key);
 
 /**
+ * Restore r->err_headers_out to the entries of a copy taken earlier, in place:
+ * the original table is cleared and filled again, since it can be shared with
+ * another request (an ErrorDocument's, after an internal redirect).
+ * @param r     the request
+ * @param orig  the table r->err_headers_out was before the copy was taken
+ * @param saved the copy, whose entries become those of orig
+ */
+PROXY_DECLARE(void) ap_proxy_restore_err_headers(request_rec *r, apr_table_t *orig, const apr_table_t *saved);
+
+/**
  * Keep the challenges of a 401 that ProxyErrorOverride handles: the response
  * headers of the backend are not sent with the error response, but the
  * error headers are. Copy every WWW-Authenticate header of r->headers_out to
