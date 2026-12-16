@@ -751,8 +751,8 @@
  *                         OK or HTTP_BAD_GATEWAY),
  *                         ap_scan_script_headers_brigade(),
  *                         ap_scan_script_params_t, AP_SCAN_SCRIPT_CGILIKE,
- *                         AP_SCAN_SCRIPT_NO_SOAK and AP_CGILIKE_DROP_CL_ENVVAR
- *                         to util_script.h
+ *                         AP_SCAN_SCRIPT_NO_SOAK, AP_CGILIKE_DROP_CL_ENVVAR
+ *                         and AP_CGILIKE_STRICT_HEAD_ENVVAR to util_script.h
  */
 
 #define MODULE_MAGIC_COOKIE 0x41503235UL /* "AP25" */

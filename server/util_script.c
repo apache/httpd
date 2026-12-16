@@ -1047,7 +1047,9 @@ typedef struct {
     apr_off_t length;           /* its value */
     apr_off_t remaining;        /* the body bytes still expected */
     apr_bucket_brigade *tmpbb;
+    int error_status;           /* strict HEAD: the module's error status, recreated at EOS */
     unsigned int checked:1;
+    unsigned int strict_head:1; /* a HEAD request with strict checks */
     unsigned int passed:1;      /* something was passed down already */
     unsigned int failed:1;      /* the body did not match */
     unsigned int ended:1;       /* the response was ended (EOS passed) */
@@ -1083,6 +1085,7 @@ static int cgilike_check_content_length(request_rec *r)
     ctx->length = ctx->remaining = found.length;
     ctx->cl = apr_off_t_toa(r->pool, found.length);
     apr_table_setn(r->headers_out, "Content-Length", ctx->cl);
+    ctx->strict_head = (r->header_only && apr_table_get(r->subprocess_env, AP_CGILIKE_STRICT_HEAD_ENVVAR));
     ap_add_output_filter("CGILIKE_CL", ctx, r, r->connection);
     return OK;
 }
@@ -1182,6 +1185,7 @@ static apr_status_t cgilike_drop_ended(ap_filter_t *f, apr_bucket_brigade *bb)
 
 /* Read a bucket of indeterminate length where data may be passed down as the body is read:
  * without blocking with data pending in the brigade before it (passed down with a FLUSH then).
+ * Not for a strict HEAD, where nothing may be passed down before EOS.
  */
 static apr_status_t cgilike_read_bucket(ap_filter_t *f, apr_bucket_brigade *bb, apr_bucket *e,
                                         apr_bucket_brigade *tmpbb, int *passed)
@@ -1226,6 +1230,99 @@ static apr_status_t cgilike_split_bucket(apr_bucket *e, apr_size_t point)
     return rv;
 }
 
+/* For a HEAD request with AP_CGILIKE_STRICT_HEAD_ENVVAR: pass nothing down
+ * until the body (discarded) is known to match the Content-Length, then
+ * pass the response, or fail it with a 502 (nothing was sent yet).
+ */
+static apr_status_t cgilike_cl_strict_head(ap_filter_t *f, apr_bucket_brigade *bb)
+{
+    request_rec *r = f->r;
+    cgilike_cl_ctx *ctx = f->ctx;
+    apr_bucket *e, *eos = NULL;
+    apr_status_t rv;
+
+    while (!APR_BRIGADE_EMPTY(bb)) {
+        const char *data;
+        apr_size_t len;
+
+        e = APR_BRIGADE_FIRST(bb);
+        if (APR_BUCKET_IS_EOS(e)) {
+            eos = e;
+            break;
+        }
+        if (AP_BUCKET_IS_ERROR(e)) {
+            /* The module failed the response: keep its status, to recreate the error at EOS (its
+             * bucket is not held, its data may not live as long)
+             */
+            ctx->errored = 1;
+            ctx->error_status = ((ap_bucket_error *)e->data)->status;
+            apr_bucket_delete(e);
+            continue;
+        }
+        if (APR_BUCKET_IS_METADATA(e) || ctx->failed) {
+            /* Nothing is flushed, and the body is not sent */
+            apr_bucket_delete(e);
+            continue;
+        }
+        /* Nothing is passed down before EOS: block (cgilike_read_bucket() would pass a FLUSH) */
+        rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        if ((apr_off_t)len > ctx->remaining) {
+            if (!ctx->errored) {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10738)
+                              "response body to a HEAD request exceeds its Content-Length (%s)",
+                              ctx->cl);
+            }
+            ctx->failed = 1;
+        }
+        else {
+            ctx->remaining -= len;
+        }
+        apr_bucket_delete(e);
+    }
+
+    if (eos && !ctx->failed && !ctx->errored && ctx->remaining > 0 && ctx->remaining < ctx->length) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10739)
+                      "response body to a HEAD request is %" APR_OFF_T_FMT " bytes short of its Content-Length (%s)",
+                      ctx->remaining, ctx->cl);
+        ctx->failed = 1;
+    }
+    if (!eos && !ctx->failed) {
+        /* Wait for EOS (the module's error status, if any, is kept) */
+        return APR_SUCCESS;
+    }
+
+    /* End the response: as is, or failed with a 502 */
+    if (!eos) {
+        eos = apr_bucket_eos_create(f->c->bucket_alloc);
+        APR_BRIGADE_INSERT_TAIL(bb, eos);
+        /* Drop what the module may still pass, up to its own EOS */
+        ctx->ended = 1;
+    }
+    if (ctx->error_status) {
+        e = ap_bucket_error_create(ctx->error_status, NULL, r->pool, f->c->bucket_alloc);
+        APR_BRIGADE_INSERT_HEAD(bb, e);
+        ctx->error_status = 0;
+    }
+    if (ctx->failed && !ctx->errored) {
+        cgilike_fail_response(r, bb, ctx->tmpbb, eos, 0);
+    }
+    /* Drop what follows the end of the response */
+    apr_brigade_split_ex(bb, APR_BUCKET_NEXT(eos), ctx->tmpbb);
+    apr_brigade_cleanup(ctx->tmpbb);
+    if (!ctx->ended) {
+        /* The module's EOS ends this filter */
+        ap_remove_output_filter(f);
+    }
+    rv = ap_pass_brigade(f->next, bb);
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
+    return ctx->failed ? AP_FILTER_ERROR : APR_SUCCESS;
+}
+
 apr_status_t ap_cgilike_cl_filter(ap_filter_t *f, apr_bucket_brigade *bb)
 {
     request_rec *r = f->r;
@@ -1258,6 +1355,9 @@ apr_status_t ap_cgilike_cl_filter(ap_filter_t *f, apr_bucket_brigade *bb)
             return ap_pass_brigade(f->next, bb);
         }
         ctx->tmpbb = apr_brigade_create(r->pool, c->bucket_alloc);
+    }
+    if (ctx->strict_head) {
+        return cgilike_cl_strict_head(f, bb);
     }
 
     for (e = APR_BRIGADE_FIRST(bb); e != APR_BRIGADE_SENTINEL(bb); e = next) {
