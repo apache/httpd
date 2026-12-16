@@ -392,3 +392,75 @@ class TestRemoteIp:
         assert status is None, "an UNSPEC family header was answered"
         assert logged is None
         env.httpd_error_log.ignore_recent(lognos=["AH10183"])
+
+    # --- numeric addresses only -------------------------------------------
+
+    # The client address is never looked up in DNS: only numeric addresses
+    # are accepted from RemoteIPHeader and from a PROXY protocol v1 header.
+    # Bug 70263, bug 65584.
+    NUMERIC_ONLY = not_backported("gh-NNNN", "mod_remoteip numeric addresses only")
+
+    def header_install(self, env):
+        """A RemoteIPHeader vhost which logs the client address and what
+        mod_remoteip left in the header: nothing if it used the value."""
+        conf = HttpdConf(env)
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port,
+                         doc_root="htdocs/test1")
+        conf.add(["RemoteIPHeader X-Forwarded-For",
+                  f"RemoteIPInternalProxy {self.PEER}",
+                  f'CustomLog logs/{self.LOG_FILE} "%a %{{X-Forwarded-For}}i"'])
+        conf.end_vhost()
+        open(os.path.join(env.server_logs_dir, self.LOG_FILE), 'w').close()
+        assert conf.install_conf_fast() == 0
+
+    def header_request(self, env, value):
+        self.header_install(env)
+        self.remote_port_clear_log(env)
+        r = env.curl_get(env.mkurl("http", "test1", "/"), options=[
+            '-H', f"X-Forwarded-For: {value}"])
+        assert r.response["status"] == 200
+        return self.remote_port_logged(env)
+
+    @pytest.mark.parametrize("addr", ["203.0.113.7", "2001:db8::7"])
+    def test_metadata_004_14_header_numeric(self, env, addr):
+        assert self.header_request(env, addr) == f"{addr} -"
+
+    # Anything else is ignored and left in the header. "localhost" stands
+    # for any host name: it resolves without a DNS server, so this fails
+    # if the resolver is asked. "203.0.113" is a short form which only
+    # inet_aton() accepts, as 203.0.0.113.
+    @pytest.mark.parametrize("value", [
+        pytest.param("localhost", marks=NUMERIC_ONLY),
+        pytest.param("203.0.113", marks=NUMERIC_ONLY),
+        "203.0.113.7:4321",
+        "[2001:db8::7]",
+    ])
+    def test_metadata_004_15_header_not_numeric(self, env, value):
+        assert self.header_request(env, value) == f"{self.PEER} {value}"
+
+    @pytest.mark.parametrize(["family", "addr", "dest"], [
+        ["TCP4", "203.0.113.7", "198.51.100.9"],
+        ["TCP6", "2001:db8::7", "2001:db8::9"],
+    ])
+    def test_metadata_004_16_v1_numeric(self, env, family, addr, dest):
+        self.pp_install(env)
+        hdr = f"PROXY {family} {addr} {dest} 4321 80\r\n".encode()
+        assert self.pp_request(env, hdr) == (200, addr)
+
+    # These pass the check for valid characters but are not addresses: the
+    # header is refused and the connection closed.
+    @pytest.mark.parametrize(["family", "addr"], [
+        pytest.param("TCP4", "203.0.113", marks=NUMERIC_ONLY),
+        ["TCP4", "203.0.113.7.1"],
+        # macOS resolves this one to an IPv4-mapped address
+        pytest.param("TCP6", "203.0.113.7", marks=not_backported(
+            "gh-NNNN", "mod_remoteip numeric addresses only",
+            platform="darwin")),
+    ])
+    def test_metadata_004_17_v1_not_numeric(self, env, family, addr):
+        self.pp_install(env)
+        hdr = f"PROXY {family} {addr} {self.CDN} 4321 80\r\n".encode()
+        status, logged = self.pp_request(env, hdr)
+        assert status is None, f"a v1 header with address {addr} was answered"
+        assert logged is None
+        env.httpd_error_log.ignore_recent(lognos=["AH03502"])
