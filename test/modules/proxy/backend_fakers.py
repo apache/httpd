@@ -6,12 +6,14 @@ start() and counts the requests it served ("requests"):
 - HttpBackend: answers every request with a fixed HTTP response (status,
   headers and body), such as an HTTP server or a uWSGI backend sends.
 - FcgiBackend: a configurable FastCGI backend (FcgiAnswer: what to answer, by
-  request URI, and how: the whole response), with optional keep-alive
-  connections.
+  request URI, and how: the whole response, or the headers sent before the
+  request body is read), with optional keep-alive connections.
 - AjpBackend: an AJP13 backend answering a fixed response.
 
-RawClient and http_request() send raw HTTP/1.1 requests and return the status,
-every header line (repeated headers kept apart, unlike curl's) and the body.
+RawClient and http_request() send raw HTTP/1.1 requests (a chunked body that
+is malformed, parts of the body sent in between callbacks...) and return the
+status, every header line (repeated headers kept apart, unlike curl's) and
+the body.
 """
 import socket
 import struct
@@ -52,6 +54,7 @@ class HttpBackend(Backend):
         return (head + "\r\n").encode() + self.body
 
 
+MODE_EARLY = "early"    # the output as soon as the params are read, then wait
 MODE_ANSWER = "answer"  # the whole response, then the end of the request
 
 
@@ -80,7 +83,10 @@ class FcgiBackend(Backend):
     closed after its response unless keepalive is set, in which case the
     requests of a connection are served until the client closes it.
 
-    requests, uris and params record the requests.
+    requests, uris and params record the requests; headers_sent is an Event
+    cleared when a request arrives and set once the output of its MODE_EARLY
+    answer is sent, and wait_stdin() tells when the proxy sent that much of
+    the request body.
     """
 
     def __init__(self, host, behavior, keepalive=False):
@@ -90,6 +96,16 @@ class FcgiBackend(Backend):
         self.connections = 0
         self.uris = []
         self.params = None
+        self.headers_sent = threading.Event()
+        self.stdin = b""
+        self.stdin_cond = threading.Condition()
+
+    def wait_stdin(self, size, timeout=10):
+        """Wait for at least size bytes of request body to be received (in
+        total), and tell whether they were."""
+        with self.stdin_cond:
+            return self.stdin_cond.wait_for(lambda: len(self.stdin) >= size,
+                                            timeout)
 
     def _answer(self, params):
         if callable(self.behavior):
@@ -139,8 +155,16 @@ class FcgiBackend(Backend):
                     params_raw = b""
                     self.requests += 1
                     self.uris.append(self.params.get("REQUEST_URI", ""))
+                    self.headers_sent.clear()
                     answer = self._answer(self.params)
-                elif rtype == FCGI_STDIN and not clen:
+                    if answer.mode == MODE_EARLY:
+                        c.sendall(_record(FCGI_STDOUT, rid, answer.output))
+                        self.headers_sent.set()
+                elif rtype == FCGI_STDIN and clen:
+                    with self.stdin_cond:
+                        self.stdin += content
+                        self.stdin_cond.notify_all()
+                elif rtype == FCGI_STDIN:
                     if answer.mode == MODE_ANSWER:
                         c.sendall(_record(FCGI_STDOUT, rid, answer.output)
                                   + _record(FCGI_STDOUT, rid, b"")
@@ -149,6 +173,7 @@ class FcgiBackend(Backend):
                         if not self.keepalive:
                             c.shutdown(socket.SHUT_WR)
                             return
+                    # MODE_EARLY: read until the client closes
 
 
 def _ajp_string(value):
@@ -241,7 +266,7 @@ class RawResponse:
 
 class RawClient:
     """A minimal HTTP/1.1 client over one connection (kept for more requests
-    unless the server closes it)."""
+    unless the server closes it), sending what it is told to."""
 
     def __init__(self, port, host, timeout=10):
         self.host = host
@@ -263,15 +288,22 @@ class RawClient:
         self.buf += data
         return bool(data)
 
-    def request(self, path, method="GET", headers=None, body=b""):
-        """Send a request (with a Content-Length when there is a body) and
-        read its response."""
+    def request(self, path, method="GET", headers=None, body=b"", parts=None):
+        """Send a request and read its response. The body is sent with a
+        Content-Length unless parts (sent as they are, after the header block,
+        in between the callables they may hold) is given: then the headers
+        say how the body is framed, e.g. "Transfer-Encoding: chunked"."""
         extra = "".join(f"{k}: {v}\r\n" for k, v in (headers or {}).items())
-        if body:
+        if parts is None and body:
             extra += f"Content-Length: {len(body)}\r\n"
+            parts = [body]
         self.sock.sendall(f"{method} {path} HTTP/1.1\r\n"
-                          f"Host: {self.host}\r\n{extra}\r\n".encode()
-                          + body)
+                          f"Host: {self.host}\r\n{extra}\r\n".encode())
+        for part in parts or []:
+            if callable(part):
+                part()
+            else:
+                self.sock.sendall(part)
         return self._read_response(method)
 
     def _read_response(self, method):
@@ -319,13 +351,14 @@ class RawClient:
                 return body
 
 
-def http_request(port, host, path, method="GET", headers=None, body=b""):
+def http_request(port, host, path, method="GET", headers=None, body=b"",
+                 parts=None):
     """One request on its own connection (Connection: close), the response of
     which is read to its end: a RawResponse."""
     headers = dict(headers or {})
     headers["Connection"] = "close"
     client = RawClient(port, host)
     try:
-        return client.request(path, method, headers, body)
+        return client.request(path, method, headers, body, parts)
     finally:
         client.close()

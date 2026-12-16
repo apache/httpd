@@ -1125,6 +1125,13 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
         if (has_responded) {
             return AP_FILTER_ERROR;
         }
+
+        /* The scanner of the backend's headers merges them into
+         * r->err_headers_out, which would send them with the error response:
+         * restore the table as it was before dispatch().
+         */
+        ap_proxy_restore_err_headers(r, orig_err_headers, saved_err_headers);
+
         if (bad_request) {
             return ap_map_http_request_error(rv, HTTP_BAD_REQUEST);
         }
