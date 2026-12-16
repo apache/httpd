@@ -398,7 +398,7 @@ class TestRemoteIp:
     # The client address is never looked up in DNS: only numeric addresses
     # are accepted from RemoteIPHeader and from a PROXY protocol v1 header.
     # Bug 70263, bug 65584.
-    NUMERIC_ONLY = not_backported("gh-NNNN", "mod_remoteip numeric addresses only")
+    NUMERIC_ONLY = not_backported("gh-1251", "mod_remoteip numeric addresses only")
 
     def header_install(self, env):
         """A RemoteIPHeader vhost which logs the client address and what
@@ -454,7 +454,7 @@ class TestRemoteIp:
         ["TCP4", "203.0.113.7.1"],
         # macOS resolves this one to an IPv4-mapped address
         pytest.param("TCP6", "203.0.113.7", marks=not_backported(
-            "gh-NNNN", "mod_remoteip numeric addresses only",
+            "gh-1251", "mod_remoteip numeric addresses only",
             platform="darwin")),
     ])
     def test_metadata_004_17_v1_not_numeric(self, env, family, addr):
