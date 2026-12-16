@@ -235,3 +235,31 @@ def test_proxy_html(http, t):
             assert not t_cmp(r.text, re.compile(t["pattern"])), t["desc"]
         else:
             assert t_cmp(r.text, re.compile(t["pattern"])), t["desc"]
+
+
+@need_module("proxy_html", "proxy")
+def test_proxy_html_explicit_off_in_child(http):
+    # /modules/html_proxy sets ProxyHTMLEnable on; the off_child Location
+    # sets it off, so links must pass through unrewritten.
+    r = http.GET("/modules/html_proxy/off_child/url_rewrite.html")
+    assert t_cmp(r.status_code, 200), "fetching off_child/url_rewrite.html"
+    assert t_cmp(r.text, re.compile(r"http://a\.example\.com/page1\.html")), \
+        "link left unrewritten when ProxyHTMLEnable off in child"
+    assert not t_cmp(r.text, re.compile(r"b\.example\.com")), \
+        "no rewriting when ProxyHTMLEnable off in child"
+
+
+@need_module("proxy_html", "proxy")
+def test_proxy_html_strip_comments_off_in_child(http):
+    # Parent strips comments; child explicitly turns StripComments off.
+    r = http.GET("/modules/html_proxy/strip_parent/comments.html")
+    assert t_cmp(r.status_code, 200), "fetching strip_parent/comments.html"
+    assert not t_cmp(r.text, re.compile(
+        r"<!-- This is a comment that should be stripped -->")), \
+        "comment stripped in parent"
+
+    r = http.GET("/modules/html_proxy/strip_parent/keep/comments.html")
+    assert t_cmp(r.status_code, 200), "fetching strip_parent/keep/comments.html"
+    assert t_cmp(r.text, re.compile(
+        r"<!-- This is a comment that should be stripped -->")), \
+        "comment kept when ProxyHTMLStripComments off in child"

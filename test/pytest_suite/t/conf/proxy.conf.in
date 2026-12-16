@@ -370,6 +370,27 @@ Alias /modules/proxy/fcgi-uds-sethandler @SERVERROOT@/htdocs/modules/proxy/fcgi
 	     ProxyPass http://@SERVERNAME@:@PORT@/modules/proxy_html
 	 </Location>
 
+	 # Explicit Off in a child Location must override the parent's On
+	 # (the /modules/html_proxy Location above sets ProxyHTMLEnable on).
+	 <Location /modules/html_proxy/off_child>
+	     ProxyHTMLEnable off
+	     ProxyPass http://@SERVERNAME@:@PORT@/modules/proxy_html
+	 </Location>
+
+	 # Same for the other flags: StripComments on in the parent,
+	 # explicitly off in the child.
+	 <Location /modules/html_proxy/strip_parent>
+	     ProxyHTMLEnable on
+	     ProxyHTMLStripComments on
+	     ProxyHTMLLinks a href
+	     ProxyHTMLURLMap http://a.example.com/ http://b.example.com/
+	     ProxyPass http://@SERVERNAME@:@PORT@/modules/proxy_html
+	 </Location>
+	 <Location /modules/html_proxy/strip_parent/keep>
+	     ProxyHTMLStripComments off
+	     ProxyPass http://@SERVERNAME@:@PORT@/modules/proxy_html
+	 </Location>
+
       </IfModule>
    </IfModule>
 </IfModule>
