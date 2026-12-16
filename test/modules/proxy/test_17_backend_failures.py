@@ -11,7 +11,7 @@ import pytest
 
 from pyhttpd.conf import HttpdConf
 from .backend_fakers import (AjpBackend, FcgiAnswer, FcgiBackend, HttpBackend,
-                             MODE_ANSWER, MODE_EARLY, http_request,
+                             MODE_ANSWER, MODE_EARLY, MODE_CLOSE, http_request,
                              script_output)
 
 # The response headers of a FastCGI backend that fails after sending them:
@@ -20,6 +20,23 @@ _FIRST_HEADERS = (b"Content-Type: text/x-first\r\n"
                   b"Set-Cookie: first=1\r\n"
                   b"X-First: 1\r\n"
                   b"\r\n")
+# The response of the first balancer member, which closes the connection
+# after its headers: none of it may reach the client when the request is
+# retried on the second member.
+_FIRST = (b"Status: 203 First\r\n"
+          b"Content-Type: text/x-first\r\n"
+          b"Content-Length: 10\r\n"
+          b"Last-Modified: Wed, 01 Jan 2025 00:00:00 GMT\r\n"
+          b"X-First: 1\r\n"
+          b"Set-Cookie: first=1\r\n"
+          b"\r\n")
+_SECOND_LM = "Mon, 01 Jan 2024 00:00:00 GMT"
+_SECOND = (b"Content-Type: text/plain\r\n"
+           b"Content-Length: 5\r\n"
+           b"Last-Modified: " + _SECOND_LM.encode() + b"\r\n"
+           b"Set-Cookie: second=2\r\n"
+           b"\r\n"
+           b"Hello")
 _ERROR_HEADERS = [("Content-Type", "text/x-first"),
                   ("Set-Cookie", "first=1"),
                   ("X-First", "1")]
@@ -45,6 +62,10 @@ def _wait(event):
 
 def _ok(done):
     assert done
+
+
+def _uris(faker, uri):
+    return [u for u in faker.uris if u == uri]
 
 
 @pytest.fixture(scope="module")
@@ -128,7 +149,50 @@ def backends(env):
                                        FcgiAnswer(_FIRST_HEADERS, MODE_EARLY))
             fakers.append(b.fcgi_early)
             conf.add(f"ProxyPass /fcgi/ fcgi://127.0.0.1:{b.fcgi_early.port}/")
+            close = FcgiAnswer(_FIRST, MODE_CLOSE)
+            b.fcgi_close = FcgiBackend("127.0.0.1", close)
+            b.fcgi_close2 = FcgiBackend("127.0.0.1", close)
+            b.fcgi_single = FcgiBackend("127.0.0.1", close)
+            b.fcgi_ok = FcgiBackend("127.0.0.1",
+                                    FcgiAnswer(_SECOND, MODE_ANSWER))
+            fakers += [b.fcgi_close, b.fcgi_close2, b.fcgi_single, b.fcgi_ok]
+            conf.add(f"ProxyPass /single/ fcgi://127.0.0.1:{b.fcgi_single.port}/")
+            conf.add([
+                "<Proxy balancer://retry>",
+                f"  BalancerMember fcgi://127.0.0.1:{b.fcgi_close.port}",
+                f"  BalancerMember fcgi://127.0.0.1:{b.fcgi_ok.port}",
+                "  ProxySet lbmethod=byrequests",
+                "</Proxy>",
+                "ProxyPass /retry/ balancer://retry/",
+                "<Proxy balancer://fail>",
+                f"  BalancerMember fcgi://127.0.0.1:{b.fcgi_single.port}",
+                f"  BalancerMember fcgi://127.0.0.1:{b.fcgi_close2.port}",
+                "  ProxySet lbmethod=byrequests",
+                "</Proxy>",
+                "ProxyPass /fail/ balancer://fail/",
+            ])
+        if env.has_shared_module("proxy_ajp"):
+            b.ajp_failed = AjpBackend("127.0.0.1", 401, "Unauthorized",
+                                      _CHALLENGES[:1], end=False)
+            fakers.append(b.ajp_failed)
+            conf.add([
+                f"ProxyPass /ajp/ ajp://127.0.0.1:{b.ajp_failed.port}/",
+                "<Location /ajp/>",
+                "  ProxyErrorOverride On",
+                "</Location>",
+            ])
         conf.end_vhost()
+        if env.has_shared_module("proxy_fcgi"):
+            # The ErrorDocument is proxied to a failing backend too: the
+            # canned response that replaces it is the server's alone as well.
+            conf.start_vhost(domains=[f"test2.{env.http_tld}"],
+                             port=env.http_port)
+            conf.add([
+                f"ProxyPass /single/ fcgi://127.0.0.1:{b.fcgi_single.port}/",
+                f"ProxyPass /errdoc/ fcgi://127.0.0.1:{b.fcgi_single.port}/",
+                "ErrorDocument 503 /errdoc/503",
+            ])
+            conf.end_vhost()
         conf.install()
         for faker in fakers:
             faker.start()
@@ -259,3 +323,92 @@ class TestFcgiFailedHeaders:
         assert r.status == 400
         assert "x-first" not in r.headers
         assert "set-cookie" not in r.headers
+
+
+class TestBalancerRetry:
+    """A balancer member that fails after sending its response headers (and
+    nothing to the client) is retried on another member: the response is
+    the other member's alone."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_fcgi"),
+                    "mod_proxy_fcgi not available", dep="mod_proxy_fcgi",
+                    detected=f"no mod_proxy_fcgi.so in {env.libexec_dir}")
+        env.require(env.has_shared_module("proxy_balancer"),
+                    "mod_proxy_balancer not available",
+                    dep="mod_proxy_balancer",
+                    detected=f"no mod_proxy_balancer.so in {env.libexec_dir}")
+
+    def test_proxy_17_09_retry_after_headers(self, env, backends):
+        r = http_request(env.http_port, f"test1.{env.http_tld}", "/retry/x")
+        env.httpd_error_log.ignore_recent(lognos=["AH01067", "AH01075"])
+        assert backends.fcgi_close.uris == ["/retry/x"]
+        assert backends.fcgi_ok.uris == ["/retry/x"]
+        assert r.status == 200
+        assert r.body == b"Hello"
+        assert "x-first" not in r.headers
+        assert r.headers["set-cookie"] == ["second=2"]
+        assert r.headers["content-type"] == ["text/plain"]
+        assert r.headers["last-modified"] == [_SECOND_LM]
+
+
+class TestFinalError:
+    """A backend (the last balancer member, or the only one) that fails after
+    sending its response headers and nothing to the client: the error response
+    is the server's alone, with none of the headers of the failed attempts."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_fcgi"),
+                    "mod_proxy_fcgi not available", dep="mod_proxy_fcgi",
+                    detected=f"no mod_proxy_fcgi.so in {env.libexec_dir}")
+        env.require(env.has_shared_module("proxy_balancer"),
+                    "mod_proxy_balancer not available",
+                    dep="mod_proxy_balancer",
+                    detected=f"no mod_proxy_balancer.so in {env.libexec_dir}")
+
+    def _check(self, r):
+        assert r.status == 503
+        assert "x-first" not in r.headers
+        assert "set-cookie" not in r.headers
+        assert "last-modified" not in r.headers
+        assert r.headers["content-type"] != ["text/x-first"]
+
+    def test_proxy_17_10_single_backend(self, env, backends):
+        r = http_request(env.http_port, f"test1.{env.http_tld}", "/single/x")
+        env.httpd_error_log.ignore_recent(lognos=["AH01067", "AH01075"])
+        assert _uris(backends.fcgi_single, "/single/x") == ["/single/x"]
+        self._check(r)
+
+    def test_proxy_17_11_last_member(self, env, backends):
+        r = http_request(env.http_port, f"test1.{env.http_tld}", "/fail/x")
+        env.httpd_error_log.ignore_recent(lognos=["AH01067", "AH01075"])
+        assert backends.fcgi_single.uris[-1] == "/fail/x"
+        assert backends.fcgi_close2.uris == ["/fail/x"]
+        self._check(r)
+
+    def test_proxy_17_12_error_document(self, env, backends):
+        r = http_request(env.http_port, f"test2.{env.http_tld}", "/single/y")
+        env.httpd_error_log.ignore_recent(lognos=["AH01067", "AH01075"])
+        assert b"ErrorDocument" in r.body
+        self._check(r)
+
+
+class TestFinalErrorAjp:
+    """mod_proxy_ajp copies the WWW-Authenticate of a 401 to the error headers
+    for ProxyErrorOverride; when the backend then fails and the request ends
+    with a server error of its own, that challenge is not sent with it."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_ajp"),
+                    "mod_proxy_ajp not available", dep="mod_proxy_ajp",
+                    detected=f"no mod_proxy_ajp.so in {env.libexec_dir}")
+
+    def test_proxy_17_13_failed_after_401(self, env, backends):
+        r = http_request(env.http_port, f"test1.{env.http_tld}", "/ajp/x")
+        env.httpd_error_log.ignore_recent(
+            lognos=["AH00893", "AH00992", "AH01030"])
+        assert r.status == 503
+        assert "www-authenticate" not in r.headers

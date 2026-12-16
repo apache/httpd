@@ -1225,6 +1225,104 @@ static int proxy_needsdomain(request_rec *r, const char *url, const char *domain
     return HTTP_MOVED_PERMANENTLY;
 }
 
+/* The state of the response that a scheme handler sets before passing
+ * anything to the client: noted before the first attempt to serve a request,
+ * restored before another one (a failover to another balancer member, or a
+ * direct connection after a ProxyRemote failed), so that the headers, status
+ * and output filters of a failed attempt do not leak into the response of the
+ * next one. The error headers are noted for every request (apart from this
+ * state), and restored after the last attempt too when it failed (see
+ * proxy_restore_on_final_error()), so that they do not leak into the error
+ * response; the rest is noted only when an attempt can be retried.
+ */
+typedef struct {
+    int status;
+    const char *status_line;
+    apr_table_t *headers_out;
+    const char *content_type;
+    unsigned int trusted_ct;
+    const char *content_encoding;
+    apr_time_t mtime;
+    apr_array_header_t *output_filters;
+} proxy_response_state_t;
+
+static void proxy_note_response(request_rec *r, proxy_response_state_t *state)
+{
+    ap_filter_t *f;
+
+    state->status = r->status;
+    state->status_line = r->status_line;
+    state->headers_out = apr_table_copy(r->pool, r->headers_out);
+    state->content_type = r->content_type;
+    state->trusted_ct = AP_REQUEST_GET_BNOTE(r, AP_REQUEST_TRUSTED_CT);
+    state->content_encoding = r->content_encoding;
+    state->mtime = r->mtime;
+
+    /* The request's output filters, up to the connection's */
+    state->output_filters = apr_array_make(r->pool, 8, sizeof(ap_filter_t *));
+    for (f = r->output_filters; f && f->r == r; f = f->next) {
+        APR_ARRAY_PUSH(state->output_filters, ap_filter_t *) = f;
+    }
+}
+
+static void proxy_restore_response(request_rec *r, const proxy_response_state_t *state,
+                                   apr_table_t *orig_err_headers_out,
+                                   const apr_table_t *err_headers_out)
+{
+    ap_filter_t *f, *next;
+    int i;
+
+    /* A scheme handler fails an attempt that can be retried only before it
+     * passes anything to the client, so the noted filters have not run yet
+     * and only the filters added since need to be removed. Should the
+     * response have started anyway, there is nothing left to restore.
+     */
+    if (r->sent_bodyct) {
+        return;
+    }
+
+    r->status = state->status;
+    r->status_line = state->status_line;
+    r->headers_out = apr_table_copy(r->pool, state->headers_out);
+    ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
+    r->content_type = state->content_type;
+    AP_REQUEST_SET_BNOTE(r, AP_REQUEST_TRUSTED_CT, state->trusted_ct);
+    r->content_encoding = state->content_encoding;
+    r->mtime = state->mtime;
+
+    for (f = r->output_filters; f && f->r == r; f = next) {
+        next = f->next;
+        for (i = 0; i < state->output_filters->nelts; ++i) {
+            if (APR_ARRAY_IDX(state->output_filters, i, ap_filter_t *) == f) {
+                break;
+            }
+        }
+        if (i == state->output_filters->nelts) {
+            ap_remove_output_filter(f);
+        }
+    }
+}
+
+/* Restore the error headers noted before the first attempt when the last one
+ * failed with a server error of its own (the failure of the backend, not a
+ * response of it) and nothing was passed to the client, so that the headers
+ * of the failed attempt(s) do not end up in the error response (and in the
+ * ErrorDocument's one). The statuses that an attempt returns on purpose,
+ * with the headers that go with it, are kept: a client error (e.g. a
+ * WWW-Authenticate header with a 401, or an Upgrade one with a 426), or an
+ * error that ProxyErrorOverride keeps for ap_die() (the note
+ * "proxy-error-override"), the handler having moved the headers it needs
+ * to r->err_headers_out for it.
+ */
+static void proxy_restore_on_final_error(request_rec *r, apr_table_t *orig_err_headers_out,
+                                         const apr_table_t *err_headers_out, int access_status)
+{
+    if (ap_is_HTTP_SERVER_ERROR(access_status) && !r->sent_bodyct
+        && !apr_table_get(r->notes, "proxy-error-override")) {
+        ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
+    }
+}
+
 /* -------------------------------------------------------------- */
 /* Invoke handler */
 
@@ -1246,6 +1344,9 @@ static int proxy_handler(request_rec *r)
     int attempts = 0, max_attempts = 0;
     struct dirconn_entry *list = (struct dirconn_entry *)conf->dirconn->elts;
     int saved_status;
+    proxy_response_state_t *state = NULL;
+    apr_table_t *orig_err_headers_out, *err_headers_out;
+    int scheme_runs = 0;
 
     /* is this for us? */
     if (!r->filename) {
@@ -1382,6 +1483,12 @@ static int proxy_handler(request_rec *r)
                 r->uri);
 #endif
 
+    /* The error headers are restored before an error is returned
+     * (see proxy_restore_on_final_error()), whether or not there is a retry.
+     */
+    orig_err_headers_out = r->err_headers_out;
+    err_headers_out = apr_table_copy(r->pool, orig_err_headers_out);
+
     do {
         char *url = uri;
         /* Try to obtain the most suitable worker */
@@ -1392,8 +1499,13 @@ static int proxy_handler(request_rec *r)
              * This gives other modules the chance to hook into the
              * request_status hook and decide what to do in this situation.
              */
-            if (access_status != HTTP_SERVICE_UNAVAILABLE)
+            if (access_status != HTTP_SERVICE_UNAVAILABLE) {
+                if (scheme_runs) {
+                    proxy_restore_on_final_error(r, orig_err_headers_out, err_headers_out,
+                                                 access_status);
+                }
                 return access_status;
+            }
             /*
              * Ensure that balancer is NULL if worker is NULL to prevent
              * potential problems in the post_request hook.
@@ -1410,6 +1522,17 @@ static int proxy_handler(request_rec *r)
 
         if (balancer && balancer->s->max_attempts_set && !max_attempts)
             max_attempts = balancer->s->max_attempts;
+
+        /* Only a balancer failing over or a ProxyRemote followed by a direct
+         * connection may run a scheme handler again: note the response
+         * before the first run only in these cases.
+         */
+        if (!state && ((balancer && max_attempts)
+                       || (!direct_connect && proxies->nelts))) {
+            state = apr_pcalloc(r->pool, sizeof(*state));
+            proxy_note_response(r, state);
+        }
+
         /* firstly, try a proxy, unless a NoProxy directive is active */
         if (!direct_connect) {
             for (i = 0; i < proxies->nelts; i++) {
@@ -1426,6 +1549,16 @@ static int proxy_handler(request_rec *r)
                     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01142)
                                   "Trying to run scheme_handler against proxy");
 
+                    if (scheme_runs++ && state) {
+                        proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
+                    }
+                    /* The note must describe this attempt only: a previous one
+                     * may have set it (a ProxyErrorOverride'd status that
+                     * failed over to a direct connection), and the restore of
+                     * the error headers on a final error relies on the last
+                     * attempt's note.
+                     */
+                    apr_table_unset(r->notes, "proxy-error-override");
                     if (ents[i].creds) {
                         apr_table_set(r->notes, "proxy-basic-creds", ents[i].creds);
                         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
@@ -1486,6 +1619,11 @@ static int proxy_handler(request_rec *r)
                       "Running scheme %s handler (attempt %d)",
                       scheme, attempts);
         AP_PROXY_RUN(r, worker, conf, url, attempts);
+        if (scheme_runs++ && state) {
+            proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
+        }
+        /* The note describes this attempt only, as above */
+        apr_table_unset(r->notes, "proxy-error-override");
         access_status = proxy_run_scheme_handler(r, worker, conf,
                                                  url, NULL, 0);
         if (access_status == OK
@@ -1537,6 +1675,13 @@ static int proxy_handler(request_rec *r)
         goto cleanup;
     }
 cleanup:
+    /* Don't leak the error headers of the failed attempts into the error
+     * response (and the ErrorDocument's one) that this function returns.
+     */
+    if (scheme_runs) {
+        proxy_restore_on_final_error(r, orig_err_headers_out, err_headers_out, access_status);
+    }
+
     /*
      * Save current r->status and set it to the value of access_status which
      * might be different (e.g. r->status could be HTTP_OK if e.g. we override

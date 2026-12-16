@@ -6,9 +6,11 @@ start() and counts the requests it served ("requests"):
 - HttpBackend: answers every request with a fixed HTTP response (status,
   headers and body), such as an HTTP server or a uWSGI backend sends.
 - FcgiBackend: a configurable FastCGI backend (FcgiAnswer: what to answer, by
-  request URI, and how: the whole response, or the headers sent before the
-  request body is read), with optional keep-alive connections.
-- AjpBackend: an AJP13 backend answering a fixed response.
+  request URI, and how: the whole response, a response that stops after the
+  headers with the connection closed, or the headers sent before the request
+  body is read), with optional keep-alive connections.
+- AjpBackend: an AJP13 backend answering a fixed response, with or without its
+  end.
 
 RawClient and http_request() send raw HTTP/1.1 requests (a chunked body that
 is malformed, parts of the body sent in between callbacks...) and return the
@@ -55,6 +57,7 @@ class HttpBackend(Backend):
 
 
 MODE_EARLY = "early"    # the output as soon as the params are read, then wait
+MODE_CLOSE = "close"    # the output (headers), then the connection closed
 MODE_ANSWER = "answer"  # the whole response, then the end of the request
 
 
@@ -165,6 +168,13 @@ class FcgiBackend(Backend):
                         self.stdin += content
                         self.stdin_cond.notify_all()
                 elif rtype == FCGI_STDIN:
+                    if answer.mode == MODE_CLOSE:
+                        # Like a backend that dies after its headers: a FIN
+                        # (not a RST, after which Windows may drop the data
+                        # still unread)
+                        c.sendall(_record(FCGI_STDOUT, rid, answer.output))
+                        c.shutdown(socket.SHUT_WR)
+                        return
                     if answer.mode == MODE_ANSWER:
                         c.sendall(_record(FCGI_STDOUT, rid, answer.output)
                                   + _record(FCGI_STDOUT, rid, b"")
@@ -182,14 +192,18 @@ def _ajp_string(value):
 
 class AjpBackend(Backend):
     """An AJP13 backend answering every request with the given status,
-    headers (a list of (name, value)) and body."""
+    headers (a list of (name, value)) and body; with end unset, it closes the
+    connection instead of ending the response (else the connection is served
+    for more requests until the peer closes it)."""
 
-    def __init__(self, host, status=200, reason="OK", headers=(), body=b""):
+    def __init__(self, host, status=200, reason="OK", headers=(), body=b"",
+                 end=True):
         super().__init__(host)
         self.status = status
         self.reason = reason
         self.headers = headers
         self.body = body
+        self.end = end
 
     @staticmethod
     def _packet(payload):
@@ -227,6 +241,10 @@ class AjpBackend(Backend):
                         # a forward request
                         self._request = payload
                         c.sendall(self._make_response(payload))
+                        if not self.end:
+                            # not reusable: the response ends with the
+                            # connection
+                            return
                     elif payload[:1] == b"\x0a":
                         # a CPing, answered with a CPong
                         c.sendall(self._packet(b"\x09"))
@@ -245,10 +263,12 @@ class AjpBackend(Backend):
         if self.body:
             out += self._packet(b"\x03" + struct.pack("!H", len(self.body))
                                 + self.body + b"\0")
-        # The end of the response, flagging the connection as reusable (else
-        # mod_proxy_ajp does not hand an error status over to
-        # ProxyErrorOverride) although it is closed after each request.
-        return out + self._packet(b"\x05\x01")
+        if self.end:
+            # The end of the response, flagging the connection as reusable
+            # (else mod_proxy_ajp does not hand an error status over to
+            # ProxyErrorOverride): it is served for more requests.
+            out += self._packet(b"\x05\x01")
+        return out
 
 
 class RawResponse:
