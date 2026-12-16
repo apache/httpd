@@ -313,6 +313,7 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     int status_start;
     int status_end;
     int finish = 0;
+    int rc;
     conn_rec *c = r->connection;
     apr_off_t readbytes;
     apr_status_t rv;
@@ -405,6 +406,40 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
         return HTTP_BAD_GATEWAY;
     }
     
+    if ((buf = apr_table_get(r->headers_out, "Content-Type"))) {
+        ap_set_content_type(r, apr_pstrdup(r->pool, buf));
+    }
+
+    /* honor ProxyErrorOverride and ErrorDocument */
+    dconf = ap_get_module_config(r->per_dir_config, &proxy_module);
+    if (ap_proxy_should_override(dconf, r->status)) {
+        int status = r->status;
+
+        if (status == HTTP_UNAUTHORIZED) {
+            /* The headers_out are not sent with the error response, keep
+             * the challenges in the err_headers_out which are.
+             */
+            ap_proxy_keep_challenges(r);
+        }
+        r->status = HTTP_OK;
+        r->status_line = NULL;
+        apr_table_setn(r->notes, "proxy-error-override", "1");
+        return status;
+    }
+
+    /* uwsgi responses have their own body framing mechanism (the end of
+     * the connection), which the provided Content-Length (if any) may not
+     * match: enforce it, or remove it, as configured, for a response that
+     * sends the backend's body (not overridden above). This is done before
+     * removing a Transfer-Encoding below, which overrides it. An invalid or
+     * repeated one fails the response (logged already), and the connection
+     * is always closed.
+     */
+    rc = ap_cgilike_setup_content_length(r);
+    if (rc != OK) {
+        return rc;
+    }
+
     /* Per PEP 3333, WSGI applications must not generate hop-by-hop
     * headers. Remove any such headers received from the backend.
     */
@@ -431,32 +466,6 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
                 backend->close = 1;
             }
         }
-    }
-
-    if ((buf = apr_table_get(r->headers_out, "Content-Type"))) {
-        ap_set_content_type(r, apr_pstrdup(r->pool, buf));
-    }
-
-    /* honor ProxyErrorOverride and ErrorDocument */
-#if AP_MODULE_MAGIC_AT_LEAST(20101106,0)
-    dconf =
-        ap_get_module_config(r->per_dir_config, &proxy_module);
-    if (ap_proxy_should_override(dconf, r->status)) {
-#else
-    if (ap_proxy_should_override(conf, r->status)) {
-#endif
-        int status = r->status;
-
-        if (status == HTTP_UNAUTHORIZED) {
-            /* The headers_out are not sent with the error response, keep
-             * the challenges in the err_headers_out which are.
-             */
-            ap_proxy_keep_challenges(r);
-        }
-        r->status = HTTP_OK;
-        r->status_line = NULL;
-        apr_table_setn(r->notes, "proxy-error-override", "1");
-        return status;
     }
 
     while (!finish) {
