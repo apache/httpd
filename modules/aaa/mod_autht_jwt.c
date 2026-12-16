@@ -717,6 +717,18 @@ static int jwt_expr_lookup(ap_expr_lookup_parms *parms)
     return DECLINED;
 }
 
+/* Is the apr_json string at p, len bytes long, exactly name?
+ *
+ * apr_json strings carry their own length and are not NUL terminated, so a
+ * strncmp() bounded by that length would also match every prefix of name.
+ */
+static int jwt_string_equals(const char *p, apr_ssize_t len, const char *name)
+{
+    apr_size_t nlen = strlen(name);
+
+    return len >= 0 && (apr_size_t)len == nlen && !memcmp(p, name, nlen);
+}
+
 static apr_status_t verify_cb(apr_bucket_brigade *bb,
         apr_jose_t *jose, apr_jose_signature_t *signature, void *ctx,
         int *vflags, apr_pool_t *pool)
@@ -769,15 +781,15 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
     	/* which signature type do we have? */
     	switch (srec->jws_alg) {
     	case JWS_ALG_TYPE_NONE: {
-        	if (!strncmp(alg->v->value.string.p, "none",
-                        alg->v->value.string.len)) {
+        	if (jwt_string_equals(alg->v->value.string.p,
+                        alg->v->value.string.len, "none")) {
         		alg_supported = 1;
         	}
         	break;
     	}
     	case JWS_ALG_TYPE_HS256: {
-        	if (!strncmp(alg->v->value.string.p, "HS256",
-        			alg->v->value.string.len)) {
+        	if (jwt_string_equals(alg->v->value.string.p,
+        			alg->v->value.string.len, "HS256")) {
         		alg_supported = 1;
         	}
     		break;
@@ -804,15 +816,15 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
     	/* which signature type do we have? */
     	switch (srec->jws_alg) {
     	case JWS_ALG_TYPE_NONE: {
-        	if (!strncmp(alg->v->value.string.p, "none",
-                        alg->v->value.string.len)) {
+        	if (jwt_string_equals(alg->v->value.string.p,
+                        alg->v->value.string.len, "none")) {
         		return APR_SUCCESS;
         	}
         	break;
     	}
     	case JWS_ALG_TYPE_HS256: {
-        	if (!strncmp(alg->v->value.string.p, "HS256",
-        			alg->v->value.string.len)) {
+        	if (jwt_string_equals(alg->v->value.string.p,
+        			alg->v->value.string.len, "HS256")) {
 
                 apr_bucket *e;
                 apr_crypto_key_rec_t *krec;
@@ -966,28 +978,32 @@ static autht_status check_token(request_rec *r, const char *type,
             continue;
         }
 
-        if (!strncmp("aud", kv->k->value.string.p, kv->k->value.string.len)) {
+        if (jwt_string_equals(kv->k->value.string.p,
+                kv->k->value.string.len, "aud")) {
             if (kv->v->type == APR_JSON_STRING) {
                 aud = apr_pstrndup(r->pool, kv->v->value.string.p,
                         kv->v->value.string.len);
             }
         }
 
-        if (!strncmp("sub", kv->k->value.string.p, kv->k->value.string.len)) {
+        if (jwt_string_equals(kv->k->value.string.p,
+                kv->k->value.string.len, "sub")) {
             if (kv->v->type == APR_JSON_STRING) {
                 sub = apr_pstrndup(r->pool, kv->v->value.string.p,
                         kv->v->value.string.len);
             }
         }
 
-        if (!strncmp("exp", kv->k->value.string.p, kv->k->value.string.len)) {
+        if (jwt_string_equals(kv->k->value.string.p,
+                kv->k->value.string.len, "exp")) {
             if (kv->v->type == APR_JSON_LONG) {
                 exp = kv->v->value.lnumber;
                 exp_set = 1;
             }
         }
 
-        if (!strncmp("nbf", kv->k->value.string.p, kv->k->value.string.len)) {
+        if (jwt_string_equals(kv->k->value.string.p,
+                kv->k->value.string.len, "nbf")) {
             if (kv->v->type == APR_JSON_LONG) {
                 nbf = kv->v->value.lnumber;
                 nbf_set = 1;
