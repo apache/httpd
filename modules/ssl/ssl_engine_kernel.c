@@ -319,12 +319,55 @@ static int modssl_verified_chain_depth(X509_STORE_CTX *ctx)
 }
 
 /*
+ * Persist the depth of a just-verified client certificate chain with the
+ * session, so that it survives resumption.  A session ticket and every
+ * external session cache serialize a session through i2d_SSL_SESSION(3),
+ * which carries ticket application data along with it; this is the only
+ * part of an SSL_SESSION which OpenSSL guarantees survives that round
+ * trip (SSL_SESSION_set_ex_data(3) explicitly does not).
+ */
+#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+static void modssl_session_note_verified_depth(SSL *ssl, int depth)
+{
+    SSL_SESSION *session = SSL_get_session(ssl);
+
+    if (session && depth != UNSET) {
+        SSL_SESSION_set1_ticket_appdata(session, &depth, sizeof(depth));
+    }
+}
+
+static int modssl_session_verified_depth(SSL *ssl)
+{
+    SSL_SESSION *session = SSL_get_session(ssl);
+    void *data;
+    size_t len;
+    int depth = UNSET;
+
+    if (session && SSL_SESSION_get0_ticket_appdata(session, &data, &len)
+        && len == sizeof(depth)) {
+        memcpy(&depth, data, sizeof(depth));
+    }
+    return depth;
+}
+#else
+static void modssl_session_note_verified_depth(SSL *ssl, int depth)
+{
+}
+
+static int modssl_session_verified_depth(SSL *ssl)
+{
+    return UNSET;
+}
+#endif
+
+/*
  * Build the chain of the connection's client certificate again, without
- * a handshake, to learn its depth.  This is needed where no verification
- * has run on the connection, as with a resumed session.  Returns UNSET if
- * the chain cannot be built from what the session and the configured CA
- * certificates provide; an incomplete chain only counts for
- * "SSLVerifyClient optional_no_ca" (partial).
+ * a handshake, to learn its depth.  This is a last resort for where no
+ * verification has run on the connection and the depth was not persisted
+ * with the session either, as with a session from before this fallback
+ * existed.  Returns UNSET if the chain cannot be built from what the
+ * session and the configured CA certificates provide; an incomplete
+ * chain only counts for "SSLVerifyClient optional_no_ca" (partial).
  */
 static int modssl_client_chain_depth(SSL *ssl, X509 *cert, int partial)
 {
@@ -347,9 +390,10 @@ static int modssl_client_chain_depth(SSL *ssl, X509 *cert, int partial)
 /*
  * Check the client certificate of the connection, if any, against the
  * SSLVerifyDepth which applies to the request.  The depth of its chain is
- * taken from the last verification which ran on the connection, so this
- * needs no further handshake and does not depend on the client taking
- * part in one.
+ * taken from the last verification which ran on the connection, or from
+ * the session if the connection is resumed and never ran one itself, so
+ * this needs no further handshake and does not depend on the client
+ * taking part in one.
  */
 static int ssl_check_client_chain_depth(request_rec *r, SSLSrvConfigRec *sc,
                                         SSLDirConfigRec *dc,
@@ -368,13 +412,16 @@ static int ssl_check_client_chain_depth(request_rec *r, SSLSrvConfigRec *sc,
     }
 
     if (chain_depth == UNSET) {
+        chain_depth = modssl_session_verified_depth(ssl);
+    }
+    if (chain_depth == UNSET) {
         chain_depth = modssl_client_chain_depth(ssl, cert,
                                   verify == SSL_CVERIFY_OPTIONAL_NO_CA);
-        /* Not noted from an HTTP/2 secondary connection, which shares the
-         * master connection's SSLConnRec with other threads. */
-        if (!r->connection->master) {
-            sslconn->verified_depth = chain_depth;
-        }
+    }
+    /* Not noted from an HTTP/2 secondary connection, which shares the
+     * master connection's SSLConnRec with other threads. */
+    if (!r->connection->master) {
+        sslconn->verified_depth = chain_depth;
     }
     X509_free(cert);
 
@@ -909,6 +956,7 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
             /* ssl_callback_SSLVerify() does not run for this store
              * context, so note the depth of the chain here. */
             sslconn->verified_depth = modssl_verified_chain_depth(cert_store_ctx);
+            modssl_session_note_verified_depth(ssl, sslconn->verified_depth);
             X509_STORE_CTX_cleanup(cert_store_ctx);
             X509_STORE_CTX_free(cert_store_ctx);
 
@@ -1954,6 +2002,7 @@ int ssl_callback_SSLVerify(int ok, X509_STORE_CTX *ctx)
 
     if (ok && errdepth == 0 && !conn->outgoing) {
         sslconn->verified_depth = modssl_verified_chain_depth(ctx);
+        modssl_session_note_verified_depth(ssl, sslconn->verified_depth);
     }
 
     /*
