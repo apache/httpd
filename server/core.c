@@ -6264,6 +6264,7 @@ static void register_hooks(apr_pool_t *p)
      * INFLATE at AP_FTYPE_RESOURCE - 1...)
      */
     ap_register_output_filter("CGILIKE_CL", ap_cgilike_cl_filter, NULL, AP_FTYPE_RESOURCE - 5);
+    ap_register_output_filter("CGILIKE_TE", ap_cgilike_te_filter, NULL, AP_FTYPE_RESOURCE - 6);
 }
 
 AP_DECLARE_MODULE(core) = {

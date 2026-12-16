@@ -753,7 +753,8 @@
  *                         ap_scan_script_params_t, AP_SCAN_SCRIPT_CGILIKE,
  *                         AP_SCAN_SCRIPT_NO_SOAK, AP_CGILIKE_DROP_CL_ENVVAR
  *                         and AP_CGILIKE_STRICT_HEAD_ENVVAR to util_script.h
- * 20211221.39 (2.5.1-dev) Add ap_parse_chunk_size(), ap_chunk_parser_t,
+ * 20211221.39 (2.5.1-dev) Add AP_CGILIKE_DROP_TE_ENVVAR to util_script.h,
+ *                         ap_parse_chunk_size(), ap_chunk_parser_t,
  *                         ap_chunk_state_e (with AP_CHUNK_STATE_USER) and
  *                         AP_CHUNK_PARSER_STRICT to http_protocol.h
  */
