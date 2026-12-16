@@ -37,6 +37,19 @@
 
 #define CRYPTO_KEY "session_crypto_context"
 
+/* Number of PBKDF2 iterations used both for the AES encryption key
+ * (via apr_crypto_passphrase() below) and for the SipHash MAC key
+ * (via derive_mac_key() below), so the two keys cost the same to
+ * brute force from the passphrase.
+ */
+#define CRYPTO_KDF_ITERATIONS 4096
+
+/* Fixed label mixed into the salt when deriving the MAC key, so that
+ * it comes out different from any key derived for the same passphrase
+ * and salt by apr_crypto_passphrase() below.
+ */
+#define MAC_KEY_LABEL "mod_session_crypto MAC key"
+
 module AP_MODULE_DECLARE_DATA session_crypto_module;
 
 /**
@@ -165,18 +178,99 @@ static void ap_siphash24_auth(unsigned char out[AP_SIPHASH_DSIZE],
 
 #endif
 
+#define MD5_BLOCK_SIZE 64
+
+/* HMAC-MD5 (RFC 2104), built on APR's own MD5 primitives. This is only
+ * ever used as the pseudo-random function of derive_mac_key() below;
+ * APR does not expose a generic HMAC of its own.
+ */
+static void hmac_md5(unsigned char out[APR_MD5_DIGESTSIZE],
+                     const unsigned char *key, apr_size_t keylen,
+                     const unsigned char *data, apr_size_t datalen)
+{
+    apr_md5_ctx_t ctx;
+    unsigned char k[MD5_BLOCK_SIZE];
+    unsigned char ipad[MD5_BLOCK_SIZE];
+    unsigned char opad[MD5_BLOCK_SIZE];
+    unsigned char inner[APR_MD5_DIGESTSIZE];
+    apr_size_t i;
+
+    memset(k, 0, sizeof(k));
+    if (keylen > MD5_BLOCK_SIZE) {
+        apr_md5_init(&ctx);
+        apr_md5_update(&ctx, key, keylen);
+        apr_md5_final(k, &ctx);
+    }
+    else {
+        memcpy(k, key, keylen);
+    }
+
+    for (i = 0; i < MD5_BLOCK_SIZE; i++) {
+        ipad[i] = k[i] ^ 0x36;
+        opad[i] = k[i] ^ 0x5c;
+    }
+
+    apr_md5_init(&ctx);
+    apr_md5_update(&ctx, ipad, sizeof(ipad));
+    apr_md5_update(&ctx, data, datalen);
+    apr_md5_final(inner, &ctx);
+
+    apr_md5_init(&ctx);
+    apr_md5_update(&ctx, opad, sizeof(opad));
+    apr_md5_update(&ctx, inner, sizeof(inner));
+    apr_md5_final(out, &ctx);
+}
+
+/* Derive the SipHash MAC key from the passphrase at the same PBKDF2
+ * cost as the AES key that apr_crypto_passphrase() derives from the
+ * same passphrase below, so an attacker gains nothing by targeting the
+ * MAC instead of the cipher. apr_crypto_passphrase() cannot be reused
+ * directly here: it hands back an opaque apr_crypto_key_t tied to a
+ * cipher, not the raw bytes a SipHash key needs. MAC_KEY_LABEL is
+ * mixed into the salt so the MAC key never collides with the AES key,
+ * even though both are derived from the same passphrase and salt.
+ */
+static void derive_mac_key(const char *passphrase, apr_size_t passlen,
+                           const unsigned char salt[sizeof(apr_uuid_t)],
+                           unsigned char key[APR_MD5_DIGESTSIZE])
+{
+    unsigned char salted[sizeof(apr_uuid_t) + sizeof(MAC_KEY_LABEL) - 1 + 4];
+    unsigned char u[APR_MD5_DIGESTSIZE];
+    apr_size_t saltedlen = 0;
+    int i, j;
+
+    memcpy(salted + saltedlen, salt, sizeof(apr_uuid_t));
+    saltedlen += sizeof(apr_uuid_t);
+    memcpy(salted + saltedlen, MAC_KEY_LABEL, sizeof(MAC_KEY_LABEL) - 1);
+    saltedlen += sizeof(MAC_KEY_LABEL) - 1;
+    /* PBKDF2 block index, big endian, always 1: the MD5 output size
+     * already matches the SipHash key size, so only one block of
+     * PBKDF2 output is ever needed. */
+    salted[saltedlen++] = 0;
+    salted[saltedlen++] = 0;
+    salted[saltedlen++] = 0;
+    salted[saltedlen++] = 1;
+
+    hmac_md5(u, (const unsigned char *)passphrase, passlen, salted, saltedlen);
+    memcpy(key, u, APR_MD5_DIGESTSIZE);
+
+    for (i = 1; i < CRYPTO_KDF_ITERATIONS; i++) {
+        hmac_md5(u, (const unsigned char *)passphrase, passlen,
+                 u, APR_MD5_DIGESTSIZE);
+        for (j = 0; j < APR_MD5_DIGESTSIZE; j++) {
+            key[j] ^= u[j];
+        }
+    }
+}
+
 static void compute_auth(const void *src, apr_size_t len,
                          const char *passphrase, apr_size_t passlen,
+                         const unsigned char salt[sizeof(apr_uuid_t)],
                          unsigned char auth[AP_SIPHASH_DSIZE])
 {
     unsigned char key[APR_MD5_DIGESTSIZE];
 
-    /* XXX: if we had a way to get the raw bytes from an apr_crypto_key_t
-     *      we could use them directly (not available in APR-1.5.x).
-     * MD5 is 128bit too, so use it to get a suitable siphash key
-     * from the passphrase.
-     */
-    apr_md5(key, passphrase, passlen);
+    derive_mac_key(passphrase, passlen, salt, key);
 
     ap_siphash24_auth(auth, src, len, key);
 }
@@ -273,7 +367,7 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     passlen = strlen(passphrase);
     res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
             (unsigned char *) (&salt), sizeof(apr_uuid_t),
-            *cipher, APR_MODE_CBC, 1, 4096, f, r->pool);
+            *cipher, APR_MODE_CBC, 1, CRYPTO_KDF_ITERATIONS, f, r->pool);
     if (APR_STATUS_IS_ENOKEY(res)) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, res, r, APLOGNO(01825)
                 "failure generating key from passphrase");
@@ -325,7 +419,7 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
            encrypt, encryptlen);
     /* authenticate the whole salt+IV+ciphertext with a leading MAC */
     compute_auth(combined + AP_SIPHASH_DSIZE, combinedlen - AP_SIPHASH_DSIZE,
-                 passphrase, passlen, combined);
+                 passphrase, passlen, (const unsigned char *) &salt, combined);
 
     /* base64 encode the result (APR handles the trailing '\0') */
     base64 = apr_palloc(r->pool, apr_base64_encode_len(combinedlen));
@@ -386,7 +480,7 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         /* Verify authentication of the whole salt+IV+ciphertext by computing
          * the MAC and comparing it (timing safe) with the one in the payload.
          */
-        compute_auth(slider, len, passphrase, passlen, auth);
+        compute_auth(slider, len, passphrase, passlen, slider, auth);
         if (!ap_memeq_timingsafe(auth, decoded, AP_SIPHASH_DSIZE)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, res, r, APLOGNO(10006)
                     "auth does not match, skipping");
@@ -396,8 +490,8 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         /* encrypt using the first passphrase in the list */
         res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
                                     slider, sizeof(apr_uuid_t),
-                                    *cipher, APR_MODE_CBC, 1, 4096,
-                                    f, r->pool);
+                                    *cipher, APR_MODE_CBC, 1,
+                                    CRYPTO_KDF_ITERATIONS, f, r->pool);
         if (APR_STATUS_IS_ENOKEY(res)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, res, r, APLOGNO(01832)
                     "failure generating key from passphrase");
