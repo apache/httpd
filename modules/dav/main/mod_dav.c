@@ -76,6 +76,7 @@ enum {
     DAV_ENABLED_ON
 };
 
+#define DAV_MSEXT_OPT_UNSET	(-1)
 #define DAV_MSEXT_OPT_NONE	0
 #define DAV_MSEXT_OPT_WDV	(1u << 0)
 #define DAV_MSEXT_OPT_ALL	DAV_MSEXT_OPT_WDV
@@ -166,6 +167,7 @@ static void *dav_create_dir_config(apr_pool_t *p, char *dir)
     dav_dir_conf *conf;
 
     conf = (dav_dir_conf *)apr_pcalloc(p, sizeof(*conf));
+    conf->msext_opts = DAV_MSEXT_OPT_UNSET;
 
     /* clean up the directory to remove any trailing slash */
     if (dir != NULL) {
@@ -216,8 +218,8 @@ static void *dav_merge_dir_config(apr_pool_t *p, void *base, void *overrides)
                                                      allow_lockdiscovery);
     newconf->honor_mtime_header = DAV_INHERIT_VALUE(parent, child,
                                                     honor_mtime_header);
-    newconf->msext_opts = DAV_INHERIT_VALUE(parent, child,
-                                            msext_opts);
+    newconf->msext_opts = (child->msext_opts != DAV_MSEXT_OPT_UNSET)
+                          ? child->msext_opts : parent->msext_opts;
 
     return newconf;
 }
@@ -369,6 +371,9 @@ static const char *dav_cmd_davlockdiscovery(cmd_parms *cmd, void *config,
 static const char *dav_cmd_davmsext(cmd_parms *cmd, void *config, const char *w)
 {
     dav_dir_conf *conf = (dav_dir_conf *)config;
+
+    if (conf->msext_opts == DAV_MSEXT_OPT_UNSET)
+        conf->msext_opts = DAV_MSEXT_OPT_NONE;
 
     if (!ap_cstr_casecmp(w, "None") ||
         !ap_cstr_casecmp(w, "Off"))
@@ -1317,7 +1322,7 @@ static int dav_method_put(request_rec *r)
     }
 
     /* This performs MS-WDV PROPPATCH combined with PUT */
-    if (conf->msext_opts & DAV_MSEXT_OPT_WDV)
+    if (conf->msext_opts > 0 && (conf->msext_opts & DAV_MSEXT_OPT_WDV))
         (void)dav_mswdv_postprocessing(r);
 
     /* ### place the Content-Type and Content-Language into the propdb */
@@ -5159,7 +5164,7 @@ static int dav_handler(request_rec *r)
     int ret;
 
     conf = ap_get_module_config(r->per_dir_config, &dav_module);
-    if (conf->msext_opts & DAV_MSEXT_OPT_WDV) {
+    if (conf->msext_opts > 0 && (conf->msext_opts & DAV_MSEXT_OPT_WDV)) {
         if ((ret = dav_mswdv_preprocessing(r)) != OK)
             return ret;
     }
