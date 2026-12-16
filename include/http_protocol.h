@@ -1402,6 +1402,72 @@ AP_DECLARE(void) ap_h1_add_end_chunk(apr_bucket_brigade *b,
                                      request_rec *r,
                                      apr_table_t *trailers);
 
+/** The states of a chunked transfer-coding parser */
+typedef enum {
+    AP_CHUNK_SIZE,      /**< chunk size expected */
+    AP_CHUNK_SIZE_PART, /**< chunk size digits */
+    AP_CHUNK_EXT,       /**< chunk extension */
+    AP_CHUNK_CR,        /**< got space(s) after the size, expect CRLF/ext */
+    AP_CHUNK_LF,        /**< got CR after the size or ext, expect LF */
+    AP_CHUNK_DATA,      /**< chunk data expected (remaining bytes) */
+    AP_CHUNK_END,       /**< CRLF expected after the chunk data */
+    AP_CHUNK_END_LF,    /**< got CR after the chunk data, expect LF */
+    AP_CHUNK_TRAILER,   /**< last chunk parsed, trailer fields expected */
+    /** First value for a caller's own states: the parser's states stay below
+     * it, so that a caller may keep its own states in parser->state from
+     * there, the parser refusing them (APR_EGENERAL)
+     */
+    AP_CHUNK_STATE_USER = 0x100
+} ap_chunk_state_e;
+
+/** Refuse a bare LF (no CR) ending a line (ap_chunk_parser_t.flags) */
+#define AP_CHUNK_PARSER_STRICT (1u << 0)
+
+/**
+ * A chunked transfer-coding parser, zero initialized (AP_CHUNK_SIZE) and
+ * with its linelimit and flags set by the caller
+ */
+typedef struct {
+    apr_size_t linelimit;   /**< most bytes of a chunk line, set by the caller */
+    unsigned int flags;     /**< AP_CHUNK_PARSER_* flags, set by the caller */
+    apr_off_t remaining;    /**< chunk size, or data left in AP_CHUNK_DATA */
+    apr_size_t used;        /**< bytes of the current chunk line */
+    apr_int32_t bws;        /**< whitespaces after the chunk size */
+    apr_int32_t bits;       /**< bits left for the chunk size */
+    int state;              /**< one of ap_chunk_state_e, or a caller's own state from AP_CHUNK_STATE_USER on */
+} ap_chunk_parser_t;
+
+/**
+ * Parse (a part of) a chunk size line with optional extension, or the CRLF
+ * ending the chunk data, detecting overflows. The parser stops right after
+ * the LF ending the current line (a chunk size line, or the CRLF after the
+ * chunk data), so the caller feeds the bytes it has, however many, and
+ * continues from *consumed. Once the line is consumed (APR_SUCCESS with
+ * *consumed bytes up to and including its LF), parser->state tells what
+ * follows: AP_CHUNK_DATA when a chunk of parser->remaining bytes follows,
+ * AP_CHUNK_SIZE after a chunk's CRLF (the next chunk size line), or
+ * AP_CHUNK_TRAILER after the last chunk (the trailer fields, not parsed by
+ * this function). Once the chunk data is consumed, set parser->state to
+ * AP_CHUNK_END and parser->used to 0 to parse the CRLF ending it and the
+ * next chunk.
+ * @param parser The parser state
+ * @param buffer The bytes to parse
+ * @param len The number of bytes to parse
+ * @param consumed Set to the number of bytes used up: up to and including the
+ *        LF ending the current line; len if the buffer has no LF (the state
+ *        is kept for the next call); on any error, the offset of the
+ *        offending byte (0 if called in a state that is not handled); may be
+ *        NULL only if buffer never holds bytes past the line (they would be
+ *        ignored), otherwise check that *consumed is len, as HTTP_IN does
+ * @return APR_SUCCESS, APR_EINVAL if the chunk line is malformed,
+ *         APR_ENOSPC on overflow or as soon as the chunk line is longer
+ *         than parser->linelimit (the rest is not scanned), or APR_EGENERAL
+ *         if called in a state that is not handled (AP_CHUNK_DATA,
+ *         AP_CHUNK_TRAILER or a caller's own state)
+ */
+AP_DECLARE(apr_status_t) ap_parse_chunk_size(ap_chunk_parser_t *parser, const char *buffer,
+                                             apr_size_t len, apr_size_t *consumed);
+
 #ifdef __cplusplus
 }
 #endif
