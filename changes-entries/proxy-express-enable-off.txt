@@ -1,0 +1,3 @@
+  *) mod_proxy_express: Honor "ProxyExpressEnable Off" in a virtual host
+     when the main server has it enabled, and let a virtual host inherit
+     ProxyExpressDBMType.  Reported by Kyun0.  [Eric Covener]
