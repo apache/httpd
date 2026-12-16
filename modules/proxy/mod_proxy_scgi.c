@@ -367,6 +367,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     const char *location;
     scgi_config *conf;
     socket_ex_data *sock_data;
+    ap_scan_script_params_t params = { 0 };
     int status;
 
     sock_data = apr_palloc(r->pool, sizeof(*sock_data));
@@ -379,8 +380,10 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     b = apr_bucket_eos_create(r->connection->bucket_alloc);
     APR_BRIGADE_INSERT_TAIL(bb, b);
 
-    status = ap_scan_script_header_err_brigade_ex(r, bb, NULL,
-                                                  APLOG_MODULE_INDEX);
+    /* Keep each Content-Length for ap_cgilike_setup_content_length() */
+    params.flags = AP_SCAN_SCRIPT_CGILIKE;
+    params.module_index = APLOG_MODULE_INDEX;
+    status = ap_scan_script_headers_brigade(r, bb, &params);
     if (status != OK) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(00860)
                       "error reading response headers from %s:%u",
@@ -389,14 +392,6 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         apr_brigade_destroy(bb);
         return status;
     }
-
-    /* SCGI has its own body framing mechanism which we don't
-     * match against any provided Content-Length, so let the
-     * core determine C-L vs T-E based on what's actually sent.
-     */
-    if (!apr_table_get(r->subprocess_env, AP_TRUST_CGILIKE_CL_ENVVAR))
-        apr_table_unset(r->headers_out, "Content-Length");
-    apr_table_unset(r->headers_out, "Transfer-Encoding");
 
     conf = ap_get_module_config(r->per_dir_config, &proxy_scgi_module);
     if (conf->sendfile && conf->sendfile != scgi_sendfile_off) {
@@ -420,6 +415,11 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
             else {
                 apr_table_unset(r->headers_out, conf->sendfile);
             }
+            /* The backend's framing doesn't apply to the file sent (by
+             * httpd itself)
+             */
+            apr_table_unset(r->headers_out, "Content-Length");
+            apr_table_unset(r->headers_out, "Transfer-Encoding");
             req_conf->location = location;
             req_conf->type = scgi_sendfile;
             ap_set_module_config(r->request_config, &proxy_scgi_module,
@@ -459,6 +459,17 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
             apr_brigade_destroy(bb);
             return OK;
         }
+    }
+
+    /* SCGI has its own body framing mechanism, which the provided
+     * Content-Length (if any) may not match: enforce it, or remove it,
+     * as configured. An invalid or repeated one fails the response (logged
+     * already), and the connection is always closed.
+     */
+    status = ap_cgilike_setup_content_length(r);
+    if (status != OK) {
+        apr_brigade_destroy(bb);
+        return status;
     }
 
     if (ap_pass_brigade(r->output_filters, bb)) {
@@ -504,9 +515,11 @@ static int scgi_request_status(int *status, request_rec *r)
                                             r->output_filters);
                 if (rr->status == HTTP_OK && rr->finfo.filetype != APR_NOFILE) {
                     /*
-                     * We don't touch Content-Length here. It might be
-                     * borked (there's plenty of room for a race condition).
-                     * Either the backend sets it or it's gonna be chunked.
+                     * The backend's Content-Length was removed since the
+                     * file sent is not its body, and the file's length is
+                     * not set here either (it may change meanwhile): the
+                     * core determines the length (or the chunking) from
+                     * what is sent.
                      */
                     ap_run_sub_req(rr);
                 }
