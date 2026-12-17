@@ -272,9 +272,9 @@ typedef struct {
     apr_size_t errbuf_size;
 } ap_scan_script_params_t;
 
-/** Add each Content-Length line of the script to the headers out (rather
- * than keep the last one), for ap_cgilike_setup_content_length() to refuse
- * a repeated one
+/** Add each Content-Length and Transfer-Encoding line of the script to the
+ * headers out (rather than keep the last one), for
+ * ap_cgilike_setup_content_length() to refuse a repeated one
  */
 #define AP_SCAN_SCRIPT_CGILIKE (1u << 0)
 /** On error, leave the rest of the script's output unread (for the caller
@@ -327,6 +327,12 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
  */
 #define AP_CGILIKE_STRICT_HEAD_ENVVAR "ap_cgilike_strict_head"
 
+/** Variable asking that the Transfer-Encoding supplied by a CGI-like script
+ * be removed and the body passed as is, rather than a chunked body decoded,
+ * see ap_cgilike_setup_content_length().
+ */
+#define AP_CGILIKE_DROP_TE_ENVVAR "ap_cgilike_drop_te"
+
 /**
  * Set up the handling of the Content-Length header of a response produced
  * by a CGI-like script or backend, whose body is delimited by its own
@@ -337,12 +343,22 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
  * down the filters.
  *
  * If r->headers_out has a Transfer-Encoding, both it and the Content-Length
- * are removed (the core then frames the response by itself). In a
- * subrequest, whose response is part of another one, for a status without
- * a body (204 or 304), and if the AP_CGILIKE_DROP_CL_ENVVAR variable is set
- * in r->subprocess_env (to any value), the Content-Length is removed: the
- * core then determines the length (or the chunking) from the body actually
- * sent. Otherwise the Content-Length in r->headers_out (each line of the
+ * are removed (the core then frames the response by itself), and the body
+ * is decoded if there is exactly one Transfer-Encoding line and its value
+ * is "chunked" alone (a body that is not validly chunked fails the
+ * response, whether it is chunked is not guessed from its content), else
+ * it is logged and HTTP_BAD_GATEWAY is returned (more than one line, or
+ * another coding). The body is passed as is instead if the
+ * AP_CGILIKE_DROP_TE_ENVVAR variable is set in r->subprocess_env (to any
+ * value), in a subrequest and for a status without a body (204 or 304).
+ * With AP_CGILIKE_STRICT_HEAD_ENVVAR, the chunked body for a HEAD request
+ * is checked before the response is sent, as below.
+ *
+ * Otherwise, in a subrequest, whose response is part of another one, for a
+ * status without a body (204 or 304), and if the AP_CGILIKE_DROP_CL_ENVVAR
+ * variable is set (to any value), the Content-Length is removed: the core
+ * then determines the length (or the chunking) from the body actually sent.
+ * Otherwise the Content-Length in r->headers_out (each line of the
  * script's header block with AP_SCAN_SCRIPT_CGILIKE, see
  * ap_scan_script_headers_brigade()) is checked: an invalid value, or more
  * than one line (whatever the values) is logged, removed, and
@@ -358,10 +374,11 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table);
  * AP_CGILIKE_STRICT_HEAD_ENVVAR variable is set (to any value), nothing is
  * sent until the body is known, and the response fails with a 502 then.
  * @param r The current request
- * @return OK, or HTTP_BAD_GATEWAY if the Content-Length is not valid (the
- *         error is logged already): the caller must then fail the response
- *         with this status, not send the script's body, and not reuse its
- *         source (e.g. a backend connection)
+ * @return OK, or HTTP_BAD_GATEWAY if the Content-Length (or the
+ *         Transfer-Encoding) is not valid (the error is logged already):
+ *         the caller must then fail the response with this status, not
+ *         send the script's body, and not reuse its source (e.g. a backend
+ *         connection)
  */
 AP_DECLARE(int) ap_cgilike_setup_content_length(request_rec *r);
 

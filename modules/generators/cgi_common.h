@@ -442,15 +442,12 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
         params.errbuf_size = sizeof(sbuf);
         ret = ap_scan_script_headers_brigade(r, bb, &params);
 
-        if (apr_table_get(r->headers_out, "Transfer-Encoding") != NULL) {
-            apr_brigade_cleanup(bb);
-            return log_scripterror(r, conf, HTTP_BAD_GATEWAY, 0, APLOGNO(10501),
-                                   "script sent Transfer-Encoding");
-        }
-
         if (ret != OK) {
-            /* The script's Content-Length doesn't apply to the response */
+            /* The script's Content-Length and Transfer-Encoding don't apply
+             * to the response
+             */
             apr_table_unset(r->headers_out, "Content-Length");
+            apr_table_unset(r->headers_out, "Transfer-Encoding");
 
             /* In the case of a timeout reading script output, clear
              * the brigade to avoid a second attempt to read the
@@ -494,10 +491,11 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
         if (location && r->status == HTTP_OK) {
             /* For a redirect whether internal or not, discard any
              * remaining stdout from the script, and log any remaining
-             * stderr output, as normal. The script's Content-Length
-             * doesn't apply to the redirect either.
+             * stderr output, as normal. The script's Content-Length and
+             * Transfer-Encoding don't apply to the redirect either.
              */
             apr_table_unset(r->headers_out, "Content-Length");
+            apr_table_unset(r->headers_out, "Transfer-Encoding");
             discard_script_output(bb);
             apr_brigade_destroy(bb);
 
@@ -535,7 +533,9 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
         /* xCGI has its own body framing mechanism, which the provided
          * Content-Length (if any) may not match: enforce it (an invalid or
          * repeated one fails the response like a malformed header, without
-         * sending the script's body), or remove it, as configured.
+         * sending the script's body), or remove it, as configured. Likewise
+         * decode a chunked body, or fail the response with another
+         * Transfer-Encoding, or remove it, as configured.
          */
         ret = ap_cgilike_setup_content_length(r);
         if (ret != OK) {

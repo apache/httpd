@@ -203,7 +203,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     int client_failed = 0;
     int filter_failed = 0;      /* an output filter failed (and logged it) */
     int backend_failed = 0;
-    int setup_failed = 0;       /* an invalid or repeated Content-Length */
+    int setup_failed = 0;       /* an invalid C-L or T-E (logged) */
     apr_status_t pass_rv;
     apr_off_t bb_len;
     int data_sent = 0;
@@ -504,8 +504,9 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                 else if (ap_cgilike_setup_content_length(r) != OK) {
                     /* AJP has its own body framing mechanism, which the provided Content-Length (if
                      * any) may not match: enforce it, or remove it, as configured, for a response
-                     * that sends the backend's body. An invalid or repeated one (logged already)
-                     * fails the response, see below.
+                     * that sends the backend's body. An invalid or repeated one, or a
+                     * Transfer-Encoding that can't be decoded (logged already), fails the
+                     * response, see below.
                      */
                     setup_failed = 1;
                     break;
@@ -660,8 +661,9 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     apr_brigade_cleanup(output_brigade);
 
     if (setup_failed) {
-        /* The backend's response has an invalid or repeated Content-Length: fail it
-         * with a 502, nothing was sent yet (the headers are not passed).
+        /* The backend's response has an invalid or repeated Content-Length (or a
+         * Transfer-Encoding that can't be decoded): fail it with a 502, nothing was
+         * sent yet (the headers are not passed).
          * The backend did answer, so this is not a backend_failed 503
          * that a balancer would retry on another member, but its
          * connection, whose response is left unread, is not reused.

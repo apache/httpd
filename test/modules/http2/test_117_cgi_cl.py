@@ -12,6 +12,7 @@ from .env import H2Conf, H2TestEnv
 _EXCESS = r".*response body exceeds its Content-Length.*"
 _SHORT = r".*response body is 5 bytes short of its Content-Length.*"
 _INVALID = r".*invalid or repeated Content-Length in the response.*"
+_TE_UNDECODABLE = r".*cannot decode the response's Transfer-Encoding.*"
 _STRICT_HEAD = (r".*response body to a HEAD request (exceeds|is 5 bytes "
                 r"short of) its Content-Length.*")
 
@@ -119,3 +120,24 @@ class TestCgiContentLength:
         assert r.response["status"] == 200
         assert r.response["header"]["content-length"] == "5"
         assert r.response["body"] == b"Hello"
+
+    # a chunked body is decoded (the stream carries its own framing)
+    @pytest.mark.parametrize("name", ["chunked", "chunked-ows"])
+    def test_h2_117_09(self, env, name):
+        r = self.get(env, f"/cl.py/default/{name}")
+        assert r.exit_code == 0
+        assert r.response["protocol"] == "HTTP/2"
+        assert r.response["status"] == 200
+        assert r.response["body"] == b"Hello World"
+        assert "transfer-encoding" not in r.response["header"]
+
+    # a Transfer-Encoding that is not a single "chunked" fails with a 502
+    @pytest.mark.parametrize("name", [
+        "chunked-gzip", "chunked-twice", "chunked-lines",
+    ])
+    def test_h2_117_10(self, env, name):
+        r = self.get(env, f"/cl.py/default/{name}")
+        assert r.exit_code == 0
+        assert r.response["protocol"] == "HTTP/2"
+        assert r.response["status"] == 502
+        env.httpd_error_log.ignore_recent(matches=[_TE_UNDECODABLE])

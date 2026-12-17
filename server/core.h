@@ -39,6 +39,12 @@ typedef struct conn_config_t {
  */
 apr_status_t ap_cgilike_cl_filter(ap_filter_t *f, apr_bucket_brigade *bb);
 
+/**
+ * The output filter used by ap_cgilike_setup_content_length() to decode a
+ * chunked body (server/util_script.c).
+ */
+apr_status_t ap_cgilike_te_filter(ap_filter_t *f, apr_bucket_brigade *bb);
+
 #endif /* CORE_H */
 /** @} */
 
