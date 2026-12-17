@@ -1,0 +1,2 @@
+  *) core: Fix the ETag of content-negotiated responses, which was sent
+     without its closing quote.  PR 69957 [Giovanni Bechis]
