@@ -200,7 +200,6 @@ sudo sysctl -w kernel.core_pattern=core || true
 ulimit -c unlimited 2>/dev/null || true
 
 if ! test -v NO_TEST_FRAMEWORK; then
-    # 2.4.x has no libcheck-based unit tests.
     if grep -q httpdunit Makefile.in; then
         : Running libcheck-based unit tests.
         if ! prove -v ./test/httpdunit; then
@@ -208,7 +207,9 @@ if ! test -v NO_TEST_FRAMEWORK; then
         fi
     fi
 
-    if test -v WITH_TEST_SUITE -a $RV -eq 0; then
+    if test $RV -ne 0; then
+        : Unit tests failed, skipping the perl framework.
+    elif test -v WITH_TEST_SUITE; then
         make check-test-framework TESTS="${TESTS}" TEST_CONFIG="${TEST_ARGS}" | tee test.log
         RV=${PIPESTATUS[0]}
         # re-run failing tests with -v, avoiding set -e
