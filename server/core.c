@@ -6260,6 +6260,10 @@ static void register_hooks(apr_pool_t *p)
     ap_old_write_func =
         ap_register_output_filter("OLD_WRITE", ap_old_write_filter,
                                   NULL, AP_FTYPE_RESOURCE - 10);
+    /* Before any filter that may change the body (resource filters,
+     * INFLATE at AP_FTYPE_RESOURCE - 1...)
+     */
+    ap_register_output_filter("CGILIKE_CL", ap_cgilike_cl_filter, NULL, AP_FTYPE_RESOURCE - 5);
 }
 
 AP_DECLARE_MODULE(core) = {

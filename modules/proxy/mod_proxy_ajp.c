@@ -19,6 +19,7 @@
 #include "mod_proxy.h"
 #include "proxy_util.h"
 #include "ajp.h"
+#include "util_script.h"
 
 module AP_MODULE_DECLARE_DATA proxy_ajp_module;
 
@@ -200,7 +201,10 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     const char *tenc;
     int havebody = 1;
     int client_failed = 0;
+    int filter_failed = 0;      /* an output filter failed (and logged it) */
     int backend_failed = 0;
+    int setup_failed = 0;       /* an invalid or repeated Content-Length */
+    apr_status_t pass_rv;
     apr_off_t bb_len;
     int data_sent = 0;
     int request_ended = 0;
@@ -491,7 +495,22 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                 if (status != APR_SUCCESS) {
                     backend_failed = 1;
                 }
-                else if ((r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
+                else if (ap_proxy_should_override(conf, r->status)) {
+                    /* The backend's body is not sent, so neither is its framing.
+                     */
+                    apr_table_unset(r->headers_out, "Content-Length");
+                    apr_table_unset(r->headers_out, "Transfer-Encoding");
+                }
+                else if (ap_cgilike_setup_content_length(r) != OK) {
+                    /* AJP has its own body framing mechanism, which the provided Content-Length (if
+                     * any) may not match: enforce it, or remove it, as configured, for a response
+                     * that sends the backend's body. An invalid or repeated one (logged already)
+                     * fails the response, see below.
+                     */
+                    setup_failed = 1;
+                    break;
+                }
+                if (status == APR_SUCCESS && (r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
                     ap_proxy_keep_challenges(r);
                 }
                 headers_sent = 1;
@@ -549,8 +568,9 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                                 conn->worker->s->read += bb_len;
                         }
                         if (headers_sent) {
-                            if (ap_pass_brigade(r->output_filters,
-                                                output_brigade) != APR_SUCCESS) {
+                            pass_rv = ap_pass_brigade(r->output_filters, output_brigade);
+                            if (pass_rv != APR_SUCCESS) {
+                                filter_failed = (pass_rv == AP_FILTER_ERROR);
                                 ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(00887)
                                               "error processing body.%s",
                                               r->connection->aborted ?
@@ -578,8 +598,9 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                 if (!ap_proxy_should_override(conf, r->status)) {
                     e = apr_bucket_eos_create(r->connection->bucket_alloc);
                     APR_BRIGADE_INSERT_TAIL(output_brigade, e);
-                    if (ap_pass_brigade(r->output_filters,
-                                        output_brigade) != APR_SUCCESS) {
+                    pass_rv = ap_pass_brigade(r->output_filters, output_brigade);
+                    if (pass_rv != APR_SUCCESS) {
+                        filter_failed = (pass_rv == AP_FILTER_ERROR);
                         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(00888)
                                       "error processing end");
                         client_failed = 1;
@@ -616,7 +637,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
          * So bail out
          */
         if ((result == CMD_AJP13_END_RESPONSE)
-                || backend_failed || client_failed)
+                || backend_failed || client_failed || setup_failed)
             break;
 
         /* read the response */
@@ -638,7 +659,17 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
      */
     apr_brigade_cleanup(output_brigade);
 
-    if (backend_failed || client_failed) {
+    if (setup_failed) {
+        /* The backend's response has an invalid or repeated Content-Length: fail it
+         * with a 502, nothing was sent yet (the headers are not passed).
+         * The backend did answer, so this is not a backend_failed 503
+         * that a balancer would retry on another member, but its
+         * connection, whose response is left unread, is not reused.
+         */
+        conn->close = 1;
+        rv = HTTP_BAD_GATEWAY;
+    }
+    else if (backend_failed || client_failed) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(00890)
                       "Processing of request failed backend: %i, client: %i",
                       backend_failed, client_failed);
@@ -721,7 +752,8 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
         }
     }
     else if (client_failed) {
-        int level = (r->connection->aborted) ? APLOG_DEBUG : APLOG_ERR;
+        /* AP_FILTER_ERROR means that the error was logged already */
+        int level = (r->connection->aborted || filter_failed) ? APLOG_DEBUG : APLOG_ERR;
         ap_log_rerror(APLOG_MARK, level, status, r, APLOGNO(02822)
                       "dialog with client %pI failed",
                       r->connection->client_addr);

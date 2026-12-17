@@ -1,0 +1,3 @@
+  *) core: Add the ap_cgilike_strict_head variable, which fails with a 502
+     the response to a HEAD request whose discarded body does not match its
+     Content-Length. [Yann Ylavic]

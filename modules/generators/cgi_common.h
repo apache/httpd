@@ -429,17 +429,18 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
     if (!nph) {
         const char *location;
         char sbuf[MAX_STRING_LEN];
+        ap_scan_script_params_t params = { 0 };
         int ret;
 
-        ret = ap_scan_script_header_err_brigade_ex(r, bb, sbuf,
-                                                   APLOG_MODULE_INDEX);
-
-        /* xCGI has its own body framing mechanism which we don't
-         * match against any provided Content-Length, so let the
-         * core determine C-L vs T-E based on what's actually sent.
+        /* Keep each Content-Length for ap_cgilike_setup_content_length(),
+         * and on error the bad line in sbuf and the rest of the output in
+         * bb, for log_script()
          */
-        if (!apr_table_get(r->subprocess_env, AP_TRUST_CGILIKE_CL_ENVVAR))
-            apr_table_unset(r->headers_out, "Content-Length");
+        params.flags = AP_SCAN_SCRIPT_CGILIKE | AP_SCAN_SCRIPT_NO_SOAK;
+        params.module_index = APLOG_MODULE_INDEX;
+        params.errbuf = sbuf;
+        params.errbuf_size = sizeof(sbuf);
+        ret = ap_scan_script_headers_brigade(r, bb, &params);
 
         if (apr_table_get(r->headers_out, "Transfer-Encoding") != NULL) {
             apr_brigade_cleanup(bb);
@@ -448,6 +449,9 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
         }
 
         if (ret != OK) {
+            /* The script's Content-Length doesn't apply to the response */
+            apr_table_unset(r->headers_out, "Content-Length");
+
             /* In the case of a timeout reading script output, clear
              * the brigade to avoid a second attempt to read the
              * output. */
@@ -460,7 +464,7 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
             /*
              * ret could be HTTP_NOT_MODIFIED in the case that the CGI script
              * does not set an explicit status and ap_meets_conditions, which
-             * is called by ap_scan_script_header_err_brigade, detects that
+             * is called by ap_scan_script_headers_brigade, detects that
              * the conditions of the requests are met and the response is
              * not modified.
              * In this case set r->status and return OK in order to prevent
@@ -490,7 +494,10 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
         if (location && r->status == HTTP_OK) {
             /* For a redirect whether internal or not, discard any
              * remaining stdout from the script, and log any remaining
-             * stderr output, as normal. */
+             * stderr output, as normal. The script's Content-Length
+             * doesn't apply to the redirect either.
+             */
+            apr_table_unset(r->headers_out, "Content-Length");
             discard_script_output(bb);
             apr_brigade_destroy(bb);
 
@@ -523,6 +530,16 @@ static int cgi_handle_response(request_rec *r, int nph, apr_bucket_brigade *bb,
             discard_script_output(bb);
             apr_brigade_destroy(bb);
             return HTTP_MOVED_TEMPORARILY;
+        }
+
+        /* xCGI has its own body framing mechanism, which the provided
+         * Content-Length (if any) may not match: enforce it (an invalid or
+         * repeated one fails the response like a malformed header, without
+         * sending the script's body), or remove it, as configured.
+         */
+        ret = ap_cgilike_setup_content_length(r);
+        if (ret != OK) {
+            return log_script(r, conf, ret, logdata, sbuf, bb, script_err);
         }
 
         rv = ap_pass_brigade(r->output_filters, bb);

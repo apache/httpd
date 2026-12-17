@@ -34,6 +34,7 @@
 #include "http_protocol.h"
 #include "http_request.h"       /* for sub_req_lookup_uri() */
 #include "util_script.h"
+#include "core.h"               /* for ap_cgilike_cl_filter() */
 #include "apr_date.h"           /* For apr_date_parse_http() */
 #include "util_ebcdic.h"
 
@@ -478,24 +479,29 @@ static int set_cookie_doo_doo(void *v, const char *key, const char *val)
 #define HTTP_UNSET (-HTTP_OK)
 #define SCRIPT_LOG_MARK  __FILE__,__LINE__,module_index
 
-AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
-                                       int (*getsfunc) (char *, int, void *),
-                                       void *getsfunc_data,
-                                       int module_index)
+/* Copy the line that caused an error to the caller's buffer, if any */
+static void scan_script_error_line(const ap_scan_script_params_t *params, const char *line)
+{
+    if (params->errbuf && params->errbuf_size) {
+        apr_cpystrn(params->errbuf, line, params->errbuf_size);
+    }
+}
+
+static int scan_script_header_core(request_rec *r, int (*getsfunc) (char *, int, void *),
+                                   void *getsfunc_data, const ap_scan_script_params_t *params)
 {
     char x[MAX_STRING_LEN];
-    char *w, *l;
+    char *w = x, *l;
     apr_size_t p;
     int cgi_status = HTTP_UNSET;
     apr_table_t *merge;
     apr_table_t *cookie_table;
+    int module_index = params->module_index;
     int trace_log = APLOG_R_MODULE_IS_LEVEL(r, module_index, APLOG_TRACE1);
     int first_header = 1;
 
-    if (buffer) {
-        *buffer = '\0';
-    }
-    w = buffer ? buffer : x;
+    *w = '\0';
+    scan_script_error_line(params, w);
 
     /* temporary place to hold headers to merge in later */
     merge = apr_table_make(r->pool, 10);
@@ -520,6 +526,7 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "%s: %s", msg,
                           apr_filepath_name_get(r->filename));
+            scan_script_error_line(params, w);
             return HTTP_INTERNAL_SERVER_ERROR;
         }
         else if (rv == -1) {
@@ -527,6 +534,7 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "Script timed out before returning headers: %s",
                           apr_filepath_name_get(r->filename));
+            scan_script_error_line(params, w);
             return HTTP_GATEWAY_TIME_OUT;
         }
 
@@ -629,8 +637,9 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             ap_log_rerror(SCRIPT_LOG_MARK, APLOG_ERR|APLOG_TOCLIENT, 0, r,
                           "malformed header from script '%s': Bad header: %.30s",
                           apr_filepath_name_get(r->filename), w);
+            scan_script_error_line(params, w);
 
-            if (!buffer) {
+            if (!(params->flags & AP_SCAN_SCRIPT_NO_SOAK)) {
                 /* Soak up all the script output - may save an outright kill */
                 while ((*getsfunc)(w, MAX_STRING_LEN - 1, getsfunc_data) > 0) {
                     continue;
@@ -677,7 +686,19 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
             apr_table_set(r->headers_out, w, l);
         }
         else if (!ap_cstr_casecmp(w, "Content-Length")) {
-            apr_table_set(r->headers_out, w, l);
+            apr_size_t len = strlen(l);
+
+            /* Trailing whitespace (OWS) is not part of the value */
+            while (len && (l[len - 1] == ' ' || l[len - 1] == '\t')) {
+                l[--len] = '\0';
+            }
+            if (params->flags & AP_SCAN_SCRIPT_CGILIKE) {
+                /* Each one is checked by ap_cgilike_setup_content_length() */
+                apr_table_add(r->headers_out, w, l);
+            }
+            else {
+                apr_table_set(r->headers_out, w, l);
+            }
         }
         else if (!ap_cstr_casecmp(w, "Content-Range")) {
             apr_table_set(r->headers_out, w, l);
@@ -749,6 +770,23 @@ AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
     }
     /* never reached - we leave this function within the while loop above */
     return OK;
+}
+
+AP_DECLARE(int) ap_scan_script_header_err_core_ex(request_rec *r, char *buffer,
+                                       int (*getsfunc) (char *, int, void *),
+                                       void *getsfunc_data,
+                                       int module_index)
+{
+    ap_scan_script_params_t params = { 0 };
+
+    params.module_index = module_index;
+    if (buffer) {
+        /* The caller logs the line and the rest of the output itself */
+        params.errbuf = buffer;
+        params.errbuf_size = MAX_STRING_LEN;
+        params.flags |= AP_SCAN_SCRIPT_NO_SOAK;
+    }
+    return scan_script_header_core(r, getsfunc, getsfunc_data, &params);
 }
 
 AP_DECLARE(int) ap_scan_script_header_err_core(request_rec *r, char *buffer,
@@ -841,6 +879,12 @@ AP_DECLARE(int) ap_scan_script_header_err_brigade_ex(request_rec *r,
 {
     return ap_scan_script_header_err_core_ex(r, buffer, getsfunc_BRIGADE, bb,
                                              module_index);
+}
+
+AP_DECLARE(int) ap_scan_script_headers_brigade(request_rec *r, apr_bucket_brigade *bb,
+                                               const ap_scan_script_params_t *params)
+{
+    return scan_script_header_core(r, getsfunc_BRIGADE, bb, params);
 }
 
 
@@ -960,4 +1004,496 @@ AP_DECLARE(void) ap_args_to_table(request_rec *r, apr_table_t **table)
     apr_table_t *t = apr_table_make(r->pool, 10);
     argstr_to_table(apr_pstrdup(r->pool, r->args), t);
     *table = t;
+}
+
+typedef struct {
+    apr_pool_t *pool;
+    const char *first;          /* the first value, without trailing space */
+    const char *second;         /* the second one, if any */
+    apr_off_t length;           /* the first value, if valid */
+    unsigned int valid:1;       /* the first value is valid */
+} cgilike_cl_found;
+
+/* Called for each Content-Length line, which stops at the second one:
+ * repeating the header is refused, whatever the values.
+ */
+static int find_cgilike_cl(void *baton, const char *key, const char *value)
+{
+    cgilike_cl_found *found = baton;
+    apr_size_t vlen = strlen(value);
+    const char *trimmed = value;
+
+    /* The whitespace after the value is not part of it (RFC 9110 section
+     * 5.5), whatever the module's header parser does with it.
+     */
+    while (vlen && (value[vlen - 1] == ' ' || value[vlen - 1] == '\t')) {
+        vlen--;
+    }
+    if (value[vlen]) {
+        trimmed = apr_pstrmemdup(found->pool, value, vlen);
+    }
+
+    if (found->first) {
+        found->second = trimmed;
+        return 0;
+    }
+    found->first = trimmed;
+    found->valid = ap_parse_strict_length(&found->length, trimmed);
+    return 1;
+}
+
+typedef struct {
+    const char *cl;             /* the Content-Length enforced */
+    apr_off_t length;           /* its value */
+    apr_off_t remaining;        /* the body bytes still expected */
+    apr_bucket_brigade *tmpbb;
+    int error_status;           /* strict HEAD: the module's error status, recreated at EOS */
+    unsigned int checked:1;
+    unsigned int strict_head:1; /* a HEAD request with strict checks */
+    unsigned int passed:1;      /* something was passed down already */
+    unsigned int failed:1;      /* the body did not match */
+    unsigned int ended:1;       /* the response was ended (EOS passed) */
+    unsigned int errored:1;     /* an error bucket was passed already */
+} cgilike_cl_ctx;
+
+/* Check the Content-Length: an invalid value or a repeated header fails the
+ * response at once, before any of it is sent (logged here). Make the body
+ * sent match a valid one, which is forwarded as its canonical number.
+ */
+static int cgilike_check_content_length(request_rec *r)
+{
+    cgilike_cl_found found = { NULL };
+    cgilike_cl_ctx *ctx;
+
+    found.pool = r->pool;
+    apr_table_do(find_cgilike_cl, &found, r->headers_out, "Content-Length", NULL);
+    if (!found.first) {
+        return OK;
+    }
+
+    if (!found.valid || found.second) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10735)
+                      "invalid or repeated Content-Length in the response (%s)",
+                      ap_escape_logitem(r->pool, (found.second
+                                                  ? apr_pstrcat(r->pool, found.first, ", ", found.second, NULL)
+                                                  : found.first)));
+        apr_table_unset(r->headers_out, "Content-Length");
+        return HTTP_BAD_GATEWAY;
+    }
+
+    ctx = apr_pcalloc(r->pool, sizeof(*ctx));
+    ctx->length = ctx->remaining = found.length;
+    ctx->cl = apr_off_t_toa(r->pool, found.length);
+    apr_table_setn(r->headers_out, "Content-Length", ctx->cl);
+    ctx->strict_head = (r->header_only && apr_table_get(r->subprocess_env, AP_CGILIKE_STRICT_HEAD_ENVVAR));
+    ap_add_output_filter("CGILIKE_CL", ctx, r, r->connection);
+    return OK;
+}
+
+AP_DECLARE(int) ap_cgilike_setup_content_length(request_rec *r)
+{
+    const char *te;
+
+    /* A Transfer-Encoding overrides the Content-Length, which must then be
+     * removed rather than forwarded (RFC 9112 section 6.3), whatever it is
+     * configured to. The Transfer-Encoding is removed too since CGI-like
+     * modules do not apply it, the core frames the response by itself.
+     */
+    te = apr_table_get(r->headers_out, "Transfer-Encoding");
+    if (te) {
+        const char *cl = apr_table_get(r->headers_out, "Content-Length");
+
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
+                      "removing Transfer-Encoding (%s) and Content-Length (%s) from the response",
+                      ap_escape_logitem(r->pool, te), (cl) ? ap_escape_logitem(r->pool, cl) : "n/a");
+        apr_table_unset(r->headers_out, "Transfer-Encoding");
+        apr_table_unset(r->headers_out, "Content-Length");
+        return OK;
+    }
+
+    /* A subrequest's response is part of another one: its Content-Length is
+     * never sent, and its body is not failed (which would break the main
+     * response) nor cut, so it is removed as with AP_CGILIKE_DROP_CL_ENVVAR.
+     */
+    if (r->main) {
+        apr_table_unset(r->headers_out, "Content-Length");
+        return OK;
+    }
+
+    /* A response whose status has no body (a script's 204 or 304) has none
+     * to check, and does not send its Content-Length (whatever it is).
+     */
+    if (AP_STATUS_IS_HEADER_ONLY(r->status)) {
+        apr_table_unset(r->headers_out, "Content-Length");
+        return OK;
+    }
+
+    /* Asked to remove the Content-Length (whatever it is), the core then
+     * determines the length (or the chunking) from the body actually sent.
+     * AP_TRUST_CGILIKE_CL_ENVVAR is obsolete, it has no effect.
+     */
+    if (apr_table_get(r->subprocess_env, AP_CGILIKE_DROP_CL_ENVVAR)) {
+        apr_table_unset(r->headers_out, "Content-Length");
+        return OK;
+    }
+
+    return cgilike_check_content_length(r);
+}
+
+/* Discard the buckets of bb before e (all of them if e is the sentinel) */
+static void cgilike_discard_before(apr_bucket_brigade *bb, apr_bucket *e, apr_bucket_brigade *tmpbb)
+{
+    apr_brigade_split_ex(bb, e, tmpbb);
+    apr_brigade_cleanup(bb);
+    APR_BRIGADE_CONCAT(bb, tmpbb);
+}
+
+/* Fail the response: with a 502 if nothing was passed down yet (dropping
+ * what bb holds before eos), else with an error bucket that closes the
+ * connection (or resets the stream). The error bucket goes before eos,
+ * which is in bb.
+ */
+static void cgilike_fail_response(request_rec *r, apr_bucket_brigade *bb, apr_bucket_brigade *tmpbb,
+                                  apr_bucket *eos, int passed)
+{
+    apr_bucket *e;
+
+    if (!passed) {
+        cgilike_discard_before(bb, eos, tmpbb);
+    }
+    e = ap_bucket_error_create(HTTP_BAD_GATEWAY, NULL, r->pool, r->connection->bucket_alloc);
+    APR_BUCKET_INSERT_BEFORE(eos, e);
+    r->no_cache = 1;
+}
+
+/* The response was ended already: drop what comes after, up to the module's
+ * EOS, which ends the filter too
+ */
+static apr_status_t cgilike_drop_ended(ap_filter_t *f, apr_bucket_brigade *bb)
+{
+    apr_bucket *e;
+
+    for (e = APR_BRIGADE_FIRST(bb); e != APR_BRIGADE_SENTINEL(bb); e = APR_BUCKET_NEXT(e)) {
+        if (APR_BUCKET_IS_EOS(e)) {
+            ap_remove_output_filter(f);
+            break;
+        }
+    }
+    apr_brigade_cleanup(bb);
+    return AP_FILTER_ERROR;
+}
+
+/* Read a bucket of indeterminate length where data may be passed down as the body is read:
+ * without blocking with data pending in the brigade before it (passed down with a FLUSH then).
+ * Not for a strict HEAD, where nothing may be passed down before EOS.
+ */
+static apr_status_t cgilike_read_bucket(ap_filter_t *f, apr_bucket_brigade *bb, apr_bucket *e,
+                                        apr_bucket_brigade *tmpbb, int *passed)
+{
+    const char *data;
+    apr_size_t len;
+    apr_status_t rv;
+
+    rv = apr_bucket_read(e, &data, &len, APR_NONBLOCK_READ);
+    if (APR_STATUS_IS_EAGAIN(rv)) {
+        APR_BUCKET_INSERT_BEFORE(e, apr_bucket_flush_create(f->c->bucket_alloc));
+        apr_brigade_split_ex(bb, e, tmpbb);
+        *passed = 1;
+        rv = ap_pass_brigade(f->next, bb);
+        apr_brigade_cleanup(bb);
+        APR_BRIGADE_CONCAT(bb, tmpbb);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+    }
+    return rv;
+}
+
+/* Split a bucket, reading it first if its type can't be split (which
+ * morphs it into a heap bucket).
+ */
+static apr_status_t cgilike_split_bucket(apr_bucket *e, apr_size_t point)
+{
+    apr_status_t rv = apr_bucket_split(e, point);
+
+    if (rv == APR_ENOTIMPL) {
+        const char *data;
+        apr_size_t len;
+
+        /* Only to make it splittable: the callers read a bucket of indeterminate length already */
+        rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+        if (rv == APR_SUCCESS) {
+            rv = apr_bucket_split(e, point);
+        }
+    }
+    return rv;
+}
+
+/* For a HEAD request with AP_CGILIKE_STRICT_HEAD_ENVVAR: pass nothing down
+ * until the body (discarded) is known to match the Content-Length, then
+ * pass the response, or fail it with a 502 (nothing was sent yet).
+ */
+static apr_status_t cgilike_cl_strict_head(ap_filter_t *f, apr_bucket_brigade *bb)
+{
+    request_rec *r = f->r;
+    cgilike_cl_ctx *ctx = f->ctx;
+    apr_bucket *e, *eos = NULL;
+    apr_status_t rv;
+
+    while (!APR_BRIGADE_EMPTY(bb)) {
+        const char *data;
+        apr_size_t len;
+
+        e = APR_BRIGADE_FIRST(bb);
+        if (APR_BUCKET_IS_EOS(e)) {
+            eos = e;
+            break;
+        }
+        if (AP_BUCKET_IS_ERROR(e)) {
+            /* The module failed the response: keep its status, to recreate the error at EOS (its
+             * bucket is not held, its data may not live as long)
+             */
+            ctx->errored = 1;
+            ctx->error_status = ((ap_bucket_error *)e->data)->status;
+            apr_bucket_delete(e);
+            continue;
+        }
+        if (APR_BUCKET_IS_METADATA(e) || ctx->failed) {
+            /* Nothing is flushed, and the body is not sent */
+            apr_bucket_delete(e);
+            continue;
+        }
+        /* Nothing is passed down before EOS: block (cgilike_read_bucket() would pass a FLUSH) */
+        rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        if ((apr_off_t)len > ctx->remaining) {
+            if (!ctx->errored) {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10738)
+                              "response body to a HEAD request exceeds its Content-Length (%s)",
+                              ctx->cl);
+            }
+            ctx->failed = 1;
+        }
+        else {
+            ctx->remaining -= len;
+        }
+        apr_bucket_delete(e);
+    }
+
+    if (eos && !ctx->failed && !ctx->errored && ctx->remaining > 0 && ctx->remaining < ctx->length) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10739)
+                      "response body to a HEAD request is %" APR_OFF_T_FMT " bytes short of its Content-Length (%s)",
+                      ctx->remaining, ctx->cl);
+        ctx->failed = 1;
+    }
+    if (!eos && !ctx->failed) {
+        /* Wait for EOS (the module's error status, if any, is kept) */
+        return APR_SUCCESS;
+    }
+
+    /* End the response: as is, or failed with a 502 */
+    if (!eos) {
+        eos = apr_bucket_eos_create(f->c->bucket_alloc);
+        APR_BRIGADE_INSERT_TAIL(bb, eos);
+        /* Drop what the module may still pass, up to its own EOS */
+        ctx->ended = 1;
+    }
+    if (ctx->error_status) {
+        e = ap_bucket_error_create(ctx->error_status, NULL, r->pool, f->c->bucket_alloc);
+        APR_BRIGADE_INSERT_HEAD(bb, e);
+        ctx->error_status = 0;
+    }
+    if (ctx->failed && !ctx->errored) {
+        cgilike_fail_response(r, bb, ctx->tmpbb, eos, 0);
+    }
+    /* Drop what follows the end of the response */
+    apr_brigade_split_ex(bb, APR_BUCKET_NEXT(eos), ctx->tmpbb);
+    apr_brigade_cleanup(ctx->tmpbb);
+    if (!ctx->ended) {
+        /* The module's EOS ends this filter */
+        ap_remove_output_filter(f);
+    }
+    rv = ap_pass_brigade(f->next, bb);
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
+    return ctx->failed ? AP_FILTER_ERROR : APR_SUCCESS;
+}
+
+apr_status_t ap_cgilike_cl_filter(ap_filter_t *f, apr_bucket_brigade *bb)
+{
+    request_rec *r = f->r;
+    conn_rec *c = f->c;
+    cgilike_cl_ctx *ctx = f->ctx;
+    int seen_eos = 0;
+    apr_bucket *e, *next;
+    apr_status_t rv;
+
+    if (!ctx) {
+        /* Not added by ap_cgilike_setup_content_length() */
+        ap_remove_output_filter(f);
+        return ap_pass_brigade(f->next, bb);
+    }
+    if (ctx->ended) {
+        return cgilike_drop_ended(f, bb);
+    }
+
+    if (!ctx->checked) {
+        const char *cl = apr_table_get(r->headers_out, "Content-Length");
+        int ours = (cl && strcmp(cl, ctx->cl) == 0);
+
+        /* Nothing to enforce if the response is not the one whose
+         * Content-Length was checked anymore (an error page replaced it, for
+         * instance), or if its status has no body.
+         */
+        ctx->checked = 1;
+        if (!ours || AP_STATUS_IS_HEADER_ONLY(r->status)) {
+            ap_remove_output_filter(f);
+            return ap_pass_brigade(f->next, bb);
+        }
+        ctx->tmpbb = apr_brigade_create(r->pool, c->bucket_alloc);
+    }
+    if (ctx->strict_head) {
+        return cgilike_cl_strict_head(f, bb);
+    }
+
+    for (e = APR_BRIGADE_FIRST(bb); e != APR_BRIGADE_SENTINEL(bb); e = next) {
+        int indeterminate;
+
+        next = APR_BUCKET_NEXT(e);
+
+        if (APR_BUCKET_IS_EOS(e)) {
+            seen_eos = 1;
+            if (ctx->errored) {
+                /* The module failed the response already (with an error
+                 * bucket), keep its status and don't log it again.
+                 */
+            }
+            else if (r->header_only) {
+                /* A HEAD response's body is not sent, the script should not
+                 * send it but can: only one of another length than the
+                 * Content-Length is a failure (of the source only).
+                 */
+                if (ctx->remaining > 0 && ctx->remaining < ctx->length) {
+                    ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO(10740)
+                                  "response body is %" APR_OFF_T_FMT " bytes short of its Content-Length (%s)",
+                                  ctx->remaining, ctx->cl);
+                    ctx->failed = 1;
+                    /* Discard what was not passed yet, so that the core does not take its length
+                     * for the Content-Length.
+                     */
+                    cgilike_discard_before(bb, e, ctx->tmpbb);
+                }
+                else if (ctx->remaining == 0 && ctx->length && !ctx->failed) {
+                    ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
+                                  "discarding the body sent for a HEAD request");
+                }
+            }
+            else if (ctx->remaining > 0) {
+                ctx->failed = 1;
+                if (!c->aborted) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10736)
+                                  "response body is %" APR_OFF_T_FMT " bytes short of its Content-Length (%s)",
+                                  ctx->remaining, ctx->cl);
+                    /* If nothing was sent yet, fail with a 502 response, else it's too late to fix
+                     * the response: fail the connection so that the client does not take it as
+                     * complete.
+                     */
+                    cgilike_fail_response(r, bb, ctx->tmpbb, e, ctx->passed);
+                }
+            }
+            ap_remove_output_filter(f);
+            break;
+        }
+        if (AP_BUCKET_IS_ERROR(e)) {
+            ctx->errored = 1;
+        }
+        if (APR_BUCKET_IS_METADATA(e)) {
+            continue;
+        }
+        if (ctx->failed) {
+            /* Excess already, no need to read it */
+            apr_bucket_delete(e);
+            continue;
+        }
+
+        indeterminate = (e->length == (apr_size_t)-1);
+        if (indeterminate) {
+            int passed = 0;
+
+            rv = cgilike_read_bucket(f, bb, e, ctx->tmpbb, &passed);
+            if (passed) {
+                ctx->passed = 1;
+            }
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+            /* The read may have inserted the rest of the data after e */
+            next = APR_BUCKET_NEXT(e);
+        }
+
+        if (ctx->remaining == 0) {
+            if (e->length) {
+                ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO(10737)
+                              "response body exceeds its Content-Length (%s), discarding the excess",
+                              ctx->cl);
+                ctx->failed = 1;
+            }
+            apr_bucket_delete(e);
+            continue;
+        }
+        if ((apr_off_t)e->length > ctx->remaining) {
+            rv = cgilike_split_bucket(e, (apr_size_t)ctx->remaining);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+            next = APR_BUCKET_NEXT(e);
+        }
+        ctx->remaining -= e->length;
+
+        /* Pass down what was read from a bucket of indeterminate length (a
+         * pipe or a socket) before reading more, as the core's
+         * CONTENT_LENGTH filter does, so that a fast source is not buffered
+         * whole.
+         */
+        if (indeterminate && next != APR_BRIGADE_SENTINEL(bb) && !APR_BUCKET_IS_EOS(next)) {
+            apr_brigade_split_ex(bb, next, ctx->tmpbb);
+            ctx->passed = 1;
+            rv = ap_pass_brigade(f->next, bb);
+            apr_brigade_cleanup(bb);
+            APR_BRIGADE_CONCAT(bb, ctx->tmpbb);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+            next = APR_BRIGADE_FIRST(bb);
+        }
+    }
+
+    if (ctx->failed && !seen_eos) {
+        /* The body exceeded its Content-Length, so the response is complete
+         * already: end it here, the caller will stop on the error below
+         * without ending it (whose length the client knows though).
+         */
+        APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_eos_create(c->bucket_alloc));
+        ctx->ended = 1;
+    }
+
+    if (!APR_BRIGADE_EMPTY(bb)) {
+        ctx->passed = 1;
+        rv = ap_pass_brigade(f->next, bb);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+    }
+
+    /* Let the caller know that the body did not match, so that it does not
+     * produce more of it nor reuse the source of it (a backend connection
+     * for instance). A final response (complete or failed) was always passed
+     * down by then, so AP_FILTER_ERROR tells the caller that nothing else is
+     * to be sent.
+     */
+    return ctx->failed ? AP_FILTER_ERROR : APR_SUCCESS;
 }

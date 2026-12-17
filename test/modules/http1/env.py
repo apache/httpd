@@ -18,6 +18,8 @@ class H1TestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(H1TestSetup)))
         self.add_modules(["cgid", "autoindex", "ssl"])
+        # Modules only some tests use (skipped without them)
+        self.add_optional_modules(["include", "asis"])
 
     def make(self):
         super().make()
