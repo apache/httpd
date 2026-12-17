@@ -224,43 +224,6 @@ static int looks_like_ip(const char *ipstr)
     return (*ipstr == '\0');
 }
 
-/* Parse a client address received from the peer. Only numeric addresses are
- * accepted and the resolver is never consulted: apr_sockaddr_info_get() with
- * APR_IPV4_ADDR_OK tries getaddrinfo(AF_INET) first, which for an IPv6 literal
- * is, on some systems, a DNS query for a host named e.g. "2001:db8::1".
- * family is APR_INET, APR_INET6, or APR_UNSPEC to accept either; with
- * APR_UNSPEC an IPv4-mapped IPv6 address is returned as IPv4.
- */
-static apr_status_t numeric_sockaddr_get(apr_sockaddr_t **sa,
-                                         const char *ipstr,
-                                         apr_int32_t family,
-                                         apr_port_t port, apr_pool_t *p)
-{
-    unsigned char buf[16]; /* large enough for in6_addr */
-
-    *sa = NULL;
-
-    if (family != APR_INET6 && inet_pton(AF_INET, ipstr, buf) == 1) {
-        return apr_sockaddr_info_get(sa, ipstr, APR_INET, port, 0, p);
-    }
-#if APR_HAVE_IPV6
-    if (family != APR_INET && inet_pton(AF_INET6, ipstr, buf) == 1) {
-        static const unsigned char mapped[12] = {
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff
-        };
-
-        if (family == APR_UNSPEC && !memcmp(buf, mapped, sizeof(mapped))) {
-            ipstr = apr_psprintf(p, "%d.%d.%d.%d",
-                                 buf[12], buf[13], buf[14], buf[15]);
-            return apr_sockaddr_info_get(sa, ipstr, APR_INET, port, 0, p);
-        }
-        return apr_sockaddr_info_get(sa, ipstr, APR_INET6, port, 0, p);
-    }
-#endif
-
-    return APR_EINVAL;
-}
-
 static const char *proxies_set(cmd_parms *cmd, void *cfg,
                                const char *arg)
 {
@@ -718,8 +681,10 @@ static int remoteip_modify_request(request_rec *r)
             break;
         }
 
-        rv = numeric_sockaddr_get(&temp_sa, parse_remote, APR_UNSPEC,
-                                  temp_sa->port, r->pool);
+        rv = ap_sockaddr_parse(&temp_sa, parse_remote, APR_UNSPEC,
+                               temp_sa->port,
+                               AP_SOCKADDR_NO_BRACKETS | AP_SOCKADDR_UNMAP_V4,
+                               r->pool);
         if (rv != APR_SUCCESS) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG,  rv, r, APLOGNO(01568)
                           "RemoteIP: Header %s value of %s cannot be parsed "
@@ -938,8 +903,8 @@ static remoteip_parse_status_t remoteip_process_v1_header(conn_rec *c,
     /* GET_NEXT_WORD("destination-port") - no-op since we don't care about it */
 
     /* create a socketaddr from the info */
-    ret = numeric_sockaddr_get(&conn_conf->client_addr, host, family, port,
-                               c->pool);
+    ret = ap_sockaddr_parse(&conn_conf->client_addr, host, family, port,
+                            AP_SOCKADDR_NO_BRACKETS, c->pool);
     if (ret != APR_SUCCESS) {
         conn_conf->client_addr = NULL;
         ap_log_cerror(APLOG_MARK, APLOG_ERR, ret, c, APLOGNO(03502)

@@ -34,6 +34,7 @@
 
 #define APR_WANT_STDIO
 #define APR_WANT_STRFUNC
+#define APR_WANT_BYTEFUNC       /* for inet_pton() */
 #include "apr_want.h"
 
 #if APR_HAVE_UNISTD_H
@@ -4130,6 +4131,65 @@ AP_DECLARE(int) ap_strneq_timingsafe(const char *sec1, const char *str2,
 
     /* (diff == 0) <=> (diff != 0) ^ 1 */
     return test_nonzero_timingsafe(diff) ^ 1;
+}
+
+AP_DECLARE(apr_status_t) ap_sockaddr_parse(apr_sockaddr_t **sa,
+                                           const char *addr,
+                                           apr_int32_t family,
+                                           apr_port_t port,
+                                           apr_int32_t flags,
+                                           apr_pool_t *p)
+{
+    unsigned char buf[16]; /* large enough for in6_addr */
+
+    *sa = NULL;
+
+    if (!addr
+        || (flags & ~(AP_SOCKADDR_NO_BRACKETS | AP_SOCKADDR_UNMAP_V4))
+        || ((flags & AP_SOCKADDR_UNMAP_V4) && family != APR_UNSPEC)) {
+        return APR_EINVAL;
+    }
+
+    /* apr_sockaddr_info_get() does not use the resolver for an address which
+     * is known to be valid for the family passed. With APR_UNSPEC, or the
+     * other family, some systems send a DNS query for an IPv6 address.
+     */
+    if ((family == APR_UNSPEC || family == APR_INET)
+        && inet_pton(AF_INET, addr, buf) == 1) {
+        return apr_sockaddr_info_get(sa, addr, APR_INET, port, 0, p);
+    }
+
+#if APR_HAVE_IPV6
+    if (family == APR_UNSPEC || family == APR_INET6) {
+        static const unsigned char mapped[12] = {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff
+        };
+
+        if (*addr == '[' && !(flags & AP_SOCKADDR_NO_BRACKETS)) {
+            apr_size_t len = strlen(addr);
+
+            if (addr[len - 1] != ']') {
+                return APR_EBADIP;
+            }
+            addr = apr_pstrmemdup(p, addr + 1, len - 2);
+        }
+
+        /* Some inet_pton() accept a zone */
+        if (ap_strchr_c(addr, '%') || inet_pton(AF_INET6, addr, buf) != 1) {
+            return APR_EBADIP;
+        }
+
+        if ((flags & AP_SOCKADDR_UNMAP_V4)
+            && !memcmp(buf, mapped, sizeof(mapped))) {
+            addr = apr_psprintf(p, "%d.%d.%d.%d",
+                                buf[12], buf[13], buf[14], buf[15]);
+            return apr_sockaddr_info_get(sa, addr, APR_INET, port, 0, p);
+        }
+        return apr_sockaddr_info_get(sa, addr, APR_INET6, port, 0, p);
+    }
+#endif
+
+    return APR_EBADIP;
 }
 
 #endif /* !APR_VERSION_AT_LEAST(1,8,0) */

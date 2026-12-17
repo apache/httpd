@@ -2969,6 +2969,52 @@ AP_DECLARE(apr_status_t) ap_filepath_merge(char **newpath,
  */
 AP_DECLARE(apr_status_t) ap_stat_check(const char *path, apr_pool_t *pool);
 
+#if APR_VERSION_AT_LEAST(1,8,0)
+
+/**
+ * Use APR 1.8+ implementation.
+ */
+#define AP_SOCKADDR_NO_BRACKETS         APR_SOCKADDR_NO_BRACKETS
+#define AP_SOCKADDR_UNMAP_V4            APR_SOCKADDR_UNMAP_V4
+#define ap_sockaddr_parse               apr_sockaddr_parse
+
+#else /* APR_VERSION_AT_LEAST(1,8,0) */
+
+#define AP_SOCKADDR_NO_BRACKETS 0x04  /**< @see ap_sockaddr_parse() */
+#define AP_SOCKADDR_UNMAP_V4    0x08  /**< @see ap_sockaddr_parse() */
+
+/**
+ * Create an apr_sockaddr_t from a numeric IP address string, without ever
+ * using the resolver.
+ * @param sa The new apr_sockaddr_t, or NULL on failure
+ * @param addr The address: an IPv4 address in dotted-quad form, or an IPv6
+ *             address with or without brackets. A host name, a port or a
+ *             zone is not accepted.
+ * @param family The address family to accept: APR_INET, APR_INET6, or
+ *               APR_UNSPEC for either
+ * @param port The port number
+ * @param flags Zero, or any of these combined:
+ * <PRE>
+ *       AP_SOCKADDR_NO_BRACKETS  don't accept an IPv6 address in brackets
+ *       AP_SOCKADDR_UNMAP_V4     convert an IPv4-mapped IPv6 address
+ *                                ("::ffff:192.0.2.1") to an APR_INET
+ *                                address; only valid if family is
+ *                                APR_UNSPEC
+ * </PRE>
+ * @param p The pool to allocate from
+ * @return APR_SUCCESS, APR_EBADIP if addr is not a valid address of the given
+ *         family, or APR_EINVAL if addr is NULL or flags are invalid
+ * @note This is apr_sockaddr_parse() with APR 1.8 and later
+ */
+AP_DECLARE(apr_status_t) ap_sockaddr_parse(apr_sockaddr_t **sa,
+                                           const char *addr,
+                                           apr_int32_t family,
+                                           apr_port_t port,
+                                           apr_int32_t flags,
+                                           apr_pool_t *p);
+
+#endif /* APR_VERSION_AT_LEAST(1,8,0) */
+
 
 #ifdef __cplusplus
 }
