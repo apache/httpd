@@ -247,7 +247,8 @@ static apr_status_t ajp_marshal_into_msgb(ajp_msg_t *msg,
 
     ajp_msg_reset(msg);
 
-    if (ajp_msg_append_uint8(msg, CMD_AJP13_FORWARD_REQUEST)     ||
+    if (num_headers > 0xFFFF                                     ||
+        ajp_msg_append_uint8(msg, CMD_AJP13_FORWARD_REQUEST)     ||
         ajp_msg_append_uint8(msg, (apr_byte_t) method)           ||
         ajp_msg_append_string(msg, r->protocol)                  ||
         ajp_msg_append_string(msg, uri->path)                    ||
@@ -542,6 +543,7 @@ static apr_status_t ajp_unmarshal_response(ajp_msg_t *msg,
                                            proxy_dir_conf *dconf)
 {
     apr_uint16_t status;
+    apr_uint16_t status_msg_len;
     apr_status_t rc;
     const char *ptr;
     apr_uint16_t  num_headers;
@@ -549,29 +551,52 @@ static apr_status_t ajp_unmarshal_response(ajp_msg_t *msg,
 
     rc = ajp_msg_get_uint16(msg, &status);
 
-    if (rc != APR_SUCCESS) {
+    if (rc != APR_SUCCESS || status < 100 || status > 999) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(00983)
-                "ajp_unmarshal_response: Null status");
-        return rc;
+                "ajp_unmarshal_response: %s (%u)",
+                (rc != APR_SUCCESS) ? "Null status" : "Invalid status",
+                (unsigned int)((rc == APR_SUCCESS) ? status : 0));
+        return (rc != APR_SUCCESS) ? rc : AJP_EBAD_HEADER;
     }
     r->status = status;
 
-    rc = ajp_msg_get_string(msg, &ptr);
-    if (rc == APR_SUCCESS) {
+    rc = ajp_msg_peek_uint16(msg, &status_msg_len);
+    if (rc != APR_SUCCESS) {
+        r->status_line = NULL;
+        return rc;
+    }
+    if (status_msg_len == 0xFFFF) {
+        /* AJP13 encodes a NULL status message as length 0xFFFF. */
+        ajp_msg_get_uint16(msg, &status_msg_len);
+        r->status_line = NULL;
+    }
+    else {
+        rc = ajp_msg_get_string(msg, &ptr);
+        if (rc != APR_SUCCESS) {
+            r->status_line = NULL;
+            return rc;
+        }
 #if APR_CHARSET_EBCDIC /* copy only if we have to */
         ptr = apr_pstrdup(r->pool, ptr);
         ap_xlate_proto_from_ascii(ptr, strlen(ptr));
 #endif
-        r->status_line =  apr_psprintf(r->pool, "%d %s", status, ptr);
-    }
-    else {
-        r->status_line = NULL;
+        r->status_line = apr_psprintf(r->pool, "%d %s", status, ptr);
     }
 
     ap_log_rerror(APLOG_MARK, APLOG_TRACE4, 0, r,
            "ajp_unmarshal_response: status = %d", status);
 
     rc = ajp_msg_get_uint16(msg, &num_headers);
+    if (rc == APR_SUCCESS) {
+        /* Each response header takes at least 5 bytes on the wire:
+         * 2 bytes for a coded header name (or >= 3 for a string name)
+         * plus 2 bytes for value length and 1 byte for the NUL terminator.
+         */
+        if (msg->pos > msg->len
+            || (apr_size_t)num_headers > (msg->len - msg->pos) / 5) {
+            rc = AJP_EBAD_HEADER;
+        }
+    }
     if (rc == APR_SUCCESS) {
         apr_table_t *save_table;
 
@@ -624,11 +649,11 @@ static apr_status_t ajp_unmarshal_response(ajp_msg_t *msg,
         else {
             name = 0;
             rc = ajp_msg_get_string(msg, &stringname);
-            if (rc != APR_SUCCESS) {
+            if (rc != APR_SUCCESS || stringname[0] == '\0') {
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(00985)
                        "ajp_unmarshal_response: "
                        "Null header name");
-                return rc;
+                return (rc != APR_SUCCESS) ? rc : AJP_EBAD_HEADER;
             }
             ap_xlate_proto_from_ascii(stringname, strlen(stringname));
         }
@@ -769,8 +794,10 @@ apr_status_t ajp_read_header(apr_socket_t *sock,
 /* parse the msg to read the type */
 int ajp_parse_type(request_rec  *r, ajp_msg_t *msg)
 {
-    apr_byte_t result;
-    ajp_msg_peek_uint8(msg, &result);
+    apr_byte_t result = 0;
+    if (ajp_msg_peek_uint8(msg, &result) != APR_SUCCESS) {
+        return -1;
+    }
     ap_log_rerror(APLOG_MARK, APLOG_TRACE6, 0, r,
                "ajp_parse_type: got %s (0x%02x)",
                ajp_type_str(result), result);
@@ -882,11 +909,14 @@ apr_status_t  ajp_alloc_data_msg(apr_pool_t *pool, char **ptr, apr_size_t *len,
 {
     apr_status_t rc;
 
+    if (*len < AJP_HEADER_SZ) {
+        return AJP_EINVAL;
+    }
     if ((rc = ajp_msg_create(pool, *len, msg)) != APR_SUCCESS)
         return rc;
     ajp_msg_reset(*msg);
-    *ptr = (char *)&((*msg)->buf[6]);
-    *len =  *len - 6;
+    *ptr = (char *)&((*msg)->buf[AJP_HEADER_SZ]);
+    *len =  *len - AJP_HEADER_SZ;
 
     return APR_SUCCESS;
 }
@@ -897,6 +927,12 @@ apr_status_t  ajp_alloc_data_msg(apr_pool_t *pool, char **ptr, apr_size_t *len,
 apr_status_t  ajp_send_data_msg(apr_socket_t *sock,
                                 ajp_msg_t *msg, apr_size_t len)
 {
+    if (msg->len > msg->max_size
+        || (msg->max_size - msg->len) < AJP_HEADER_SZ_LEN
+        || len > (msg->max_size - msg->len - AJP_HEADER_SZ_LEN)
+        || len > AJP13_MAX_SEND_BODY_SZ) {
+        return AJP_EOVERFLOW;
+    }
 
     msg->buf[4] = (apr_byte_t)((len >> 8) & 0xFF);
     msg->buf[5] = (apr_byte_t)(len & 0xFF);
