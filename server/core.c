@@ -5097,7 +5097,8 @@ static int core_map_to_storage(request_rec *r)
 {
     int access_status;
 
-    if ((access_status = ap_directory_walk(r))) {
+    if ((access_status = ap_directory_walk(r))
+        && !apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE)) {
         return access_status;
     }
 
@@ -5164,6 +5165,28 @@ static int core_override_type(request_rec *r)
     }
 
     return OK;
+}
+
+/* First point with the full per-dir config merged, so the first point
+ * ap_auth_type() can be trusted; no AuthType means nothing to wait for.
+ */
+static int core_defer_dirwalk_forbidden(request_rec *r)
+{
+    const char *status = apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE);
+
+    if (status && !ap_auth_type(r)) {
+        return atoi(status);
+    }
+
+    return DECLINED;
+}
+
+/* Re-asserts a Forbidden that core_map_to_storage() held back for auth. */
+static int core_reassert_dirwalk_forbidden(request_rec *r)
+{
+    const char *status = apr_table_get(r->notes, AP_DIRWALK_FORBIDDEN_NOTE);
+
+    return status ? atoi(status) : DECLINED;
 }
 
 static int default_handler(request_rec *r)
@@ -5247,6 +5270,17 @@ static int default_handler(request_rec *r)
                           "file permissions deny server access: %s", r->filename);
             return HTTP_FORBIDDEN;
         }
+
+        /* r->finfo was populated by the directory walk's stat() on the
+         * pathname, which can race with a rename(2) replacing the file
+         * before it is opened here. Refresh it from the now-open file
+         * descriptor so that Last-Modified, ETag, Content-Length and the
+         * byte range actually sent all describe the same inode, instead
+         * of mixing stale directory-walk metadata with the content of
+         * whatever file the name happened to refer to by the time it
+         * was opened.
+         */
+        apr_file_info_get(&r->finfo, APR_FINFO_MIN | APR_FINFO_IDENT, fd);
 
         ap_update_mtime(r, r->finfo.mtime);
         ap_set_last_modified(r);
@@ -5613,6 +5647,17 @@ static conn_rec *core_create_secondary_conn(apr_pool_t *ptrans,
     /* we copied everything, now replace what is different */
     c->master = master;
     c->pool = pool;
+    /* The address objects were copied by pointer and still belong to the
+     * master connection's pool, whose allocator the master thread uses
+     * without a lock. A per-request name lookup writes the resolved name
+     * back into that pool, so give this connection its own address copies
+     * allocated from its own pool. */
+    if (master->client_addr) {
+        apr_sockaddr_info_copy(&c->client_addr, master->client_addr, pool);
+    }
+    if (master->local_addr) {
+        apr_sockaddr_info_copy(&c->local_addr, master->local_addr, pool);
+    }
     c->bucket_alloc = alloc;
     c->conn_config = ap_create_conn_config(pool);
     c->notes = apr_table_make(pool, 5);
@@ -6171,7 +6216,11 @@ static void register_hooks(apr_pool_t *p)
     ap_hook_handler(default_handler,NULL,NULL,APR_HOOK_REALLY_LAST);
     /* FIXME: I suspect we can eliminate the need for these do_nothings - Ben */
     ap_hook_type_checker(do_nothing,NULL,NULL,APR_HOOK_REALLY_LAST);
+    ap_hook_type_checker(core_reassert_dirwalk_forbidden,NULL,NULL,
+                         APR_HOOK_REALLY_FIRST);
     ap_hook_fixups(core_override_type,NULL,NULL,APR_HOOK_REALLY_FIRST);
+    ap_hook_post_perdir_config(core_defer_dirwalk_forbidden,NULL,NULL,
+                               APR_HOOK_REALLY_FIRST);
     ap_hook_create_request(core_create_req, NULL, NULL, APR_HOOK_MIDDLE);
     APR_OPTIONAL_HOOK(proxy, create_req, core_create_proxy_req, NULL, NULL,
                       APR_HOOK_MIDDLE);

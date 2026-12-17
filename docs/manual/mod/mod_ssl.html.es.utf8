@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
 <p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
@@ -30,10 +30,6 @@
 <a href="../es/mod/mod_ssl.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_ssl.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
-<div class="outofdate">Esta traducci&oacute;n podr&iacute;a estar
-            obsoleta. Consulte la versi&oacute;n en ingl&eacute;s de la
-            documentaci&oacute;n para comprobar si se han producido cambios
-            recientemente.</div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Criptograf&iacute;a fuerte usando una Capa de Sockets Seguros (Secure 
   Sockets Layer SSL) y protocolos de Seguridad de la Capa de Transporte 
   (Transport Layer Security TLS)</td></tr>
@@ -45,10 +41,10 @@
 <p>Este m&oacute;dulo ofrece soporte para SSL v3 y TLS v1.x para el Servidor Apache
   HTTP. SSL v2 ya no est&aacute; soportado.</p>
 
-<p>Este m&oacute;dulo depende de <a href="http://www.openssl.org/">OpenSSL</a> para
+<p>Este m&oacute;dulo depende de <a href="https://www.openssl.org/">OpenSSL</a> para
 proveer el motor criptogr&aacute;fico.</p>
 
-<p>Se facilitan m&aacute;s detalles, discusi&oacute;n y ejemplos en la 
+<p>Se facilitan m&aacute;s detalles, discusi&oacute;n y ejemplos en la
 <a href="../ssl/">documentaci&oacute;n SSL</a>.</p>
 </div>
 <div id="quickview"><h3>Temas</h3>
@@ -59,6 +55,7 @@ proveer el motor criptogr&aacute;fico.</p>
 <li><img alt="" src="../images/down.gif"> <a href="#expressionparser">Extensi&oacute;n Int&eacute;rprete de Expresiones</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#authzproviders">Proveedores de Autorizaci&oacute;n para su uso con
   Require</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#timeouts">Tiempos de Espera de Conexi&oacute;n y Negociaci&oacute;n (Handshake)</a></li>
 </ul><h3 class="directives">Directivas</h3>
 <ul id="toc">
 <li><img alt="" src="../images/down.gif"> <a href="#sslcacertificatefile">SSLCACertificateFile</a></li>
@@ -141,74 +138,90 @@ proveer el motor criptogr&aacute;fico.</p>
 <li><img alt="" src="../images/down.gif"> <a href="#sslverifydepth">SSLVerifyDepth</a></li>
 <li><img alt="" src="../images/down.gif"> <a href="#sslvhostsnipolicy">SSLVHostSNIPolicy</a></li>
 </ul>
-<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_ssl">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_ssl">Reportar un error</a></li></ul></div>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_ssl">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_ssl">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_reqtimeout.html#requestreadtimeout">RequestReadTimeout</a></code></li>
+</ul></div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="section">
 <h2 id="envvars">Variables de Entorno <a title="Enlace permanente" href="#envvars" class="permalink">&para;</a></h2>
 
 <p>Este m&oacute;dulo puede ser configurado para proveer muchos elementos de informaci&oacute;n
-SSL como variables de entorno adicionales para el espacio de nombres de SSI y 
-CGI. Esta informaci&oacute;n no se facilita por defecto por razones de rendimiento. 
-(Vea StdEnvVars de <code class="directive">SSLOptions</code> m&aacute;s adelante.) Las 
+SSL como variables de entorno adicionales para el espacio de nombres de SSI y
+CGI. Salvo <code>HTTPS</code> y <code>SSL_TLS_SNI</code>, que siempre est&aacute;n
+definidas, esta informaci&oacute;n no se facilita por defecto por razones de
+rendimiento.
+(Vea StdEnvVars de <code class="directive">SSLOptions</code> m&aacute;s adelante.) Las
 variables generadas se listan en la tabla a continuaci&oacute;n. Para 
 retrocompatibilidad la informaci&oacute;n tambi&eacute;n puede estar disponible bajo distintos 
 nombres. Vea el cap&iacute;tulo <a href="../ssl/ssl_compat.html">Compatibilidad</a> 
 para m&aacute;s detalles sobre las variables de compatibilidad.</p>
 
-<table class="bordered">
-
-<tr>
+<table class="bordered"><tr class="header">
  <th><a name="table3">Nombre de Variable:</a></th>
  <th>Valor Tipo:</th>
  <th>Descripci&oacute;n:</th>
 </tr>
 <tr><td><code>HTTPS</code></td>                         <td>flag</td>      <td>Se est&aacute; usando HTTPS.</td></tr>
-<tr><td><code>SSL_PROTOCOL</code></td>                  <td>string</td>    <td>El protocolo SSL versi&oacute;n (SSLv3, TLSv1, TLSv1.1, TLSv1.2)</td></tr>
+<tr class="odd"><td><code>SSL_PROTOCOL</code></td>                  <td>string</td>    <td>El protocolo SSL versi&oacute;n (SSLv3, TLSv1, TLSv1.1, TLSv1.2)</td></tr>
 <tr><td><code>SSL_SESSION_ID</code></td>                <td>string</td>    <td>El id de sesi&oacute;n SSL codificado en hexadecimal</td></tr>
-<tr><td><code>SSL_SESSION_RESUMED</code></td>           <td>string</td>    <td>Sesi&oacute;n SSL inicial o reanudada.  Nota: m&uacute;ltiples peticiones pueden servirse a trav&eacute;s de la misma sesi&oacute;n SSL (Inicial o Reanudada) si el KeepAlive de HTTP est&aacute; en uso</td></tr>
+<tr class="odd"><td><code>SSL_SESSION_RESUMED</code></td>           <td>string</td>    <td>Sesi&oacute;n SSL inicial o reanudada.  Nota: m&uacute;ltiples peticiones pueden servirse a trav&eacute;s de la misma sesi&oacute;n SSL (Inicial o Reanudada) si el KeepAlive de HTTP est&aacute; en uso</td></tr>
 <tr><td><code>SSL_SECURE_RENEG</code></td>              <td>string</td>    <td><code>true</code> si la renegociaci&oacute;n segura est&aacute; soportada, si no <code>false</code></td></tr>
+<tr class="odd"><td><code>SSL_SHARED_CIPHERS</code></td>            <td>string</td>    <td>Lista separada por dos puntos de cifrados compartidos (es decir, el subconjunto de cifrados configurados tanto en el servidor como en el cliente)</td></tr>
 <tr><td><code>SSL_CIPHER</code></td>                    <td>string</td>    <td>El nombre de la especificaci&oacute;n del cifrado</td></tr>
-<tr><td><code>SSL_CIPHER_EXPORT</code></td>             <td>string</td>    <td><code>true</code> si el cifrado es un cifrado export</td></tr>
+<tr class="odd"><td><code>SSL_CIPHER_EXPORT</code></td>             <td>string</td>    <td><code>true</code> si el cifrado es un cifrado export</td></tr>
 <tr><td><code>SSL_CIPHER_USEKEYSIZE</code></td>         <td>number</td>    <td>N&uacute;mero de bits de cifrado (en uso actualmente)</td></tr>
-<tr><td><code>SSL_CIPHER_ALGKEYSIZE</code></td>         <td>number</td>    <td>N&uacute;mero de bits de cifrado (posibles)</td></tr>
+<tr class="odd"><td><code>SSL_CIPHER_ALGKEYSIZE</code></td>         <td>number</td>    <td>N&uacute;mero de bits de cifrado (posibles)</td></tr>
 <tr><td><code>SSL_COMPRESS_METHOD</code></td>           <td>string</td>    <td>M&eacute;todo de compresi&oacute;n SSL negociado</td></tr>
-<tr><td><code>SSL_VERSION_INTERFACE</code></td>         <td>string</td>    <td>La versi&oacute;n de mod_ssl</td></tr>
+<tr class="odd"><td><code>SSL_VERSION_INTERFACE</code></td>         <td>string</td>    <td>La versi&oacute;n de mod_ssl</td></tr>
 <tr><td><code>SSL_VERSION_LIBRARY</code></td>           <td>string</td>    <td>La versi&oacute;n del programa OpenSSL</td></tr>
-<tr><td><code>SSL_CLIENT_M_VERSION</code></td>          <td>string</td>    <td>La versi&oacute;n del certificado cliente</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_M_VERSION</code></td>          <td>string</td>    <td>La versi&oacute;n del certificado cliente</td></tr>
 <tr><td><code>SSL_CLIENT_M_SERIAL</code></td>           <td>string</td>    <td>El serial del certificado cliente</td></tr>
-<tr><td><code>SSL_CLIENT_S_DN</code></td>               <td>string</td>    <td>Sujeto DN en el certificado cliente</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_S_DN</code></td>               <td>string</td>    <td>Sujeto DN en el certificado cliente</td></tr>
 <tr><td><code>SSL_CLIENT_S_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente del Sujeto DN cliente</td></tr>
-<tr><td><code>SSL_CLIENT_SAN_Email_</code><em>n</em></td> <td>string</td>  <td>Entradas de extensi&oacute;n subjectAltName del certificado cliente del tipo rfc822Name</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_SAN_Email_</code><em>n</em></td> <td>string</td>  <td>Entradas de extensi&oacute;n subjectAltName del certificado cliente del tipo rfc822Name</td></tr>
 <tr><td><code>SSL_CLIENT_SAN_DNS_</code><em>n</em></td> <td>string</td>    <td>Entradas de extensi&oacute;n subjectAltName del tipo dNSName</td></tr>
-<tr><td><code>SSL_CLIENT_SAN_OTHER_msUPN_</code><em>n</em></td> <td>string</td>    <td>Entradas de extensi&oacute;n subjectAltName del certificado cliente del tipo otherName, Microsoft User Principal Name form (OID 1.3.6.1.4.1.311.20.2.3)</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_SAN_OTHER_msUPN_</code><em>n</em></td> <td>string</td>    <td>Entradas de extensi&oacute;n subjectAltName del certificado cliente del tipo otherName, Microsoft User Principal Name form (OID 1.3.6.1.4.1.311.20.2.3)</td></tr>
 <tr><td><code>SSL_CLIENT_I_DN</code></td>               <td>string</td>    <td>DN del firmante en el certificado cliente</td></tr>
-<tr><td><code>SSL_CLIENT_I_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente del DN en el firmante del certificado cliente</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_I_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente del DN en el firmante del certificado cliente</td></tr>
 <tr><td><code>SSL_CLIENT_V_START</code></td>            <td>string</td>    <td>Validez del certificado cliente (fecha de inicio)</td></tr>
-<tr><td><code>SSL_CLIENT_V_END</code></td>              <td>string</td>    <td>Validez del certificado cliente (fecha fin)</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_V_END</code></td>              <td>string</td>    <td>Validez del certificado cliente (fecha fin)</td></tr>
 <tr><td><code>SSL_CLIENT_V_REMAIN</code></td>           <td>string</td>    <td>N&uacute;mero de d&iacute;as hasta que el certificado cliente expira</td></tr>
-<tr><td><code>SSL_CLIENT_A_SIG</code></td>              <td>string</td>    <td>Algoritmo usado para la firma del certificado cliente</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_A_SIG</code></td>              <td>string</td>    <td>Algoritmo usado para la firma del certificado cliente</td></tr>
 <tr><td><code>SSL_CLIENT_A_KEY</code></td>              <td>string</td>    <td>Algoritmo usado para la clave p&uacute;blica del certificado cliente.</td></tr>
-<tr><td><code>SSL_CLIENT_CERT</code></td>               <td>string</td>    <td>Certificado cliente codificado en PEM</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_CERT</code></td>               <td>string</td>    <td>Certificado cliente codificado en PEM</td></tr>
 <tr><td><code>SSL_CLIENT_CERT_CHAIN_</code><em>n</em></td> <td>string</td>    <td>Certificados codificados en PEM en la cadena de certificados cliente</td></tr>
-<tr><td><code>SSL_CLIENT_CERT_RFC4523_CEA</code></td>   <td>string</td>    <td>N&uacute;mero de serie y distribuidor del certificado. El formato coincide con el CertificateExactAssertion en RFC4523</td></tr>
+<tr class="odd"><td><code>SSL_CLIENT_CERT_RFC4523_CEA</code></td>   <td>string</td>    <td>N&uacute;mero de serie y distribuidor del certificado. El formato coincide con el CertificateExactAssertion en RFC4523</td></tr>
 <tr><td><code>SSL_CLIENT_VERIFY</code></td>             <td>string</td>    <td><code>NONE</code>, <code>SUCCESS</code>, <code>GENEROUS</code> or <code>FAILED:</code><em>reason</em></td></tr>
-<tr><td><code>SSL_SERVER_M_VERSION</code></td>          <td>string</td>    <td>La versi&oacute;n del certificado del servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_M_VERSION</code></td>          <td>string</td>    <td>La versi&oacute;n del certificado del servidor</td></tr>
 <tr><td><code>SSL_SERVER_M_SERIAL</code></td>           <td>string</td>    <td>El serial del certificado del servidor</td></tr>
-<tr><td><code>SSL_SERVER_S_DN</code></td>               <td>string</td>    <td>Nombre DN en el certificado del servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_S_DN</code></td>               <td>string</td>    <td>Nombre DN en el certificado del servidor</td></tr>
 <tr><td><code>SSL_SERVER_SAN_Email_</code><em>n</em></td> <td>string</td>  <td>Entradas de extensi&oacute;n subjectAltName en el certificado del servidor del tipo rfc822Name</td></tr>
-<tr><td><code>SSL_SERVER_SAN_DNS_</code><em>n</em></td> <td>string</td>    <td>Entradas de Extensi&oacute;n subjectAltName del tipo Server dNSName del certificado del Servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_SAN_DNS_</code><em>n</em></td> <td>string</td>    <td>Entradas de Extensi&oacute;n subjectAltName del tipo Server dNSName del certificado del Servidor</td></tr>
 <tr><td><code>SSL_SERVER_SAN_OTHER_dnsSRV_</code><em>n</em></td> <td>string</td>    <td>Entradas de extensi&oacute;n subjectAltName del tipo otherName, forma SRVName (OID 1.3.6.1.5.5.7.8.7, RFC 4985) del certificado del servidor.</td></tr>
-<tr><td><code>SSL_SERVER_S_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente del Sujeto DN del servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_S_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente del Sujeto DN del servidor</td></tr>
 <tr><td><code>SSL_SERVER_I_DN</code></td>               <td>string</td>    <td>DN del Firmante del certificado del servidor</td></tr>
-<tr><td><code>SSL_SERVER_I_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente en el DN del firmante del servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_I_DN_</code><em>x509</em></td> <td>string</td>    <td>Componente en el DN del firmante del servidor</td></tr>
 <tr><td><code>SSL_SERVER_V_START</code></td>            <td>string</td>    <td>Validez del certificado del servidor (fecha de inicio)</td></tr>
-<tr><td><code>SSL_SERVER_V_END</code></td>              <td>string</td>    <td>Validez del certificado del servidor (fecha de fin)</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_V_END</code></td>              <td>string</td>    <td>Validez del certificado del servidor (fecha de fin)</td></tr>
 <tr><td><code>SSL_SERVER_A_SIG</code></td>              <td>string</td>    <td>Algoritmo utilizado para la firma del certificado del servidor</td></tr>
-<tr><td><code>SSL_SERVER_A_KEY</code></td>              <td>string</td>    <td>Algoritmo utilizado para la clave p&uacute;blica del certificado del servidor</td></tr>
+<tr class="odd"><td><code>SSL_SERVER_A_KEY</code></td>              <td>string</td>    <td>Algoritmo utilizado para la clave p&uacute;blica del certificado del servidor</td></tr>
 <tr><td><code>SSL_SERVER_CERT</code></td>               <td>string</td>    <td>Certificado del servidor codificado en PEM</td></tr>
-<tr><td><code>SSL_SRP_USER</code></td>                  <td>string</td>    <td>Nombre de usuario SRP</td></tr>
+<tr class="odd"><td><code>SSL_SRP_USER</code></td>                  <td>string</td>    <td>Nombre de usuario SRP</td></tr>
 <tr><td><code>SSL_SRP_USERINFO</code></td>              <td>string</td>    <td>Informaci&oacute;n de usuario SRP</td></tr>
-<tr><td><code>SSL_TLS_SNI</code></td>                   <td>string</td>    <td>Contenido de la extensi&oacute;n TLS SNI (si se provee en el ClientHello)</td></tr>
+<tr class="odd"><td><code>SSL_TLS_SNI</code></td>                   <td>string</td>    <td>Contenido de la extensi&oacute;n TLS SNI (si se provee en el ClientHello)</td></tr>
+<tr><td><code>SSL_HANDSHAKE_RTT</code></td>             <td>number</td>    <td>Tiempo de ida y vuelta (round-trip) del handshake TLS en microsegundos, incluyendo el procesamiento en el extremo (se deja como cadena vac&iacute;a si la versi&oacute;n de OpenSSL es anterior a 3.2 o si no se puede determinar el tiempo de ida y vuelta)</td></tr>
+<tr class="odd"><td><code>SSL_CLIENTHELLO_VERSION</code></td>       <td>string</td>    <td>Campo de versi&oacute;n (legado) del ClientHello, como cuatro caracteres codificados en hexadecimal</td></tr>
+<tr><td><code>SSL_CLIENTHELLO_CIPHERS</code></td>       <td>string</td>    <td>Conjuntos de cifrado (Cipher Suites) del ClientHello, como cuatro caracteres codificados en hexadecimal por elemento</td></tr>
+<tr class="odd"><td><code>SSL_CLIENTHELLO_EXTENSIONS</code></td>    <td>string</td>    <td>IDs de extensi&oacute;n del ClientHello, como cuatro caracteres codificados en hexadecimal por elemento</td></tr>
+<tr><td><code>SSL_CLIENTHELLO_GROUPS</code></td>        <td>string</td>    <td>Valor de la extensi&oacute;n Supported Groups (10) del ClientHello, como cuatro caracteres codificados en hexadecimal por elemento</td></tr>
+<tr class="odd"><td><code>SSL_CLIENTHELLO_EC_FORMATS</code></td>    <td>string</td>    <td>Valor de la extensi&oacute;n EC Point Formats (11) del ClientHello, como dos caracteres codificados en hexadecimal por elemento</td></tr>
+<tr><td><code>SSL_CLIENTHELLO_SIG_ALGOS</code></td>     <td>string</td>    <td>Valor de la extensi&oacute;n Signature Algorithms (13) del ClientHello, como cuatro caracteres codificados en hexadecimal por elemento</td></tr>
+<tr class="odd"><td><code>SSL_CLIENTHELLO_ALPN</code></td>          <td>string</td>    <td>Valor de la extensi&oacute;n ALPN (16) del ClientHello, como cadena codificada en hexadecimal incluyendo las longitudes de cadena iniciales</td></tr>
+<tr><td><code>SSL_CLIENTHELLO_VERSIONS</code></td>      <td>string</td>    <td>Valor de la extensi&oacute;n Supported Versions (43) del ClientHello, como cuatro caracteres codificados en hexadecimal por elemento</td></tr>
+<tr class="odd"><td><code>SSL_ECH_STATUS</code></td>                <td>string</td>    <td><code>success</code> significa que los dem&aacute;s valores tambi&eacute;n significan lo que dicen</td></tr>
+<tr><td><code>SSL_ECH_INNER_SNI</code></td>             <td>string</td>    <td>Valor de SNI que se cifr&oacute; dentro de ECH (o <code>NONE</code>)</td></tr>
+<tr class="odd"><td><code>SSL_ECH_OUTER_SNI</code></td>             <td>string</td>    <td>Valor de SNI que se vio en el SNI en texto plano (o <code>NONE</code>)</td></tr>
 </table>
 
 <p><em>x509</em> especifica un componente de un DN X.509; uno entre
@@ -227,7 +240,7 @@ de la directiva <code class="directive"><a href="#ssloptions">SSLOptions</a></co
 (o &uacute;nico) atributo de cualquier DN se a&ntilde;ade s&oacute;lo bajo un nombre sin sufijo; 
 p. ej. no se a&ntilde;aden entradas con sufijo <code>_0</code>.</p>
 
-<p>En httpd 2.5.0 y posterior, se puede a&ntilde;adir un sufijo <em>_RAW</em> a
+<p>En httpd 2.4.32 y posterior, se puede a&ntilde;adir un sufijo <em>_RAW</em> a
 <em>x509</em> en un componente DN para suprimir la conversi&oacute;n del valor
 del atributo a UTF-8. Esto se debe colocar despu&eacute;s del sufijo de indice (si lo 
 hay). Por ejemplo, se podr&iacute;a usar <code>SSL_SERVER_S_DN_OU_RAW</code> o
@@ -239,6 +252,10 @@ hay). Por ejemplo, se podr&iacute;a usar <code>SSL_SERVER_S_DN_OU_RAW</code> o
 
 <p><code>SSL_CLIENT_V_REMAIN</code> s&oacute;lo est&aacute; disponible en la versi&oacute;n 2.1 y
 posterior.</p>
+
+<p>Las variables <code>SSL_CLIENTHELLO_*</code> requieren que la directiva
+<code class="directive"><a href="#sslclienthellovars">SSLClientHelloVars</a></code> est&eacute; activada, o
+no se rellenar&aacute;n.</p>
 
 <p>Se puede usar varias variables de entorno adicionales con expresiones en
 <code class="directive">SSLRequire</code>, o en formatos de log personalizados:</p>
@@ -346,14 +363,17 @@ Header set X-SSL-CIPHER "expr=%{SSL:SSL_CIPHER}"</pre>
 <div class="section">
 <h2 id="authzproviders">Proveedores de Autorizaci&oacute;n para su uso con
   Require <a title="Enlace permanente" href="#authzproviders" class="permalink">&para;</a></h2>
-  <p><code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> facilita unos pocos proveedores de autenticaci&oacute;n
+  <p><code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> facilita los siguientes proveedores de autorizaci&oacute;n
   para usarse con la directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>
   de <code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code>.</p>
 
   <h3 id="reqssl">Require ssl</h3>
     <p>El proveedor de <code>ssl</code> deniega el acceso si la conexi&oacute;n no est&aacute;
-    encriptada con SSL. Esto es similar a la directiva 
-    <code class="directive">SSLRequireSSL</code>.</p>
+    encriptada con SSL. A diferencia de la directiva
+    <code class="directive">SSLRequireSSL</code>, este proveedor puede combinarse
+    con otras directivas <code class="directive">Require</code> en bloques
+    <code class="directive"><a href="../mod/mod_authz_core.html#requireany">RequireAny</a></code> o
+    <code class="directive"><a href="../mod/mod_authz_core.html#requireall">RequireAll</a></code>.</p>
     <pre class="prettyprint lang-config">Require ssl</pre>
 
   
@@ -370,6 +390,29 @@ Require valid-user</pre>
 
 
   
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="timeouts">Tiempos de Espera de Conexi&oacute;n y Negociaci&oacute;n (Handshake) <a title="Enlace permanente" href="#timeouts" class="permalink">&para;</a></h2>
+
+<p>Un cliente puede abrir una conexi&oacute;n TLS, recibir el certificado del
+servidor, y despu&eacute;s quedarse parado sin completar la negociaci&oacute;n (handshake)
+ni enviar una solicitud. Los tiempos de espera a nivel HTTP, como
+<code class="directive"><a href="../mod/core.html#timeout">TimeOut</a></code>, no cubren esta situaci&oacute;n de
+forma fiable, de modo que la conexi&oacute;n puede quedar abierta indefinidamente.</p>
+
+<p>Para limitar el tiempo que un cliente puede tardar en completar la
+negociaci&oacute;n TLS, cargue <code class="module"><a href="../mod/mod_reqtimeout.html">mod_reqtimeout</a></code> y configure la fase
+<code>handshake</code> de
+<code class="directive"><a href="../mod/mod_reqtimeout.html#requestreadtimeout">RequestReadTimeout</a></code>:</p>
+
+<pre class="prettyprint lang-config">RequestReadTimeout handshake=5</pre>
+
+
+<p>La fase <code>handshake</code> est&aacute; desactivada por defecto y est&aacute;
+disponible desde httpd 2.4.39. Consulte la documentaci&oacute;n de
+<code class="directive"><a href="../mod/mod_reqtimeout.html#requestreadtimeout">RequestReadTimeout</a></code>
+para m&aacute;s detalles y ejemplos.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -393,6 +436,12 @@ alternativamente y/o adicionalmente a
 <code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code>.</p>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCACertificateFile "/usr/local/apache2/conf/ssl.crt/ca-bundle-client.crt"</pre>
 </div>
+
+<p>Este fichero se lee en el arranque del servidor, mientras el servidor
+todav&iacute;a se ejecuta como <code>root</code> (antes de ceder privilegios), por lo
+que puede pertenecer a y ser legible solo por <code>root</code>. El fichero
+no se vuelve a leer durante el funcionamiento normal; se requiere un reinicio
+del servidor para que los cambios tengan efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -421,6 +470,13 @@ este directorio contiene los enlaces simb&oacute;licos apropiados.</p>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCACertificatePath "/usr/local/apache2/conf/ssl.crt/"</pre>
 </div>
 
+<p>Los ficheros de este directorio se leen en el arranque del servidor,
+mientras el servidor todav&iacute;a se ejecuta como <code>root</code> (antes de
+ceder privilegios), por lo que pueden pertenecer a y ser legibles solo por
+<code>root</code>. Los ficheros no se vuelven a leer durante el funcionamiento
+normal; se requiere un reinicio del servidor para que los cambios tengan
+efecto.</p>
+
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslcadnrequestfile">Directiva <span id="SSLCADNRequestFile">SSLCADNRequestFile</span> <a title="Enlace permanente" href="#sslcadnrequestfile" class="permalink">&para;</a></h2>
@@ -437,21 +493,22 @@ este directorio contiene los enlaces simb&oacute;licos apropiados.</p>
 el saludo SSL. Estos nombres de CA se pueden usar por el cliente para 
 seleccionar un certificado cliente apropiado entre los que tiene disponibles.</p>
 
-<p>Si no est&aacute;n las directivas <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> o 
-<code class="directive">SSLCADNRequestFile</code>, entonces el 
+<p>Si no se dan las directivas <code class="directive">SSLCADNRequestFile</code>, <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> ni <code class="directive"><a href="#ssltrustrequesturi">SSLTrustRequestURI</a></code>, entonces el
 conjunto de nombres aceptables de CA enviados al cliente es la de los nombres
 de todos los certificados de CA cargados en las directivas
-<code class="directive"><a href="#sslcacertificatefile">SSLCACertificateFile</a></code> y 
-<code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code>; en otras palabras,
+<code class="directive"><a href="#sslcacertificatefile">SSLCACertificateFile</a></code>,
+<code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code> y
+<code class="directive"><a href="#ssltrusturi">SSLTrustURI</a></code>; en otras palabras,
 los nombres de las CAs que se usar&aacute;n actualmente para verificar el certificado
 cliente.</p>
 
 <p>En algunas circunstancias, es &uacute;til poder enviar un conjunto de nombres de CA
-aceptables diferente de las CAs usadas para verificar el certificado cliente - 
-por ejemplo, si los certificados cliente est&aacute;n firmados CAs intermedias. En tales
-casos, <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> y/o 
-<code class="directive">SSLCADNRequestFile</code> se pueden usar; los
-nombres de CA aceptables se toman del conjunto completo de certificados en el 
+aceptables diferente de las CAs usadas para verificar el certificado cliente -
+por ejemplo, si los certificados cliente est&aacute;n firmados por CAs intermedias. En tales
+casos, se pueden usar <code class="directive">SSLCADNRequestFile</code>,
+<code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> y/o
+<code class="directive"><a href="#ssltrustrequesturi">SSLTrustRequestURI</a></code>; los
+nombres de CA aceptables se toman del conjunto completo de certificados en el
 directorio y/o fichero especificados por este par de directivas.</p>
 
 <p><code class="directive">SSLCADNRequestFile</code> debe especificar
@@ -460,6 +517,12 @@ CA codificados en PEM.</p>
 
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCADNRequestFile "/usr/local/apache2/conf/ca-names.crt"</pre>
 </div>
+
+<p>Este fichero se lee al arrancar el servidor, mientras el servidor a&uacute;n se
+ejecuta como <code>root</code> (antes de ceder privilegios), por lo que puede
+pertenecer a <code>root</code> y ser legible solo por &eacute;l. El fichero no se
+vuelve a leer durante el funcionamiento normal; es necesario reiniciar el
+servidor para que los cambios tengan efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -488,6 +551,13 @@ apropiados.</p>
 
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCADNRequestPath "/usr/local/apache2/conf/ca-names.crt/"</pre>
 </div>
+
+<p>Los ficheros de este directorio se leen al arrancar el servidor, mientras
+el servidor a&uacute;n se ejecuta como <code>root</code> (antes de ceder
+privilegios), por lo que pueden pertenecer a <code>root</code> y ser legibles
+solo por &eacute;l. Los ficheros no se vuelven a leer durante el funcionamiento
+normal; es necesario reiniciar el servidor para que los cambios tengan
+efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -547,8 +617,7 @@ comprobaciones al certificado firmado final.
 <div class="directive-section"><h2 id="sslcarevocationfile">Directiva <span id="SSLCARevocationFile">SSLCARevocationFile</span> <a title="Enlace permanente" href="#sslcarevocationfile" class="permalink">&para;</a></h2>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fichero de CRL's de CA concatenados y codificados en PEM para la
-  Autenticaci&oacute;n de ClienteFile of concatenated PEM-encoded CA CRLs for
-</td></tr>
+  Autenticaci&oacute;n de Cliente</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCARevocationFile <em>ruta-al-fichero</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
@@ -564,6 +633,12 @@ preferencia. Esto se puede usar alternativamente a/o adicionalmente a
 <code class="directive"><a href="#sslcarevocationpath">SSLCARevocationPath</a></code>.</p>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCARevocationFile "/usr/local/apache2/conf/ssl.crl/ca-bundle-client.crl"</pre>
 </div>
+
+<p>Este fichero se lee en el arranque del servidor, mientras el servidor
+todav&iacute;a se ejecuta como <code>root</code> (antes de ceder privilegios), por lo
+que puede pertenecer a y ser legible solo por <code>root</code>. El fichero
+no se vuelve a leer durante el funcionamiento normal; se requiere un reinicio
+del servidor para que los cambios tengan efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -590,6 +665,13 @@ llamados <em>valor-de-hash</em><code>.rN</code>. Y deber&iacute;a asegurarse sie
 que este directorio contiene los enlaces simb&oacute;licos apropiados.</p>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCARevocationPath "/usr/local/apache2/conf/ssl.crl/"</pre>
 </div>
+
+<p>Los ficheros de este directorio se leen en el arranque del servidor,
+mientras el servidor todav&iacute;a se ejecuta como <code>root</code> (antes de
+ceder privilegios), por lo que pueden pertenecer a y ser legibles solo por
+<code>root</code>. Los ficheros no se vuelven a leer durante el funcionamiento
+normal; se requiere un reinicio del servidor para que los cambios tengan
+efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -639,27 +721,38 @@ navegadores se confundir&aacute;n en esta situaci&oacute;n.</p>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCertificateChainFile "/usr/local/apache2/conf/ssl.crt/ca.crt"</pre>
 </div>
 
+<p>Este fichero se lee en el arranque del servidor, mientras el servidor
+todav&iacute;a se ejecuta como <code>root</code> (antes de ceder privilegios), por lo
+que puede pertenecer a y ser legible solo por <code>root</code>. El fichero
+no se vuelve a leer durante el funcionamiento normal; se requiere un reinicio
+del servidor para que los cambios tengan efecto.</p>
+
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslcertificatefile">Directiva <span id="SSLCertificateFile">SSLCertificateFile</span> <a title="Enlace permanente" href="#sslcertificatefile" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fichero de datos Certificado X.509 codificado en PEM</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCertificateFile <em>ruta-al-fichero</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fichero de datos de certificado X.509 del servidor codificado en
+PEM, o identificador de token</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCertificateFile <em>ruta-al-fichero</em>|<em>certid</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td><em>certid</em> disponible en la versi&oacute;n 2.4.42 y
+posteriores.</td></tr>
 </table>
 <p>
-Esta directiva apunta a un fichero con datos de certificado en formato PEM. Como
-m&iacute;nimo, el fichero debe incluir un certificado final (no s&oacute;lo CA a menos que sea
-autofirmado). La directiva puede usarse multiples veces (haciendo referencia a
-ficheros distintos) para dar soporte a m&uacute;ltiples algoritmos para la 
-autenticaci&oacute;n de servidor - t&iacute;picamente RSA, DSA y ECC. El n&uacute;mero de algoritmos
-soportados depende de la versi&oacute;n de OpenSSL utilizada por mod_ssl: con la versi&oacute;n
-1.0.0 o posterior,
-<code>openssl list-public-key-algorithms</code> sacar&aacute; una lista de algoritmos
-soportados, vea tambi&eacute;n la nota m&aacute;s adelante sobre limitaciones de versiones
-OpenSSL previas a 1.0.2 y la forma de sortearlas.
+Esta directiva apunta a un fichero con datos de certificado en formato PEM, o
+al identificador del certificado a trav&eacute;s de un token criptogr&aacute;fico
+configurado. Si se usa un fichero PEM, como m&iacute;nimo, el fichero debe incluir un
+certificado de entidad final (hoja). La directiva puede usarse m&uacute;ltiples veces
+(haciendo referencia a ficheros distintos) para dar soporte a m&uacute;ltiples
+algoritmos para la autenticaci&oacute;n de servidor - t&iacute;picamente RSA, DSA y ECC. El
+n&uacute;mero de algoritmos soportados depende de la versi&oacute;n de OpenSSL utilizada por
+mod_ssl: con la versi&oacute;n 3.0 o posterior, <code>openssl list
+-public-key-algorithms</code> (o <code>openssl list-public-key-algorithms</code>
+con OpenSSL 1.0) mostrar&aacute; una lista de algoritmos soportados. Vea la nota m&aacute;s
+adelante sobre limitaciones de versiones de OpenSSL anteriores a 1.0.2 y la
+forma de sortearlas.
 </p>
 
 <p>
@@ -685,14 +778,42 @@ se aplican independientemente del tipo de algoritmo de autenticaci&oacute;n.
 </p>
 
 <p>
-Finalmente la clave privada del certificado tambi&eacute;n se puede a&ntilde;adir al fichero
-de certificado en lugar de usar por separado la directiva 
-<code class="directive"><a href="#sslcertificatekeyfile">SSLCertificateKeyFile</a></code>. Esta pr&aacute;ctica
-est&aacute; muy desaconsejada. Si se usa, los ficheros de certificado usando tales
-ficheros de claves embebidas deben configurarse despu&eacute;s de los certificados que
-usan una clave privada en un fichero aparte. Si la clave privada est&aacute; encriptada
-, el di&aacute;logo de solicitud de contrase&ntilde;a se fuerza en el arranque.
-</p>
+Finalmente, la clave privada del certificado de entidad final tambi&eacute;n se puede
+a&ntilde;adir al fichero de certificado en lugar de usar por separado la directiva
+<code class="directive"><a href="#sslcertificatekeyfile">SSLCertificateKeyFile</a></code>.</p>
+
+<div class="warning"><h3>No combine la clave y el certificado en un mismo
+fichero</h3>
+<p>Esta pr&aacute;ctica est&aacute; muy desaconsejada por las siguientes razones:</p>
+<ul>
+<li><strong>Seguridad</strong>: mantener la clave privada en un fichero
+separado permite permisos de fichero m&aacute;s estrictos. El fichero de certificado
+puede ser legible por cualquiera (son datos p&uacute;blicos), mientras que el fichero
+de clave deber&iacute;a ser legible solo por root. Combinarlos en un &uacute;nico fichero
+significa que cualquier error de configuraci&oacute;n o vulnerabilidad que expongan
+el fichero de certificado tambi&eacute;n exponen la clave privada.</li>
+<li><strong>Restricci&oacute;n de orden</strong>: si se usa un fichero combinado,
+todas las directivas <code class="directive">SSLCertificateFile</code> que hagan
+referencia a dichos ficheros combinados deben aparecer <em>despu&eacute;s</em> de
+cualquier directiva <code class="directive">SSLCertificateFile</code> que use un
+fichero de clave separado. Incumplir este orden provocar&aacute; errores en el
+arranque.</li>
+<li><strong>Mantenimiento</strong>: los ficheros separados dejan claro de
+forma inmediata qu&eacute; fichero contiene qu&eacute;, lo que simplifica la rotaci&oacute;n de
+certificados y las auditor&iacute;as.</li>
+</ul>
+<p>Si la clave privada est&aacute; cifrada, el di&aacute;logo de solicitud de frase de paso
+se fuerza en el arranque.</p>
+</div>
+
+<p>Como alternativa a almacenar certificados y claves privadas en ficheros, se
+puede usar un identificador de certificado para identificar un certificado
+almacenado en un token. Actualmente, solo se reconocen como identificadores de
+certificado los URI PKCS#11 (<a href="http://www.ietf.org/rfc/rfc7512.txt">RFC
+7512</a>), y pueden usarse junto con el engine o proveedor
+<code>pkcs11</code> de OpenSSL. Si se omite <code class="directive"><a href="#sslcertificatekeyfile">SSLCertificateKeyFile</a></code>, el certificado y la clave
+privada se pueden cargar a trav&eacute;s del &uacute;nico identificador especificado con
+<code class="directive">SSLCertificateFile</code>.</p>
 
 <div class="note">
 <h3>Interoperabilidad de par&aacute;metro DH con primos &gt; 1024 bits</h3>
@@ -740,41 +861,74 @@ los de por defecto, este problema se puede evitar creando y configur&aacute;ndol
 </p>
 </div>
 
-<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCertificateFile "/usr/local/apache2/conf/ssl.crt/server.crt"</pre>
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Ejemplo usando un fichero codificado en PEM.
+SSLCertificateFile "/usr/local/apache2/conf/ssl.crt/server.crt"
+# Ejemplo de uso de un certificado y clave privada de un token PKCS#11:
+SSLCertificateFile "pkcs11:token=My%20Token%20Name;id=45"</pre>
 </div>
+
+<p>Este fichero se lee en el arranque del servidor, mientras el servidor
+todav&iacute;a se ejecuta como <code>root</code> (antes de ceder privilegios), por lo
+que puede pertenecer a <code>root</code> y ser legible solo por
+<code>root</code>. El fichero no se vuelve a leer durante el funcionamiento
+normal; se requiere un reinicio del servidor para que los cambios tengan
+efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslcertificatekeyfile">Directiva <span id="SSLCertificateKeyFile">SSLCertificateKeyFile</span> <a title="Enlace permanente" href="#sslcertificatekeyfile" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fichero de clave privada de Servidor codificada en PEM</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCertificateKeyFile <em>ruta-al-fichero</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fichero de clave privada del servidor codificada en PEM, o
+identificador de clave</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCertificateKeyFile <em>ruta-al-fichero</em>|<em>keyid</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td><em>keyid</em> disponible en la versi&oacute;n 2.4.42 y
+posteriores.</td></tr>
 </table>
 <p>
-Esta directiva apunta al fichero de clave privada codificado en PEM para el 
-servidor. Si la clave privada contenida en el fichero est&aacute; encriptada, se 
-forzar&aacute; un di&aacute;logo de solicitud de contrase&ntilde;a en el arranque.</p>
+Esta directiva apunta al fichero de clave privada codificado en PEM para el
+servidor, o al ID de clave a trav&eacute;s de un token criptogr&aacute;fico configurado. Si
+la clave privada contenida est&aacute; cifrada, se forzar&aacute; un di&aacute;logo de solicitud
+de frase de paso en el arranque.</p>
 
 <p>
-La directiva puede usarse m&uacute;ltiples veces (haciendo referencia a ficheros 
-distintos) para dar soporte a m&uacute;ltiples algoritmos de autenticaci&oacute;n para el 
+La directiva puede usarse m&uacute;ltiples veces (haciendo referencia a ficheros
+distintos) para dar soporte a m&uacute;ltiples algoritmos de autenticaci&oacute;n para el
 servidor. Por cada directiva
-<code class="directive">SSLCertificateKeyFile</code>
-directive, debe haber una directiva <code class="directive">SSLCertificateFile</code>
-relacionada.</p>
+<code class="directive">SSLCertificateKeyFile</code>,
+debe haber una directiva <code class="directive">SSLCertificateFile</code>
+correspondiente.</p>
 
-<p>
-La clave privada se puede combinar con el certificado en el fichero indicado en
-<code class="directive"><a href="#sslcertificatefile">SSLCertificateFile</a></code>, pero esta pr&aacute;ctica
-es muy desaconsejable. Si se usa, los ficheros de certificado con la clave
-privada dentro deben configurarse despu&eacute;s de los certificados que tienen una
-clave privada en otro fichero.</p>
-
-<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLCertificateKeyFile "/usr/local/apache2/conf/ssl.key/server.key"</pre>
+<div class="warning"><h3>No combine la clave y el certificado en un mismo
+fichero</h3>
+<p>La clave privada tambi&eacute;n se puede combinar con el certificado en el
+fichero indicado en <code class="directive"><a href="#sslcertificatefile">SSLCertificateFile</a></code>, pero esta pr&aacute;ctica est&aacute; muy
+desaconsejada. Consulte la advertencia en la documentaci&oacute;n de
+<code class="directive">SSLCertificateFile</code> para una explicaci&oacute;n completa de
+los riesgos y restricciones.</p>
 </div>
+
+<p>Como alternativa a almacenar claves privadas en ficheros, se puede usar un
+identificador de clave para identificar una clave privada almacenada en un
+token. Actualmente, solo se reconocen como identificadores de clave privada
+los URI PKCS#11 (<a href="http://www.ietf.org/rfc/rfc7512.txt">RFC 7512</a>),
+y pueden usarse junto con el engine o proveedor <code>pkcs11</code> de
+OpenSSL.</p>
+
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Para usar una clave privada de un fichero codificado en PEM:
+SSLCertificateKeyFile "/usr/local/apache2/conf/ssl.key/server.key"
+# Para usar una clave privada de un token PKCS#11:
+SSLCertificateKeyFile "pkcs11:token=My%20Token%20Name;id=45"</pre>
+</div>
+
+<p>Este fichero se lee en el arranque del servidor, mientras el servidor
+todav&iacute;a se ejecuta como <code>root</code> (antes de ceder privilegios), por lo
+que deber&iacute;a pertenecer a y ser legible solo por <code>root</code>, ya que
+contiene la clave privada. El fichero no se vuelve a leer durante el
+funcionamiento normal; se requiere un reinicio del servidor para que los
+cambios tengan efecto.</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -782,7 +936,7 @@ clave privada en otro fichero.</p>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Conjunto de Cifrados disponibles para negociaci&oacute;n en el saludo SSL
 </td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCipherSuite <em>especificaci&oacute;n-de-cifrado</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLCipherSuite [<em>protocolo</em>] <em>especificaci&oacute;n-de-cifrado</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLCipherSuite DEFAULT (depende de la versi&oacute;n de OpenSSL)</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
 <tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
@@ -790,16 +944,30 @@ clave privada en otro fichero.</p>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
 </table>
 <p>
-Esta compleja directiva usa una cadena de <em>cifrados</em> separados por comas
-que consiste en especificaciones de cifrado OpenSSL para configurar el conjunto
-de cifrados que se le permite negociar al cliente en la fase de saludo SSL. 
+Esta compleja directiva usa una cadena <em>especificaci&oacute;n-de-cifrado</em> separada por dos
+puntos que consiste en especificaciones de cifrado OpenSSL para configurar el conjunto
+de cifrados que se le permite negociar al cliente en la fase de saludo SSL. El
+especificador de protocolo opcional permite configurar el conjunto de cifrados para
+una versi&oacute;n concreta de SSL. Los valores posibles incluyen "SSL" para todos los
+protocolos SSL hasta TLSv1.2 inclusive.
+</p>
+<p>
 Tenga en cuenta que esta directiva se puede usar en contexto de servidor y de
 directorio. En contexto de servidor aplica el saludo est&aacute;ndar de SSL cuando se
-establece una conexi&oacute;n. En contexto directorio fuerza una renegociaci&oacute;n SSL con 
+establece una conexi&oacute;n. En contexto directorio fuerza una renegociaci&oacute;n SSL con
 el juego de cifrados despu&eacute;s de que la solicitud HTTP ha sido le&iacute;da pero antes de
 que se env&iacute;e la respuesta.</p>
 <p>
-Una especificaci&oacute;n de cifrado SSL en <em>especificaci&oacute;n-de-cifrado</em> se compone de 4 
+Si la librer&iacute;a SSL soporta TLSv1.3 (OpenSSL 1.1.1 y posterior), el especificador
+de protocolo "TLSv1.3" se puede usar para configurar los conjuntos de cifrados
+para ese protocolo. Dado que TLSv1.3 no ofrece renegociaciones, no est&aacute; permitido
+especificar cifrados para &eacute;l en un contexto de directorio.</p>
+<p>
+Para ver una lista de los nombres de cifrado de TLSv1.3, consulte
+<a href="https://docs.openssl.org/master/man3/SSL_CTX_set_ciphersuites/">la
+documentaci&oacute;n de OpenSSL</a>.</p>
+<p>
+Una especificaci&oacute;n de cifrado SSL en <em>especificaci&oacute;n-de-cifrado</em> se compone de 4
 atributos principales m&aacute;s unos cuantos menores extra:</p>
 <ul>
 <li><em>Algoritmo de Intercambio de Clave</em>:<br>
@@ -955,16 +1123,28 @@ la <a href="#table2">Tabla 2</a>.</p>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslclienthellovars">Directiva <span id="SSLClientHelloVars">SSLClientHelloVars</span> <a title="Enlace permanente" href="#sslclienthellovars" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Enable collection of ClientHello variables</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la recopilaci&oacute;n de variables del ClientHello</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLClientHelloVars on|off</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLClientHelloVars off</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.5.2 and later, requires OpenSSL 1.1.1 or later</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.2 y posterior, requiere OpenSSL 1.1.1
+o posterior</td></tr>
+</table>
+<p>Esta directiva activa la recopilaci&oacute;n de datos del ClientHello durante la
+negociaci&oacute;n (handshake), que se conservan durante toda la conexi&oacute;n para
+poder exponerse como variables de entorno <code>SSL_CLIENTHELLO_*</code>
+en las solicitudes, dependiendo del ajuste <code>StdEnvVars</code>. Las
+variables se formatean como los b&uacute;feres en bruto codificados en
+hexadecimal tal como se ven en el protocolo de red y tal como los
+proporciona OpenSSL. Los valores GREASE (RFC 8701) son filtrados por
+OpenSSL al enumerar los IDs de extensi&oacute;n, pero por lo dem&aacute;s se transmiten
+sin cambios para las dem&aacute;s variables. Si esta directiva no est&aacute; activada,
+o si se usa una versi&oacute;n de OpenSSL anterior a 1.1.1, estas variables no
+tendr&aacute;n ning&uacute;n valor establecido.</p>
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslcompression">Directiva <span id="SSLCompression">SSLCompression</span> <a title="Enlace permanente" href="#sslcompression" class="permalink">&para;</a></h2>
 <table class="directive">
@@ -1006,38 +1186,157 @@ defecto, en versiones Openssl 0.9.6 debe usarse "-engine".</p>
 <p>Para descubrir qu&eacute; nombres de "engine" est&aacute;n soportados, ejecute el comando
 "<code>openssl engine</code>".</p>
 
-<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># For a Broadcom accelerator:
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Para un acelerador Broadcom:
 SSLCryptoDevice ubsec</pre>
 </div>
+
+<p>
+Con OpenSSL 3.0 o posterior, si no se especifica ning&uacute;n engine pero la clave o
+el certificado se especifican usando URI PKCS#11 (<a href="http://www.ietf.org/rfc/rfc7512.txt">RFC 7512</a>), se intentar&aacute; cargar
+la clave y el certificado desde un proveedor de OpenSSL. El proveedor de
+OpenSSL a usar debe estar definido y configurado en el fichero de
+configuraci&oacute;n de OpenSSL, y debe admitir el <a href="https://docs.openssl.org/3.0/man7/provider-storemgmt/">m&eacute;todo
+STORE</a> para URI PKCS#11 (<a href="http://www.ietf.org/rfc/rfc7512.txt">RFC 7512</a>).
+</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslechkeydir">Directiva <span id="SSLECHKeyDir">SSLECHKeyDir</span> <a title="Enlace permanente" href="#sslechkeydir" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Load the set of Encrypted Client Hello (ECH) PEM files in the named directory</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Carga el conjunto de ficheros PEM de Encrypted Client Hello
+(ECH) del directorio indicado</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLECHKeyDir <var>dirname</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in Apache HTTP Server 2.5.1 and later</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache HTTP Server 2.5.1 y posterior</td></tr>
+</table>
+
+<p>
+ECH se especifica en
+    <a href="https://www.rfc-editor.org/rfc/rfc9849">RFC 9849</a>.
+httpd soporta el "modo compartido" de ECH, en el que la propia instancia
+de httpd realiza el descifrado de ECH y adem&aacute;s alberga tanto el
+`public-name` de ECH como los sitios web `backend`.
+</p>
+
+<p>
+La directiva <code>SSLECHKeyDir</code>
+indica el directorio donde se almacenan los ficheros PEM de ECH (con
+nombre <code>*.ech</code>). Una vez que un fichero PEM de ECH se carga
+correctamente, httpd realizar&aacute; el descifrado de ECH y, si tiene &eacute;xito,
+procesar&aacute; la sesi&oacute;n TLS correspondiente usando el SNI del ClientHello
+interno.
+</p>
+
+<div class="example"><h3>Ejemplo de Configuraci&oacute;n ECH</h3><pre class="prettyprint lang-config">...
+SSLEngine On
+SSLProtocol TLSv1.3
+SSLECHKeyDir /etc/apache2/echkeydir
+...
+# hosts virtuales
+&lt;VirtualHost *:443&gt;
+    SSLEngine On
+    SSLProtocol TLSv1.3
+    ServerName example.com
+    DocumentRoot "/var/www/dir-example.com"
+&lt;/VirtualHost&gt;
+&lt;VirtualHost *:443&gt;
+    SSLEngine On
+    SSLProtocol TLSv1.3
+    ServerName foo.example.com
+    DocumentRoot "/var/www/dir-foo.example.com"
+&lt;/VirtualHost&gt;
+...</pre>
+</div>
+
+<div class="note"><h3>Generaci&oacute;n y Publicaci&oacute;n de Claves ECH</h3>
+<p>
+En el ejemplo anterior, describimos una configuraci&oacute;n que usa
+<code>example.com</code> como <code>public-name</code> de ECH y en la que
+<code>foo.example.com</code> es un sitio web para el que queremos usar
+ECH, ambos alojados en la misma instancia de httpd.
+</p>
+<p>
+Usar ECH requiere que httpd cargue un par de claves ECH con un valor
+privado para el descifrado de ECH. Los navegadores exigir&aacute;n que el
+componente p&uacute;blico de ese par de claves se publique en el DNS. Con
+OpenSSL generamos y almacenamos ese par de claves en un fichero con
+formato PEM de ECH como se muestra a continuaci&oacute;n.
+</p>
+<p>
+Para generar ficheros PEM de ECH, use la l&iacute;nea de comandos de openssl con
+soporte de ECH para generar un par de claves ECH y almacenar el resultado
+en un fichero PEM de ECH. Tambi&eacute;n debe proporcionar el
+<code>public-name</code> que exige el protocolo ECH.
+</p>
+<p>
+Las operaciones de generaci&oacute;n de claves deben realizarse bajo la cuenta
+local que se use para la configuraci&oacute;n de httpd.
+</p>
+<div class="example"><h3>Ejemplo: Generaci&oacute;n de Claves ECH</h3><pre class="prettyprint lang-config">~# OSSL=/home/user/code/openssl/apps/openssl
+~# mkdir -p /etc/apache2/echkeydir
+~# chmod 700 /etc/apache2/echkeydir
+~# cd /etc/apache2/echkeydir
+~# $OSSL ech -public-name example.com -o example.com.pem.ech
+~# cat example.com.pem.ech
+-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VuBCIEIJi22Im2rJ/lJqzNFZdGfsVfmknXAc8xz3fYPhD0Na5I
+-----END PRIVATE KEY-----
+-----BEGIN ECHCONFIG-----
+AD7+DQA6QwAgACA8mxkEsSTp2xXC/RUFCC6CZMMgdM4x1iTWKu3EONjbMAAEAAEA
+AQALZXhhbXBsZS5vcmcAAA==
+-----END ECHCONFIG-----</pre>
+</div>
+<p>
+El valor de ECHConfig debe publicarse entonces en un registro de recurso
+HTTPS en el DNS, de modo que sea accesible como se muestra a
+continuaci&oacute;n:
+</p>
+<div class="example"><h3>Acceso a una configuraci&oacute;n ECH desde el DNS</h3><pre class="prettyprint lang-config">$ dig +short HTTPS foo.example.com
+1 . ech=AD7+DQA6QwAgACA8mxkEsSTp2xXC/RUFCC6CZMMgdM4x1iTWKu3EONjbMAAEAAEAAQALZXhhbXBsZS5vcmcAAA==</pre>
+</div>
+<p>
+En un registro de recurso HTTPS pueden incluirse otros campos diversos.
+Para muchos despliegues de httpd, pueden usarse los m&eacute;todos existentes de
+publicaci&oacute;n de registros DNS para lograr lo anterior. En algunos casos,
+se puede usar
+<a href="https://datatracker.ietf.org/doc/html/draft-ietf-tls-wkech">
+A well-known URI for publishing service parameters</a>
+dise&ntilde;ado para ayudar a los servidores web a gestionar, por ejemplo, la
+rotaci&oacute;n frecuente de claves ECH.
+</p>
+</div>
+
+<div class="note"><h3>Recarga de las Claves ECH</h3>
+
+<p>
+Pasar a httpd el argumento de l&iacute;nea de comandos <code>-k graceful</code>
+provoca una recarga ordenada (graceful) de la configuraci&oacute;n, sin
+interrumpir las conexiones existentes.
+</p>
+
+</div>
+
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslengine">Directiva <span id="SSLEngine">SSLEngine</span> <a title="Enlace permanente" href="#sslengine" class="permalink">&para;</a></h2>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Interruptor de Activaci&oacute;n del motor SSL</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLEngine on|off|optional|addr[:port] [addr[:port]] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLEngine on|off</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLEngine off</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El par&aacute;metro <code>addr:port</code> est&aacute; disponible en Apache 
-2.4.30 y posterior.</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>
+  El soporte para el argumento "optional" se elimin&oacute; en la versi&oacute;n 2.4.64.
+  Activaba el soporte de RFC 2817 (actualizaci&oacute;n de TLS).
+</td></tr>
 </table>
 <p>
 Esta directiva sirve para activar o desactivar el uso del motor del protocolo
-SSL/TLS. Los valores 'on', 'off' y 'optional' deber&iacute;an usarse dentro de una
+SSL/TLS. Deber&iacute;a usarse dentro de una
 secci&oacute;n <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> para
 activar SSL/TLS para un host virtual. Por defecto el motor de SSL/TLS est&aacute;
 deshabilitado para ambos el servidor principal y todos los host virtuales
@@ -1048,20 +1347,6 @@ SSLEngine on
 #...
 &lt;/VirtualHost&gt;</pre>
 </div>
-<p>Se deber&iacute;an usar los valores <code>addr:port</code> en la configuraci&oacute;n 
-global del servidor para activar el motor del Protocolo SSL/TLS para 
-<em>todos</em> los
-<code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> 
-que coincidan con una de las direcciones de la lista.</p>
-<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLEngine *:443
-&lt;VirtualHost *:443&gt;
-#...
-&lt;/VirtualHost&gt;</pre>
-</div>
-<p><code class="directive">SSLEngine</code> puede ser configurado a
-<code>optional</code>: esto activa el soporte de 
-<a href="http://www.ietf.org/rfc/rfc2817.txt">RFC 2817</a>.
-</p>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -1116,7 +1401,7 @@ activada, se usar&aacute; la preferencia del servidor en su lugar.</p>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura la URI por defecto del respondedor para la validaci&oacute;n
 OCSP</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLOCSDefaultResponder <em>uri</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLOCSPDefaultResponder <em>uri</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
@@ -1132,23 +1417,37 @@ certificado que est&aacute; siendo verificado.</p>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la validaci&oacute;n OCSP para la cadena de certificados del 
 cliente</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLOCSPEnable on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLOCSPEnable on|leaf|off [<em>modificadores</em>]</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLOCSPEnable off</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El modo <em>leaf</em> est&aacute; disponible en httpd 2.4.34 y
+posterior. El modificador <em>no_ocsp_for_cert_ok</em> est&aacute; disponible en
+2.4.29 y posterior.</td></tr>
 </table>
-<p>Esta opci&oacute;n activa la validaci&oacute;n OCSP de la cadena de certificados del 
-cliente. Si esta opci&oacute;n est&aacute; activada, los certificados en la cadena de 
+<p>Esta opci&oacute;n activa la validaci&oacute;n OCSP de la cadena de certificados del
+cliente. Si esta opci&oacute;n est&aacute; activada, los certificados en la cadena de
 certificados del cliente se validar&aacute;n contra un respondedor OCSP despu&eacute;s de que
-se hayan hecho las verificaciones normales (incluidas las comprobaciones de 
-CRL).</p>
+se hayan hecho las verificaciones normales (incluidas las comprobaciones de
+CRL). En el modo "leaf", solo se validar&aacute; el propio certificado del
+cliente.</p>
 
-<p>El respondedor OCSP utilizado o bien se extrae del mismo certificado, o 
-derivado de la configuraci&oacute;n; vea las directivas 
+<p>El respondedor OCSP utilizado o bien se extrae del mismo certificado, o
+derivado de la configuraci&oacute;n; vea las directivas
 <code class="directive"><a href="#sslocspdefaultresponder">SSLOCSPDefaultResponder</a></code> y
-<code class="directive"><a href="#sslocspoverrideresponder">SSLOCSPOverrideResponder</a></code>
-directives.</p>
+<code class="directive"><a href="#sslocspoverrideresponder">SSLOCSPOverrideResponder</a></code>.</p>
+
+<p>Los siguientes modificadores opcionales est&aacute;n disponibles:</p>
+<ul>
+<li><code>no_ocsp_for_cert_ok</code>
+    <p>Cuando la validaci&oacute;n OCSP est&aacute; activada, un certificado que no
+    contenga una URL de respondedor OCSP normalmente har&aacute; que la validaci&oacute;n
+    falle. A&ntilde;adir este modificador permite que esos certificados superen la
+    validaci&oacute;n. Esto es &uacute;til en entornos en los que algunos certificados de
+    la cadena no incluyen informaci&oacute;n de respondedor OCSP.</p>
+</li>
+</ul>
 
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLVerifyClient on
 SSLOCSPEnable on
@@ -1163,7 +1462,7 @@ SSLOCSPOverrideResponder on</pre>
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Salta la verificaci&oacute;n de certificados de respondedor 
   OCSP</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLOCSPNoverify <em>On/Off</em></code></td></tr>
-<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLOCSPNoverify Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLOCSPNoverify off</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
@@ -1312,23 +1611,34 @@ cuando se a&ntilde;aden nuevas caracter&iacute;sticas a OpenSSL.</p>
 <code class="directive">SSLOpenSSLConfCmd</code> depende de la versi&oacute;n OpenSSL utilizada 
 para <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> (al menos la versi&oacute;n 1.0.2 es necesaria). Para una 
 lista de nombres de comandos
-soportados, vea la secci&oacute;n <em>Comandos soportados para fichero de 
-configuraci&oacute;n</em> en la p&aacute;gina de manual 
-<a href="http://www.openssl.org/docs/man1.0.2/ssl/SSL_CONF_cmd.html#SUPPORTED-CONFIGURATION-FILE-COMMANDS">SSL_CONF_cmd(3)</a> 
+soportados, vea la secci&oacute;n <em>Supported configuration file commands</em> en
+la p&aacute;gina de manual
+<a href="https://docs.openssl.org/master/man3/SSL_CONF_cmd/#supported-configuration-file-commands">SSL_CONF_cmd(3)</a>
 de OpenSSL.</p>
-
-<p>Algunos de los comandos de <code class="directive">SSLOpenSSLConfCmd</code> se pueden
-usar como alternativa a directivas existentes (tales como
-<code class="directive"><a href="#sslciphersuite">SSLCipherSuite</a></code> o
-<code class="directive"><a href="#sslprotocol">SSLProtocol</a></code>),
-aunque deber&iacute;a tenerse en cuenta que la sintaxis / valores disponibles para
-par&aacute;metros pueden ser diferentes.</p>
 
 <div class="example"><h3>Ejemplos</h3><pre class="prettyprint lang-config">SSLOpenSSLConfCmd Options -SessionTicket,ServerPreference
 SSLOpenSSLConfCmd ECDHParameters brainpoolP256r1
 SSLOpenSSLConfCmd ServerInfoFile "/usr/local/apache2/conf/server-info.pem"
 SSLOpenSSLConfCmd Protocol "-ALL, TLSv1.2"
 SSLOpenSSLConfCmd SignatureAlgorithms RSA+SHA384:ECDSA+SHA256</pre>
+</div>
+
+<div class="warning"><h3>Advertencia de compatibilidad y
+estabilidad</h3>
+
+<p>Algunos de los comandos de <code class="directive">SSLOpenSSLConfCmd</code> se
+pueden usar como alternativa a directivas existentes (tales como
+<code class="directive"><a href="#sslciphersuite">SSLCipherSuite</a></code> o
+<code class="directive"><a href="#sslprotocol">SSLProtocol</a></code>),
+aunque la sintaxis / valores permitidos para los par&aacute;metros pueden a veces
+ser diferentes.</p>
+
+<p>Se recomienda usar las directivas proporcionadas por mod_ssl donde est&eacute;n
+disponibles para configurar OpenSSL, y usar
+<code class="directive">SSLOpenSSLConfCmd</code> solo para funcionalidades de
+OpenSSL que no se puedan configurar con mod_ssl. Es posible que el
+comportamiento de mod_ssl cambie entre versiones de httpd cuando se usa
+<code class="directive">SSLOpenSSLConfCmd</code>.</p>
 </div>
 
 </div>
@@ -1397,11 +1707,18 @@ Las <em>opciones</em> disponibles son:</p>
     el siguiente hash MD5 de la misma palabra:
      ``<code>$1$OXLyS...$Owx8s2/m9/gfkcRVXzgoE/</code>''.</p>
 
-    <p>Tenga en cuenta que 
+    <p>Tenga en cuenta que
     la directiva <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicfake">AuthBasicFake</a></code>
     dentro de <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> puede usarse como un mecanismo
-    general para fingir la autenticaci&oacute;n b&aacute;sica, dando control sobre la 
+    general para fingir la autenticaci&oacute;n b&aacute;sica, dando control sobre la
     estructura tanto del nombre como de la contrase&ntilde;a.</p>
+
+    <div class="note">A diferencia de la opci&oacute;n <code>FakeBasicAuth</code>, la directiva
+    <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicfake">AuthBasicFake</a></code> no establece
+    una cabecera Authorization con suficiente antelaci&oacute;n para que la procesen
+    la autenticaci&oacute;n y la autorizaci&oacute;n en el servidor local; solo est&aacute;
+    pensada para servidores upstream.
+    </div>
 
     <div class="warning">
       <p>Los nombres de usuarios utilizados para <code>FakeBasicAuth</code> no
@@ -1412,18 +1729,14 @@ Las <em>opciones</em> disponibles son:</p>
 </li>
 <li><code>StrictRequire</code>
     <p>
-    Esto <em>fuerza</em> acceso prohibido cuando <code>SSLRequireSSL</code> o
-    <code>SSLRequire</code> deciden satisfactoriamente que el acceso deber&iacute;a
-    denegarse. Generalmente por defecto en el caso donde se usa una
-    directiva ``<code>Satisfy any</code>'', y se pasan otras restricciones de 
-    acceso, se sobreescribe la denegaci&oacute;n del acceso debido a 
-    <code>SSLRequireSSL</code> o <code>SSLRequire</code> (porque as&iacute; es como
-    deber&iacute;a funcionar el mecanismo <code>Satisfy</code> de Apache .) Pero para
-    la restricci&oacute;n estricta de acceso puede usar <code>SSLRequireSSL</code> y/o 
-    <code>SSLRequire</code> en combinaci&oacute;n con un 
-    ``<code>SSLOptions +StrictRequire</code>''. Entonces un 
-    ``<code>Satisfy Any</code>'' adicional no tiene oportunidad una vez que
-    mod_ssl ha decidido denegar el acceso.</p>
+    Esto <em>fuerza</em> la prohibici&oacute;n del acceso cuando <code class="directive"><a href="#sslrequiressl">SSLRequireSSL</a></code> o <code class="directive"><a href="#sslrequire">SSLRequire</a></code> ha decidido que el acceso deber&iacute;a
+    denegarse. Sin <code>StrictRequire</code>, es posible que otras
+    directivas de autorizaci&oacute;n (como <code class="directive"><a href="../mod/mod_authz_core.html#requireany">&lt;RequireAny&gt;</a></code>) anulen la denegaci&oacute;n de acceso de
+    SSL y concedan el acceso de todas formas. Con
+    <code>SSLOptions +StrictRequire</code>, la denegaci&oacute;n por parte de
+    <code>SSLRequireSSL</code> o <code>SSLRequire</code> se aplica de forma
+    incondicional, independientemente de otras configuraciones de
+    autorizaci&oacute;n.</p>
 </li>
 <li><code>OptRenegotiate</code>
     <p>
@@ -1550,18 +1863,17 @@ puede hacerse de dos maneras que se pueden configurar por
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslpolicy">Directiva <span id="SSLPolicy">SSLPolicy</span> <a title="Enlace permanente" href="#sslpolicy" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Aplica una Pol&iacute;tica SSL por nombre</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLPolicy <em>nombre</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Aplica una SSLPolicy por nombre</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLPolicy <var>nombre</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
 <tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.0 y posterior</td></tr>
 </table>
-<p>Esta directiva aplica el conjunto de directivas SSL definidas bajo
-'nombre' (vea <code class="directive">&lt;SSLPolicyDefine&gt;</code>) como las
-configuraciones <em>base</em> en el contexto actual. Apache viene con las 
-siguientes pol&iacute;ticas pre-definidas de Mozilla, los desarrolladores del 
-navegador Firefox 
+<p>Esta directiva aplica el conjunto de directivas SSL* definidas bajo
+'nombre' como las configuraciones <em>base</em> en el contexto actual.
+Apache viene con las siguientes pol&iacute;ticas pre-definidas de Mozilla, los
+desarrolladores del navegador Firefox
 (<a href="https://wiki.mozilla.org/Security/Server_Side_TLS#Recommended_configurations">
 vea aqu&iacute; para una descripci&oacute;n detallada de ellas.</a>):
 </p>
@@ -1572,52 +1884,16 @@ vea aqu&iacute; para una descripci&oacute;n detallada de ellas.</a>):
     <li><code>intermediate</code>: el recurso si necesita dar soporte a clientes
     antiguos (pero no muy antiguos).</li>
     <li><code>old</code>: cuando necesita dar acceso a Windows XP/Internet
-    Explorer 7. El &uacute;ltimo recurso.</li>
+    Explorer 6. El &uacute;ltimo recurso.</li>
 </ul>
+<p>SSLPolicy aplica las configuraciones en el lugar, lo que significa que
+los valores previos se sobrescriben. Las directivas de configuraci&oacute;n que
+sigan a una SSLPolicy pueden sobrescribirla.
+</p>
 
 <p>Puede comprobar una descripci&oacute;n detallada de todas las pol&iacute;ticas definidas
 a trav&eacute;s de la l&iacute;nea de comandos:</p>
 <div class="example"><h3>Listar Todas las Pol&iacute;ticas Definidas</h3><pre class="prettyprint lang-sh">httpd -t -D DUMP_SSL_POLICIES</pre>
-</div>
-
-<p>Una SSLPolicy define la l&iacute;nea base para el contexto en la que se utiliza. Eso
-significa que cualquier otra directiva SSL en el mismo contexto la sobrescribir&aacute;.
-Como ejemplo de esto, vea el valor efectivo de 
-<code class="directive">SSLProtocol</code> en la siguiente configuraci&oacute;n:</p>
-
-<div class="example"><h3>Precedencia de Pol&iacute;tica</h3><pre class="prettyprint lang-config">&lt;VirtualHost...&gt; # efectivo en: 'all'
-   SSLPolicy modern
-   SSLProtocol all
-&lt;/VirtualHost&gt;
-
-&lt;VirtualHost...&gt; # efectivo en: 'all'
-   SSLProtocol all
-   SSLPolicy modern
-&lt;/VirtualHost&gt;
-
-SSLPolicy modern
-&lt;VirtualHost...&gt; # efectivo en: 'all'
-   SSLProtocol all
-&lt;/VirtualHost&gt;
-   
-SSLProtocol all
-&lt;VirtualHost...&gt; # efectivo en: '+TLSv1.2'
-  SSLPolicy modern
-&lt;/VirtualHost&gt;</pre>
-</div>
-
-<p>Puede haber m&aacute;s de una pol&iacute;tica aplicada en un contexto. La &uacute;ltimas 
-sobrescribiendo las previas: :</p>
-
-<div class="example"><h3>Ordenando Pol&iacute;ticas</h3><pre class="prettyprint lang-config">&lt;VirtualHost...&gt; # protocolo efectivo: 'all -SSLv3'
-   SSLPolicy modern
-   SSLPolicy intermediate
-&lt;/VirtualHost&gt;
-
-&lt;VirtualHost...&gt; # protocolo efectivo: '+TLSv1.2'
-   SSLPolicy intermediate
-   SSLPolicy modern
-&lt;/VirtualHost&gt;</pre>
 </div>
 
 
@@ -1662,16 +1938,46 @@ Los <em>protocolos</em> disponibles (no sensibles a may&uacute;sculas) son:</p>
     Una revisi&oacute;n del protocolo TLS 1.1, tal y como se define en
     <a href="http://www.ietf.org/rfc/rfc5246.txt">RFC 5246</a>.</p></li>
 
+<li><code>TLSv1.3</code> (cuando se usa OpenSSL 1.1.1 y posterior)
+    <p>
+    Una nueva versi&oacute;n del protocolo TLS, tal y como se define en
+    <a href="http://www.ietf.org/rfc/rfc8446.txt">RFC 8446</a>.</p></li>
+
 <li><code>all</code>
     <p>
     Esto es un atajo para ``<code>+SSLv3 +TLSv1</code>'' o
     - cuando se usa OpenSSL 1.0.1 y posterior -
-    ``<code>+SSLv3 +TLSv1 +TLSv1.1 +TLSv1.2</code>'', respectivamente
+    ``<code>+SSLv3 +TLSv1 +TLSv1.1 +TLSv1.2 +TLSv1.3</code>'', respectivamente
     (excepto para versiones de OpenSSL compiladas con la opci&oacute;n de configuraci&oacute;n
     ``no-ssl3'', donde <code>all</code> no incluye <code>+SSLv3</code>).
   </p></li>
 </ul>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLProtocol TLSv1</pre>
+</div>
+<div class="note">
+<h3><code class="directive">SSLProtocol</code> para hosts virtuales basados en nombre</h3>
+<p>
+Antes de OpenSSL 1.1.1, aunque la Server Name Indication (SNI) permit&iacute;a
+determinar el host virtual de destino al principio del saludo TLS, no era
+posible cambiar la versi&oacute;n del protocolo TLS de la conexi&oacute;n en ese momento,
+por lo que el <code class="directive">SSLProtocol</code> negociado siempre se basaba
+en el del <em>host virtual base</em> (el primer host virtual declarado en la
+<code>IP:puerto</code> de escucha de la conexi&oacute;n).
+</p>
+<p>
+A partir de la versi&oacute;n 2.5.1 de Apache HTTP Server, cuando se compila/enlaza
+con OpenSSL 1.1.1 o posterior, y cuando el cliente proporciona la SNI en el
+saludo TLS, se respetar&aacute; el <code class="directive">SSLProtocol</code> de cada host
+virtual (basado en nombre).
+</p>
+<p>
+Por compatibilidad con versiones anteriores, si no se configura ning&uacute;n
+<code class="directive">SSLProtocol</code> en un host virtual basado en nombre, se
+sigue aplicando el del host virtual base, <strong>salvo</strong> que
+<code class="directive">SSLProtocol</code> est&eacute; configurado globalmente, en cuyo caso
+se aplica el valor global (esta &uacute;ltima excepci&oacute;n es m&aacute;s sensata que
+compatible, no obstante).
+</p>
 </div>
 
 </div>
@@ -1928,11 +2234,13 @@ comportamiento original y detalles de estas mejoras.
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Conjunto de Cifrados disponibles para negociaci&oacute;n en el saludo SSL
 de proxy</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLProxyCipherSuite <em>especificaci&oacute;n-de-cifrado</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLProxyCipherSuite [<em>protocolo</em>] <em>especificaci&oacute;n-de-cifrado</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLProxyCipherSuite ALL:!ADH:RC4+RSA:+HIGH:+MEDIUM:+LOW:+EXP</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, secci&oacute;n de proxy</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El contexto de secci&oacute;n proxy est&aacute; permitido en httpd 2.4.30 y
+posterior</td></tr>
 </table>
 <p>Equivalente a <code class="directive"><a href="#sslciphersuite">SSLCipherSuite</a></code>, pero 
 para la conexi&oacute;n de proxy.
@@ -2012,18 +2320,53 @@ ser usadas por el proxy</td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, secci&oacute;n de proxy</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El contexto de secci&oacute;n proxy est&aacute; permitido en httpd 2.4.30 y
+posterior<br>
+La inclusi&oacute;n de certificados no-hoja (CA) solo est&aacute; permitida en httpd 2.4.59
+y posterior.</td></tr>
 </table>
 <p>
 Esta directiva configura el fichero todo-en-uno donde guarda los certificados y
 claves usadas para la autenticaci&oacute;n del servidor proxy en servidores remotos.
 </p>
 <p>
-Este fichero es simplemente la concatenaci&oacute;n de varios ficheros de certificado
-codificados en PEM, en orden de preferencia. Use esta directiva alternativamente
-o adicionalmente a <code>SSLProxyMachineCertificatePath</code>.
-</p>
+Este fichero referenciado es simplemente la concatenaci&oacute;n de varios ficheros
+de certificado codificados en PEM. Use esta directiva alternativamente o
+adicionalmente a <code>SSLProxyMachineCertificatePath</code>. El fichero
+referenciado puede contener cualquier n&uacute;mero de pares de certificado cliente
+y su clave privada asociada. Cada par puede especificarse en orden
+(certificado, clave) o (clave, certificado). Tambi&eacute;n se pueden incluir en el
+fichero certificados no-hoja (CA), que se tratan como si se hubieran
+configurado con <code class="directive"><a href="#sslproxymachinecertificatechainfile">SSLProxyMachineCertificateChainFile</a></code>.</p>
+
+<p>Cuando un servidor remoto solicita un certificado cliente, el servidor
+deber&iacute;a proporcionar en la solicitud una lista de <em>nombres de autoridad de
+certificaci&oacute;n aceptables</em>. Si dicha lista <em>no</em> se proporciona,
+<code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> usar&aacute; el primer par cliente cert/clave configurado.
+Si <em>s&iacute;</em> se proporciona una lista de nombres de CA, <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>
+recorrer&aacute; esa lista e intentar&aacute; encontrar un certificado cliente configurado
+que haya sido emitido directamente por esa CA, o indirectamente a trav&eacute;s de
+cualquier n&uacute;mero de certificados de CA intermedios. La cadena de certificados
+de CA intermedios puede construirse a partir de los incluidos en el fichero, o
+configurarse con <code class="directive"><a href="#sslproxymachinecertificatechainfile">SSLProxyMachineCertificateChainFile</a></code>. El primer
+certificado configurado que coincida se proporcionar&aacute; entonces en respuesta a
+la solicitud.</p>
+
+<p>Si el servidor remoto <em>s&iacute;</em> proporciona la lista de nombres de CA, y
+<em>no</em> se puede encontrar ning&uacute;n certificado cliente coincidente,
+<code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> no proporcionar&aacute; ning&uacute;n certificado cliente, lo que
+probablemente har&aacute; fallar el saludo SSL/TLS (dependiendo de la configuraci&oacute;n
+del servidor remoto).</p>
+
 <div class="warning">
 <p>Actualmente no hay soporte para claves privadas encriptadas</p>
+</div>
+<div class="warning">
+<p>Solo se admiten claves codificadas en formato PKCS1 RSA, DSA o EC. Las
+claves codificadas en formato PKCS8, es decir, que empiezan por
+"<code>-----BEGIN PRIVATE KEY-----</code>", deben convertirse, por
+ejemplo usando
+"<code>openssl rsa -in private-pkcs8.pem -outform pem</code>".</p>
 </div>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLProxyMachineCertificateFile "/usr/local/apache2/conf/ssl.crt/proxy.pem"</pre>
 </div>
@@ -2038,18 +2381,27 @@ o adicionalmente a <code>SSLProxyMachineCertificatePath</code>.
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, secci&oacute;n de proxy</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El contexto de secci&oacute;n proxy est&aacute; permitido en httpd 2.4.30 y
+posterior</td></tr>
 </table>
 <p>
 Esta directiva configura el directorio donde se guardan los certificados y claves
 usadas para la autenticaci&oacute;n del servidor proxy en servidores remotos.
 </p>
 
-<p>Los ficheros en este directorio deben ser codificados en PEM y accesibles
-con nombres de ficheros con hash. Adem&aacute;s, debe crear enlaces simb&oacute;licos 
-llamados <code><em>valor-del-hash</em>.N</code>. Y siempre deber&iacute;a asegurarse
-de que este directorio contiene los enlaces simb&oacute;licos apropiados.</p>
+<p>
+mod_ssl intentar&aacute; cargar cada fichero dentro del directorio indicado como si
+se hubiera configurado individualmente con <code class="directive"><a href="#sslproxymachinecertificatefile">SSLProxyMachineCertificateFile</a></code>.
+</p>
 <div class="warning">
 <p>Actualmente no hay soporte para claves privadas encriptadas</p>
+</div>
+<div class="warning">
+<p>Solo se admiten claves codificadas en formato PKCS1 RSA, DSA o EC. Las
+claves codificadas en formato PKCS8, es decir, que empiezan por
+"<code>-----BEGIN PRIVATE KEY-----</code>", deben convertirse, por
+ejemplo usando
+"<code>openssl rsa -in private-pkcs8.pem -outform pem</code>".</p>
 </div>
 <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLProxyMachineCertificatePath "/usr/local/apache2/conf/proxy.crt/"</pre>
 </div>
@@ -2079,29 +2431,127 @@ informaci&oacute;n adicional.
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslproxystoreuri">Directiva <span id="SSLProxyStoreURI">SSLProxyStoreURI</span> <a title="Enlace permanente" href="#sslproxystoreuri" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proxy certificate and key stores</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Almacenes de certificado y clave del proxy</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLProxyStoreURI <var>uri</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, secci&oacute;n de proxy</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.5.1 and later, when linked with
-OpenSSL v3 or later.</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.1 y posterior, cuando se enlaza con
+OpenSSL v3 o posterior.</td></tr>
+</table>
+<p>
+Esta directiva apunta a un almac&eacute;n de certificados que contiene
+certificados, certificados intermedios y claves privadas, representado
+mediante un URI, para usarse al autenticarse ante otro servidor proxy.
+</p>
+<p>
+Si no se especifica ning&uacute;n esquema, la ruta recurrir&aacute; por defecto a un URI
+<var>file:</var>, que apunta a datos codificados en PEM o a un fichero
+PKCS12. Otros esquemas incluyen, entre otros, <var>pkcs11:</var> para
+tarjetas inteligentes y HSMs, <var>cng:</var> para el almac&eacute;n de
+certificados de Windows, y <var>handle:</var> para TPMs. En Windows, donde
+una ruta de fichero tambi&eacute;n es un URI v&aacute;lido, debe usarse el esquema
+<var>file:</var>.
+</p>
+<p>
+La directiva puede especificarse varias veces con URIs de alcance muy
+concreto para apuntar a certificados y claves espec&iacute;ficos, o puede
+especificarse con un URI general como <var>pkcs11:</var> que considere
+todos los certificados y claves posibles. Los certificados, certificados
+intermedios y claves pueden definirse en cualquier orden.
+</p>
+<p>Los certificados y claves del proxy se procesan de la siguiente manera.
+</p>
+<ul>
+<li>Se omiten los certificados finales (leaf) que no tengan el prop&oacute;sito
+<var>Client Authentication</var>.</li>
+<li>Los certificados intermedios se tienen en cuenta para construir
+cadenas de certificados sobre una base de mejor esfuerzo.</li>
+<li>Las claves se emparejan con los certificados finales; cualquier
+certificado sin clave privada se omite.</li>
+<li>Los certificados finales con clave privada se ordenan del m&aacute;s reciente
+al m&aacute;s antiguo y se tienen en cuenta en cada negociaci&oacute;n SSL con un
+proxy.</li>
+<li>El proxy le informar&aacute; de cu&aacute;ntos certificados de cada tipo se
+encontraron, para ayudarle si ning&uacute;n certificado coincide.</li>
+</ul>
+
+<p>Si la clave privada est&aacute; cifrada, se fuerza el di&aacute;logo de frase de paso
+al arrancar.</p>
+
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Ejemplo usando un fichero codificado en PEM.
+SSLProxyStoreURI "/usr/local/apache2/conf/ssl.crt/proxy.pem"
+# Ejemplo usando un fichero PKCS12.
+SSLProxyStoreURI "/usr/local/apache2/conf/ssl.crt/proxy.p12"
+# Ejemplo de uso de un certificado y clave privada de un token PKCS#11:
+SSLProxyStoreURI "pkcs11:token=My%20Token%20Name;id=45"</pre>
+</div>
+
+<p>Estos URIs se leen al arrancar el servidor, mientras el servidor a&uacute;n se
+ejecuta como <code>root</code> (antes de ceder privilegios), por lo que
+puede pertenecer a <code>root</code> y ser legible solo por &eacute;l. El URI no
+se vuelve a leer durante el funcionamiento normal; es necesario reiniciar
+el servidor para que los cambios tengan efecto.</p>
+
+<p>Cuando un servidor remoto solicita un certificado cliente, debe
+proporcionar en la solicitud una lista de <em>nombres de autoridad
+certificadora aceptables</em>. Si dicha lista <em>no</em> se proporciona,
+<code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> usar&aacute; el certificado y clave cliente emitidos m&aacute;s
+recientemente. Si <em>se</em> proporciona una lista de nombres de CA,
+<code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> recorrer&aacute; esa lista e intentar&aacute; encontrar un
+certificado cliente configurado que haya sido emitido directamente por esa
+CA, o indirectamente a trav&eacute;s de cualquier n&uacute;mero de certificados de CA
+intermedias.
+</p>
+
+<p>Si el servidor remoto <em>s&iacute;</em> proporciona la lista de nombres de
+CA, y <em>no</em> se encuentra ning&uacute;n certificado cliente coincidente,
+<code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> no proporcionar&aacute; ning&uacute;n certificado cliente, lo
+que probablemente har&aacute; fallar la negociaci&oacute;n SSL/TLS (dependiendo de la
+configuraci&oacute;n del servidor remoto).</p>
+
+<div class="warning"><h3>Uso conjunto de SSLProxyMachineCertificateFile
+y SSLProxyStoreURI</h3>
+<p>
+Puede usar SSLProxyMachineCertificateFile y SSLProxyStoreURI juntos, sin
+embargo no hay solapamiento entre los dos mecanismos. Un certificado
+definido mediante SSLProxyMachineCertificateFile no se emparejar&aacute; con una
+clave de SSLProxyStoreURI.
+</p>
+</div>
+
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslproxytrusturi">Directiva <span id="SSLProxyTrustURI">SSLProxyTrustURI</span> <a title="Enlace permanente" href="#sslproxytrusturi" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proxy CA certificate store for Remote Server Auth</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Almac&eacute;n de certificados CA del proxy para la Autenticaci&oacute;n de
+Servidor Remoto</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLProxyTrustURI <var>uri</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, secci&oacute;n de proxy</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.5.1 and later, when linked with
-OpenSSL v3 or later.</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.1 y posterior, cuando se enlaza con
+OpenSSL v3 o posterior.</td></tr>
+</table>
+<p>
+Esta directiva establece URIs donde puede reunir los certificados de
+Autoridades de Certificaci&oacute;n (CA) con cuyos <em>servidores remotos</em>
+trabaja. Estos se usan para la Autenticaci&oacute;n de Servidor Remoto. Esto
+puede usarse alternativamente y/o adicionalmente a
+<code class="directive"><a href="#sslproxycacertificatefile">SSLProxyCACertificateFile</a></code> y
+<code class="directive"><a href="#sslproxycacertificatepath">SSLProxyCACertificatePath</a></code>.</p>
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLProxyTrustURI "/usr/local/apache2/conf/ssl.crt/ca-bundle-remote-server.crt"</pre>
+</div>
+<p>
+Esta directiva tambi&eacute;n procesar&aacute; las Listas de Revocaci&oacute;n de Certificados
+(CRL) de las Autoridades de Certificaci&oacute;n (CA) con cuyos servidores
+remotos trabaja, si entran dentro de su alcance. Estas se usan para
+revocar el certificado del servidor remoto durante la Autenticaci&oacute;n de
+Servidor Remoto.
+</p>
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslproxyverify">Directiva <span id="SSLProxyVerify">SSLProxyVerify</span> <a title="Enlace permanente" href="#sslproxyverify" class="permalink">&para;</a></h2>
 <table class="directive">
@@ -2178,9 +2628,16 @@ etc.</p>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
 </table>
+<div class="note"><h3>SSLRandomSeed est&aacute; obsoleta</h3>
+
+<p>La directiva <code>SSLRandomSeed</code> est&aacute; obsoleta, y se ignora
+completamente si httpd se compila usando la versi&oacute;n 1.1.1 o posterior de
+OpenSSL.</p>
+</div>
+
   <p>
-  Esto configura una o m&aacute;s fuentes de generaci&oacute;n de semilla pseudoaleatoria de 
-  n&uacute;meros "Pseudo Random Number Generator (PRNG)" en OpenSSL en el arranque 
+  Esto configura una o m&aacute;s fuentes de generaci&oacute;n de semilla pseudoaleatoria de
+  n&uacute;meros "Pseudo Random Number Generator (PRNG)" en OpenSSL en el arranque
   (<em>contexto</em> es <code>startup</code>) y/o justo antes de que se 
   establezca una nueva conexi&oacute;n SSL
   (<em>contexto</em> es <code>connect</code>). Esta directiva s&oacute;lo se puede usar
@@ -2190,16 +2647,16 @@ etc.</p>
   Las siguientes variante de <em>fuente</em> est&aacute;n disponibles:</p>
   <ul>
   <li><code>builtin</code>
-    <p>Esta es siempre la fuente de generaci&oacute;n de semilla que est&aacute; siempre 
-    disponible. Usa el m&iacute;nimo de ciclos de CPU en tiempo real as&iacute; que se puede
-    usar siempre sin contratiempos. La fuente utilizada para la generaci&oacute;n de
-    semilla de PRNG contiene la hora actual, el id de proceso actual y 
-    (cuando es aplicable) un extracto de 1KB escogido aleatoriamente de la
-    estructura de scoreboard de Apache. La pega es que no es realmente una 
-    fuente muy compleja y en el momento del arranque (cuando el scoreboard 
-    todav&iacute;a no est&aacute; disponible) esta fuente s&oacute;lo produce unos pocos bytes de 
-    entrop&iacute;a. As&iacute; que usted deber&iacute;a, al menos en el arranque, usar una fuente
-    adicional de generaci&oacute;n de semilla.</p></li>
+    <p>Esta es la fuente de generaci&oacute;n de semilla integrada, siempre
+    disponible. Su uso consume un m&iacute;nimo de ciclos de CPU en tiempo de
+    ejecuci&oacute;n, por lo que siempre se puede usar sin inconvenientes. La fuente
+    utilizada para la generaci&oacute;n de semilla de PRNG se compone de la hora
+    actual, el id de proceso actual y un extracto de 128 bytes escogido
+    aleatoriamente de la pila. La pega es que no es realmente una fuente muy
+    fuerte y en el momento del arranque (cuando el scoreboard todav&iacute;a no est&aacute;
+    disponible) esta fuente s&oacute;lo produce unos pocos bytes de entrop&iacute;a. As&iacute;
+    que usted deber&iacute;a, al menos en el arranque, usar una fuente adicional de
+    generaci&oacute;n de semilla.</p></li>
 
     <li><code>file:/ruta/hacia/la/fuente</code>
     <p>
@@ -2837,16 +3294,85 @@ usa para controlar el l&iacute;mite de tiempo para respuestas inv&aacute;lidas/i
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslstoreuri">Directiva <span id="SSLStoreURI">SSLStoreURI</span> <a title="Enlace permanente" href="#sslstoreuri" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Server certificate and key store</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Almac&eacute;n de certificado y clave del servidor</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLStoreURI <var>uri</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.5.1 and later, when linked with
-OpenSSL v3 or later.</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.1 y posterior, cuando se enlaza con
+OpenSSL v3 o posterior.</td></tr>
+</table>
+<p>
+Esta directiva apunta a un almac&eacute;n de certificados que contiene
+certificados, certificados intermedios y claves privadas, representado
+mediante un URI.
+</p>
+<p>
+Si no se especifica ning&uacute;n esquema, la ruta recurrir&aacute; por defecto a un URI
+<var>file:</var>, que apunta a datos codificados en PEM o a un fichero
+PKCS12. Otros esquemas incluyen, entre otros, <var>pkcs11:</var> para
+tarjetas inteligentes y HSMs, <var>cng:</var> para el almac&eacute;n de
+certificados de Windows, y <var>handle:</var> para TPMs. En Windows, donde
+una ruta de fichero tambi&eacute;n es un URI v&aacute;lido, debe usarse el esquema
+<var>file:</var>.
+</p>
+<p>
+La directiva puede especificarse varias veces con URIs de alcance muy
+concreto para apuntar a certificados y claves espec&iacute;ficos, o puede
+especificarse con un URI general como <var>pkcs11:</var> que considere
+todos los certificados y claves posibles. Los certificados, certificados
+intermedios y claves pueden definirse en cualquier orden.
+</p>
+<p>Los certificados y claves se procesan de la siguiente manera.
+</p>
+<ul>
+<li>Se omiten los certificados finales (leaf) que no tengan el prop&oacute;sito
+<var>Server Authentication</var>.</li>
+<li>El resto de certificados finales se comprueban para ver si las
+directivas <code class="directive"><a href="../mod/core.html#servername">ServerName</a></code> y todas las
+<code class="directive"><a href="../mod/core.html#serveralias">ServerAlias</a></code> coinciden con el nombre
+de host o la direcci&oacute;n IP del certificado, y si no se encuentra
+coincidencia se omiten.</li>
+<li>Los certificados intermedios se tienen en cuenta para construir
+cadenas de certificados sobre una base de mejor esfuerzo.</li>
+<li>Las claves se emparejan con los certificados finales; cualquier
+certificado sin clave privada se omite.</li>
+<li>Los certificados finales con clave privada se ordenan del m&aacute;s antiguo
+al m&aacute;s reciente y se pasan a configuraci&oacute;n.</li>
+<li>Se usar&aacute; el par de certificado y clave emitido m&aacute;s recientemente para
+cada tipo de algoritmo (RSA, ECDSA, etc.) en cada host virtual.</li>
+<li>El servidor le informar&aacute; de cu&aacute;ntos certificados de cada tipo se
+encontraron, para ayudarle si ning&uacute;n certificado coincide.</li>
+</ul>
+
+<p>Si la clave privada est&aacute; cifrada, se fuerza el di&aacute;logo de frase de paso
+al arrancar.</p>
+
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Ejemplo usando un fichero codificado en PEM.
+SSLStoreURI "/usr/local/apache2/conf/ssl.crt/server.crt"
+# Ejemplo usando un fichero PKCS12.
+SSLStoreURI "/usr/local/apache2/conf/ssl.crt/server.p12"
+# Ejemplo de uso de un certificado y clave privada de un token PKCS#11:
+SSLStoreURI "pkcs11:token=My%20Token%20Name;id=45"</pre>
+</div>
+
+<p>Estos URIs se leen al arrancar el servidor, mientras el servidor a&uacute;n se
+ejecuta como <code>root</code> (antes de ceder privilegios), por lo que
+puede pertenecer a <code>root</code> y ser legible solo por &eacute;l. El URI no
+se vuelve a leer durante el funcionamiento normal; es necesario reiniciar
+el servidor para que los cambios tengan efecto.</p>
+
+<div class="warning"><h3>Uso conjunto de SSLCertificateFile y
+SSLStoreURI</h3>
+<p>
+Puede usar SSLCertificateFile y SSLStoreURI juntos, sin embargo no hay
+solapamiento entre los dos mecanismos. Un certificado definido mediante
+SSLCertificateFile no se emparejar&aacute; con una clave de SSLStoreURI.
+</p>
+</div>
+
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslstrictsnivhostcheck">Directiva <span id="SSLStrictSNIVHostCheck">SSLStrictSNIVHostCheck</span> <a title="Enlace permanente" href="#sslstrictsnivhostcheck" class="permalink">&para;</a></h2>
 <table class="directive">
@@ -2869,8 +3395,17 @@ otro host virtual, los clientes no compatibles con SNI no tendr&aacute;n acceso 
 host virtual en particular.
 </p>
 
+<p>
+Si se configura a <code>on</code> en el contexto de servidor (globalmente,
+fuera de cualquier bloque <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>), el valor se hereda por todos los
+hosts virtuales que no lo anulen. Esto tiene el mismo efecto que configurarlo
+a <code>on</code> en cada host virtual por defecto basado en nombre: a los
+clientes no-SNI se les denegar&aacute; el acceso a cualquier host virtual basado en
+nombre.
+</p>
+
 <div class="warning"><p>
-Esta opci&oacute;n s&oacute;lo est&aacute; disponible si httpd fue compilado contra una versi&oacute;n 
+Esta opci&oacute;n s&oacute;lo est&aacute; disponible si httpd fue compilado contra una versi&oacute;n
 compatible con SNI de OpenSSL.
 </p></div>
 
@@ -2881,29 +3416,93 @@ compatible con SNI de OpenSSL.
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="ssltrustrequesturi">Directiva <span id="SSLTrustRequestURI">SSLTrustRequestURI</span> <a title="Enlace permanente" href="#ssltrustrequesturi" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>certificate store of CA Certificates for defining
-acceptable CA names</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>almac&eacute;n de certificados de CA para definir nombres de CA
+aceptables</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLTrustRequestURI <var>uri</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+</table>
+<p>Cuando mod_ssl solicita un certificado cliente, se env&iacute;a al cliente en
+el saludo (handshake) SSL una lista de <em>nombres de Autoridad
+Certificadora aceptables</em>. Estos nombres de CA se pueden usar por el
+cliente para seleccionar un certificado cliente apropiado entre los que
+tiene disponibles.</p>
+
+<p>Si no se dan las directivas <code class="directive"><a href="#sslcadnrequestfile">SSLCADNRequestFile</a></code>, <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> ni <code class="directive">SSLTrustRequestURI</code>, entonces el conjunto de
+nombres aceptables de CA enviados al cliente es el de los nombres de todos
+los certificados de CA cargados en las directivas <code class="directive"><a href="#sslcacertificatefile">SSLCACertificateFile</a></code>, <code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code> y <code class="directive"><a href="#ssltrusturi">SSLTrustURI</a></code>; en otras palabras, los nombres de
+las CA que se usar&aacute;n realmente para verificar el certificado cliente.</p>
+
+<p>En algunas circunstancias, es &uacute;til poder enviar un conjunto de nombres
+de CA aceptables diferente de las CA usadas para verificar el certificado
+cliente - por ejemplo, si los certificados cliente est&aacute;n firmados por CA
+intermedias. En tales casos, se pueden usar <code class="directive"><a href="#sslcadnrequestfile">SSLCADNRequestFile</a></code>, <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> y/o <code class="directive">SSLTrustRequestURI</code>; los nombres de CA
+aceptables se toman entonces del conjunto completo de certificados en el
+directorio y/o fichero especificados por este par de directivas.</p>
+
+<p><code class="directive">SSLTrustRequestURI</code> debe
+especificar un URI de almac&eacute;n de certificados <em>todo-en-uno</em> que
+contenga un conjunto de certificados de CA.</p>
+
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLTrustRequestURI "file:///usr/local/apache2/conf/ca-names.crt"</pre>
+</div>
+
+<p>En lugar de <code class="directive"><a href="#sslcadnrequestfile">SSLCADNRequestFile</a></code>
+puede usarse un URI <var>file:</var> que apunte a un fichero de
+certificados codificados en PEM, y en lugar de <code class="directive"><a href="#sslcadnrequestpath">SSLCADNRequestPath</a></code> puede usarse un URI
+<var>file:</var> que apunte a un directorio de certificados codificados en
+PEM.
+</p>
+
+<p>Este almac&eacute;n se lee al arrancar el servidor, mientras el servidor a&uacute;n se
+ejecuta como <code>root</code> (antes de ceder privilegios), por lo que
+puede pertenecer a <code>root</code> y ser legible solo por &eacute;l. El uri no
+se vuelve a leer durante el funcionamiento normal; es necesario reiniciar
+el servidor para que los cambios tengan efecto.</p>
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="ssltrusturi">Directiva <span id="SSLTrustURI">SSLTrustURI</span> <a title="Enlace permanente" href="#ssltrusturi" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Server CA certificate store for Client Authentication</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Almac&eacute;n de certificados CA del servidor para la Autenticaci&oacute;n
+de Cliente</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLTrustURI <var>uri</var></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
 <tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.5.1 and later, when linked with
-OpenSSL v3 or later.</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.5.1 y posterior, cuando se enlaza con
+OpenSSL v3 o posterior.</td></tr>
+</table>
+<p>
+Esta directiva establece URIs donde puede reunir los certificados de
+Autoridades de Certificaci&oacute;n (CA) con cuyos <em>clientes</em> trabaja.
+Estos se usan para la Autenticaci&oacute;n de Cliente. Esto puede usarse
+alternativamente y/o adicionalmente a
+<code class="directive"><a href="#sslcacertificatefile">SSLCACertificateFile</a></code>
+o <code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code>.</p>
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># confiar en certificados de un conjunto codificado en PEM
+SSLTrustURI "/usr/local/apache2/conf/ssl.crt/ca-bundle-client.crt"
+# confiar en todos los certificados de una m&aacute;quina Linux t&iacute;pica
+SSLTrustURI "pkcs11:token=System%20Trust"
+# confiar en todos los certificados del almac&eacute;n de confianza de Windows
+SSLTrustURI "org.openssl.winstore:"</pre>
+</div>
+
+<p>
+Esta directiva tambi&eacute;n leer&aacute; las Listas de Revocaci&oacute;n de Certificados (CRL)
+de las Autoridades de Certificaci&oacute;n (CA) con cuyos clientes trabaja. Estas
+se usan para revocar el certificado cliente durante la Autenticaci&oacute;n de
+Cliente.</p>
+
+<p>Este URI se lee al arrancar el servidor, mientras el servidor a&uacute;n se
+ejecuta como <code>root</code> (antes de ceder privilegios), por lo que
+puede pertenecer a <code>root</code> y ser legible solo por &eacute;l. El URI no
+se vuelve a leer durante el funcionamiento normal; es necesario reiniciar
+el servidor para que los cambios tengan efecto.</p>
+
+</div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslusername">Directiva <span id="SSLUserName">SSLUserName</span> <a title="Enlace permanente" href="#sslusername" class="permalink">&para;</a></h2>
 <table class="directive">
@@ -3044,16 +3643,83 @@ est&aacute;n bajo
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="sslvhostsnipolicy">Directiva <span id="SSLVHostSNIPolicy">SSLVHostSNIPolicy</span> <a title="Enlace permanente" href="#sslvhostsnipolicy" class="permalink">&para;</a></h2>
 <table class="directive">
-<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Set compatibility policy for SNI client access to virtual hosts.</td></tr>
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define la pol&iacute;tica de compatibilidad para el acceso de
+clientes con SNI a los hosts virtuales.</td></tr>
 <tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSLVHostSNIPolicy strict|secure|authonly|insecure</code></td></tr>
 <tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSLVHostSNIPolicy secure</code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
 <tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
 <tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ssl</td></tr>
-<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Available in httpd 2.4.66 and later</td></tr>
-</table><p>The documentation for this directive has
-            not been translated yet. Please have a look at the English
-            version.</p></div>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en httpd 2.4.66 y posterior</td></tr>
+</table><p>Esta directiva establece la pol&iacute;tica aplicada al comprobar si el
+<code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
+identificado por la cabecera de solicitud <code>Host</code> en una
+solicitud HTTP es compatible con el <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> identificado a partir de la
+extensi&oacute;n SNI enviada durante la negociaci&oacute;n (handshake) inicial de la
+conexi&oacute;n TLS. Si una solicitud HTTP se asocia con un host virtual que
+tiene una configuraci&oacute;n SSL/TLS incompatible seg&uacute;n la pol&iacute;tica usada, se
+enviar&aacute; una respuesta de error HTTP con el c&oacute;digo de estado 421
+("Misdirected Request").</p>
+
+<p>La pol&iacute;tica tambi&eacute;n se aplica a las conexiones TLS en las que no se
+env&iacute;a ninguna extensi&oacute;n SNI durante la negociaci&oacute;n, usando impl&iacute;citamente
+la definici&oacute;n de host virtual por defecto o la primera. Si la cabecera
+Host de una solicitud HTTP en una conexi&oacute;n de este tipo identifica
+cualquier otro host virtual que no sea el predeterminado, se comprueba la
+pol&iacute;tica de compatibilidad.</p>
+
+<p>La pol&iacute;tica <code>strict</code> bloquea todas las solicitudes HTTP que
+se identifican con un host virtual distinto del identificado por SNI. La
+pol&iacute;tica <code>insecure</code> permite todas las solicitudes HTTP sin
+importar el host virtual identificado; tal configuraci&oacute;n puede ser
+vulnerable a <a href="https://httpd.apache.org/security/vulnerabilities_24.html">CVE-2025-23048</a>.
+</p>
+
+<p>Las pol&iacute;ticas (por defecto) <code>secure</code> y <code>authonly</code>
+comparan aspectos concretos de la configuraci&oacute;n SSL de los dos hosts
+virtuales, agrupados en dos categor&iacute;as:</p>
+
+<ul>
+  <li><strong>certificado/clave del servidor, o restricciones de
+  protocolo/cifrado</strong>: directivas que determinan el certificado o
+  la clave del servidor (<code class="directive"><a href="#sslcertificatekeyfile">SSLCertificateKeyFile</a></code> etc.), restricciones
+  de cifrado o protocolo (<code class="directive"><a href="#sslciphersuite">SSLCipherSuite</a></code> y <code class="directive"><a href="#sslprotocol">SSLProtocol</a></code>)</li>
+
+  <li><strong>ajustes de verificaci&oacute;n y autenticaci&oacute;n de
+  cliente</strong>: directivas que afectan a la verificaci&oacute;n o
+  autenticaci&oacute;n del certificado cliente TLS, como <code class="directive"><a href="#sslverifyclient">SSLVerifyClient</a></code>, <code class="directive"><a href="#sslverifymode">SSLVerifyMode</a></code>, <code class="directive"><a href="#sslcacertificatepath">SSLCACertificatePath</a></code>, <code class="directive"><a href="#sslsrpverifierfile">SSLSRPVerifierFile</a></code>; cualquier uso de
+  <code class="directive"><a href="#sslopensslconfcmd">SSLOpenSSLConfCmd</a></code></li>
+</ul>
+
+<p>Esta tabla ilustra si una solicitud HTTP se bloquear&aacute; o se permitir&aacute;
+cuando las configuraciones de los hosts virtuales difieren como se ha
+descrito, bajo cada pol&iacute;tica distinta:</p>
+
+<table class="bordered"><tr class="header">
+  <th>Modo de pol&iacute;tica</th>
+  <th>Cualquier discrepancia de VirtualHost</th>
+  <th>Certificado/clave del servidor, <br>o restricciones de
+  protocolo/cifrado</th>
+  <th>Ajustes de verificaci&oacute;n/<br>autenticaci&oacute;n de cliente</th>
+</tr>
+<tr>
+  <td><code>strict</code></td><td>bloqueado</td><td>bloqueado</td><td>bloqueado</td>
+</tr>
+<tr class="odd">
+  <td><code>secure</code></td><td>permitido</td><td>bloqueado</td><td>bloqueado</td>
+</tr>
+<tr>
+  <td><code>authonly</code></td><td>permitido</td><td>permitido</td><td>bloqueado</td>
+</tr>
+<tr class="odd">
+  <td><code>insecure</code></td><td>permitido</td><td>permitido</td><td>permitido</td>
+</tr>
+</table>
+
+<div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">SSLVHostSNIPolicy authonly</pre>
+</div>
+
+</div>
 </div>
 <div class="bottomlang">
 <p><span>Idiomas disponibles: </span><a href="../en/mod/mod_ssl.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |

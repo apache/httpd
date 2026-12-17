@@ -74,8 +74,8 @@ static void *server_create(apr_pool_t *p, server_rec *s)
     a = (express_server_conf *)apr_pcalloc(p, sizeof(express_server_conf));
 
     a->dbmfile = NULL;
-    a->dbmtype = "default";
-    a->enabled = 0;
+    a->dbmtype = NULL;
+    a->enabled = -1;   /* unset */
 
     return (void *)a;
 }
@@ -91,7 +91,7 @@ static void *server_merge(apr_pool_t *p, void *basev, void *overridesv)
 
     a->dbmfile = (overrides->dbmfile) ? overrides->dbmfile : base->dbmfile;
     a->dbmtype = (overrides->dbmtype) ? overrides->dbmtype : base->dbmtype;
-    a->enabled = (overrides->enabled) ? overrides->enabled : base->enabled;
+    a->enabled = (overrides->enabled != -1) ? overrides->enabled : base->enabled;
 
     return (void *)a;
 }
@@ -117,6 +117,7 @@ static int xlate_name(request_rec *r)
     struct proxy_alias *ralias;
     proxy_dir_conf *dconf;
     express_server_conf *sconf;
+    const char *dbmtype;
 #if APU_MAJOR_VERSION > 1 || (APU_MAJOR_VERSION == 1 && APU_MINOR_VERSION >= 7)
     const apr_dbm_driver_t *driver;
     const apu_err_t *err;
@@ -125,7 +126,7 @@ static int xlate_name(request_rec *r)
     sconf = ap_get_module_config(r->server->module_config, &proxy_express_module);
     dconf = ap_get_module_config(r->per_dir_config, &proxy_module);
 
-    if (!sconf->enabled) {
+    if (sconf->enabled <= 0) {
         return DECLINED;
     }
 
@@ -135,16 +136,18 @@ static int xlate_name(request_rec *r)
         return DECLINED;
     }
 
+    dbmtype = sconf->dbmtype ? sconf->dbmtype : "default";
+
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01002)
                   "proxy_express: Opening DBM file: %s (%s)",
-                  sconf->dbmfile, sconf->dbmtype);
+                  sconf->dbmfile, dbmtype);
 
 #if APU_MAJOR_VERSION > 1 || (APU_MAJOR_VERSION == 1 && APU_MINOR_VERSION >= 7)
-    rv = apr_dbm_get_driver(&driver, sconf->dbmtype, &err, r->pool);
+    rv = apr_dbm_get_driver(&driver, dbmtype, &err, r->pool);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r,
                      APLOGNO(10275) "The dbm library '%s' could not be loaded: %s (%s: %d)",
-                     sconf->dbmtype, err->msg, err->reason, err->rc);
+                     dbmtype, err->msg, err->reason, err->rc);
         return DECLINED;
     }
 
@@ -153,11 +156,11 @@ static int xlate_name(request_rec *r)
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r,
                      APLOGNO(10276) "The '%s' file '%s' could not be loaded",
-                     sconf->dbmtype, sconf->dbmfile);
+                     dbmtype, sconf->dbmfile);
         return DECLINED;
     }
 #else
-    rv = apr_dbm_open_ex(&db, sconf->dbmtype, sconf->dbmfile, APR_DBM_READONLY,
+    rv = apr_dbm_open_ex(&db, dbmtype, sconf->dbmfile, APR_DBM_READONLY,
                          APR_OS_DEFAULT, r->pool);
     if (rv != APR_SUCCESS) {
         return DECLINED;
@@ -218,11 +221,11 @@ static int xlate_name(request_rec *r)
 }
 
 static const command_rec command_table[] = {
-    AP_INIT_FLAG("ProxyExpressEnable", set_enabled, NULL, OR_FILEINFO,
+    AP_INIT_FLAG("ProxyExpressEnable", set_enabled, NULL, RSRC_CONF,
                  "Enable the ProxyExpress functionality"),
-    AP_INIT_TAKE1("ProxyExpressDBMFile", set_dbmfile, NULL, OR_FILEINFO,
+    AP_INIT_TAKE1("ProxyExpressDBMFile", set_dbmfile, NULL, RSRC_CONF,
                   "Location of ProxyExpressDBMFile file"),
-    AP_INIT_TAKE1("ProxyExpressDBMType", set_dbmtype, NULL, OR_FILEINFO,
+    AP_INIT_TAKE1("ProxyExpressDBMType", set_dbmtype, NULL, RSRC_CONF,
                   "Type of ProxyExpressDBMFile file"),
     { NULL }
 };

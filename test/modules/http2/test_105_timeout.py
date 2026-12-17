@@ -166,3 +166,25 @@ class TestTimeout:
         piper.close()
         assert piper.response, f'{piper}'
         assert piper.response['status'] == 408, f"{piper.response}"
+
+    # A client which gives up on a slow response (curl --max-time) resets
+    # the stream; the session and the server must stay healthy.
+    def test_h2_105_13_client_cancel_slow_response(self, env):
+        conf = H2Conf(env)
+        conf.add_vhost_cgi()
+        conf.install()
+        assert env.apache_restart() == 0
+        url = env.mkurl("https", "cgi", "/necho.py")
+        r = env.curl_raw([url], options=[
+            '-F', 'count=50000',
+            '-F', 'text=abcdefghij',
+            '-F', 'wait2=2',
+            '--max-time', '1',
+        ])
+        # necho.py waits before the body, so the client always gives
+        # up first: curl exit code 28 is the timeout.
+        assert r.exit_code == 28
+        # the server is still responsive after the cancellation
+        r = env.curl_get(env.mkurl("https", "cgi", "/hello.py"))
+        assert r.exit_code == 0
+        assert r.response["status"] == 200

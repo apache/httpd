@@ -1,0 +1,158 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>T&eacute;rminos usados para describir los m&oacute;dulos - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body id="manual-page"><div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a></div><div id="page-content"><div id="preamble"><h1>T&eacute;rminos usados para describir los m&oacute;dulos</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/module-dict.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/module-dict.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/module-dict.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/module-dict.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/module-dict.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/module-dict.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+
+   <p>Este documento describe los t&eacute;rminos que se usan para describir
+    cada <a href="./">m&oacute;dulo</a> de Apache.</p>
+</div>
+<div id="quickview"><ul id="toc"><li><img alt="" src="../images/down.gif"> <a href="#Description">Description (Descripci&oacute;n)</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#Status">Status (Estado)</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#SourceFile">Source File (Archivo fuente)</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ModuleIdentifier">Module Identifier (Identificador de m&oacute;dulo)</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#Compatibility">Compatibility (Compatibilidad)</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="Description">Description (Descripci&oacute;n) <a title="Enlace permanente" href="#Description" class="permalink">&para;</a></h2>
+
+<p>Una breve descripci&oacute;n del prop&oacute;sito del m&oacute;dulo.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="Status">Status (Estado) <a title="Enlace permanente" href="#Status" class="permalink">&para;</a></h2>
+
+    <p>Esto indica con qu&eacute; grado de integraci&oacute;n forma parte el m&oacute;dulo
+    del servidor web Apache; en otras palabras, puede que necesite
+    recompilar el servidor para tener acceso al m&oacute;dulo y a su
+    funcionalidad. Los valores posibles para este atributo son:</p>
+
+    <dl>
+      <dt>MPM</dt>
+
+      <dd>Un m&oacute;dulo con estado "MPM" es un <a href="../mpm.html">M&oacute;dulo Multi-Proceso</a>. A diferencia de
+      los otros tipos de m&oacute;dulos, Apache debe tener uno y solo un MPM
+      en uso en todo momento. Este tipo de m&oacute;dulo es responsable de
+      la gesti&oacute;n y el despacho b&aacute;sico de las peticiones.</dd>
+
+      <dt>Base</dt>
+
+      <dd>Un m&oacute;dulo etiquetado con estado "Base" se compila y
+      se carga en el servidor por defecto, por lo que normalmente
+      est&aacute; disponible a menos que haya tomado medidas para eliminar el m&oacute;dulo
+      de su configuraci&oacute;n.</dd>
+
+      <dt>Extension</dt>
+
+      <dd>Un m&oacute;dulo con estado "Extension" normalmente no se compila
+      ni se carga en el servidor. Para activar el m&oacute;dulo y su
+      funcionalidad, puede que necesite modificar los archivos de configuraci&oacute;n
+      de compilaci&oacute;n del servidor y volver a compilar Apache.</dd>
+
+      <dt>Experimental</dt>
+
+      <dd>El estado "Experimental" indica que el m&oacute;dulo est&aacute;
+      disponible como parte del paquete de Apache, pero usarlo es
+      responsabilidad exclusiva del usuario. El m&oacute;dulo se documenta por
+      completitud, pero no necesariamente se ofrece soporte para &eacute;l.</dd>
+
+      <dt>Deprecated</dt>
+
+      <dd>Un m&oacute;dulo con estado "Deprecated" sigue estando disponible y
+      es funcional, pero se desaconseja su uso. El m&oacute;dulo puede
+      eliminarse en la siguiente versi&oacute;n menor. Consulte la documentaci&oacute;n del m&oacute;dulo para
+      conocer los posibles reemplazos o v&iacute;as de migraci&oacute;n.</dd>
+
+      <dt>External</dt>
+
+      <dd>Los m&oacute;dulos que no se incluyen con la distribuci&oacute;n base de Apache
+      ("m&oacute;dulos de terceros") pueden usar el estado "External". No somos
+      responsables de dichos m&oacute;dulos, ni les ofrecemos soporte.</dd>
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="SourceFile">Source File (Archivo fuente) <a title="Enlace permanente" href="#SourceFile" class="permalink">&para;</a></h2>
+
+    <p>Esto simplemente indica el nombre del archivo fuente que
+    contiene el c&oacute;digo del m&oacute;dulo. Este es tambi&eacute;n el nombre que usa la
+    directiva <code class="directive"><a href="../mod/core.html#ifmodule">&lt;IfModule&gt;</a></code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="ModuleIdentifier">Module Identifier (Identificador de m&oacute;dulo) <a title="Enlace permanente" href="#ModuleIdentifier" class="permalink">&para;</a></h2>
+
+    <p>Esta es una cadena que identifica el m&oacute;dulo para su uso en la
+    directiva <code class="directive"><a href="../mod/mod_so.html#loadmodule">LoadModule</a></code> al
+    cargar m&oacute;dulos de forma din&aacute;mica. En concreto, es el nombre de
+    la variable externa de tipo module en el archivo fuente.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="Compatibility">Compatibility (Compatibilidad) <a title="Enlace permanente" href="#Compatibility" class="permalink">&para;</a></h2>
+
+    <p>Si el m&oacute;dulo no formaba parte de la distribuci&oacute;n original de Apache
+    versi&oacute;n 2, aqu&iacute; se indicar&aacute; la versi&oacute;n en la que se introdujo. Adem&aacute;s,
+    si el m&oacute;dulo est&aacute; limitado a determinadas plataformas, aqu&iacute; se
+    detallar&aacute; esa informaci&oacute;n.</p>
+</div></div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/module-dict.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/module-dict.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/module-dict.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/module-dict.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/module-dict.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/module-dict.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

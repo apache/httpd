@@ -375,6 +375,19 @@ to authorized users (filling the disk, `DavDepthInfinity`,
 `DavHonorMtimeHeader`) are out of scope. Locks are not a security
 feature, issues in the locking model are out of scope.
 
+Access control is applied to the request URI and to the `Destination`
+of a `COPY` or `MOVE`; a failure to apply it to either is in scope.
+It is not applied to each member of a collection. Operations on a
+collection (`COPY`, `MOVE`, `DELETE`, `PROPFIND` with a non-zero
+`Depth`) act on all of its members, so access to a collection is
+access to everything below it, as documented for `mod_dav`.
+Stricter access control configured for a member and not enforced
+during such an operation is out of scope. The host and port of the
+`Destination` are ignored and the path is resolved in the virtual
+host of the request; reaching another virtual host's content or
+configuration this way would be in scope, the ignored authority
+itself is not.
+
 Processing of XML request bodies (as used by e.g. `PROPFIND`,
 `PROPPATCH`, `LOCK` and `REPORT`) may have non-linear processing or
 memory costs relative to the size of the body. The body size is

@@ -52,7 +52,9 @@ struct h3_response_chunk
 
 void h3_session_wake(h3_session* session)
 {
-    apr_atomic_set32(&session->wake, 1);
+    /* xchg, not set: APR 1.6's set32 is a plain store, which could pass the
+     * signal's read of the wakeup's pending flag. */
+    (void)apr_atomic_xchg32(&session->wake, 1);
     if (child_h3_io)
     {
         h3_wakeup_signal(&child_h3_io->wakeup);
@@ -72,6 +74,7 @@ apr_status_t h3_session_create(h3_session** psession, server_rec* s, h3q_conn* q
     session->streams = apr_hash_make(pool);
     session->pending_free = apr_array_make(pool, 8, sizeof(h3q_stream*));
     session->last_activity = apr_time_now();
+    session->response_progress_at = session->last_activity;
 
     apr_status_t rv = apr_thread_mutex_create(&session->lock, APR_THREAD_MUTEX_DEFAULT, pool);
     if (rv != APR_SUCCESS)
@@ -265,7 +268,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
         }
         if (chunk_len == 0 || stream->response_len > SIZE_MAX - chunk_len)
         {
-            h3_stream_response_cancel_locked(stream);
+            h3_stream_response_abort_locked(stream, NGHTTP3_H3_INTERNAL_ERROR);
             apr_thread_mutex_unlock(session->lock);
             return APR_EGENERAL;
         }
@@ -273,7 +276,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
         h3_response_chunk* chunk = malloc(sizeof(*chunk) + chunk_len);
         if (!chunk)
         {
-            h3_stream_response_cancel_locked(stream);
+            h3_stream_response_abort_locked(stream, NGHTTP3_H3_INTERNAL_ERROR);
             apr_thread_mutex_unlock(session->lock);
             return APR_ENOMEM;
         }
@@ -342,6 +345,7 @@ void h3_stream_response_ack_locked(h3_stream* stream, uint64_t datalen)
         chunk->acked += consumed;
         stream->response_buffered -= consumed;
         stream->response_progress_at = apr_time_now();
+        stream->session->response_progress_at = stream->response_progress_at;
         datalen -= (uint64_t)consumed;
         released = 1;
         if (chunk->acked == chunk->len)
@@ -374,6 +378,21 @@ void h3_stream_response_cancel_locked(h3_stream* stream)
     }
 }
 
+void h3_stream_response_abort_locked(h3_stream* stream, uint64_t err)
+{
+    if (!stream || stream->response_cancelled)
+    {
+        return;
+    }
+    h3_stream_response_cancel_locked(stream);
+    if (stream->session->ngh3 && !stream->session->ngh3_dead)
+    {
+        (void)nghttp3_conn_shutdown_stream_write(stream->session->ngh3, stream->stream_id);
+    }
+    stream->response_aborted = 1;
+    stream->response_reset = err;
+}
+
 void h3_stream_response_cleanup_locked(h3_stream* stream)
 {
     if (!stream)
@@ -402,6 +421,11 @@ nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_
         return NGHTTP3_ERR_CALLBACK_FAILURE;
     }
     *pflags = NGHTTP3_DATA_FLAG_NONE;
+    if (stream->response_aborted)
+    {
+        /* A resume still reaches here after the write side is shut; an EOF would pass a cut-short body off as complete. */
+        return NGHTTP3_ERR_WOULDBLOCK;
+    }
     if (stream->response_cancelled)
     {
         *pflags = NGHTTP3_DATA_FLAG_EOF;

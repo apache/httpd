@@ -1071,13 +1071,6 @@ static int authenticate_form_authn(request_rec * r)
         }
     }
 
-    /* did the user ask to be redirected on login success? */
-    if (sent_loc) {
-        apr_table_set(r->headers_out, "Location", sent_loc);
-        rv = HTTP_MOVED_TEMPORARILY;
-    }
-
-
     /*
      * potential security issue: if we return a login to the browser, we must
      * send a no-store to make sure a well behaved browser will not try and

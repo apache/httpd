@@ -17,7 +17,7 @@
 <body id="directive-index"><div id="page-header">
 <p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
 <p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div><div id="preamble"><h1>&Iacute;ndice de Directivas</h1>
@@ -90,6 +90,7 @@
 <li><a href="mod_authn_anon.html#anonymous_verifyemail">Anonymous_VerifyEmail</a></li>
 <li><a href="core.html#asyncfilter">AsyncFilter</a></li>
 <li><a href="event.html#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
+<li><a href="motorz.html#asyncrequestworkerfactor">AsyncRequestWorkerFactor</a></li>
 <li><a href="mod_auth_basic.html#authbasicauthoritative">AuthBasicAuthoritative</a></li>
 <li><a href="mod_auth_basic.html#authbasicfake">AuthBasicFake</a></li>
 <li><a href="mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></li>
@@ -533,6 +534,10 @@
 <li><a href="mod_cern_meta.html#metadir">MetaDir</a></li>
 <li><a href="mod_cern_meta.html#metafiles">MetaFiles</a></li>
 <li><a href="mod_cern_meta.html#metasuffix">MetaSuffix</a></li>
+<li><a href="mod_mime_libmagic.html#mimelibmagic">MimeLibmagic</a></li>
+<li><a href="mod_mime_libmagic.html#mimelibmagicbytes">MimeLibmagicBytes</a></li>
+<li><a href="mod_mime_libmagic.html#mimelibmagiccharset">MimeLibmagicCharset</a></li>
+<li><a href="mod_mime_libmagic.html#mimelibmagicfile">MimeLibmagicFile</a></li>
 <li><a href="mod_mime_magic.html#mimemagicdecompression">MimeMagicDecompression</a></li>
 <li><a href="mod_mime_magic.html#mimemagicfile">MimeMagicFile</a></li>
 <li><a href="mod_mime.html#mimeoptions">MimeOptions</a></li>
@@ -615,6 +620,7 @@
 <li><a href="mod_proxy_html.html#proxyhtmlfixups">ProxyHTMLFixups</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlinterp">ProxyHTMLInterp</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmllinks">ProxyHTMLLinks</a></li>
+<li><a href="mod_proxy_html.html#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlmeta">ProxyHTMLMeta</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlstripcomments">ProxyHTMLStripComments</a></li>
 <li><a href="mod_proxy_html.html#proxyhtmlurlmap">ProxyHTMLURLMap</a></li>
@@ -733,6 +739,7 @@
 <li><a href="mod_session.html#sessioninclude">SessionInclude</a></li>
 <li><a href="mod_session.html#sessionmaxage">SessionMaxAge</a></li>
 <li><a href="mod_env.html#setenv">SetEnv</a></li>
+<li><a href="mod_env.html#setenvfromfile">SetEnvFromFile</a></li>
 <li><a href="mod_setenvif.html#setenvif">SetEnvIf</a></li>
 <li><a href="mod_setenvif.html#setenvifexpr">SetEnvIfExpr</a></li>
 <li><a href="mod_setenvif.html#setenvifnocase">SetEnvIfNoCase</a></li>

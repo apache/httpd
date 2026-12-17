@@ -1,0 +1,3 @@
+  *) mod_ssl: Fix memory leak when PeerExtList() is evaluated for a
+     connection with no client certificate.
+     [Nathan Keys <professor.moody pm.me>]

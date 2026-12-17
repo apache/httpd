@@ -582,7 +582,30 @@ static int remoteip_modify_request(request_rec *r)
             return HTTP_BAD_REQUEST;
         }
 
-        r->useragent_addr = conn_config->client_addr;
+        if (c->master != NULL) {
+            /* On a secondary connection this address object lives in the
+             * master connection's pool, which the master thread and the
+             * other secondary workers use without a lock; a later host-name
+             * lookup (ap_get_useragent_host()) would write the resolved name
+             * back into it. Use a private copy from this request's pool. */
+            apr_sockaddr_t *copy;
+#if APR_VERSION_AT_LEAST(1,6,0)
+            if (apr_sockaddr_info_copy(&copy, conn_config->client_addr,
+                                       r->pool) != APR_SUCCESS)
+#endif
+            {
+                copy = (apr_sockaddr_t *)apr_pmemdup(r->pool,
+                                                     conn_config->client_addr,
+                                                     sizeof(*copy));
+                copy->pool = r->pool;
+                copy->next = NULL;
+                copy->hostname = NULL;
+            }
+            r->useragent_addr = copy;
+        }
+        else {
+            r->useragent_addr = conn_config->client_addr;
+        }
         r->useragent_ip = conn_config->client_ip;
 
         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,

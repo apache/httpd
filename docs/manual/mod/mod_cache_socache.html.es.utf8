@@ -1,0 +1,273 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_cache_socache - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_cache_socache</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cache_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_socache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cache_socache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>M&oacute;dulo de almacenamiento basado en cach&eacute; de objetos compartidos (socache) para
+el filtro de cach&eacute; HTTP.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>cache_socache_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_cache_socache.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p><code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code> implementa un gestor de almacenamiento basado en
+    cach&eacute; de objetos compartidos (socache) para <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>.</p>
+
+    <p>Las cabeceras y los cuerpos de las respuestas cacheadas se combinan y se almacenan
+    bajo una &uacute;nica clave en la cach&eacute; de objetos compartidos. Hay disponibles
+    <a href="../socache.html">varias implementaciones</a> de cach&eacute;s de objetos
+    compartidos entre las que elegir.</p>
+
+    <p>Pueden almacenarse varias respuestas negociadas por contenido de forma concurrente,
+    aunque este m&oacute;dulo todav&iacute;a no admite el cacheo de contenido
+    parcial.</p>
+
+    <pre class="prettyprint lang-config"># Activar el cacheo
+CacheSocache shmcb
+CacheSocacheMaxSize 102400
+&lt;Location "/foo"&gt;
+    CacheEnable socache
+&lt;/Location&gt;
+
+# Recurrir a la cach&eacute; de disco
+CacheSocache shmcb
+CacheSocacheMaxSize 102400
+&lt;Location "/foo"&gt;
+    CacheEnable socache
+    CacheEnable disk
+&lt;/Location&gt;</pre>
+
+
+    <div class="note"><h3>Nota:</h3>
+      <p><code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code> requiere los servicios de
+      <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>, que debe cargarse antes que
+      <code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code>.</p>
+    </div>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocache">CacheSocache</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocachemaxsize">CacheSocacheMaxSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocachemaxtime">CacheSocacheMaxTime</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocachemintime">CacheSocacheMinTime</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocachereadsize">CacheSocacheReadSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cachesocachereadtime">CacheSocacheReadTime</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_cache_socache">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_cache_socache">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code></li>
+<li><code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code></li>
+<li><a href="../caching.html">Gu&iacute;a de cach&eacute;</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocache">Directiva <span id="CacheSocache">CacheSocache</span> <a title="Enlace permanente" href="#cachesocache" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La implementaci&oacute;n de cach&eacute; de objetos compartidos que se usar&aacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocache <var>type[:args]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocache</code> define el nombre de
+    la implementaci&oacute;n de cach&eacute; de objetos compartidos que se usar&aacute;, seguido de argumentos
+    opcionales para dicha implementaci&oacute;n. Hay disponibles <a href="../socache.html">varias
+    implementaciones</a> de cach&eacute;s de objetos compartidos entre las que
+    elegir.</p>
+
+    <pre class="prettyprint lang-config">CacheSocache shmcb</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocachemaxsize">Directiva <span id="CacheSocacheMaxSize">CacheSocacheMaxSize</span> <a title="Enlace permanente" href="#cachesocachemaxsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&aacute;ximo (en bytes) de una entrada para que se coloque en la
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocacheMaxSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheSocacheMaxSize 102400</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocacheMaxSize</code> establece el
+    tama&ntilde;o m&aacute;ximo, en bytes, de las cabeceras y el cuerpo combinados de un documento
+    para que se considere su almacenamiento en la cach&eacute;. El valor debe ser de al
+    menos 1024 bytes. Cuanto m&aacute;s grandes sean las cabeceras que
+    se almacenan junto al cuerpo, m&aacute;s peque&ntilde;o podr&aacute; ser este.</p>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code> solo intentar&aacute;
+    cachear respuestas que tengan una longitud de contenido expl&iacute;cita, o que sean
+    lo bastante peque&ntilde;as como para escribirse de una sola vez. Esto se hace para permitir que el
+    m&oacute;dulo <code class="module"><a href="../mod/mod_cache_disk.html">mod_cache_disk</a></code> tenga la oportunidad de cachear
+    respuestas m&aacute;s grandes que las que puede cachear
+    <code class="module"><a href="../mod/mod_cache_socache.html">mod_cache_socache</a></code>.</p>
+
+    <pre class="prettyprint lang-config">CacheSocacheMaxSize 102400</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocachemaxtime">Directiva <span id="CacheSocacheMaxTime">CacheSocacheMaxTime</span> <a title="Enlace permanente" href="#cachesocachemaxtime" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tiempo m&aacute;ximo (en segundos) para que un documento se coloque en la
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocacheMaxTime <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheSocacheMaxTime 86400</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocacheMaxTime</code> establece el
+    tiempo de vida de frescura m&aacute;ximo, en segundos, para que un documento se almacene en
+    la cach&eacute;. Este valor sobrescribe el tiempo de vida de frescura definido para el
+    documento por el protocolo HTTP.</p>
+
+    <pre class="prettyprint lang-config">CacheSocacheMaxTime 86400</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocachemintime">Directiva <span id="CacheSocacheMinTime">CacheSocacheMinTime</span> <a title="Enlace permanente" href="#cachesocachemintime" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tiempo m&iacute;nimo (en segundos) para que un documento se coloque en la
+cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocacheMinTime <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheSocacheMinTime 600</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocacheMinTime</code> establece la
+    cantidad de segundos m&aacute;s all&aacute; del tiempo de vida de frescura de la respuesta durante los
+    cuales la respuesta debe mantenerse en la cach&eacute; de objetos compartidos. Si una respuesta se
+    almacena solo durante su tiempo de vida de frescura, no habr&aacute; oportunidad de
+    revalidarla para que vuelva a ser fresca.</p>
+
+    <pre class="prettyprint lang-config">CacheSocacheMinTime 600</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocachereadsize">Directiva <span id="CacheSocacheReadSize">CacheSocacheReadSize</span> <a title="Enlace permanente" href="#cachesocachereadsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tama&ntilde;o m&iacute;nimo (en bytes) del documento que debe leerse y cachearse
+  antes de enviar los datos aguas abajo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocacheReadSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheSocacheReadSize 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocacheReadSize</code> establece la
+    cantidad m&iacute;nima de datos, en bytes, que deben leerse del backend antes de que los
+    datos se env&iacute;en al cliente. El valor por defecto de cero hace que todos los datos le&iacute;dos de
+    cualquier tama&ntilde;o se env&iacute;en aguas abajo al cliente inmediatamente a medida que llegan.
+    Establecer este valor m&aacute;s alto hace que la cach&eacute; de disco almacene en b&uacute;fer al menos
+    esta cantidad antes de enviar el resultado al cliente. Esto puede mejorar el
+    rendimiento al cachear contenido de un proxy inverso lento.</p>
+
+    <p>Esta directiva solo tiene efecto cuando los datos se est&aacute;n guardando en la
+    cach&eacute;, y no cuando se sirven desde la cach&eacute;.</p>
+
+    <pre class="prettyprint lang-config">CacheSocacheReadSize 102400</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cachesocachereadtime">Directiva <span id="CacheSocacheReadTime">CacheSocacheReadTime</span> <a title="Enlace permanente" href="#cachesocachereadtime" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tiempo m&iacute;nimo (en milisegundos) que debe transcurrir durante la lectura
+  antes de enviar los datos aguas abajo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CacheSocacheReadTime <var>milliseconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>CacheSocacheReadTime 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cache_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.5 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">CacheSocacheReadTime</code> establece la cantidad
+    m&iacute;nima de tiempo transcurrido que debe pasar antes de intentar enviar datos
+    aguas abajo al cliente. Durante ese periodo de tiempo, los datos se almacenar&aacute;n en b&uacute;fer
+    antes de enviar el resultado al cliente. Esto puede mejorar el rendimiento al
+    cachear contenido de un proxy inverso.</p>
+
+    <p>El valor por defecto de cero desactiva esta opci&oacute;n.</p>
+
+    <p>Esta directiva solo tiene efecto cuando los datos se est&aacute;n guardando en la
+    cach&eacute;, y no cuando se sirven desde la cach&eacute;. Se recomienda
+    usar esta opci&oacute;n junto con la directiva
+    <code class="directive"><a href="#cachesocachereadsize">CacheSocacheReadSize</a></code>
+    para asegurarse de que el servidor no almacene en b&uacute;fer de forma excesiva si los datos llegan m&aacute;s
+    r&aacute;pido de lo esperado.</p>
+
+    <pre class="prettyprint lang-config">CacheSocacheReadTime 1000</pre>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cache_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cache_socache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cache_socache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

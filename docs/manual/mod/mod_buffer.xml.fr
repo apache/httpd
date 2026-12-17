@@ -81,12 +81,15 @@ d'Apache</compatibility>
 <directivesynopsis>
 <name>BufferSize</name>
 <description>Taille maximale en octets du filtre par tampon</description>
-<syntax>BufferSize entier</syntax>
+<syntax>BufferSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>BufferSize 131072</default>
 <contextlist>
 <context>directory</context>
 <context>.htaccess</context>
 </contextlist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive
@@ -94,6 +97,13 @@ d'Apache</compatibility>
     quantité de données en octets qui sera mise en tampon avant d'être
     lue depuis ou écrite vers chaque requête. La valeur par défaut est
     128 ko.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>128K</code> est équivalent à
+    <code>131072</code>.</p>
 </usage>
 </directivesynopsis>
 

@@ -207,7 +207,7 @@
                                               [@id='apachehttpserver'])"/>
     </p>&lf;
 
-    <img src="{$path}/images/feather.png" alt="" />
+    <img src="{$path}/images/httpd_logo.png" alt="Apache HTTP Server" />
 </div>&lf; <!-- /page-header -->
 
 <div class="up">

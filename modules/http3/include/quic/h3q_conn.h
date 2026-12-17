@@ -100,6 +100,13 @@ uint64_t h3q_conn_max_remote_streams_bidi(h3q_conn* conn);
 int h3q_conn_take_activity(h3q_conn* conn);
 
 /**
+ * Send what the connection has queued: ACKs, control frames, retransmissions.
+ * Call it once after writing a pass's stream data, not before.
+ * @param conn Connection to flush; NULL is ignored.
+ */
+void h3q_conn_send(h3q_conn* conn);
+
+/**
  * Begin or continue connection shutdown.
  * @param conn      Connection to close; NULL counts as already closed.
  * @param is_rapid  Non-zero to skip the drain, as on server exit.
@@ -108,6 +115,15 @@ int h3q_conn_take_activity(h3q_conn* conn);
  * @return 1 when shutdown has completed, 0 while still in progress.
  */
 int h3q_conn_shutdown(h3q_conn* conn, int is_rapid, uint64_t app_error, const char* reason);
+
+/**
+ * Close a connection the server will not serve with CONNECTION_REFUSED, so
+ * the client fails at once instead of waiting out its idle timeout.
+ * @param engine Engine the connection was accepted from.
+ * @param conn   Connection to refuse; the engine takes it over and frees it
+ *               once the close is done, so the caller must not free it.
+ */
+void h3q_conn_refuse(h3q_engine* engine, h3q_conn* conn);
 
 /**
  * Release a connection handle.

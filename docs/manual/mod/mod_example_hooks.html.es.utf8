@@ -1,0 +1,189 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_example_hooks - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_example_hooks</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_example_hooks.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_example_hooks.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_example_hooks.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_example_hooks.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Ilustra la API de m&oacute;dulos de Apache</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>example_hooks_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_example_hooks.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Los archivos del directorio <code>modules/examples</code>
+    del &aacute;rbol de directorios de la distribuci&oacute;n de Apache se proporcionan como
+    ejemplo para quienes deseen escribir m&oacute;dulos que usen la API de
+    Apache.</p>
+
+    <p>El archivo principal es <code>mod_example_hooks.c</code>, que
+    ilustra todos los mecanismos de callback y sintaxis de llamada
+    diferentes. Un m&oacute;dulo adicional no tiene por qu&eacute; incluir, ni mucho
+    menos, rutinas para todos los callbacks.</p>
+
+    <p>El m&oacute;dulo de ejemplo es un m&oacute;dulo que funciona realmente. Si lo
+    enlaza en su servidor, activa el handler "example-hooks-handler" para una
+    ubicaci&oacute;n, y luego navega a esa ubicaci&oacute;n, ver&aacute; una
+    muestra de parte del seguimiento que hizo el m&oacute;dulo de ejemplo mientras
+    se realizaban las distintas llamadas.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#compiling">Compilar el m&oacute;dulo example_hooks</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#using">Usar el m&oacute;dulo <code>mod_example_hooks</code></a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#example">Example</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_example_hooks">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_example_hooks">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="compiling">Compilar el m&oacute;dulo example_hooks <a title="Enlace permanente" href="#compiling" class="permalink">&para;</a></h2>
+
+    <p>Para incluir el m&oacute;dulo example_hooks en su servidor, siga los
+    pasos siguientes:</p>
+
+    <ol>
+      <li>
+        Ejecute <code class="program"><a href="../programs/configure.html">configure</a></code> con la opci&oacute;n
+        <code>--enable-example-hooks</code>.</li>
+
+      <li>Compile el servidor (ejecute "<code>make</code>").</li>
+    </ol>
+
+    <p>Para a&ntilde;adir otro m&oacute;dulo propio:</p>
+
+    <ol class="up-A">
+      <li><code>cp modules/examples/mod_example_hooks.c
+      modules/new_module/<em>mod_myexample.c</em></code></li>
+
+      <li>Modifique el archivo.</li>
+
+      <li>Cree <code>modules/new_module/config.m4</code>.
+        <ol>
+          <li>A&ntilde;ada <code>APACHE_MODPATH_INIT(new_module)</code>.</li>
+          <li>Copie la l&iacute;nea APACHE_MODULE con "example_hooks" de
+            <code>modules/examples/config.m4</code>.</li>
+          <li>Sustituya el primer argumento "example_hooks" por <em>myexample</em>.</li>
+          <li>Sustituya el segundo argumento por una breve descripci&oacute;n de su m&oacute;dulo.
+            Se usar&aacute; en <code>configure --help</code>.</li>
+          <li>Si su m&oacute;dulo necesita opciones adicionales del compilador C, del enlazador o
+            bibliotecas adicionales, a&ntilde;&aacute;dalas a CFLAGS, LDFLAGS y LIBS seg&uacute;n corresponda.
+            Consulte otros archivos <code>config.m4</code> del directorio de m&oacute;dulos para
+            ver ejemplos.</li>
+          <li>A&ntilde;ada <code>APACHE_MODPATH_FINISH</code>.</li>
+        </ol>
+      </li>
+
+      <li>Cree <code>module/new_module/Makefile.in</code>.
+      Si su m&oacute;dulo no necesita instrucciones de compilaci&oacute;n especiales,
+      todo lo que necesita tener en ese archivo es
+      <code>include $(top_srcdir)/build/special.mk</code>.</li>
+
+      <li>Ejecute ./buildconf desde el directorio de nivel superior.</li>
+
+      <li>Compile el servidor con --enable-myexample</li>
+
+    </ol>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="using">Usar el m&oacute;dulo <code>mod_example_hooks</code> <a title="Enlace permanente" href="#using" class="permalink">&para;</a></h2>
+
+    <p>Para activar el m&oacute;dulo example_hooks, incluya un bloque similar
+    al siguiente en su archivo <code>httpd.conf</code>:</p>
+<pre class="prettyprint lang-config">&lt;Location "/example-hooks-info"&gt;
+   SetHandler example-hooks-handler
+&lt;/Location&gt;</pre>
+
+
+    <p>Como alternativa, puede poner lo siguiente en un archivo <a href="core.html#accessfilename"><code>.htaccess</code></a>
+    y luego solicitar el archivo "test.example" desde esa ubicaci&oacute;n:</p>
+<pre class="prettyprint lang-config">AddHandler example-hooks-handler .example</pre>
+
+
+    <p>Tras recargar/reiniciar su servidor, deber&iacute;a poder
+    navegar a esa ubicaci&oacute;n y ver la breve muestra mencionada
+    anteriormente.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="example">Directiva <span id="Example">Example</span> <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Directiva de demostraci&oacute;n para ilustrar la API de m&oacute;dulos de
+Apache</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Example</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Options</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_example_hooks</td></tr>
+</table>
+    <p>La directiva <code class="directive">Example</code> simplemente activa una
+    marca de demostraci&oacute;n que muestra el manejador de contenido del m&oacute;dulo de ejemplo. No
+    admite argumentos. Si navega a una URL a la que se aplica el
+    manejador de contenido example-hooks, obtendr&aacute; una muestra de las
+    rutinas del m&oacute;dulo y c&oacute;mo y en qu&eacute; orden se llamaron
+    para atender la petici&oacute;n del documento. El efecto de esta
+    directiva se puede observar en el punto "<code>Example
+    directive declared here: YES/NO</code>".</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_example_hooks.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_example_hooks.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_example_hooks.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_example_hooks.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

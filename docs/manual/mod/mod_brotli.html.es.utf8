@@ -1,0 +1,375 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_brotli - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_brotli</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_brotli.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_brotli.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_brotli.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Comprime el contenido mediante Brotli antes de entregarlo al
+cliente</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>brotli_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_brotli.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.26 y posteriores.</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_brotli.html">mod_brotli</a></code> proporciona
+    el filtro de salida <code>BROTLI_COMPRESS</code> que permite que la
+    salida de su servidor se comprima usando el formato de compresi&oacute;n brotli antes de ser enviada
+    al cliente a trav&eacute;s de la red. Este m&oacute;dulo usa la biblioteca Brotli disponible en
+    <a href="https://github.com/google/brotli">https://github.com/google/brotli</a>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#recommended">Ejemplos de configuraci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#enable">Activar la compresi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxies">Tratamiento de servidores proxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#precompressed">Servir contenido
+precomprimido</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#brotlialteretag">BrotliAlterETag</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#brotlicompressionmaxinputblock">BrotliCompressionMaxInputBlock</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#brotlicompressionquality">BrotliCompressionQuality</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#brotlicompressionwindow">BrotliCompressionWindow</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#brotlifilternote">BrotliFilterNote</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_brotli">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_brotli">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../filter.html">Filtros</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="recommended">Ejemplos de configuraci&oacute;n <a title="Enlace permanente" href="#recommended" class="permalink">&para;</a></h2>
+    <div class="warning"><h3>Compresi&oacute;n y TLS</h3>
+        <p>Algunas aplicaciones web son vulnerables a un ataque de divulgaci&oacute;n
+        de informaci&oacute;n cuando una conexi&oacute;n TLS transporta datos comprimidos. Para m&aacute;s
+        informaci&oacute;n, consulte los detalles de la familia de ataques "BREACH".</p>
+    </div>
+    <p>Esta es una configuraci&oacute;n sencilla que comprime los tipos de contenido de texto m&aacute;s comunes.</p>
+
+    <div class="example"><h3>Comprimir solo unos pocos tipos</h3><pre class="prettyprint lang-config">AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript</pre>
+</div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="enable">Activar la compresi&oacute;n <a title="Enlace permanente" href="#enable" class="permalink">&para;</a></h2>
+    <div class="warning"><h3>Compresi&oacute;n y TLS</h3>
+        <p>Algunas aplicaciones web son vulnerables a un ataque de divulgaci&oacute;n
+        de informaci&oacute;n cuando una conexi&oacute;n TLS transporta datos comprimidos. Para m&aacute;s
+        informaci&oacute;n, consulte los detalles de la familia de ataques "BREACH".</p>
+    </div>
+
+    <h3 id="output">Compresi&oacute;n de la salida</h3>
+      <p>La compresi&oacute;n se implementa mediante el <a href="../filter.html">filtro</a>
+      <code>BROTLI_COMPRESS</code>. La siguiente directiva
+      activar&aacute; la compresi&oacute;n para los documentos en el contenedor donde
+      se coloque:</p>
+
+      <pre class="prettyprint lang-config">SetOutputFilter BROTLI_COMPRESS
+SetEnvIfNoCase Request_URI \.(?:gif|jpe?g|png)$ no-brotli</pre>
+
+
+      <p>Si desea restringir la compresi&oacute;n a tipos MIME concretos
+      en general, puede usar la directiva <code class="directive"><a href="../mod/mod_filter.html#addoutputfilterbytype">AddOutputFilterByType</a></code>. Aqu&iacute; tiene un ejemplo de c&oacute;mo
+      activar la compresi&oacute;n solo para los archivos html de la
+      documentaci&oacute;n de httpd:</p>
+
+      <pre class="prettyprint lang-config">&lt;Directory "/your-server-root/manual"&gt;
+    AddOutputFilterByType BROTLI_COMPRESS text/html
+&lt;/Directory&gt;</pre>
+
+
+      <div class="note"><h3>Nota</h3>
+        El filtro <code>BROTLI_COMPRESS</code> se inserta siempre despu&eacute;s de los
+        filtros RESOURCE, como PHP o SSI. Nunca afecta a las subpeticiones internas.
+      </div>
+      <div class="note"><h3>Nota</h3>
+        Existe una variable de entorno <code>no-brotli</code>,
+        establecida mediante <code class="directive"><a href="../mod/mod_env.html#setenv">SetEnv</a></code>, que
+        desactivar&aacute; la compresi&oacute;n brotli para una petici&oacute;n concreta, aunque
+        el cliente la admita.
+      </div>
+
+    
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="proxies">Tratamiento de servidores proxy <a title="Enlace permanente" href="#proxies" class="permalink">&para;</a></h2>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_brotli.html">mod_brotli</a></code> env&iacute;a una cabecera de respuesta HTTP
+    <code>Vary: Accept-Encoding</code> para avisar a los proxies de que
+    una respuesta cacheada solo debe enviarse a los clientes que env&iacute;en la
+    cabecera de petici&oacute;n <code>Accept-Encoding</code> apropiada. Esto
+    evita que se env&iacute;e contenido comprimido a un cliente que no vaya a
+    entenderlo.</p>
+
+    <p>Si usa exclusiones especiales que dependen,
+    por ejemplo, de la cabecera <code>User-Agent</code>, debe
+    configurar manualmente una adici&oacute;n a la cabecera <code>Vary</code>
+    para avisar a los proxies de las restricciones adicionales. Por ejemplo,
+    en una configuraci&oacute;n t&iacute;pica en la que la adici&oacute;n del filtro <code>BROTLI_COMPRESS</code>
+    depende de <code>User-Agent</code>, deber&iacute;a a&ntilde;adir:</p>
+
+    <pre class="prettyprint lang-config">Header append Vary User-Agent</pre>
+
+
+    <p>Si su decisi&oacute;n sobre la compresi&oacute;n depende de informaci&oacute;n
+    distinta de las cabeceras de la petici&oacute;n (<em>p. ej.</em> la versi&oacute;n de HTTP), debe establecer
+    la cabecera <code>Vary</code> con el valor <code>*</code>. Esto evita
+    que los proxies que cumplen las especificaciones puedan cachear el contenido por completo.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">Header set Vary *</pre>
+</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="precompressed">Servir contenido
+precomprimido <a title="Enlace permanente" href="#precompressed" class="permalink">&para;</a></h2>
+
+    <p>Dado que <code class="module"><a href="../mod/mod_brotli.html">mod_brotli</a></code> vuelve a comprimir el contenido
+    en cada petici&oacute;n, se puede obtener alg&uacute;n beneficio de rendimiento
+    precomprimiendo el contenido e indicando a mod_brotli que lo sirva
+    sin volver a comprimirlo. Esto puede lograrse con una
+    configuraci&oacute;n como la siguiente:</p>
+
+    <pre class="prettyprint lang-config">&lt;IfModule mod_headers.c&gt;
+    # Servir archivos CSS y JS comprimidos con brotli si existen
+    # y el cliente admite brotli.
+    RewriteEngine On
+    RewriteCond "%{HTTP:Accept-encoding}" "br"
+    RewriteCond "%{LA-U:REQUEST_FILENAME}.br" "-s"
+    RewriteRule "^(.*)\.(js|css)"              "$1.$2.br" [QSA]
+
+    # Servir los tipos de contenido correctos y evitar la doble compresi&oacute;n.
+    RewriteRule "\.css\.br$" "-" [T=text/css,E=no-brotli:1,E=no-gzip:1]
+    RewriteRule "\.js\.br$"  "-" [T=text/javascript,E=no-brotli:1,E=no-gzip:1]
+
+    &lt;FilesMatch "(\.js\.br|\.css\.br)$"&gt;
+      # Servir el tipo de codificaci&oacute;n correcto.
+      Header append Content-Encoding br
+
+      # Forzar a los proxies a cachear los archivos css/js brotli
+      # y no brotli por separado.
+      Header append Vary Accept-Encoding
+    &lt;/FilesMatch&gt;
+&lt;/IfModule&gt;</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="brotlialteretag">Directiva <span id="BrotliAlterETag">BrotliAlterETag</span> <a title="Enlace permanente" href="#brotlialteretag" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>C&oacute;mo debe modificarse la cabecera ETag de salida durante la compresi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrotliAlterETag AddSuffix|NoChange|Remove</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BrotliAlterETag AddSuffix</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_brotli</td></tr>
+</table>
+    <p>La directiva <code class="directive">BrotliAlterETag</code> especifica
+    c&oacute;mo debe alterarse la cabecera ETag cuando una respuesta se comprime.</p>
+    <dl>
+    <dt>AddSuffix</dt>
+    <dd><p>A&ntilde;ade el m&eacute;todo de compresi&oacute;n al final del ETag, haciendo
+        que las representaciones comprimidas y sin comprimir tengan ETags distintos.
+        En otro m&oacute;dulo de compresi&oacute;n din&aacute;mica, mod_deflate, este ha sido el
+        comportamiento por defecto desde la versi&oacute;n 2.4.0. Esta opci&oacute;n evita que se sirvan
+        respuestas "HTTP Not Modified" (304) a peticiones condicionales de contenido
+        comprimido.</p></dd>
+    <dt>NoChange</dt>
+    <dd><p>No cambia el ETag de una respuesta comprimida. En otro m&oacute;dulo de
+        compresi&oacute;n din&aacute;mica, mod_deflate, este ha sido el comportamiento por defecto antes de
+        la versi&oacute;n 2.4.0. Esta opci&oacute;n no cumple la propiedad de HTTP/1.1 seg&uacute;n la cual todas
+        las representaciones del mismo recurso deben tener ETags distintos.</p></dd>
+    <dt>Remove</dt>
+    <dd><p>Elimina la cabecera ETag de las respuestas comprimidas. Esto impide
+        que sean posibles algunas peticiones condicionales, pero evita
+        los inconvenientes de las dos opciones anteriores.</p></dd>
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="brotlicompressionmaxinputblock">Directiva <span id="BrotliCompressionMaxInputBlock">BrotliCompressionMaxInputBlock</span> <a title="Enlace permanente" href="#brotlicompressionmaxinputblock" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o m&aacute;ximo del bloque de entrada</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrotliCompressionMaxInputBlock <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>(automatic)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_brotli</td></tr>
+</table>
+    <p>La directiva <code class="directive">BrotliCompressionMaxInputBlock</code> especifica
+    el tama&ntilde;o m&aacute;ximo del bloque de entrada como potencia de dos, entre 16 y 24
+    (lo que representa bloques de 2^<var>value</var> bytes, es decir,
+    de 64 KB a 16 MB). Los bloques de mayor tama&ntilde;o pueden mejorar la compresi&oacute;n, pero
+    requieren m&aacute;s memoria. Cuando no se establece, el tama&ntilde;o del bloque se
+    selecciona autom&aacute;ticamente en funci&oacute;n del valor de calidad.</p>
+
+    <div class="example"><h3>Bloques de entrada expl&iacute;citos de 1 MB</h3><pre class="prettyprint lang-config"># 2^20 = bloques de 1 MB
+BrotliCompressionMaxInputBlock 20</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="brotlicompressionquality">Directiva <span id="BrotliCompressionQuality">BrotliCompressionQuality</span> <a title="Enlace permanente" href="#brotlicompressionquality" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Calidad de compresi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrotliCompressionQuality <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BrotliCompressionQuality 5</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_brotli</td></tr>
+</table>
+    <p>La directiva <code class="directive">BrotliCompressionQuality</code> especifica
+    la calidad de compresi&oacute;n (un valor entre 0 y 11). Los valores m&aacute;s altos
+    dan como resultado una compresi&oacute;n mejor pero m&aacute;s lenta. El valor por defecto de 5 es un
+    equilibrio razonable para contenido din&aacute;mico.</p>
+
+    <div class="example"><h3>Compresi&oacute;n r&aacute;pida para contenido din&aacute;mico</h3><pre class="prettyprint lang-config"># La calidad 4 es aproximadamente equivalente al nivel 6 de gzip
+BrotliCompressionQuality 4</pre>
+</div>
+
+    <div class="example"><h3>Compresi&oacute;n m&aacute;xima para contenido est&aacute;tico</h3><pre class="prettyprint lang-config"># Mejor ratio pero muy lento; solo adecuado si se usa con cach&eacute;
+BrotliCompressionQuality 11</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="brotlicompressionwindow">Directiva <span id="BrotliCompressionWindow">BrotliCompressionWindow</span> <a title="Enlace permanente" href="#brotlicompressionwindow" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o de la ventana deslizante de compresi&oacute;n de brotli</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrotliCompressionWindow <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BrotliCompressionWindow 18</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_brotli</td></tr>
+</table>
+    <p>La directiva <code class="directive">BrotliCompressionWindow</code> especifica el
+    tama&ntilde;o de la ventana deslizante de compresi&oacute;n de brotli (un valor entre 10 y 24,
+    que representa una ventana de 2^<var>value</var> bytes). Por
+    ejemplo, 18 (el valor por defecto) da una ventana de 256 KB, mientras que 24 da
+    16 MB. Los tama&ntilde;os de ventana mayores pueden mejorar la calidad de la compresi&oacute;n, pero
+    requieren m&aacute;s memoria por conexi&oacute;n.</p>
+
+    <div class="example"><h3>Ventana moderada para un uso de memoria equilibrado</h3><pre class="prettyprint lang-config"># Ventana de 1 MB (2^20 bytes)
+BrotliCompressionWindow 20</pre>
+</div>
+
+    <div class="example"><h3>Ventana m&aacute;xima para la mejor compresi&oacute;n</h3><pre class="prettyprint lang-config"># Ventana de 16 MB (2^24 bytes); requiere bastante memoria por conexi&oacute;n
+BrotliCompressionWindow 24</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="brotlifilternote">Directiva <span id="BrotliFilterNote">BrotliFilterNote</span> <a title="Enlace permanente" href="#brotlifilternote" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Guarda el ratio de compresi&oacute;n en una nota para el registro</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BrotliFilterNote [<var>type</var>] <var>notename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_brotli</td></tr>
+</table>
+    <p>La directiva <code class="directive">BrotliFilterNote</code>
+    especifica que debe adjuntarse a la petici&oacute;n una nota sobre los ratios
+    de compresi&oacute;n. El nombre de la nota es el valor especificado para
+    la directiva. Puede usar esa nota con fines estad&iacute;sticos
+    a&ntilde;adiendo el valor a su <a href="../logs.html#accesslog">log de acceso</a>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">BrotliFilterNote ratio
+
+LogFormat '"%r" %b (%{ratio}n) "%{User-agent}i"' brotli
+CustomLog "logs/brotli_log" brotli</pre>
+</div>
+
+    <p>Si desea extraer valores m&aacute;s precisos de sus logs, puede
+    usar el argumento <var>type</var> para especificar el tipo de dato
+    que se deja como nota para el registro. <var>type</var> puede ser uno de:</p>
+
+    <dl>
+      <dt><code>Input</code></dt>
+      <dd>Guarda en la nota el n&uacute;mero de bytes del flujo de entrada del filtro.</dd>
+
+      <dt><code>Output</code></dt>
+      <dd>Guarda en la nota el n&uacute;mero de bytes del flujo de salida del filtro.</dd>
+
+      <dt><code>Ratio</code></dt>
+      <dd>Guarda en la nota el ratio de compresi&oacute;n (<code>output/input * 100</code>).
+      Este es el valor por defecto si se omite el argumento
+      <var>type</var>.</dd>
+    </dl>
+
+    <p>As&iacute;, puede registrarlo de esta manera:</p>
+
+    <div class="example"><h3>Registro preciso</h3><pre class="prettyprint lang-config">BrotliFilterNote Input instream
+BrotliFilterNote Output outstream
+BrotliFilterNote Ratio ratio
+
+LogFormat '"%r" %{outstream}n/%{instream}n (%{ratio}n%%)' brotli
+CustomLog "logs/brotli_log" brotli</pre>
+</div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_brotli.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_brotli.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_brotli.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

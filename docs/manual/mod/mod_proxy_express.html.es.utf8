@@ -1,0 +1,213 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_express - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_express</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_express.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_express.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_express.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Extensi&oacute;n de proxy inverso masivo configurado din&aacute;micamente para
+<code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_express_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_express.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.13 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo crea proxies inversos masivos configurados din&aacute;micamente,
+    mapeando la cabecera <code>Host:</code> de la petici&oacute;n HTTP a
+    un nombre de servidor y una URL de backend almacenados en un archivo DBM.
+    Esto permite usar f&aacute;cilmente un gran n&uacute;mero de proxies inversos
+    sin cambios de configuraci&oacute;n. Tiene muchas menos funcionalidades
+    que <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>, que tambi&eacute;n proporciona
+    crecimiento din&aacute;mico, pero est&aacute; pensado para gestionar n&uacute;meros de
+    backends mucho, mucho mayores. Es ideal como
+    conmutador HTTP de front-end y para arquitecturas de
+    microservicios.</p>
+
+    <p>Este m&oacute;dulo <em>requiere</em> el servicio de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy hasta que haya <a href="mod_proxy.html#access">asegurado su servidor</a>. Los servidores proxy
+      abiertos son peligrosos tanto para su red como para Internet en
+      general.</p>
+    </div>
+
+<div class="note"><h3>Limitaciones</h3>
+  <ul>
+    <li>Este m&oacute;dulo no pretende sustituir la capacidad din&aacute;mica de
+      <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>. En su lugar, pretende ser principalmente
+      una alternativa ligera y r&aacute;pida al uso de <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+      con <code class="directive"><a href="../mod/mod_rewrite.html#rewritemap">RewriteMap</a></code> y el
+      indicador <code>[P]</code> para el proxy inverso mapeado.
+    </li>
+    <li>No admite en absoluto el uso de expresiones regulares ni coincidencia de patrones.
+    </li>
+    <li>Emula lo siguiente:
+      <pre class="prettyprint lang-config">&lt;VirtualHost *:80&gt;
+   ServerName front.end.server
+   ProxyPass        "/" "back.end.server:port"
+   ProxyPassReverse "/" "back.end.server:port"
+&lt;/VirtualHost&gt;</pre>
+
+      Es decir, la URL completa se a&ntilde;ade a la URL de backend mapeada.
+      Esto est&aacute; en consonancia con la intenci&oacute;n de ser un conmutador de
+      proxy inverso simple pero r&aacute;pido.
+    </li>
+  </ul>
+</div>
+
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxyexpressdbmfile">ProxyExpressDBMFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyexpressdbmtype">ProxyExpressDBMType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyexpressenable">ProxyExpressEnable</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_express">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_express">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancergrowth">BalancerGrowth</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancerpersist">BalancerPersist</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancerinherit">BalancerInherit</a></code></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyexpressdbmfile">Directiva <span id="ProxyExpressDBMFile">ProxyExpressDBMFile</span> <a title="Enlace permanente" href="#proxyexpressdbmfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ruta al archivo DBM.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyExpressDBMFile <var>pathname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_express</td></tr>
+</table>
+  <p>La directiva <code class="directive">ProxyExpressDBMFile</code>
+    apunta a la ubicaci&oacute;n del archivo DBM del mapa Express. Este
+    archivo sirve para mapear el nombre de servidor entrante, obtenido de
+    la cabecera <code>Host:</code>, a una URL de backend.</p>
+
+    <div class="note"><h3>Nota</h3>
+      <p>El archivo se construye a partir de un formato de archivo de texto plano
+        usando la utilidad <code><a href="../programs/httxt2dbm.html">httxt2dbm</a></code>.</p>
+
+      <div class="example"><h3>Archivo de mapa ProxyExpress</h3><p><code>
+        ##<br>
+        ##express-map.txt:<br>
+        ##<br>
+        <br>
+        www1.example.com   http://192.168.211.2:8080<br>
+        www2.example.com   http://192.168.211.12:8088<br>
+        www3.example.com   http://192.168.212.10<br>
+      </code></p></div>
+
+      <div class="example"><h3>Crear el archivo DBM</h3><p><code>
+        httxt2dbm -i express-map.txt -o emap<br>
+      </code></p></div>
+
+      <div class="example"><h3>Configuraci&oacute;n</h3><pre class="prettyprint lang-config">ProxyExpressEnable on
+ProxyExpressDBMFile emap</pre>
+</div>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyexpressdbmtype">Directiva <span id="ProxyExpressDBMType">ProxyExpressDBMType</span> <a title="Enlace permanente" href="#proxyexpressdbmtype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tipo DBM del archivo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyExpressDBMType <var>type</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyExpressDBMType default</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_express</td></tr>
+</table>
+  <p>La directiva <code class="directive">ProxyExpressDBMType</code>
+    controla el tipo de DBM esperado por el m&oacute;dulo. El valor por defecto
+    es el tipo de DBM por defecto creado con <code>
+    <a href="../programs/httxt2dbm.html">httxt2dbm</a></code>.</p>
+    <p>Los valores posibles son (no todos pueden estar disponibles en tiempo de ejecuci&oacute;n):</p>
+<table class="bordered"><tr class="header"><th>Valor</th><th>Descripci&oacute;n</th></tr>
+<tr><td><code>db</code></td><td> Archivos Berkeley DB</td></tr>
+<tr class="odd"><td><code>gdbm</code></td><td> Archivos GDBM</td></tr>
+<tr><td><code>ndbm</code></td><td> Archivos NDBM</td></tr>
+<tr class="odd"><td><code>sdbm</code></td><td> Archivos SDBM (siempre disponible)</td></tr>
+<tr><td><code>default</code></td><td> tipo DBM por defecto</td></tr>
+</table>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyexpressenable">Directiva <span id="ProxyExpressEnable">ProxyExpressEnable</span> <a title="Enlace permanente" href="#proxyexpressenable" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la funcionalidad del m&oacute;dulo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyExpressEnable on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyExpressEnable off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_express</td></tr>
+</table>
+  <p>La directiva <code class="directive">ProxyExpressEnable</code>
+    controla si el m&oacute;dulo estar&aacute; activo.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_express.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_express.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_express.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

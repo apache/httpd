@@ -1,0 +1,279 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_ftp - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_ftp</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_ftp.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_ftp.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_ftp.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>M&oacute;dulo de soporte FTP para
+<code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_ftp_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_ftp.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo <em>requiere</em> el servicio de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>. Proporciona soporte para hacer de proxy de
+    sitios FTP. Observe que el soporte FTP est&aacute; actualmente limitado a
+    el m&eacute;todo GET.</p>
+
+    <p>As&iacute;, para obtener la capacidad de gestionar peticiones de proxy FTP,
+    <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> y <code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code>
+    tienen que estar presentes en el servidor.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy hasta que haya <a href="mod_proxy.html#access">asegurado su servidor</a>. Los servidores
+      proxy abiertos son peligrosos tanto para su red como para Internet en
+      general.</p>
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#mimetypes">&iquest;Por qu&eacute; no se descarga el tipo de archivo
+    <var>xxx</var> por FTP?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#type">&iquest;C&oacute;mo puedo forzar una descarga FTP en ASCII
+    del archivo <var>xxx</var>?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ftpnonget">&iquest;C&oacute;mo puedo hacer una subida por FTP?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#percent2fhck">&iquest;C&oacute;mo puedo acceder a archivos FTP fuera
+    de mi directorio home?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ftppass">&iquest;C&oacute;mo puedo ocultar la contrase&ntilde;a FTP en texto claro
+    en la l&iacute;nea de URL de mi navegador?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#wildcard">&iquest;Por qu&eacute; obtengo un listado de archivos cuando esperaba
+        que se descargara un archivo?</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxyftpdircharset">ProxyFtpDirCharset</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyftpescapewildcards">ProxyFtpEscapeWildcards</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyftplistonwildcard">ProxyFtpListOnWildcard</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_ftp">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_ftp">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="mimetypes">&iquest;Por qu&eacute; no se descarga el tipo de archivo
+    <var>xxx</var> por FTP? <a title="Enlace permanente" href="#mimetypes" class="permalink">&para;</a></h2>
+      <p>Probablemente no tenga ese tipo de archivo en concreto definido como
+      <code>application/octet-stream</code> en el archivo de configuraci&oacute;n mime.types
+      de su proxy. Una l&iacute;nea &uacute;til puede ser:</p>
+
+      <div class="example"><pre>application/octet-stream   bin dms lha lzh exe class tgz taz</pre></div>
+      <p>Alternativamente, puede preferir usar la directiva <code class="directive"><a href="../mod/core.html#forcetype">ForceType</a></code>
+      para que todo sea binario por defecto:</p>
+      <div class="example"><pre class="prettyprint lang-config">ForceType application/octet-stream</pre>
+</div>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="type">&iquest;C&oacute;mo puedo forzar una descarga FTP en ASCII
+    del archivo <var>xxx</var>? <a title="Enlace permanente" href="#type" class="permalink">&para;</a></h2>
+      <p>En la rara situaci&oacute;n en la que deba descargar un archivo espec&iacute;fico usando el
+      m&eacute;todo de transferencia FTP <code>ASCII</code> (mientras que la transferencia por defecto es en
+      modo <code>binary</code>), puede sobrescribir el valor por defecto de
+      <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> a&ntilde;adiendo el sufijo <code>;type=a</code> a la petici&oacute;n para forzar una
+      transferencia ASCII. (Sin embargo, los listados de directorios FTP siempre se ejecutan en modo ASCII).</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="ftpnonget">&iquest;C&oacute;mo puedo hacer una subida por FTP? <a title="Enlace permanente" href="#ftpnonget" class="permalink">&para;</a></h2>
+    <p>Actualmente, solo GET es compatible para FTP en <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>. Por supuesto, puede
+    usar subida HTTP (POST o PUT) a trav&eacute;s de un proxy Apache.</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="percent2fhck">&iquest;C&oacute;mo puedo acceder a archivos FTP fuera
+    de mi directorio home? <a title="Enlace permanente" href="#percent2fhck" class="permalink">&para;</a></h2>
+      <p>Una URI FTP se interpreta en relaci&oacute;n con el directorio home del usuario
+      que inicia sesi&oacute;n. Por desgracia, para alcanzar niveles de directorio superiores no se puede
+      usar /../, ya que los puntos son interpretados por el navegador y en realidad no se
+      env&iacute;an al servidor FTP. Para abordar este problema, se implement&oacute; el llamado <dfn>truco
+      %2f de Squid</dfn> en el proxy FTP de Apache; es una
+      soluci&oacute;n que tambi&eacute;n usan otros servidores proxy populares como <a href="http://www.squid-cache.org/">Squid Proxy Cache</a>. A&ntilde;adiendo
+      <code>/%2f</code> como prefijo a la ruta de su petici&oacute;n, puede hacer que
+      dicho proxy cambie el directorio inicial de FTP a <code>/</code> (en lugar
+      del directorio home). Por ejemplo, para recuperar el archivo
+      <code>/etc/motd</code>, usar&iacute;a la URL:</p>
+
+      <div class="example"><p><code>
+        ftp://<var>user</var>@<var>host</var>/%2f/etc/motd
+      </code></p></div>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="ftppass">&iquest;C&oacute;mo puedo ocultar la contrase&ntilde;a FTP en texto claro
+    en la l&iacute;nea de URL de mi navegador? <a title="Enlace permanente" href="#ftppass" class="permalink">&para;</a></h2>
+      <p>Para iniciar sesi&oacute;n en un servidor FTP mediante nombre de usuario y contrase&ntilde;a, Apache usa
+      distintas estrategias. En ausencia por completo de un nombre de usuario y contrase&ntilde;a en la URL,
+      Apache env&iacute;a un inicio de sesi&oacute;n an&oacute;nimo al servidor FTP,
+      <em>es decir</em>,</p>
+
+      <div class="example"><p><code>
+        user: anonymous<br>
+        password: apache-proxy@
+      </code></p></div>
+
+      <p>Esto funciona para todos los servidores FTP populares configurados para
+      acceso an&oacute;nimo.</p>
+
+      <p>Para un inicio de sesi&oacute;n personal con un nombre de usuario espec&iacute;fico, puede incrustar el
+      nombre de usuario en la URL, como en:</p>
+
+      <div class="example"><p><code>
+        ftp://<var>username</var>@<var>host</var>/myfile
+      </code></p></div>
+
+      <div class="note"><h3>HttpProtocolOptions</h3>
+        <p>Por defecto, <code class="directive"><a href="../mod/core.html#httpprotocoloptions">HttpProtocolOptions</a></code> est&aacute; establecido en <code>Strict</code>,
+        lo que rechaza URLs que contienen userinfo (nombre de usuario o contrase&ntilde;a)
+        seg&uacute;n RFC 7230. Para usar credenciales en URLs FTP, debe establecer
+        <code>HttpProtocolOptions Unsafe</code>.</p>
+      </div>
+
+      <p>Si el servidor FTP solicita una contrase&ntilde;a al proporcionarle este nombre de usuario (como
+      deber&iacute;a), entonces Apache responder&aacute; con una respuesta <code>401</code> (se requiere
+      autorizaci&oacute;n), lo que hace que el navegador muestre el di&aacute;logo de
+      nombre de usuario/contrase&ntilde;a. Al introducir la contrase&ntilde;a, se reintenta el
+      intento de conexi&oacute;n, y si tiene &eacute;xito, se presenta el recurso
+      solicitado. La ventaja de este procedimiento es que su navegador no
+      muestra la contrase&ntilde;a en texto claro (como ocurrir&iacute;a si hubiera usado</p>
+
+      <div class="example"><p><code>
+        ftp://<var>username</var>:<var>password</var>@<var>host</var>/myfile
+      </code></p></div>
+
+      <p>en primer lugar).</p>
+
+      <div class="note"><h3>Nota</h3>
+        <p>La contrase&ntilde;a que se transmite de esta manera no se cifra durante
+        su trayecto. Viaja entre su navegador y el servidor proxy Apache en
+        una cadena en texto claro codificada en base64, y entre el proxy Apache y el
+        servidor FTP como texto claro. Por lo tanto, deber&iacute;a pens&aacute;rselo dos veces antes de
+        acceder a su servidor FTP mediante HTTP (&iexcl;o antes de acceder a sus archivos
+        personales mediante FTP, en general!). Cuando se usan canales inseguros, un esp&iacute;a
+        podr&iacute;a interceptar su contrase&ntilde;a durante su trayecto.</p>
+      </div>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="wildcard">&iquest;Por qu&eacute; obtengo un listado de archivos cuando esperaba
+        que se descargara un archivo? <a title="Enlace permanente" href="#wildcard" class="permalink">&para;</a></h2>
+      <p>Para permitir tanto navegar por los directorios de un servidor FTP como
+        descargar archivos, Apache examina la URL de la petici&oacute;n. Si se parece a
+        un directorio, o contiene caracteres comod&iacute;n ("*?[{~"), entonces
+        supone que se desea un listado en lugar de una descarga.</p>
+      <p>Puede desactivar el tratamiento especial de nombres con caracteres comod&iacute;n.
+        Consulte la directiva <code class="directive"><a href="#proxyftplistonwildcard">ProxyFtpListOnWildcard</a></code>.
+      </p>
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyftpdircharset">Directiva <span id="ProxyFtpDirCharset">ProxyFtpDirCharset</span> <a title="Enlace permanente" href="#proxyftpdircharset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define el juego de caracteres para los listados FTP proxificados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyFtpDirCharset <var>character_set</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyFtpDirCharset ISO-8859-1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_ftp</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Movida desde <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> en Apache 2.3.5.</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyFtpDirCharset</code> define el
+    juego de caracteres que se establecer&aacute; para los listados de directorios FTP en el HTML generado por
+    <code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyftpescapewildcards">Directiva <span id="ProxyFtpEscapeWildcards">ProxyFtpEscapeWildcards</span> <a title="Enlace permanente" href="#proxyftpescapewildcards" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Indica si los comodines en los nombres de archivo solicitados se escapan al enviarlos al servidor FTP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyFtpEscapeWildcards on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyFtpEscapeWildcards on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_ftp</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.3 y posteriores</td></tr>
+</table>
+  <p>La directiva <code class="directive">ProxyFtpEscapeWildcards</code>
+    controla si los caracteres comod&iacute;n ("*?[{~") en los nombres de archivo
+    solicitados se escapan con una barra invertida antes de enviarlos al
+    servidor FTP. Ese es el comportamiento por defecto, pero muchos servidores FTP
+    no saben nada sobre el escapado e intentan servir los nombres de archivo literales
+    que recibieron, incluyendo las barras invertidas en los nombres.</p>
+    <p>Establ&eacute;zcalo en "off" para permitir descargar archivos con comodines
+    en sus nombres desde servidores FTP que no entienden el escapado
+    de comodines.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyftplistonwildcard">Directiva <span id="ProxyFtpListOnWildcard">ProxyFtpListOnWildcard</span> <a title="Enlace permanente" href="#proxyftplistonwildcard" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Indica si los comodines en los nombres de archivo solicitados provocan un listado de archivos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyFtpListOnWildcard on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyFtpListOnWildcard on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_ftp</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.3 y posteriores</td></tr>
+</table>
+  <p>La directiva <code class="directive">ProxyFtpListOnWildcard</code>
+    controla si los caracteres comod&iacute;n ("*?[{~") en los nombres de archivo
+    solicitados hacen que <code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code> devuelva un listado
+    de archivos en lugar de descargar un archivo. Por defecto (valor on),
+    lo hacen.</p>
+    <p>Establ&eacute;zcalo en "off" para permitir descargar archivos aunque
+    tengan caracteres comod&iacute;n en sus nombres.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_ftp.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_ftp.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_ftp.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

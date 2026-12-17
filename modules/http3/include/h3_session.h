@@ -81,6 +81,7 @@ struct h3_session
     apr_uint32_t stream_errors;
     uint64_t max_client_streams_bidi; /* last limit given to nghttp3 */
     apr_time_t next_sweep;            /* serve an idle session at least this often, for its timeouts */
+    apr_time_t response_progress_at;  /* last ACK of response data on any stream */
 
     volatile apr_uint32_t active_tasks;
     volatile apr_uint32_t wake; /* set by a worker that has output for the event thread */
@@ -141,6 +142,8 @@ struct h3_stream
     int response_submitted;
     int response_complete;
     int response_cancelled;
+    int response_aborted;
+    uint64_t response_reset; /* error code for a RESET_STREAM still to send, or 0 */
     apr_time_t response_progress_at;
 };
 
@@ -211,6 +214,12 @@ void h3_stream_response_ack_locked(h3_stream* stream, uint64_t datalen);
 
 /** Cancel a response producer and wake it. The session mutex must be held. */
 void h3_stream_response_cancel_locked(h3_stream* stream);
+
+/**
+ * Cancel a response the peer has not had in full, and have the event thread
+ * reset the stream with @p err. The session mutex must be held.
+ */
+void h3_stream_response_abort_locked(h3_stream* stream, uint64_t err);
 
 /** Free queued response chunks. The session mutex must be held. */
 void h3_stream_response_cleanup_locked(h3_stream* stream);

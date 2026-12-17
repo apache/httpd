@@ -398,7 +398,12 @@ static void process_dgram(h3q_engine* engine, uint8_t* buf, size_t len, const ng
     switch (rv)
     {
     case 0:
-        h3q_conn_flush(conn);
+        /* A session's pass sends after its stream data. Sending here first
+         * would show ngtcp2 an app-limited connection and freeze its pacing. */
+        if (!conn->user)
+        {
+            h3q_conn_flush(conn);
+        }
         return;
     case NGTCP2_ERR_RETRY:
     {
@@ -569,7 +574,14 @@ int h3q_engine_pump(h3q_engine* engine)
             h3q_conn_fail(conn, rv);
             continue;
         }
-        h3q_conn_flush(conn);
+        if (!conn->user)
+        {
+            h3q_conn_flush(conn);
+        }
+        else
+        {
+            work = 1; /* its session must run, and send, before the thread sleeps */
+        }
     }
     return work;
 }
@@ -624,5 +636,17 @@ int h3q_engine_peer_addr(h3q_engine* engine, h3q_conn* conn, struct sockaddr_sto
     }
     memcpy(addr, conn->path.path.remote.addr, conn->path.path.remote.addrlen);
     *addr_len = (socklen_t)conn->path.path.remote.addrlen;
+    return 1;
+}
+
+int h3q_engine_local_addr(h3q_engine* engine, h3q_conn* conn, struct sockaddr_storage* addr, socklen_t* addr_len)
+{
+    (void)engine;
+    if (!conn || !addr || !addr_len || conn->path.path.local.addrlen == 0 || conn->path.path.local.addrlen > sizeof(*addr))
+    {
+        return 0;
+    }
+    memcpy(addr, conn->path.path.local.addr, conn->path.path.local.addrlen);
+    *addr_len = (socklen_t)conn->path.path.local.addrlen;
     return 1;
 }

@@ -1,0 +1,1159 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_include - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_include</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_include.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_include.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_include.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_include.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Documentos html analizados en el servidor (Server Side Includes)</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>include_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_include.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona un filtro que procesa los ficheros
+    antes de enviarlos al cliente. El procesamiento se
+    controla mediante comentarios SGML con un formato especial, denominados
+    <dfn>elementos</dfn>. Estos elementos permiten texto condicional, la
+    inclusi&oacute;n de otros ficheros o programas, as&iacute; como el establecimiento y
+    la impresi&oacute;n de variables de entorno.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#enabling">Activar los Server Side Includes</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#pathinfo">PATH_INFO con Server Side Includes</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#elements">Elementos disponibles</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#includevars">Variables include</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#substitution">Sustituci&oacute;n de variables</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#flowctrl">Elementos de control de flujo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#legacyexpr">Sintaxis de expresiones heredada</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#ssiendtag">SSIEndTag</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssierrormsg">SSIErrorMsg</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssietag">SSIETag</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssilastmodified">SSILastModified</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssilegacyexprparser">SSILegacyExprParser</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssistarttag">SSIStartTag</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssitimeformat">SSITimeFormat</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ssiundefinedecho">SSIUndefinedEcho</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#xbithack">XBitHack</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_include">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_include">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/core.html#options">Options</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code></li>
+<li><a href="../filter.html">Filtros</a></li>
+<li><a href="../howto/ssi.html">Tutorial de SSI</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="enabling">Activar los Server Side Includes <a title="Enlace permanente" href="#enabling" class="permalink">&para;</a></h2>
+    
+
+    <p>Los Server Side Includes se implementan mediante el
+    <a href="../filter.html">filtro</a> <code>INCLUDES</code>. Si
+    los documentos que contienen directivas de server-side include tienen
+    la extensi&oacute;n .shtml, las siguientes directivas har&aacute;n que Apache
+    los analice y asigne al documento resultante el tipo mime
+    <code>text/html</code>:</p>
+
+    <pre class="prettyprint lang-config">AddType text/html .shtml
+AddOutputFilter INCLUDES .shtml</pre>
+
+
+    <p>Debe especificarse la siguiente directiva para los directorios
+    que contienen los ficheros shtml (normalmente en una secci&oacute;n
+    <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+    pero esta directiva tambi&eacute;n es v&aacute;lida en ficheros <code>.htaccess</code>
+    si <code class="directive"><a href="../mod/core.html#allowoverride">AllowOverride</a></code> <code>Options</code>
+    est&aacute; activado):</p>
+
+    <pre class="prettyprint lang-config">Options +Includes</pre>
+
+
+    <p>Por compatibilidad con versiones anteriores, el
+    <a href="../handler.html">manejador</a> <code>server-parsed</code>
+    tambi&eacute;n activa el filtro INCLUDES. Asimismo, Apache activar&aacute; el filtro
+    INCLUDES para cualquier documento con el tipo mime
+    <code>text/x-server-parsed-html</code> o
+    <code>text/x-server-parsed-html3</code> (y el resultado
+    tendr&aacute; el tipo mime <code>text/html</code>).</p>
+
+    <p>Para m&aacute;s informaci&oacute;n, consulte nuestro <a href="../howto/ssi.html">Tutorial sobre Server Side Includes</a>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="pathinfo">PATH_INFO con Server Side Includes <a title="Enlace permanente" href="#pathinfo" class="permalink">&para;</a></h2>
+    
+
+    <p>Los ficheros procesados para server-side includes ya no aceptan,
+    por defecto, peticiones con <a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a> (informaci&oacute;n de ruta final).
+    Puede usar la directiva <code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code> para
+    configurar el servidor de forma que acepte peticiones con <code>PATH_INFO</code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="elements">Elementos disponibles <a title="Enlace permanente" href="#elements" class="permalink">&para;</a></h2>
+    <p>El documento se analiza como un documento HTML, con comandos
+    especiales incrustados como comentarios SGML. Un comando tiene la sintaxis: </p>
+
+    <div class="example"><p><code>
+      &lt;!--#<var>elemento</var> <var>atributo</var>=<var>valor</var>
+      <var>atributo</var>=<var>valor</var> ... --&gt;
+    </code></p></div>
+
+    <p>El valor suele ir entre comillas dobles, pero tambi&eacute;n son posibles
+    las comillas simples (<code>'</code>) y los acentos graves (<code>`</code>). Muchos
+    comandos solo admiten un &uacute;nico par atributo-valor.
+    Tenga en cuenta que el terminador del comentario (<code>--&gt;</code>) debe
+    ir precedido de un espacio en blanco para garantizar que no se considere parte
+    de un token SSI. Tenga en cuenta tambi&eacute;n que el <code>&lt;!--#</code> inicial es <em>un &uacute;nico</em>
+    token y no puede contener espacios en blanco.</p>
+
+    <p>Los elementos permitidos se muestran en la siguiente tabla:</p>
+
+    <table class="bordered">
+    <tr><th>Elemento</th><th>Descripci&oacute;n</th></tr>
+    <tr><td><code><a href="#element.comment">comment</a></code></td>
+        <td>Comentario SSI</td></tr>
+    <tr><td><code><a href="#element.config">config</a></code></td>
+        <td>configura los formatos de salida</td></tr>
+    <tr><td><code><a href="#element.echo">echo</a></code></td>
+        <td>imprime variables</td></tr>
+    <tr><td><code><a href="#element.exec">exec</a></code></td>
+        <td>ejecuta programas externos</td></tr>
+    <tr><td><code><a href="#element.fsize">fsize</a></code></td>
+        <td>imprime el tama&ntilde;o de un fichero</td></tr>
+    <tr><td><code><a href="#element.flastmod">flastmod</a></code></td>
+        <td>imprime la fecha de &uacute;ltima modificaci&oacute;n de un fichero</td></tr>
+    <tr><td><code><a href="#element.include">include</a></code></td>
+        <td>incluye un fichero</td></tr>
+    <tr><td><code><a href="#element.printenv">printenv</a></code></td>
+        <td>imprime todas las variables disponibles</td></tr>
+    <tr><td><code><a href="#element.set">set</a></code></td>
+        <td>establece el valor de una variable</td></tr>
+    </table>
+
+    <p>Los elementos SSI pueden ser definidos por m&oacute;dulos distintos de
+    <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>. De hecho, el elemento <code><a href="#element.exec">exec</a></code> lo proporciona
+    <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, y solo estar&aacute; disponible si este
+    m&oacute;dulo est&aacute; cargado.</p>
+
+    <h3 id="element.comment">El elemento comment</h3>
+      <p>Este comando no genera ninguna salida. Su &uacute;nico uso es
+      a&ntilde;adir comentarios dentro de un fichero. Estos comentarios no se
+      imprimen.</p>
+
+      <p>Esta sintaxis est&aacute; disponible desde la versi&oacute;n 2.4.21.</p>
+
+      <div class="example"><p><code>
+      &lt;!--#comment Blah Blah Blah --&gt;<br>
+      &nbsp;&nbsp;&nbsp;o bien<br>
+      &lt;!--#comment text="Blah Blah Blah" --&gt;
+      </code></p></div>
+     
+
+    <h3 id="element.config">El elemento config</h3>
+      <p>Este comando controla varios aspectos del an&aacute;lisis. Los
+      atributos v&aacute;lidos son:</p>
+
+      <dl>
+      <dt><code>echomsg</code> (<em>Apache 2.1 y posteriores</em>)</dt>
+      <dd><p>El valor es un mensaje que se env&iacute;a de vuelta al
+      cliente si el elemento <code><a href="#element.echo">echo</a></code>
+      intenta mostrar una variable no definida. Esto tiene prioridad sobre cualquier directiva
+      <code class="directive"><a href="#ssiundefinedecho">SSIUndefinedEcho</a></code>.</p>
+
+      <div class="example"><p><code>
+        &lt;!--#config echomsg="[Value Undefined]" --&gt;
+      </code></p></div>
+      </dd>
+
+      <dt><code>errmsg</code></dt>
+      <dd><p>El valor es un mensaje que se env&iacute;a de vuelta al
+      cliente si se produce un error al analizar el
+      documento. Esto tiene prioridad sobre cualquier directiva
+      <code class="directive"><a href="#ssierrormsg">SSIErrorMsg</a></code>.</p>
+
+      <div class="example"><p><code>
+       &lt;!--#config errmsg="[Oops, something broke.]" --&gt;
+      </code></p></div>
+      </dd>
+
+      <dt><code>sizefmt</code></dt>
+      <dd><p>El valor establece el formato que se usar&aacute; al mostrar
+      el tama&ntilde;o de un fichero. Los valores v&aacute;lidos son <code>bytes</code>
+      para un recuento en bytes, o <code>abbrev</code> para un recuento
+      en Kb o Mb seg&uacute;n corresponda; por ejemplo, un tama&ntilde;o de 1024 bytes
+      se mostrar&aacute; como "1K".</p>
+
+      <div class="example"><p><code>
+      &lt;!--#config sizefmt="abbrev" --&gt;
+      </code></p></div>
+
+      </dd>
+
+      <dt><code>timefmt</code></dt>
+      <dd><p>El valor es una cadena que usar&aacute; la rutina de biblioteca
+      <code>strftime(3)</code> al mostrar
+      fechas.</p>
+
+      <div class="example"><p><code>
+      &lt;!--#config timefmt=""%R, %B %d, %Y"" --&gt;
+      </code></p></div>
+
+      </dd>
+      </dl>
+     
+
+    <h3 id="element.echo">El elemento echo</h3>
+      <p>Este comando imprime una de las <a href="#includevars">variables
+      include</a> definidas m&aacute;s abajo. Si la variable no est&aacute; definida, el resultado
+      lo determina la directiva <code class="directive"><a href="#ssiundefinedecho">SSIUndefinedEcho</a></code>. Las fechas que se impriman
+      estar&aacute;n sujetas al <code>timefmt</code> configurado en ese momento.</p>
+
+      <p>Atributos:</p>
+
+      <dl>
+      <dt><code>var</code></dt>
+      <dd>El valor es el nombre de la variable que se va a imprimir.</dd>
+
+      <dt><code>decoding</code></dt>
+      <dd><p>Especifica si Apache debe eliminar una codificaci&oacute;n de
+      la variable antes de seguir proces&aacute;ndola. El valor por defecto
+      es <code>none</code>, con el que no se realiza ninguna decodificaci&oacute;n. Si se
+      establece a <code>url</code>, se realizar&aacute; decodificaci&oacute;n de URL (tambi&eacute;n
+      conocida como codificaci&oacute;n por %; esto es apropiado para su uso dentro de
+      URLs en enlaces, etc.). Si se establece a <code>urlencoded</code>, se
+      eliminar&aacute; la codificaci&oacute;n compatible con
+      application/x-www-form-urlencoded (presente en cadenas de consulta). Si se
+      establece a <code>base64</code>, se decodificar&aacute; en base64, y si se
+      establece a <code>entity</code>, se eliminar&aacute; la codificaci&oacute;n de entidades
+      HTML. La decodificaci&oacute;n se realiza antes de aplicar cualquier
+      codificaci&oacute;n posterior sobre la variable. Pueden eliminarse varias
+      codificaciones indicando m&aacute;s de una separadas por comas.
+      El ajuste de decodificaci&oacute;n permanecer&aacute; vigente hasta el siguiente
+      atributo de decodificaci&oacute;n que se encuentre, o hasta que termine el elemento.</p>
+
+      <p>El atributo <code>decoding</code> debe <em>preceder</em> al
+      atributo <code>var</code> correspondiente para ser efectivo.</p>
+      </dd>
+
+      <dt><code>encoding</code></dt>
+      <dd><p>Especifica c&oacute;mo debe codificar Apache los caracteres especiales
+      contenidos en la variable antes de mostrarlos. Si se establece
+      a <code>none</code>, no se realizar&aacute; ninguna codificaci&oacute;n. Si se establece
+      a <code>url</code>, se realizar&aacute; codificaci&oacute;n de URL (tambi&eacute;n conocida
+      como codificaci&oacute;n por %; esto es apropiado para su uso dentro de
+      URLs en enlaces, etc.). Si se establece a <code>urlencoded</code>, se
+      realizar&aacute; en su lugar codificaci&oacute;n compatible con
+      application/x-www-form-urlencoded, que deber&iacute;a usarse con cadenas de
+      consulta. Si se establece a <code>base64</code>, se realizar&aacute; codificaci&oacute;n
+      en base64. Al comienzo de un elemento <code>echo</code>, el valor por
+      defecto es <code>entity</code>, lo que da como resultado codificaci&oacute;n de
+      entidades (que es apropiada en el contexto de un elemento HTML de
+      bloque, <em>por ejemplo</em> un p&aacute;rrafo de texto). Esto puede cambiarse
+      a&ntilde;adiendo un atributo <code>encoding</code>, que permanecer&aacute; vigente
+      hasta que se encuentre el siguiente atributo <code>encoding</code> o
+      termine el elemento, lo que ocurra primero.</p>
+
+      <p>El atributo <code>encoding</code> debe <em>preceder</em> al
+      atributo <code>var</code> correspondiente para ser efectivo.</p>
+
+      <div class="warning">
+        Para evitar problemas de cross-site scripting, siempre deber&iacute;a
+        codificar los datos suministrados por el usuario.
+      </div>
+
+      <div class="example"><h3>Ejemplo</h3><p><code>
+        &lt;!--#echo encoding="entity" var="QUERY_STRING" --&gt;
+      </code></p></div>
+      </dd>
+      </dl>
+     
+
+    <h3 id="element.exec">El elemento exec</h3>
+      <p>El comando <code>exec</code> ejecuta un comando de shell o
+      un script CGI indicado. Requiere que <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code> est&eacute; presente
+      en el servidor. Si <code class="directive"><a href="../mod/core.html#options">Options</a></code>
+      <code>IncludesNOEXEC</code> est&aacute; activado, este comando se
+      desactiva completamente. Los atributos v&aacute;lidos son:</p>
+
+      <dl>
+      <dt><code>cgi</code></dt>
+      <dd><p>El valor especifica una ruta URL (codificada con %) al
+      script CGI. Si la ruta no comienza con una barra (/),
+      se considera relativa al
+      documento actual. El documento referenciado por esta ruta se
+      invoca como un script CGI, incluso si el servidor en condiciones
+      normales no lo reconocer&iacute;a como tal. Sin embargo, el directorio
+      que contiene el script debe tener habilitados los scripts CGI
+      (con <code class="directive"><a href="../mod/mod_alias.html#scriptalias">ScriptAlias</a></code>
+      o <code class="directive"><a href="../mod/core.html#options">Options</a></code>
+      <code>ExecCGI</code>).</p>
+
+      <p>Al script CGI se le pasan el <code>PATH_INFO</code> y la cadena
+      de consulta (<code>QUERY_STRING</code>) de la petici&oacute;n original del
+      cliente; estos <em>no pueden</em> especificarse en la ruta URL. Las
+      variables include estar&aacute;n disponibles para el script adem&aacute;s del
+      entorno <a href="mod_cgi.html">CGI</a> est&aacute;ndar.</p>
+
+      <div class="example"><h3>Ejemplo</h3><p><code>
+        &lt;!--#exec cgi="/cgi-bin/example.cgi" --&gt;
+      </code></p></div>
+
+      <p>Si el script devuelve una cabecera <code>Location:</code> en lugar de
+      una salida, esta se traducir&aacute; en un anchor HTML.</p>
+
+      <p>Deber&iacute;a usarse el elemento <code><a href="#includevirtual">include
+      virtual</a></code> en lugar de <code>exec cgi</code>. En
+      particular, si necesita pasar argumentos adicionales a un programa CGI
+      usando la cadena de consulta, esto no puede hacerse con <code>exec
+      cgi</code>, pero s&iacute; con <code>include virtual</code>, como se
+      muestra aqu&iacute;:</p>
+
+      <div class="example"><p><code>
+        &lt;!--#include virtual="/cgi-bin/example.cgi?argument=value" --&gt;
+      </code></p></div>
+      </dd>
+
+      <dt><code>cmd</code></dt>
+      <dd><p>El servidor ejecutar&aacute; la cadena indicada usando
+      <code>/bin/sh</code>. Las <a href="#includevars">variables include</a> est&aacute;n disponibles para el comando, adem&aacute;s
+      del conjunto habitual de variables CGI.</p>
+
+      <p>El uso de <code><a href="#includevirtual">#include virtual</a></code> es casi siempre preferible a usar
+      <code>#exec cgi</code> o <code>#exec cmd</code>. El primero
+      (<code>#include virtual</code>) usa el mecanismo est&aacute;ndar de
+      subpeticiones de Apache para incluir ficheros o scripts. Est&aacute;
+      mucho mejor probado y mantenido.</p>
+
+      <p>Adem&aacute;s, en algunas plataformas, como Win32, y en unix cuando se usa
+      <a href="../suexec.html">suexec</a>, no se pueden pasar argumentos
+      a un comando en una directiva <code>exec</code>, ni incluir espacios en
+      el comando de ninguna otra forma. As&iacute;, aunque lo siguiente funcionar&aacute; en una
+      configuraci&oacute;n sin suexec en unix, no producir&aacute; el resultado deseado en
+      Win32, ni al ejecutar suexec:</p>
+
+      <div class="example"><p><code>
+        &lt;!--#exec cmd="perl /path/to/perlscript arg1 arg2" --&gt;
+      </code></p></div>
+      </dd>
+      </dl>
+     
+
+    <h3 id="element.fsize">El elemento fsize</h3>
+      <p>Este comando imprime el tama&ntilde;o del fichero especificado, sujeto
+      a la especificaci&oacute;n de formato <code>sizefmt</code>. Atributos:</p>
+
+      <dl>
+      <dt><code>file</code></dt>
+      <dd>El valor es una ruta relativa al directorio que
+      contiene el documento actual que se est&aacute; analizando.
+
+    <div class="example"><p><code>
+        This file is &lt;!--#fsize file="mod_include.html" --&gt; bytes.
+    </code></p></div>
+
+    El valor de <code>file</code> no puede comenzar con una barra
+    (<code>/</code>), ni puede contener <code>../</code> para
+    referirse a un fichero por encima del directorio actual o fuera de la
+    ra&iacute;z de documentos. Intentarlo producir&aacute; el mensaje de error:
+    <code>The given path was above the root path</code>.
+      </dd>
+
+      <dt><code>virtual</code></dt>
+      <dd>El valor es una ruta URL (codificada con %). Si no comienza con
+      una barra (/), se considera relativa al documento actual.
+      Tenga en cuenta que esto <em>no</em> imprime el tama&ntilde;o de ninguna salida
+      CGI, sino el tama&ntilde;o del propio script CGI.</dd>
+      </dl>
+
+    <div class="example"><p><code>
+        This file is &lt;!--#fsize virtual="/docs/mod/mod_include.html" --&gt; bytes.
+    </code></p></div>
+
+      <p>Tenga en cuenta que, en muchos casos, ambas cosas son exactamente lo mismo.
+      Sin embargo, el atributo <code>file</code> no respeta los alias en el
+      espacio de URLs.</p>
+     
+
+    <h3 id="element.flastmod">El elemento flastmod</h3>
+      <p>Este comando imprime la fecha de &uacute;ltima modificaci&oacute;n del
+      fichero especificado, sujeta a la especificaci&oacute;n de formato
+      <code>timefmt</code>. Los atributos son los mismos que para
+      el comando <code><a href="#element.fsize">fsize</a></code>.</p>
+     
+
+    <h3 id="element.include">El elemento include</h3>
+      <p>Este comando inserta el texto de otro documento o fichero
+      en el fichero analizado. Cualquier fichero incluido est&aacute; sujeto al
+      control de acceso habitual. Si el directorio que contiene el fichero
+      analizado tiene activado <a href="core.html#options">Options</a>
+      <code>IncludesNOEXEC</code>, solo se incluir&aacute;n los documentos con un
+      <a class="glossarylink" href="../glossary.html#mime-type" title="ver glosario">MIME-type</a> de texto (<code>text/plain</code>,
+      <code>text/html</code>, etc.). En caso contrario, los scripts CGI se
+      invocan de forma normal usando la URL completa indicada en el
+      comando, incluyendo cualquier cadena de consulta.</p>
+
+      <p>Un atributo define la ubicaci&oacute;n del documento, y puede
+      aparecer m&aacute;s de una vez en un elemento include; se realiza una
+      inclusi&oacute;n por cada atributo indicado, en el orden en que aparecen,
+      en el comando include. Los atributos v&aacute;lidos son:</p>
+
+      <dl>
+      <dt><code>file</code></dt>
+      <dd>El valor es una ruta relativa al directorio que
+      contiene el documento actual que se est&aacute; analizando. No puede
+      contener <code>../</code>, ni puede ser una ruta absoluta.
+      Por lo tanto, no puede incluir ficheros que est&eacute;n fuera de la
+      ra&iacute;z de documentos, o por encima del documento actual en la estructura
+      de directorios. Siempre deber&iacute;a preferirse el atributo <code>virtual</code>
+      a este.</dd>
+
+      <dt><code><a id="includevirtual" name="includevirtual">virtual</a></code></dt>
+      <dd><p>El valor es una ruta URL (codificada con %). La URL no puede
+      contener un esquema ni un nombre de host, solo una ruta y, opcionalmente,
+      una cadena de consulta. Si no comienza con una barra (/), se considera
+      relativa al documento actual.</p>
+
+      <p>A partir del atributo se construye una URL, y la salida que el
+      servidor devolver&iacute;a si el cliente accediera a esa URL se
+      incluye en el resultado analizado. As&iacute;, los ficheros incluidos pueden anidarse.</p>
+
+      <p>Si la URL especificada corresponde a un programa CGI, el programa se
+      ejecutar&aacute; y su salida se insertar&aacute; en el lugar de la directiva en el
+      fichero analizado. Puede incluir una cadena de consulta en una URL CGI:</p>
+
+      <div class="example"><p><code>
+        &lt;!--#include virtual="/cgi-bin/example.cgi?argument=value" --&gt;
+      </code></p></div>
+
+      <p>Deber&iacute;a usarse <code>include virtual</code> en lugar
+      de <code>exec cgi</code> para incluir la salida de programas CGI
+      en un documento HTML.</p>
+
+      <p>Si la directiva <code class="directive"><a href="../mod/mod_request.html#keptbodysize">KeptBodySize</a></code>
+      est&aacute; configurada correctamente y es v&aacute;lida para este fichero incluido,
+      los intentos de enviar peticiones POST al documento HTML que lo
+      contiene se transmitir&aacute;n a las subpeticiones tambi&eacute;n como peticiones
+      POST. Sin la directiva, todas las subpeticiones se procesan como
+      peticiones GET.</p>
+
+      </dd>
+
+      <dt><code>onerror</code></dt>
+      <dd><p>El valor es una ruta URL (codificada con %) que se muestra en caso
+      de que falle un intento anterior de incluir un atributo file o virtual.
+      Para que sea efectivo, este atributo debe especificarse despu&eacute;s de los
+      atributos file o virtual a los que se aplica. Si el intento de
+      incluir la ruta de onerror tambi&eacute;n falla, o si no se especifica onerror, se
+      incluir&aacute; el mensaje de error por defecto.</p>
+
+      <div class="example"><pre class="prettyprint lang-html"># Ejemplo sencillo
+&lt;!--#include virtual="/not-exist.html" onerror="/error.html" --&gt;</pre>
+</div>
+
+      <div class="example"><pre class="prettyprint lang-html"># Rutas onerror dedicadas
+&lt;!--#include virtual="/path-a.html" onerror="/error-a.html" virtual="/path-b.html" onerror="/error-b.html" --&gt;</pre>
+</div>
+
+      </dd>
+      </dl>
+     
+
+    <h3 id="element.printenv">El elemento printenv</h3>
+      <p>Esto imprime un listado en texto plano de todas las variables
+      existentes y sus valores. Los caracteres especiales se codifican como
+      entidades (vea el elemento <code><a href="#element.echo">echo</a></code> para m&aacute;s detalles)
+      antes de generar la salida. No tiene atributos.</p>
+
+      <div class="example"><h3>Ejemplo</h3><p><code>
+        &lt;pre&gt;
+          &lt;!--#printenv --&gt;
+        &lt;/pre&gt;
+      </code></p></div>
+     
+
+    <h3 id="element.set">El elemento set</h3>
+      <p>Esto establece el valor de una variable. Atributos:</p>
+
+      <dl>
+      <dt><code>var</code></dt>
+      <dd>El nombre de la variable a establecer.</dd>
+
+      <dt><code>value</code></dt>
+      <dd>El valor que se asignar&aacute; a la variable.</dd>
+
+      <dt><code>decoding</code></dt>
+      <dd><p>Especifica si Apache debe eliminar una codificaci&oacute;n de
+      la variable antes de seguir proces&aacute;ndola. El valor por defecto
+      es <code>none</code>, con el que no se realiza ninguna decodificaci&oacute;n. Si se
+      establece a <code>url</code>, <code>urlencoded</code>, <code>base64</code>
+      o <code>entity</code>, se realizar&aacute; respectivamente decodificaci&oacute;n de URL,
+      decodificaci&oacute;n application/x-www-form-urlencoded, decodificaci&oacute;n base64 o
+      decodificaci&oacute;n de entidades HTML. Puede indicarse m&aacute;s de una
+      decodificaci&oacute;n separ&aacute;ndolas con comas. El ajuste de decodificaci&oacute;n
+      permanecer&aacute; vigente hasta que se encuentre el siguiente atributo de
+      decodificaci&oacute;n, o hasta que termine el elemento. El atributo
+      <code>decoding</code> debe <em>preceder</em> al atributo
+      <code>var</code> correspondiente para ser efectivo.</p>
+      </dd>
+
+      <dt><code>encoding</code></dt>
+      <dd><p>Especifica c&oacute;mo debe codificar Apache los caracteres especiales
+      contenidos en la variable antes de establecerlos. El valor por defecto es
+      <code>none</code>, con el que no se realiza ninguna codificaci&oacute;n. Si se
+      establece a <code>url</code>, <code>urlencoding</code>, <code>base64</code>
+      o <code>entity</code>, se realizar&aacute; respectivamente codificaci&oacute;n de URL,
+      codificaci&oacute;n application/x-www-form-urlencoded, codificaci&oacute;n base64 o
+      codificaci&oacute;n de entidades HTML. Puede indicarse m&aacute;s de
+      una codificaci&oacute;n separ&aacute;ndolas con comas. El ajuste de
+      codificaci&oacute;n permanecer&aacute; vigente hasta que se encuentre el siguiente
+      atributo de codificaci&oacute;n, o hasta que termine el elemento. El
+      atributo <code>encoding</code> debe <em>preceder</em> al
+      atributo <code>var</code> correspondiente para ser efectivo.
+      Las codificaciones se aplican despu&eacute;s de haber eliminado todas
+      las decodificaciones.</p>
+      </dd>
+      </dl>
+
+      <div class="example"><h3>Ejemplo</h3><p><code>
+        &lt;!--#set var="category" value="help" --&gt;
+      </code></p></div>
+     
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="includevars">Variables include <a title="Enlace permanente" href="#includevars" class="permalink">&para;</a></h2>
+    
+
+    <p>Adem&aacute;s de las variables del entorno CGI est&aacute;ndar,
+    estas est&aacute;n disponibles para el comando <code>echo</code>, para
+    <code>if</code> y <code>elif</code>, y para cualquier programa
+    invocado por el documento.</p>
+
+    <dl>
+      <dt><code>DATE_GMT</code></dt>
+      <dd>La fecha actual en el meridiano de Greenwich (GMT).</dd>
+
+      <dt><code>DATE_LOCAL</code></dt>
+      <dd>La fecha actual en la zona horaria local.</dd>
+
+      <dt><code>DOCUMENT_ARGS</code></dt>
+      <dd>Esta variable contiene la cadena de consulta del documento SSI
+      activo, o una cadena vac&iacute;a si no se incluye una cadena de
+      consulta. En las subpeticiones invocadas mediante la
+      directiva SSI <code>include</code>, <code>QUERY_STRING</code>
+      representar&aacute; la cadena de consulta de la subpetici&oacute;n y
+      <code>DOCUMENT_ARGS</code> representar&aacute; la cadena de consulta
+      del documento SSI. (Disponible en Apache HTTP Server 2.4.19 y
+      posteriores.)</dd>
+
+      <dt><code>DOCUMENT_NAME</code></dt>
+      <dd>El nombre de fichero (sin incluir directorios) del documento
+      solicitado por el usuario.</dd>
+
+      <dt><code>DOCUMENT_PATH_INFO</code></dt>
+      <dd>La informaci&oacute;n de ruta final. Vea la directiva <code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code> para m&aacute;s informaci&oacute;n
+      sobre <code>PATH_INFO</code>.</dd>
+
+      <dt><code>DOCUMENT_URI</code></dt>
+      <dd>La ruta URL (decodificada de %) del documento solicitado por
+      el usuario. Tenga en cuenta que, en el caso de ficheros include
+      anidados, esta <em>no</em> es la URL del documento actual. Tenga en
+      cuenta tambi&eacute;n que, si la URL se modifica internamente (por ejemplo,
+      mediante un <code class="directive"><a href="../mod/mod_alias.html#alias">alias</a></code> o un <code class="directive"><a href="../mod/mod_dir.html#directoryindex">directoryindex</a></code>), se muestra la
+      URL modificada.</dd>
+
+      <dt><code>LAST_MODIFIED</code></dt>
+      <dd>La fecha de &uacute;ltima modificaci&oacute;n del documento solicitado
+      por el usuario.</dd>
+
+      <dt><code>QUERY_STRING_UNESCAPED</code></dt>
+      <dd>Si hay una cadena de consulta presente en la petici&oacute;n del
+      documento SSI activo, esta variable contiene la cadena de
+      consulta (decodificada de %), que se <em>escapa</em> para su uso en
+      shell (los caracteres especiales como <code>&amp;</code>, etc., van
+      precedidos de barras invertidas). No se establece si no hay
+      presente una cadena de consulta. Use <code>DOCUMENT_ARGS</code>
+      si no desea el escapado de shell.</dd>
+
+      <dt><code>USER_NAME</code></dt>
+      <dd>El nombre de usuario del propietario del fichero.</dd>
+    </dl>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="substitution">Sustituci&oacute;n de variables <a title="Enlace permanente" href="#substitution" class="permalink">&para;</a></h2>
+
+    <p>La sustituci&oacute;n de variables se realiza dentro de cadenas entre comillas
+    en la mayor&iacute;a de los casos en los que pueden aparecer razonablemente como
+    argumento de una directiva SSI. Esto incluye las directivas <code>config</code>,
+    <code>exec</code>, <code>flastmod</code>, <code>fsize</code>,
+    <code>include</code>, <code>echo</code> y <code>set</code>. Si
+    <code class="directive"><a href="#ssilegacyexprparser">SSILegacyExprParser</a></code> est&aacute; activada (<code>on</code>),
+    la sustituci&oacute;n tambi&eacute;n se produce en los argumentos de los operadores
+    condicionales. Puede insertar un signo de d&oacute;lar literal en la cadena
+    escap&aacute;ndolo con una barra invertida:</p>
+
+    <div class="example"><p><code>
+      &lt;!--#set var="cur" value="\$test" --&gt;
+    </code></p></div>
+
+    <p>Si es necesario sustituir una referencia a variable en
+    mitad de una secuencia de caracteres que, de otro modo, podr&iacute;a
+    considerarse un identificador v&aacute;lido por s&iacute; misma, puede
+    eliminarse la ambig&uuml;edad encerrando la referencia entre llaves,
+    <em>al estilo</em> de la sustituci&oacute;n de shell:</p>
+
+    <div class="example"><p><code>
+      &lt;!--#set var="Zed" value="${REMOTE_HOST}_${REQUEST_METHOD}" --&gt;
+    </code></p></div>
+
+    <p>Esto har&aacute; que la variable <code>Zed</code> tome el valor
+    "<code>X_Y</code>" si <code>REMOTE_HOST</code> es
+    "<code>X</code>" y <code>REQUEST_METHOD</code> es
+    "<code>Y</code>".</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="flowctrl">Elementos de control de flujo <a title="Enlace permanente" href="#flowctrl" class="permalink">&para;</a></h2>
+    
+
+    <p>Los elementos b&aacute;sicos de control de flujo son:</p>
+
+    <div class="example"><pre class="prettyprint lang-html">&lt;!--#if expr="test_condition" --&gt;
+&lt;!--#elif expr="test_condition" --&gt;
+&lt;!--#else --&gt;
+&lt;!--#endif --&gt;</pre>
+</div>
+
+    <p>El elemento <code>if</code> funciona como una sentencia if en un
+    lenguaje de programaci&oacute;n. Se eval&uacute;a la condici&oacute;n de prueba y, si
+    el resultado es verdadero, el texto hasta el siguiente elemento
+    <code>elif</code>, <code>else</code> o <code>endif</code> se incluye en
+    el flujo de salida.</p>
+
+    <p>Las sentencias <code>elif</code> o <code>else</code> se usan
+    para colocar texto en el flujo de salida si la
+    <var>test_condition</var> original era falsa. Estos elementos son opcionales.</p>
+
+    <p>El elemento <code>endif</code> termina el elemento <code>if</code>
+    y es obligatorio.</p>
+
+    <p><var>test_condition</var> es una expresi&oacute;n booleana que sigue la
+    sintaxis de <a href="../expr.html">ap_expr</a>. La sintaxis puede cambiarse
+    para que sea compatible con Apache HTTPD 2.2.x usando la directiva
+    <code class="directive"><a href="#ssilegacyexprparser">SSILegacyExprParser</a></code>.</p>
+
+    <p>Las variables SSI establecidas con el elemento <code>var</code> se exportan
+    al entorno de la petici&oacute;n y pueden consultarse con la funci&oacute;n
+    <code>reqenv</code>. Como atajo, el nombre de funci&oacute;n
+    <code>v</code> tambi&eacute;n est&aacute; disponible dentro de <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>.</p>
+
+    <p>El siguiente ejemplo imprimir&aacute; "from local net" si la direcci&oacute;n IP del
+    cliente pertenece a la subred 10.0.0.0/8.</p>
+
+    <div class="example"><pre class="prettyprint lang-html">&lt;!--#if expr='-R "10.0.0.0/8"' --&gt;
+  from local net
+&lt;!--#else --&gt;
+  from somewhere else
+&lt;!--#endif --&gt;</pre>
+</div>
+
+    <p>El siguiente ejemplo imprimir&aacute; "foo is bar" si la variable
+    <code>foo</code> est&aacute; establecida al valor "bar".</p>
+
+    <div class="example"><pre class="prettyprint lang-html">&lt;!--#if expr='v("foo") = "bar"' --&gt;
+  foo is bar
+&lt;!--#endif --&gt;</pre>
+</div>
+
+    <div class="note"><h3>Documentaci&oacute;n de referencia</h3>
+    <p>Vea tambi&eacute;n: <a href="../expr.html">Expresiones en Apache HTTP Server</a>,
+    para una referencia completa con ejemplos. Las funciones <em>restringidas</em>
+    no est&aacute;n disponibles dentro de <code class="module"><a href="../mod/mod_include.html">mod_include</a></code></p>
+    </div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="legacyexpr">Sintaxis de expresiones heredada <a title="Enlace permanente" href="#legacyexpr" class="permalink">&para;</a></h2>
+    
+
+    <p>Esta secci&oacute;n describe la sintaxis del elemento <code>#if expr</code>
+    cuando <code class="directive"><a href="#ssilegacyexprparser">SSILegacyExprParser</a></code>
+    est&aacute; activada (<code>on</code>).</p>
+
+    <dl>
+      <dt><code><var>string</var></code></dt>
+      <dd>verdadero si <var>string</var> no est&aacute; vac&iacute;a</dd>
+
+      <dt><code><var>-A string</var></code></dt>
+      <dd><p>verdadero si la URL representada por la cadena es accesible seg&uacute;n
+      la configuraci&oacute;n, falso en caso contrario. Esto resulta &uacute;til cuando el
+      contenido de una p&aacute;gina debe ocultarse a usuarios que no est&aacute;n autorizados
+      a ver la URL, como por ejemplo un enlace a esa URL. Tenga en cuenta que
+      la URL solo se comprueba para determinar si se conceder&iacute;a el acceso, no si
+      la URL existe.</p>
+
+      <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-html">&lt;!--#if expr="-A /private" --&gt;
+  Click &lt;a href="/private"&gt;here&lt;/a&gt; to access private
+  information.
+&lt;!--#endif --&gt;</pre>
+</div>
+      </dd>
+
+      <dt><code><var>string1</var> = <var>string2</var><br>
+      <var>string1</var> == <var>string2</var><br>
+      <var>string1</var> != <var>string2</var></code></dt>
+
+      <dd><p>Compara <var>string1</var> con <var>string2</var>. Si
+      <var>string2</var> tiene la forma <code>/<var>string2</var>/</code>,
+      se trata como una expresi&oacute;n regular. Las expresiones regulares est&aacute;n
+      implementadas por el motor <a href="http://www.pcre.org">PCRE</a> y
+      tienen la misma sintaxis que las de <a href="http://www.perl.com">perl
+      5</a>. Tenga en cuenta que <code>==</code> es simplemente un alias de
+      <code>=</code> y se comporta exactamente igual.</p>
+
+      <p>Si realiza una comparaci&oacute;n positiva (<code>=</code> o <code>==</code>),
+      puede capturar partes agrupadas de la expresi&oacute;n regular. Las partes
+      capturadas se almacenan en las variables especiales <code>$1</code> ..
+      <code>$9</code>. La cadena completa coincidente con la expresi&oacute;n regular se
+      almacena en la variable especial <code>$0</code></p>
+
+      <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-html">&lt;!--#if expr="$QUERY_STRING = /^sid=([a-zA-Z0-9]+)/" --&gt;
+  &lt;!--#set var="session" value="$1" --&gt;
+&lt;!--#endif --&gt;</pre>
+</div>
+      </dd>
+
+      <dt><code><var>string1</var> &lt; <var>string2</var><br>
+       <var>string1</var> &lt;= <var>string2</var><br>
+       <var>string1</var> &gt; <var>string2</var><br>
+       <var>string1</var> &gt;= <var>string2</var></code></dt>
+
+      <dd>Compara <var>string1</var> con <var>string2</var>. Tenga en cuenta
+      que las cadenas se comparan <em>literalmente</em> (usando
+      <code>strcmp(3)</code>). Por tanto, la cadena "100" es menor que
+      "20".</dd>
+
+      <dt><code>( <var>test_condition</var> )</code></dt>
+      <dd>verdadero si <var>test_condition</var> es verdadero</dd>
+
+      <dt><code>! <var>test_condition</var></code></dt>
+      <dd>verdadero si <var>test_condition</var> es falso</dd>
+
+      <dt><code><var>test_condition1</var> &amp;&amp;
+        <var>test_condition2</var></code></dt>
+      <dd>verdadero si tanto <var>test_condition1</var> como
+      <var>test_condition2</var> son verdaderas</dd>
+
+      <dt><code><var>test_condition1</var> ||
+        <var>test_condition2</var></code></dt>
+      <dd>verdadero si <var>test_condition1</var> o
+      <var>test_condition2</var> es verdadera</dd>
+    </dl>
+
+    <p>"<code>=</code>" y "<code>!=</code>" se asocian con m&aacute;s fuerza que
+    "<code>&amp;&amp;</code>" y "<code>||</code>". "<code>!</code>" se asocia
+    con la mayor fuerza. As&iacute;, las siguientes expresiones son equivalentes:</p>
+
+    <div class="example"><pre class="prettyprint lang-html">&lt;!--#if expr="$a = test1 &amp;&amp; $b = test2" --&gt;
+&lt;!--#if expr="($a = test1) &amp;&amp; ($b = test2)" --&gt;</pre>
+</div>
+
+    <p>Los operadores booleanos <code>&amp;&amp;</code> y <code>||</code>
+    comparten la misma prioridad. As&iacute; que, si desea que un operador de este
+    tipo se asocie con m&aacute;s fuerza, debe usar par&eacute;ntesis.</p>
+
+    <p>Todo aquello que no se reconozca como una variable o un operador
+    se trata como una cadena. Las cadenas tambi&eacute;n pueden ir entre comillas:
+    <code>'string'</code>. Las cadenas sin comillas no pueden contener
+    espacios en blanco (espacios y tabuladores) porque se usan para separar
+    tokens como las variables. Si se encuentran varias cadenas consecutivas,
+    se concatenan usando espacios en blanco. As&iacute;,</p>
+
+    <div class="example"><p><code><var>string1</var>&nbsp;&nbsp;&nbsp;&nbsp;<var>string2</var></code> da como resultado <code><var>string1</var>&nbsp;<var>string2</var></code><br>
+      <br>
+      y<br>
+      <br>
+      <code>'<var>string1</var>&nbsp;&nbsp;&nbsp;&nbsp;<var>string2</var>'</code> da como resultado <code><var>string1</var>&nbsp;&nbsp;&nbsp;&nbsp;<var>string2</var></code>.</p></div>
+
+    <div class="note"><h3>Optimizaci&oacute;n de expresiones booleanas</h3>
+      <p>Si las expresiones se vuelven m&aacute;s complejas y ralentizan el
+      procesamiento de forma significativa, puede intentar optimizarlas seg&uacute;n
+      las reglas de evaluaci&oacute;n:</p>
+      <ul>
+      <li>Las expresiones se eval&uacute;an de izquierda a derecha</li>
+      <li>Los operadores booleanos binarios (<code>&amp;&amp;</code> y <code>||</code>)
+          se cortocircuitan siempre que sea posible. En conjunci&oacute;n con la regla
+          anterior, esto significa que <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> eval&uacute;a primero
+          la expresi&oacute;n de la izquierda. Si el resultado de la izquierda es
+          suficiente para determinar el resultado final, el procesamiento se
+          detiene ah&iacute;. En caso contrario, eval&uacute;a el lado derecho y calcula el
+          resultado final a partir de los resultados de ambos lados.</li>
+      <li>La evaluaci&oacute;n en cortocircuito se desactiva mientras queden
+          expresiones regulares por procesar. Estas deben evaluarse para
+          rellenar las variables de referencia inversa (<code>$1</code> ..
+          <code>$9</code>).</li>
+      </ul>
+      <p>Si quiere ver c&oacute;mo se trata una expresi&oacute;n en particular, puede
+      recompilar <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> usando la opci&oacute;n del compilador
+      <code>-DDEBUG_INCLUDE</code>. Esto inserta, para cada expresi&oacute;n analizada,
+      informaci&oacute;n del tokenizador, el &aacute;rbol de an&aacute;lisis sint&aacute;ctico y c&oacute;mo se
+      eval&uacute;a, en la salida que se env&iacute;a al cliente.</p>
+    </div>
+
+    <div class="note"><h3>Escapar barras en cadenas de expresi&oacute;n regular</h3>
+     <p>Todas las barras que no est&eacute;n destinadas a actuar como delimitadores en
+     su expresi&oacute;n regular deben escaparse. Esto es as&iacute; independientemente de su
+     significado para el motor de expresiones regulares.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssiendtag">Directiva <span id="SSIEndTag">SSIEndTag</span> <a title="Enlace permanente" href="#ssiendtag" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cadena que termina un elemento include</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSIEndTag <var>tag</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSIEndTag "--&gt;"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+    <p>Esta directiva cambia la cadena que <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>
+    busca para marcar el final de un elemento include.</p>
+
+    <pre class="prettyprint lang-config">SSIEndTag "%&gt;"</pre>
+
+
+    <div class="warning">
+    El valor no puede incluir ning&uacute;n espacio en blanco.
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#ssistarttag">SSIStartTag</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssierrormsg">Directiva <span id="SSIErrorMsg">SSIErrorMsg</span> <a title="Enlace permanente" href="#ssierrormsg" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Mensaje de error que se muestra cuando se produce un error de SSI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSIErrorMsg <var>message</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSIErrorMsg "[an error occurred while processing this
+directive]"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+    <p>La directiva <code class="directive">SSIErrorMsg</code> cambia el mensaje de
+    error que se muestra cuando <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> encuentra un
+    error. Para servidores en producci&oacute;n, puede considerar cambiar el mensaje
+    de error por defecto a <code>"&lt;!-- Error --&gt;"</code> para que
+    el mensaje no se muestre al usuario.</p>
+
+    <p>Esta directiva tiene el mismo efecto que el elemento <code>&lt;!--#config
+    errmsg=<var>message</var> --&gt;</code>.</p>
+
+    <pre class="prettyprint lang-config">SSIErrorMsg "&lt;!-- Error --&gt;"</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssietag">Directiva <span id="SSIETag">SSIETag</span> <a title="Enlace permanente" href="#ssietag" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si el servidor genera ETags.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSIETag on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSIETag off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Limit</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+      <p>En circunstancias normales, un fichero filtrado por <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>
+        puede contener elementos que se generan de forma din&aacute;mica, o que pueden
+        haber cambiado de forma independiente al fichero original. Como resultado, por defecto
+        se solicita al servidor que no genere una cabecera <code>ETag</code> para la
+        respuesta, a&ntilde;adiendo <code>no-etag</code> a las notas de la petici&oacute;n.</p>
+
+      <p>La directiva <code class="directive">SSIETag</code> suprime este
+        comportamiento, y permite que el servidor genere una cabecera <code>ETag</code>.
+        Esto puede usarse para habilitar el cacheo de la salida. Tenga en cuenta que un servidor
+        de backend o un generador de contenido din&aacute;mico puede generar su propio ETag, ignorando
+        <code>no-etag</code>, y este ETag ser&aacute; transmitido por
+        <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> independientemente del valor de este ajuste.
+        <code class="directive">SSIETag</code> puede tomar los siguientes valores:</p>
+
+      <dl>
+
+        <dt><code>off</code></dt>
+        <dd>Se a&ntilde;adir&aacute; <code>no-etag</code> a las notas de la petici&oacute;n, y se
+          solicitar&aacute; al servidor que no genere un ETag. Cuando un servidor ignore el valor de
+          <code>no-etag</code> y genere un ETag de todos modos, dicho ETag se
+          respetar&aacute;.</dd>
+
+        <dt><code>on</code></dt>
+        <dd>Se respetar&aacute;n los ETags existentes, y los ETags generados por el servidor se
+          transmitir&aacute;n en la respuesta.</dd>
+
+      </dl>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssilastmodified">Directiva <span id="SSILastModified">SSILastModified</span> <a title="Enlace permanente" href="#ssilastmodified" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si el servidor genera cabeceras
+<code>Last-Modified</code>.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSILastModified on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSILastModified off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Limit</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+      <p>En circunstancias normales, un fichero filtrado por <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>
+        puede contener elementos que se generan de forma din&aacute;mica, o que pueden
+        haber cambiado de forma independiente al fichero original. Como resultado, por defecto
+        la cabecera <code>Last-Modified</code> se elimina de la respuesta.</p>
+
+      <p>La directiva <code class="directive">SSILastModified</code> anula este
+        comportamiento, y permite que se respete la cabecera <code>Last-Modified</code>
+        si ya est&aacute; presente, o que se establezca si la cabecera no est&aacute; ya presente. Esto puede
+        usarse para habilitar el cacheo de la salida. <code class="directive">SSILastModified</code>
+        puede tomar los siguientes valores:</p>
+
+      <dl>
+
+        <dt><code>off</code></dt>
+        <dd>La cabecera <code>Last-Modified</code> se eliminar&aacute; de las respuestas,
+          salvo que la directiva <code class="directive"><a href="#xbithack">XBitHack</a></code>
+          est&eacute; establecida a <code>full</code> como se describe m&aacute;s abajo.</dd>
+
+        <dt><code>on</code></dt>
+        <dd>La cabecera <code>Last-Modified</code> se respetar&aacute; si ya est&aacute;
+          presente en una respuesta, y se a&ntilde;adir&aacute; a la respuesta si la respuesta es un
+          fichero y falta la cabecera. La directiva
+          <code class="directive">SSILastModified</code>
+          tiene prioridad sobre <code class="directive"><a href="#xbithack">XBitHack</a></code>.</dd>
+
+      </dl>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssilegacyexprparser">Directiva <span id="SSILegacyExprParser">SSILegacyExprParser</span> <a title="Enlace permanente" href="#ssilegacyexprparser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el modo de compatibilidad para expresiones condicionales.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSILegacyExprParser on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSILegacyExprParser off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Limit</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.3.13 y posteriores.</td></tr>
+</table>
+    <p>A partir de la versi&oacute;n 2.3.13, <code class="module"><a href="../mod/mod_include.html">mod_include</a></code> ha pasado a usar
+    la nueva sintaxis <a href="../expr.html">ap_expr</a> para las expresiones condicionales
+    en los elementos de control de flujo <code>#if</code>. Esta directiva permite
+    cambiar a la <a href="#legacyexpr">sintaxis antigua</a>, compatible
+    con la versi&oacute;n 2.2.x de Apache HTTPD y anteriores.
+    </p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssistarttag">Directiva <span id="SSIStartTag">SSIStartTag</span> <a title="Enlace permanente" href="#ssistarttag" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cadena que inicia un elemento include</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSIStartTag <var>tag</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSIStartTag "&lt;!--#"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+    <p>Esta directiva cambia la cadena que <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>
+    busca para marcar un elemento include que debe procesarse.</p>
+
+    <p>Puede querer usar esta opci&oacute;n si tiene 2 servidores analizando la
+    salida de un fichero, procesando cada uno comandos distintos (posiblemente en
+    momentos distintos).</p>
+
+    <pre class="prettyprint lang-config">SSIStartTag "&lt;%"
+SSIEndTag   "%&gt;"</pre>
+
+
+    <div class="warning">
+    El valor no puede incluir ning&uacute;n espacio en blanco.
+    </div>
+
+    <p>El ejemplo anterior, que adem&aacute;s especifica un
+    <code class="directive"><a href="#ssiendtag">SSIEndTag</a></code> correspondiente,
+    le permitir&aacute; usar directivas SSI como se muestra en el
+    ejemplo siguiente:</p>
+
+    <div class="example"><h3>Directivas SSI con tags de inicio y fin alternativos</h3><p><code>
+      &lt;%printenv %&gt;
+    </code></p></div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#ssiendtag">SSIEndTag</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssitimeformat">Directiva <span id="SSITimeFormat">SSITimeFormat</span> <a title="Enlace permanente" href="#ssitimeformat" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el formato en el que se muestran las cadenas de
+fecha</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSITimeFormat <var>formatstring</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSITimeFormat "%A, %d-%b-%Y %H:%M:%S %Z"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+<p>Esta directiva cambia el formato en el que se muestran las cadenas de fecha
+    al mostrar con echo las variables de entorno <code>DATE</code>. La
+    <var>formatstring</var> es como en <code>strftime(3)</code> de la
+    biblioteca est&aacute;ndar de C.</p>
+
+    <p>Esta directiva tiene el mismo efecto que el elemento <code>&lt;!--#config
+    timefmt=<var>formatstring</var> --&gt;</code>.</p>
+
+    <pre class="prettyprint lang-config">SSITimeFormat "%R, %B %d, %Y"</pre>
+
+
+    <p>La directiva anterior har&iacute;a que las horas se mostraran con el
+    formato "22:26, June 14, 2002".</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ssiundefinedecho">Directiva <span id="SSIUndefinedEcho">SSIUndefinedEcho</span> <a title="Enlace permanente" href="#ssiundefinedecho" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cadena que se muestra cuando se ejecuta echo sobre una variable no definida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SSIUndefinedEcho <var>string</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SSIUndefinedEcho "(none)"</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+    <p>Esta directiva cambia la cadena que <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>
+    muestra cuando una variable no est&aacute; establecida y se "muestra con echo".</p>
+
+    <pre class="prettyprint lang-config">SSIUndefinedEcho "&lt;!-- undef --&gt;"</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="xbithack">Directiva <span id="XBitHack">XBitHack</span> <a title="Enlace permanente" href="#xbithack" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Analiza las directivas SSI en ficheros con el bit de ejecuci&oacute;n
+activado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>XBitHack on|off|full</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>XBitHack off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Options</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_include</td></tr>
+</table>
+    <p>La directiva <code class="directive">XBitHack</code> controla el an&aacute;lisis
+    de los documentos html ordinarios. Esta directiva solo afecta a los ficheros
+    asociados con el <a class="glossarylink" href="../glossary.html#mime-type" title="ver glosario">MIME-type</a> <code>text/html</code>. <code class="directive">XBitHack</code> puede tomar los siguientes valores:</p>
+
+    <dl>
+      <dt><code>off</code></dt>
+      <dd>Ning&uacute;n tratamiento especial para ficheros ejecutables.</dd>
+
+      <dt><code>on</code></dt>
+      <dd>Cualquier fichero <code>text/html</code> que tenga activado el bit
+      de ejecuci&oacute;n de usuario se tratar&aacute; como un documento html analizado por el
+      servidor.</dd>
+
+      <dt><code>full</code></dt>
+      <dd>Como <code>on</code>, pero adem&aacute;s comprueba el bit de ejecuci&oacute;n de
+      grupo. Si est&aacute; activado, se establece la fecha <code>Last-modified</code>
+      del fichero devuelto como la fecha de &uacute;ltima modificaci&oacute;n del fichero. Si
+      no est&aacute; activado, no se env&iacute;a ninguna fecha de &uacute;ltima modificaci&oacute;n. Activar
+      este bit permite a los clientes y proxies cachear el resultado de
+      la petici&oacute;n.
+
+      <div class="note"><h3>Nota</h3>
+      <p>No deber&iacute;a usar la opci&oacute;n full a menos que se asegure de que el bit de
+      ejecuci&oacute;n de grupo est&aacute; desactivado en todos los scripts SSI que puedan
+      hacer <code>#include</code> de un CGI o que, de cualquier otro modo, produzcan
+      una salida distinta en cada petici&oacute;n (o que puedan cambiar en peticiones
+      posteriores).</p>
+
+      <p>La directiva <code class="directive"><a href="#ssilastmodified">SSILastModified</a></code>
+      tiene prioridad sobre la directiva
+      <code class="directive">XBitHack</code> cuando
+      <code class="directive"><a href="#ssilastmodified">SSILastModified</a></code> est&aacute; establecida a
+      <code>on</code>.</p>
+      </div>
+
+      </dd>
+    </dl>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_include.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_include.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_include.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_include.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

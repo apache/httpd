@@ -1,0 +1,832 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_ldap - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_ldap</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_ldap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_ldap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_ldap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Servicios de agrupaci&oacute;n de conexiones LDAP y cach&eacute; de
+resultados para uso de otros m&oacute;dulos LDAP</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>ldap_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>util_ldap.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo se cre&oacute; para mejorar el rendimiento de los
+    sitios web que dependen de conexiones de backend a servidores LDAP. Adem&aacute;s
+    de las funciones proporcionadas por las bibliotecas LDAP est&aacute;ndar, este
+    m&oacute;dulo a&ntilde;ade un pool de conexiones LDAP y una cach&eacute; LDAP en memoria
+    compartida.</p>
+
+    <p>Para activar este m&oacute;dulo, el soporte LDAP debe estar compilado
+    en apr-util. Esto se consigue a&ntilde;adiendo el flag
+    <code>--with-ldap</code> al script <code class="program"><a href="../programs/configure.html">configure</a></code> al
+    compilar Apache.</p>
+
+    <p>El soporte SSL/TLS depende de qu&eacute; toolkit LDAP est&eacute;
+    enlazado a <a class="glossarylink" href="../glossary.html#apr" title="ver glosario">APR</a>. En el momento de escribir esto, APR-util soporta:
+    <a href="http://www.openldap.org/">OpenLDAP SDK</a> (2.x o posterior),
+    <a href="https://wiki.mozilla.org/LDAP_C_SDK">Mozilla LDAP SDK</a>, el SDK LDAP nativo de Solaris (basado en Mozilla) o el
+    SDK LDAP nativo de Microsoft. Consulte el sitio web de
+    <a href="http://apr.apache.org">APR</a> para m&aacute;s detalles.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#exampleconfig">Ejemplo de configuraci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#pool">Pool de conexiones LDAP</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cache">Cach&eacute; de LDAP</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#usingssltls">Usar SSL/TLS</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#settingcerts">Certificados SSL/TLS</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#ldapcacheentries">LDAPCacheEntries</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapcachettl">LDAPCacheTTL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapconnectionpoolttl">LDAPConnectionPoolTTL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapconnectiontimeout">LDAPConnectionTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldaplibrarydebug">LDAPLibraryDebug</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapopcacheentries">LDAPOpCacheEntries</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapopcachettl">LDAPOpCacheTTL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapreferralhoplimit">LDAPReferralHopLimit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapreferrals">LDAPReferrals</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapretries">LDAPRetries</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapretrydelay">LDAPRetryDelay</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapsharedcachefile">LDAPSharedCacheFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapsharedcachesize">LDAPSharedCacheSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldaptimeout">LDAPTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldaptrustedclientcert">LDAPTrustedClientCert</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldaptrustedmode">LDAPTrustedMode</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ldapverifyservercert">LDAPVerifyServerCert</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_ldap">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_ldap">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="exampleconfig">Ejemplo de configuraci&oacute;n <a title="Enlace permanente" href="#exampleconfig" class="permalink">&para;</a></h2>
+    <p>A continuaci&oacute;n se muestra un ejemplo de configuraci&oacute;n que usa
+    <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> para aumentar el rendimiento de la autenticaci&oacute;n
+    HTTP Basic proporcionada por <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>.</p>
+
+    <pre class="prettyprint lang-config"># Activa el pool de conexiones LDAP y la cach&eacute; en
+# memoria compartida. Activa el manejador de estado de
+# la cach&eacute; LDAP. Requiere que mod_ldap y mod_authnz_ldap
+# est&eacute;n cargados. Cambie "yourdomain.example.com" para
+# que coincida con su dominio.
+
+LDAPSharedCacheSize 500000
+LDAPCacheEntries 1024
+LDAPCacheTTL 600
+LDAPOpCacheEntries 1024
+LDAPOpCacheTTL 600
+
+&lt;Location "/ldap-status"&gt;
+    SetHandler ldap-status
+
+    Require host yourdomain.example.com
+
+    Satisfy any
+    AuthType Basic
+    AuthName "LDAP Protected"
+    AuthBasicProvider ldap
+    AuthLDAPURL ldap://127.0.0.1/dc=example,dc=com?uid?one
+    Require valid-user
+&lt;/Location&gt;</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="pool">Pool de conexiones LDAP <a title="Enlace permanente" href="#pool" class="permalink">&para;</a></h2>
+
+    <p>Las conexiones LDAP se agrupan de petici&oacute;n a petici&oacute;n. Esto
+    permite que el servidor LDAP permanezca conectado y listo para
+    la siguiente petici&oacute;n, sin necesidad de desvincular/conectar/revincular.
+    Las ventajas de rendimiento son similares al efecto de los keepalives
+    de HTTP.</p>
+
+    <p>En un servidor con mucha carga es posible que varias peticiones intenten
+    acceder simult&aacute;neamente a la misma conexi&oacute;n al servidor LDAP.
+    Cuando una conexi&oacute;n LDAP est&aacute; en uso, Apache crear&aacute; una nueva
+    conexi&oacute;n junto a la original. Esto garantiza que el
+    pool de conexiones no se convierta en un cuello de botella.</p>
+
+    <p>No es necesario activar manualmente la agrupaci&oacute;n de conexiones en
+    la configuraci&oacute;n de Apache. Cualquier m&oacute;dulo que use este m&oacute;dulo para
+    acceder a servicios LDAP compartir&aacute; el pool de conexiones.</p>
+
+    <p>Las conexiones LDAP pueden hacer un seguimiento de las credenciales
+    de cliente LDAP usadas al vincularse a un servidor LDAP. Estas
+    credenciales se pueden proporcionar a servidores LDAP que no
+    permitan vinculaciones an&oacute;nimas durante el seguimiento de referencias (referrals). Para
+    controlar esta caracter&iacute;stica, consulte las directivas
+    <code class="directive"><a href="#ldapreferrals">LDAPReferrals</a></code> y
+    <code class="directive"><a href="#ldapreferralhoplimit">LDAPReferralHopLimit</a></code>.
+    Por defecto, esta caracter&iacute;stica est&aacute; activada.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="cache">Cach&eacute; de LDAP <a title="Enlace permanente" href="#cache" class="permalink">&para;</a></h2>
+
+    <p>Para mejorar el rendimiento, <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> usa una estrategia
+    de cach&eacute; agresiva para minimizar el n&uacute;mero de veces que hay que
+    contactar con el servidor LDAP. El uso de cach&eacute; puede f&aacute;cilmente duplicar o triplicar
+    el rendimiento de Apache cuando sirve p&aacute;ginas protegidas
+    con <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>. Adem&aacute;s, la carga en el servidor LDAP
+    se reducir&aacute; de forma significativa.</p>
+
+    <p><code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> soporta dos tipos de cach&eacute; LDAP durante
+    la fase de b&uacute;squeda/vinculaci&oacute;n con una <em>cach&eacute; de b&uacute;squeda/vinculaci&oacute;n</em> y
+    durante la fase de comparaci&oacute;n con dos <em>cach&eacute;s de
+    operaci&oacute;n</em>. Cada URL LDAP usada por el servidor tiene
+    su propio conjunto de estas tres cach&eacute;s.</p>
+
+    <h3 id="search-bind">La cach&eacute; de b&uacute;squeda/vinculaci&oacute;n</h3>
+      <p>El proceso de hacer una b&uacute;squeda y despu&eacute;s una vinculaci&oacute;n es el
+      aspecto m&aacute;s costoso en tiempo de las operaciones LDAP, especialmente si
+      el directorio es grande. La cach&eacute; de b&uacute;squeda/vinculaci&oacute;n se usa para
+      cachear todas las b&uacute;squedas que resultaron en vinculaciones exitosas.
+      Los resultados negativos (<em>es decir</em>, b&uacute;squedas sin &eacute;xito, o b&uacute;squedas
+      que no resultaron en una vinculaci&oacute;n exitosa) no se cachean.
+      La raz&oacute;n de esta decisi&oacute;n es que las conexiones con
+      credenciales no v&aacute;lidas son solo un peque&ntilde;o porcentaje del total
+      de conexiones, por lo que al no cachear las credenciales
+      no v&aacute;lidas, se reduce el tama&ntilde;o de la cach&eacute;.</p>
+
+      <p><code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> guarda en la cach&eacute; el nombre de usuario, el DN
+      obtenido, la contrase&ntilde;a usada para la vinculaci&oacute;n y el momento de la
+      vinculaci&oacute;n. Cada vez que se inicia una nueva conexi&oacute;n con el
+      mismo nombre de usuario, <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> compara la contrase&ntilde;a
+      de la nueva conexi&oacute;n con la contrase&ntilde;a que hay en la cach&eacute;. Si las
+      contrase&ntilde;as coinciden, y si la entrada cacheada no es demasiado antigua,
+      <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> omite la fase de b&uacute;squeda/vinculaci&oacute;n.</p>
+
+      <p>La cach&eacute; de b&uacute;squeda y vinculaci&oacute;n se controla con las directivas
+      <code class="directive"><a href="#ldapcacheentries">LDAPCacheEntries</a></code> y <code class="directive"><a href="#ldapcachettl">LDAPCacheTTL</a></code>.</p>
+    
+
+    <h3 id="opcaches">Cach&eacute;s de operaci&oacute;n</h3>
+      <p>Durante las funciones de comparaci&oacute;n de atributos y de nombres
+      distinguidos, <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> usa dos cach&eacute;s de operaci&oacute;n
+      para cachear las comparaciones. La primera cach&eacute; de comparaci&oacute;n se
+      usa para cachear los resultados de las comparaciones hechas para comprobar
+      la pertenencia a grupos LDAP. La segunda cach&eacute; de comparaci&oacute;n se usa para
+      cachear los resultados de las comparaciones hechas entre nombres
+      distinguidos.</p>
+
+      <p>Tenga en cuenta que, cuando se comprueba la pertenencia a un grupo, los resultados
+      de cualquier comparaci&oacute;n de subgrupo se cachean para acelerar futuras comparaciones de subgrupos.</p>
+
+      <p>El comportamiento de ambas cach&eacute;s se controla con
+      las directivas <code class="directive"><a href="#ldapopcacheentries">LDAPOpCacheEntries</a></code>
+      y <code class="directive"><a href="#ldapopcachettl">LDAPOpCacheTTL</a></code>.</p>
+    
+
+    <h3 id="monitoring">Monitorizar la cach&eacute;</h3>
+      <p><code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> tiene un manejador de contenido que permite
+      a los administradores monitorizar el rendimiento de la cach&eacute;. El nombre
+      del manejador de contenido es <code>ldap-status</code>, as&iacute; que las
+      siguientes directivas podr&iacute;an usarse para acceder a la
+      informaci&oacute;n de cach&eacute; de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>:</p>
+
+      <pre class="prettyprint lang-config">&lt;Location "/server/cache-info"&gt;
+    SetHandler ldap-status
+&lt;/Location&gt;</pre>
+
+
+      <p>Al acceder a la URL <code>http://servername/cache-info</code>,
+      el administrador puede obtener un informe de estado de cada cach&eacute; usada
+      por <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>. Tenga en cuenta que si Apache no
+      soporta memoria compartida, cada instancia de <code class="program"><a href="../programs/httpd.html">httpd</a></code> tiene
+      su propia cach&eacute;, por lo que al recargar la URL se obtendr&aacute; informaci&oacute;n
+      diferente cada vez, dependiendo de qu&eacute; instancia de <code class="program"><a href="../programs/httpd.html">httpd</a></code>
+      procese la petici&oacute;n.</p>
+    
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usingssltls">Usar SSL/TLS <a title="Enlace permanente" href="#usingssltls" class="permalink">&para;</a></h2>
+
+    <p>La posibilidad de crear conexiones SSL y TLS a un servidor LDAP
+    se define mediante las directivas
+    <code class="directive"><a href="#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></code>,
+    <code class="directive"><a href="#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>
+     y <code class="directive"><a href="#ldaptrustedmode">LDAPTrustedMode</a></code>.
+    Estas directivas especifican la CA y los certificados de cliente opcionales a usar,
+    as&iacute; como el tipo de cifrado a usar en la conexi&oacute;n (ninguno, SSL o
+    TLS/STARTTLS).</p>
+
+    <pre class="prettyprint lang-config"># Establece una conexi&oacute;n SSL LDAP en el puerto 636. Requiere que
+# mod_ldap y mod_authnz_ldap est&eacute;n cargados. Cambie
+# "yourdomain.example.com" para que coincida con su dominio.
+
+LDAPTrustedGlobalCert CA_DER /certs/certfile.der
+
+&lt;Location "/protected"&gt;
+    AuthType Basic
+    AuthName "LDAP Protected"
+    AuthBasicProvider ldap
+    AuthLDAPURL ldaps://127.0.0.1/dc=example,dc=com?uid?one
+    Require valid-user
+&lt;/Location&gt;</pre>
+
+
+    <pre class="prettyprint lang-config"># Establece una conexi&oacute;n TLS LDAP en el puerto 389. Requiere que
+# mod_ldap y mod_authnz_ldap est&eacute;n cargados. Cambie
+# "yourdomain.example.com" para que coincida con su dominio.
+
+LDAPTrustedGlobalCert CA_DER /certs/certfile.der
+
+&lt;Location "/protected"&gt;
+    AuthType Basic
+    AuthName "LDAP Protected"
+    AuthBasicProvider ldap
+    AuthLDAPURL ldap://127.0.0.1/dc=example,dc=com?uid?one TLS
+    Require valid-user
+&lt;/Location&gt;</pre>
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="settingcerts">Certificados SSL/TLS <a title="Enlace permanente" href="#settingcerts" class="permalink">&para;</a></h2>
+
+    <p>Los distintos SDKs de LDAP tienen m&eacute;todos muy diferentes de establecer
+    y gestionar tanto los certificados de CA como los de cliente.</p>
+
+    <p>Si va a usar SSL o TLS, lea esta secci&oacute;n CON ATENCI&Oacute;N para
+    entender las diferencias entre las configuraciones de los distintos
+    toolkits LDAP soportados.</p>
+
+    <h3 id="settingcerts-netscape">SDK de Netscape/Mozilla/iPlanet</h3>
+        <p>Los certificados de CA se especifican dentro de un archivo llamado cert7.db.
+        El SDK no hablar&aacute; con ning&uacute;n servidor LDAP cuyo certificado no
+        est&eacute; firmado por una CA especificada en ese archivo. Si
+        se requieren certificados de cliente, se puede especificar un archivo key3.db
+        opcional con una contrase&ntilde;a opcional. El archivo secmod se puede
+        especificar si es necesario. Estos archivos est&aacute;n en el mismo formato
+        usado por los navegadores Netscape Communicator o Mozilla. La forma m&aacute;s
+        f&aacute;cil de obtener estos archivos es extraerlos de su instalaci&oacute;n del
+        navegador.</p>
+
+        <p>Los certificados de cliente se especifican por conexi&oacute;n usando la
+        directiva <code class="directive"><a href="#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>
+        haciendo referencia al "nickname" del certificado. Se puede
+        especificar una contrase&ntilde;a opcional para desbloquear la clave privada del
+        certificado.</p>
+
+        <p>El SDK solo soporta SSL. Un intento de usar STARTTLS provocar&aacute;
+        un error al intentar contactar con el servidor LDAP en
+        tiempo de ejecuci&oacute;n.</p>
+
+        <pre class="prettyprint lang-config"># Especifica un archivo de certificado de CA de Netscape
+LDAPTrustedGlobalCert CA_CERT7_DB /certs/cert7.db
+# Especifica un archivo key3.db opcional para soporte de certificado de cliente
+LDAPTrustedGlobalCert CERT_KEY3_DB /certs/key3.db
+# Especifica el archivo secmod si es necesario
+LDAPTrustedGlobalCert CA_SECMOD /certs/secmod
+&lt;Location "/protected"&gt;
+    AuthType Basic
+    AuthName "LDAP Protected"
+    AuthBasicProvider ldap
+    LDAPTrustedClientCert CERT_NICKNAME &lt;nickname&gt; [password]
+    AuthLDAPURL ldaps://127.0.0.1/dc=example,dc=com?uid?one
+    Require valid-user
+&lt;/Location&gt;</pre>
+
+
+    
+
+    <h3 id="settingcerts-openldap">SDK de OpenLDAP</h3>
+
+        <p>Debe especificarse uno o m&aacute;s certificados de CA para que el SDK
+        de OpenLDAP funcione correctamente. Estos certificados pueden especificarse
+        como archivos binarios DER o codificados en Base64 (PEM).</p>
+
+        <p>Tanto los certificados de CA como los de cliente pueden especificarse
+        de forma global (<code class="directive"><a href="#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></code>) o
+        por conexi&oacute;n (<code class="directive"><a href="#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>).
+        Cuando se especifica cualquier configuraci&oacute;n por conexi&oacute;n, la configuraci&oacute;n
+        global queda sustituida.</p>
+
+        <p>La documentaci&oacute;n del SDK afirma soportar tanto SSL como
+        STARTTLS, sin embargo STARTTLS no parece funcionar en todas las versiones
+        del SDK. El modo SSL/TLS se puede establecer usando el
+        par&aacute;metro LDAPTrustedMode. Si se especifica una URL ldaps://,
+        se fuerza el modo SSL. La documentaci&oacute;n de OpenLDAP se&ntilde;ala que el soporte
+        SSL (ldaps://) se ha declarado obsoleto en favor de TLS,
+        aunque la funcionalidad SSL todav&iacute;a funciona.</p>
+
+        <pre class="prettyprint lang-config"># Especifica dos archivos de certificado de CA
+LDAPTrustedGlobalCert CA_DER /certs/cacert1.der
+LDAPTrustedGlobalCert CA_BASE64 /certs/cacert2.pem
+&lt;Location "/protected"&gt;
+    AuthType Basic
+    AuthName "LDAP Protected"
+    AuthBasicProvider ldap
+    LDAPTrustedClientCert CERT_BASE64 /certs/cert1.pem
+    LDAPTrustedClientCert KEY_BASE64 /certs/key1.pem
+    # Certificados de CA reespecificados debido a certificados de cliente por directorio
+    LDAPTrustedClientCert CA_DER /certs/cacert1.der
+    LDAPTrustedClientCert CA_BASE64 /certs/cacert2.pem
+    AuthLDAPURL ldaps://127.0.0.1/dc=example,dc=com?uid?one
+    Require valid-user
+&lt;/Location&gt;</pre>
+
+
+    
+
+    <h3 id="settingcerts-solaris">SDK de Solaris</h3>
+
+        <p>SSL/TLS para las bibliotecas LDAP nativas de Solaris todav&iacute;a no
+        est&aacute; soportado. Si lo necesita, instale y use las bibliotecas
+        de OpenLDAP en su lugar.</p>
+
+    
+
+    <h3 id="settingcerts-microsoft">SDK de Microsoft</h3>
+
+        <p>La configuraci&oacute;n de certificados SSL/TLS para las bibliotecas LDAP
+        nativas de Microsoft se hace dentro del registro del sistema, y no se
+        requieren directivas de configuraci&oacute;n.</p>
+
+        <p>Tanto SSL como TLS est&aacute;n soportados usando el formato de URL
+        ldaps://, o usando la directiva <code class="directive"><a href="#ldaptrustedmode">LDAPTrustedMode</a></code> correspondiente.</p>
+
+        <p>Nota: El estado del soporte para certificados de cliente todav&iacute;a no se
+        conoce para este toolkit.</p>
+
+    
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapcacheentries">Directiva <span id="LDAPCacheEntries">LDAPCacheEntries</span> <a title="Enlace permanente" href="#ldapcacheentries" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de entradas en la cach&eacute; LDAP primaria</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPCacheEntries <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPCacheEntries 1024</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica el tama&ntilde;o m&aacute;ximo de la cach&eacute; LDAP primaria. Esta
+    cach&eacute; contiene las b&uacute;squedas/vinculaciones exitosas. Establ&eacute;zcalo en 0 para desactivar
+    el cach&eacute; de b&uacute;squeda/vinculaci&oacute;n. El tama&ntilde;o por defecto es 1024 b&uacute;squedas
+    cacheadas.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapcachettl">Directiva <span id="LDAPCacheTTL">LDAPCacheTTL</span> <a title="Enlace permanente" href="#ldapcachettl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo durante el que los elementos cacheados permanecen v&aacute;lidos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPCacheTTL <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPCacheTTL 600</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica el tiempo (en segundos) durante el que un elemento en la
+    cach&eacute; de b&uacute;squeda/vinculaci&oacute;n permanece v&aacute;lido. El valor por defecto es 600 segundos (10
+    minutos).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapconnectionpoolttl">Directiva <span id="LDAPConnectionPoolTTL">LDAPConnectionPoolTTL</span> <a title="Enlace permanente" href="#ldapconnectionpoolttl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Descarta las conexiones de backend que han permanecido en el pool de conexiones demasiado tiempo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPConnectionPoolTTL <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPConnectionPoolTTL -1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Apache HTTP Server 2.3.12 y posteriores</td></tr>
+</table>
+    <p>Especifica la antig&uuml;edad m&aacute;xima, en segundos, que una conexi&oacute;n LDAP en el pool puede permanecer inactiva
+    y seguir estando disponible para su uso. Las conexiones se depuran cuando se necesitan de nuevo,
+    no de forma as&iacute;ncrona.</p>
+
+    <p>Un valor de 0 hace que las conexiones nunca se guarden en el pool de
+    conexiones de backend. El valor por defecto de -1, y cualquier otro valor negativo,
+    permite reutilizar conexiones de cualquier antig&uuml;edad.</p>
+
+    <p>Por motivos de rendimiento, el tiempo de referencia usado por esta directiva se
+    basa en el momento en que la conexi&oacute;n LDAP se devuelve al pool, no en el momento
+    de la &uacute;ltima operaci&oacute;n de E/S exitosa con el servidor LDAP.  </p>
+
+    <p>Desde la versi&oacute;n 2.4.10, se han puesto en marcha nuevas medidas para evitar que el tiempo
+    de referencia se infle por aciertos de cach&eacute; o peticiones lentas. En primer lugar, el tiempo
+    de referencia no se actualiza si no se necesit&oacute; ninguna conexi&oacute;n LDAP de backend. En segundo lugar,
+    el tiempo de referencia usa el momento en que se recibi&oacute; la petici&oacute;n HTTP en lugar
+    del momento en que se completa la petici&oacute;n.</p>
+
+    <div class="note"><p>Este tiempo de espera usa por defecto segundos como unidad, pero acepta
+    sufijos para milisegundos (ms), minutos (min) y horas (h).
+    </p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapconnectiontimeout">Directiva <span id="LDAPConnectionTimeout">LDAPConnectionTimeout</span> <a title="Enlace permanente" href="#ldapconnectiontimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica el tiempo de espera de la conexi&oacute;n del socket, en segundos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPConnectionTimeout <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Esta directiva configura la opci&oacute;n LDAP_OPT_NETWORK_TIMEOUT (o LDAP_OPT_CONNECT_TIMEOUT)
+    en la biblioteca cliente LDAP subyacente, cuando est&aacute; disponible. Este valor
+    normalmente controla cu&aacute;nto tiempo esperar&aacute; la biblioteca cliente LDAP a que se complete la
+    conexi&oacute;n TCP con el servidor LDAP.</p>
+
+    <p> Si una conexi&oacute;n no tiene &eacute;xito dentro del periodo de tiempo de espera, se devolver&aacute;
+    un error, o la biblioteca cliente LDAP intentar&aacute; conectarse a un servidor LDAP
+    secundario si se ha especificado uno (mediante una lista de nombres de host separados por
+    espacios en <code class="directive"><a href="../mod/mod_authnz_ldap.html#authldapurl">AuthLDAPURL</a></code>).</p>
+
+    <p>El valor por defecto es 10 segundos, si la biblioteca cliente LDAP enlazada con el
+    servidor soporta la opci&oacute;n LDAP_OPT_NETWORK_TIMEOUT.</p>
+
+    <div class="note">LDAPConnectionTimeout solo est&aacute; disponible cuando la biblioteca cliente LDAP enlazada
+    con el servidor soporta la opci&oacute;n LDAP_OPT_NETWORK_TIMEOUT
+    (o LDAP_OPT_CONNECT_TIMEOUT), y el comportamiento final est&aacute;
+    dictado enteramente por la biblioteca cliente LDAP.
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldaplibrarydebug">Directiva <span id="LDAPLibraryDebug">LDAPLibraryDebug</span> <a title="Enlace permanente" href="#ldaplibrarydebug" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la depuraci&oacute;n en el SDK de LDAP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPLibraryDebug <var>7</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>desactivado</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Activa opciones de depuraci&oacute;n LDAP espec&iacute;ficas del SDK que generalmente hacen que el SDK
+    de LDAP registre informaci&oacute;n de traza detallada en el log de errores principal de Apache.
+    Los mensajes de traza del SDK de LDAP proporcionan detalles exhaustivos que
+    pueden ser &uacute;tiles al depurar problemas de conectividad con los servidores LDAP de backend</p>
+
+    <p>Esta opci&oacute;n solo se puede configurar cuando Apache HTTP Server est&aacute; enlazado con
+    un SDK de LDAP que implemente <code>LDAP_OPT_DEBUG</code> o
+    <code>LDAP_OPT_DEBUG_LEVEL</code>, como OpenLDAP (un valor de 7 es detallado)
+    o Tivoli Directory Server (un valor de 65535 es detallado).</p>
+
+    <div class="warning">
+    <p>Es probable que la informaci&oacute;n registrada contenga credenciales en texto plano usadas o
+    validadas por la autenticaci&oacute;n LDAP, por lo que se debe tener cuidado al proteger y purgar
+    el log de errores cuando se usa esta directiva.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapopcacheentries">Directiva <span id="LDAPOpCacheEntries">LDAPOpCacheEntries</span> <a title="Enlace permanente" href="#ldapopcacheentries" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero de entradas usadas para cachear operaciones de
+comparaci&oacute;n LDAP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPOpCacheEntries <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPOpCacheEntries 1024</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Esto especifica el n&uacute;mero de entradas que <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>
+    usar&aacute; para cachear operaciones de comparaci&oacute;n LDAP. El valor por defecto es 1024
+    entradas. Establecerlo en 0 desactiva el cach&eacute; de operaciones.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapopcachettl">Directiva <span id="LDAPOpCacheTTL">LDAPOpCacheTTL</span> <a title="Enlace permanente" href="#ldapopcachettl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo durante el que las entradas de la cach&eacute; de operaciones permanecen
+v&aacute;lidas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPOpCacheTTL <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPOpCacheTTL 600</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica el tiempo (en segundos) durante el que las entradas de la
+    cach&eacute; de operaciones permanecen v&aacute;lidas. El valor por defecto es 600 segundos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapreferralhoplimit">Directiva <span id="LDAPReferralHopLimit">LDAPReferralHopLimit</span> <a title="Enlace permanente" href="#ldapreferralhoplimit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El n&uacute;mero m&aacute;ximo de saltos de referencia (referral) a seguir antes de terminar una consulta LDAP.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPReferralHopLimit <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Depende del SDK, normalmente entre 5 y 10</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Esta directiva, si est&aacute; activada por la directiva <code class="directive"><a href="#ldapreferrals">LDAPReferrals</a></code>,
+    limita el n&uacute;mero de saltos de referencia que se siguen antes de terminar una
+    consulta LDAP.</p>
+
+<div class="warning">
+<p>El soporte para este par&aacute;metro ajustable es poco com&uacute;n en los SDKs de LDAP.</p>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapreferrals">Directiva <span id="LDAPReferrals">LDAPReferrals</span> <a title="Enlace permanente" href="#ldapreferrals" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el seguimiento de referencias (referrals) durante las consultas al servidor LDAP.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPReferrals On|Off|default</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPReferrals On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El par&aacute;metro <var>default</var> est&aacute; disponible en Apache 2.4.7 y posteriores</td></tr>
+</table>
+    <p>Algunos servidores LDAP dividen su directorio entre varios dominios y usan referencias
+    para dirigir a un cliente cuando se cruza un l&iacute;mite de dominio. Esto es similar a una redirecci&oacute;n HTTP.
+    Las bibliotecas cliente de LDAP pueden o no seguir las referencias por defecto. Esta directiva
+    configura expl&iacute;citamente el seguimiento de referencias en el SDK subyacente.</p>
+
+
+    <p><code class="directive">LDAPReferrals</code> admite los siguientes valores:</p>
+    <dl>
+     <dt>"on"</dt>
+     <dd> <p> Cuando se establece en "on", el estado de seguimiento de referencias del SDK
+              subyacente se activa, <code class="directive"><a href="#ldapreferralhoplimit">LDAPReferralHopLimit</a></code> se usa
+              para sobrescribir el l&iacute;mite de saltos del SDK, y se registra una
+              llamada de retorno (callback) de revinculaci&oacute;n LDAP.</p></dd>
+     <dt>"off"</dt>
+     <dd> <p> Cuando se establece en "off", el estado de seguimiento de referencias del SDK
+              subyacente se desactiva completamente.</p></dd>
+     <dt>"default"</dt>
+     <dd> <p> Cuando se establece en "default", el estado de seguimiento de referencias del SDK
+              subyacente no se modifica, <code class="directive"><a href="#ldapreferralhoplimit">LDAPReferralHopLimit</a></code> no se
+              usa para sobrescribir el l&iacute;mite de saltos del SDK, y no se registra ninguna
+              llamada de retorno (callback) de revinculaci&oacute;n LDAP.</p></dd>
+    </dl>
+
+    <p>La directiva <code class="directive"><a href="#ldapreferralhoplimit">LDAPReferralHopLimit</a></code> funciona junto con
+    esta directiva para limitar el n&uacute;mero de saltos de referencia a seguir antes de terminar la consulta LDAP.
+    Cuando el procesamiento de referencias est&aacute; activado con el valor "On", se proporcionar&aacute;n credenciales de cliente,
+    mediante una llamada de retorno de revinculaci&oacute;n, a cualquier servidor LDAP que las requiera.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapretries">Directiva <span id="LDAPRetries">LDAPRetries</span> <a title="Enlace permanente" href="#ldapretries" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el n&uacute;mero de reintentos al servidor LDAP.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPRetries <var>number-of-retries</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPRetries 3</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>El servidor reintentar&aacute; las peticiones LDAP fallidas hasta
+    <code class="directive">LDAPRetries</code> veces. Establecer esta
+    directiva en 0 desactiva los reintentos.</p>
+    <p>Errores LDAP como los tiempos de espera agotados y las conexiones rechazadas son reintentables.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapretrydelay">Directiva <span id="LDAPRetryDelay">LDAPRetryDelay</span> <a title="Enlace permanente" href="#ldapretrydelay" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el retardo entre reintentos al servidor LDAP.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPRetryDelay <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPRetryDelay 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Si <code class="directive">LDAPRetryDelay</code> se establece en un valor
+    distinto de cero, el servidor retrasar&aacute; el reintento de una petici&oacute;n LDAP durante
+    el tiempo especificado. Establecer esta directiva en 0 har&aacute;
+    que cualquier reintento se produzca sin retardo.</p>
+
+    <p>Errores LDAP como los tiempos de espera agotados y las conexiones rechazadas son reintentables.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapsharedcachefile">Directiva <span id="LDAPSharedCacheFile">LDAPSharedCacheFile</span> <a title="Enlace permanente" href="#ldapsharedcachefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el archivo de la cach&eacute; en memoria compartida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPSharedCacheFile <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica la ruta del archivo de la cach&eacute; en memoria compartida. Si no se establece,
+    se usar&aacute; memoria compartida an&oacute;nima si la plataforma lo soporta.</p>
+
+    <p>Si <var>file-path</var> no es una ruta absoluta, la ubicaci&oacute;n especificada
+    ser&aacute; relativa al valor de
+    <code class="directive"><a href="../mod/core.html#defaultruntimedir">DefaultRuntimeDir</a></code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapsharedcachesize">Directiva <span id="LDAPSharedCacheSize">LDAPSharedCacheSize</span> <a title="Enlace permanente" href="#ldapsharedcachesize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o en bytes de la cach&eacute; en memoria compartida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPSharedCacheSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPSharedCacheSize 500000</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica el n&uacute;mero de bytes a reservar para la cach&eacute; en
+    memoria compartida. El valor por defecto es 500kb. Si se establece en 0, no se
+    usar&aacute; cach&eacute; en memoria compartida y cada proceso HTTPD crear&aacute; su
+    propia cach&eacute;.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldaptimeout">Directiva <span id="LDAPTimeout">LDAPTimeout</span> <a title="Enlace permanente" href="#ldaptimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica el tiempo de espera para las operaciones de b&uacute;squeda y vinculaci&oacute;n LDAP, en segundos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPTimeout <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPTimeout 60</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Apache HTTP Server 2.3.5 y posteriores</td></tr>
+</table>
+    <p>Esta directiva configura el tiempo de espera para las operaciones de vinculaci&oacute;n y b&uacute;squeda, as&iacute; como
+    la opci&oacute;n LDAP_OPT_TIMEOUT en la biblioteca cliente LDAP subyacente, cuando est&eacute; disponible.</p>
+
+    <p> Si el tiempo de espera expira, httpd reintentar&aacute; por si un firewall hubiera
+    descartado silenciosamente una conexi&oacute;n existente. No obstante, el rendimiento ser&aacute; mucho mejor si
+    el firewall est&aacute; configurado para enviar paquetes TCP RST en lugar de descartar
+    paquetes silenciosamente.</p>
+
+    <div class="note">
+    <p>Los tiempos de espera para las operaciones de comparaci&oacute;n LDAP requieren un SDK con LDAP_OPT_TIMEOUT, como OpenLDAP &gt;= 2.4.4.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldaptrustedclientcert">Directiva <span id="LDAPTrustedClientCert">LDAPTrustedClientCert</span> <a title="Enlace permanente" href="#ldaptrustedclientcert" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el archivo que contiene, o el nickname que hace referencia a, un
+certificado de cliente por conexi&oacute;n. No todos los toolkits LDAP soportan certificados
+de cliente por conexi&oacute;n.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPTrustedClientCert <var>type</var> <var>directory-path/filename/nickname</var> <var>[password]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica la ruta, el nombre de archivo o el nickname de un
+    certificado de cliente por conexi&oacute;n usado al establecer una conexi&oacute;n SSL
+    o TLS a un servidor LDAP. Distintas ubicaciones o
+    directorios pueden tener su propia configuraci&oacute;n de certificado de cliente
+    independiente. Algunos toolkits LDAP (en particular Novell)
+    no soportan certificados de cliente por conexi&oacute;n, y lanzar&aacute;n un
+    error al conectar con el servidor LDAP si intenta usar esta directiva
+    (use en su lugar la directiva <code class="directive"><a href="#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></code>
+    para certificados de cliente de Novell; consulte la gu&iacute;a de certificados SSL/TLS anterior para m&aacute;s detalles).
+    El tipo especifica la clase de par&aacute;metro de certificado que se est&aacute;
+    estableciendo, dependiendo del toolkit LDAP usado. Los tipos soportados son:</p>
+    <ul>
+      <li>CA_DER - certificado de CA binario codificado en DER</li>
+      <li>CA_BASE64 - certificado de CA codificado en PEM</li>
+      <li>CERT_DER - certificado de cliente binario codificado en DER</li>
+      <li>CERT_BASE64 - certificado de cliente codificado en PEM</li>
+      <li>CERT_NICKNAME - "nickname" del certificado de cliente (SDK de Netscape)</li>
+      <li>KEY_DER - clave privada binaria codificada en DER</li>
+      <li>KEY_BASE64 - clave privada codificada en PEM</li>
+    </ul>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldaptrustedglobalcert">Directiva <span id="LDAPTrustedGlobalCert">LDAPTrustedGlobalCert</span> <a title="Enlace permanente" href="#ldaptrustedglobalcert" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el archivo o base de datos que contiene la Autoridad de
+Certificaci&oacute;n de confianza global o los certificados de cliente globales</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPTrustedGlobalCert <var>type</var> <var>directory-path/filename</var> <var>[password]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica la ruta y el nombre del archivo de los certificados de CA
+    de confianza y/o de los certificados de cliente a nivel de todo el sistema que <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>
+    debe usar al establecer una conexi&oacute;n SSL o TLS a un servidor
+    LDAP. Tenga en cuenta que toda la informaci&oacute;n de certificados especificada con esta directiva
+    se aplica globalmente a toda la instalaci&oacute;n del servidor. Algunos toolkits LDAP
+    (en particular Novell) requieren que todos los certificados de cliente se establezcan globalmente usando
+    esta directiva. La mayor&iacute;a de los dem&aacute;s toolkits requieren que los certificados de cliente se establezcan
+    por Directory o por Location usando <code class="directive"><a href="#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>. Si se equivoca en esto, puede registrarse
+    un error al intentar contactar con el servidor LDAP, o la conexi&oacute;n puede fallar
+    silenciosamente (consulte la gu&iacute;a de certificados SSL/TLS anterior para m&aacute;s detalles).
+    El tipo especifica la clase de par&aacute;metro de certificado que se est&aacute;
+    estableciendo, dependiendo del toolkit LDAP usado. Los tipos soportados son:</p>
+    <ul>
+      <li>CA_DER - certificado de CA binario codificado en DER</li>
+      <li>CA_BASE64 - certificado de CA codificado en PEM</li>
+      <li>CA_CERT7_DB - archivo de base de datos de certificados de CA cert7.db de Netscape</li>
+      <li>CA_SECMOD - archivo de base de datos secmod de Netscape</li>
+      <li>CERT_DER - certificado de cliente binario codificado en DER</li>
+      <li>CERT_BASE64 - certificado de cliente codificado en PEM</li>
+      <li>CERT_KEY3_DB - archivo de base de datos de certificado de cliente key3.db de Netscape</li>
+      <li>CERT_NICKNAME - "nickname" del certificado de cliente (SDK de Netscape)</li>
+      <li>CERT_PFX - certificado de cliente codificado en PKCS#12</li>
+      <li>KEY_DER - clave privada binaria codificada en DER</li>
+      <li>KEY_BASE64 - clave privada codificada en PEM</li>
+      <li>KEY_PFX - clave privada codificada en PKCS#12</li>
+    </ul>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldaptrustedmode">Directiva <span id="LDAPTrustedMode">LDAPTrustedMode</span> <a title="Enlace permanente" href="#ldaptrustedmode" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica el modo SSL/TLS a usar al conectar con un servidor LDAP.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPTrustedMode <var>type</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Se soportan los siguientes modos:</p>
+    <ul>
+      <li>NONE - sin cifrado</li>
+      <li>SSL - cifrado ldaps:// en el puerto por defecto 636</li>
+      <li>TLS - cifrado STARTTLS en el puerto por defecto 389</li>
+    </ul>
+
+    <p>No todos los toolkits LDAP soportan todos los modos anteriores. Se registrar&aacute;
+    un mensaje de error en tiempo de ejecuci&oacute;n si un modo no est&aacute; soportado, y la
+    conexi&oacute;n con el servidor LDAP fallar&aacute;.
+    </p>
+
+    <p>Si se especifica una URL ldaps://, el modo pasa a ser SSL y el ajuste
+    de <code class="directive">LDAPTrustedMode</code> se ignora.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="ldapverifyservercert">Directiva <span id="LDAPVerifyServerCert">LDAPVerifyServerCert</span> <a title="Enlace permanente" href="#ldapverifyservercert" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Fuerza la verificaci&oacute;n del certificado del servidor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LDAPVerifyServerCert On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LDAPVerifyServerCert On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_ldap</td></tr>
+</table>
+    <p>Especifica si se debe forzar la verificaci&oacute;n de un
+    certificado del servidor al establecer una conexi&oacute;n SSL al
+    servidor LDAP.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_ldap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_ldap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_ldap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

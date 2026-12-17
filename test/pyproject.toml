@@ -12,11 +12,18 @@ dependencies = [
     "pyopenssl",
     "packaging",
     "websockets",
-    "aioquic",
 ]
+
+[dependency-groups]
+# The HTTP/3 client of some mod_http3 tests, which skip without it. Its
+# dependencies are especially difficult to build on some platforms (AIX):
+# runtests.sh leaves it out when PYHTTPD_NO_AIOQUIC is set, as does
+# `uv sync --no-group aioquic`.
+aioquic = ["aioquic"]
 
 [tool.uv]
 package = false
+default-groups = ["aioquic"]
 
 [tool.pytest.ini_options]
 python_files = ["test_*.py", "*_test.py"]

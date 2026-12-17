@@ -1,0 +1,275 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authn_socache - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authn_socache</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_socache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_socache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Gestiona una cach&eacute; de credenciales de autenticaci&oacute;n para
+reducir la carga sobre los backends</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authn_socache_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authn_socache.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Versi&oacute;n 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Mantiene una cach&eacute; de credenciales de autenticaci&oacute;n, de modo que no
+    es necesaria una nueva consulta al backend para cada petici&oacute;n
+    autenticada.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#intro">Cach&eacute; de autenticaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#usage">Uso</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#dev">Uso de cach&eacute; con m&oacute;dulos personalizados</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authncachecontext">AuthnCacheContext</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authncacheenable">AuthnCacheEnable</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authncacheprovidefor">AuthnCacheProvideFor</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authncachesocache">AuthnCacheSOCache</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authncachetimeout">AuthnCacheTimeout</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authn_socache">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authn_socache">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="intro">Cach&eacute; de autenticaci&oacute;n <a title="Enlace permanente" href="#intro" class="permalink">&para;</a></h2>
+    <p>Algunos usuarios de m&eacute;todos de autenticaci&oacute;n m&aacute;s pesados, como las
+    consultas a bases de datos SQL (<code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>), han
+    informado de que esto supone una carga inaceptable para su proveedor de
+    autenticaci&oacute;n. Un caso t&iacute;pico es aquel en el que una p&aacute;gina HTML
+    contiene cientos de objetos (im&aacute;genes, scripts, hojas de estilo,
+    medios, etc.), y una petici&oacute;n a la p&aacute;gina genera cientos de peticiones
+    pr&aacute;cticamente inmediatas de contenido adicional autenticado.</p>
+    <p><code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code> ofrece una soluci&oacute;n a este
+    problema manteniendo una cach&eacute; de credenciales de autenticaci&oacute;n.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usage">Uso <a title="Enlace permanente" href="#usage" class="permalink">&para;</a></h2>
+    <p>La cach&eacute; de autenticaci&oacute;n deber&iacute;a usarse cuando las consultas de
+    autenticaci&oacute;n imponen una carga significativa sobre el servidor, un
+    backend o la red. Es poco probable que la autenticaci&oacute;n por archivo
+    (<code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>) o por dbm
+    (<code class="module"><a href="../mod/mod_authn_dbm.html">mod_authn_dbm</a></code>) se beneficien, ya que estos m&eacute;todos
+    son por s&iacute; mismos r&aacute;pidos y ligeros (aunque en algunos casos, como un
+    archivo montado en red, el uso de cach&eacute; puede merecer la pena). Otros
+    proveedores, como la autenticaci&oacute;n basada en SQL o LDAP, es m&aacute;s
+    probable que se beneficien, en particular cuando se observa un
+    problema de rendimiento. Entre los m&oacute;dulos est&aacute;ndar, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> gestiona su propia cach&eacute;, as&iacute; que
+    normalmente solo <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code> se beneficiar&aacute; de esta
+    cach&eacute;.</p>
+    <p>Las reglas b&aacute;sicas para habilitar la cach&eacute; para un proveedor son:</p>
+    <ol><li>Incluir el proveedor para el que est&aacute; habilitando la cach&eacute; en
+            una directiva <code class="directive"><a href="#authncacheprovidefor">AuthnCacheProvideFor</a></code>.</li>
+        <li>Listar <var>socache</var> antes del proveedor para el que
+            est&aacute; habilitando la cach&eacute; en su directiva <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code> o
+            <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code>.</li>
+    </ol>
+    <p>Un ejemplo sencillo de uso para acelerar
+    <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code> usando dbm como motor de cach&eacute;:</p>
+    <pre class="prettyprint lang-config">#AuthnCacheSOCache es opcional. Si se especifica, se aplica a todo el servidor
+AuthnCacheSOCache dbm
+&lt;Directory "/usr/www/myhost/private"&gt;
+    AuthType Basic
+    AuthName "Cached Authentication Example"
+    AuthBasicProvider socache dbd
+    AuthDBDUserPWQuery "SELECT password FROM authn WHERE user = %s"
+    AuthnCacheProvideFor dbd
+    Require valid-user
+    #Opcional
+    AuthnCacheContext dbd-authn-example
+&lt;/Directory&gt;</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="dev">Uso de cach&eacute; con m&oacute;dulos personalizados <a title="Enlace permanente" href="#dev" class="permalink">&para;</a></h2>
+    <p>Los desarrolladores de m&oacute;dulos deben tener en cuenta que sus
+    m&oacute;dulos deben habilitarse para el uso de cach&eacute; con
+    <code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code>. Se proporciona una &uacute;nica funci&oacute;n
+    opcional de la API, <var>ap_authn_cache_store</var>, para cachear las
+    credenciales que un proveedor acaba de consultar o generar. Hay
+    ejemplos de uso disponibles en <a href="http://svn.eu.apache.org/viewvc?view=revision&amp;revision=957072">r957072</a>, en el que se habilitan tres proveedores de authn para el
+    uso de cach&eacute;.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authncachecontext">Directiva <span id="AuthnCacheContext">AuthnCacheContext</span> <a title="Enlace permanente" href="#authncachecontext" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica una cadena de contexto para usar en la clave de cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnCacheContext directory|server|<var>custom-string</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthnCacheContext directory</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_socache</td></tr>
+</table>
+    <p>Esta directiva especifica una cadena que se usar&aacute; junto con el
+    nombre de usuario proporcionado (y el realm, en el caso de la
+    autenticaci&oacute;n Digest) para construir una clave de cach&eacute;. Esto sirve
+    para distinguir nombres de usuario id&eacute;nticos que sirven &aacute;reas de
+    autenticaci&oacute;n diferentes en el servidor.</p>
+    <p>Hay dos valores especiales para esto: <code>directory</code>, que
+    usa como cadena el contexto de directorio de la petici&oacute;n, y
+    <code>server</code>, que usa el nombre del host virtual.</p>
+    <p>El valor por defecto es <code>directory</code>, que es tambi&eacute;n la
+    configuraci&oacute;n m&aacute;s conservadora. Esto probablemente no sea &oacute;ptimo, ya
+    que (por ejemplo) hace que <var>$app-base</var>,
+    <var>$app-base/images</var>, <var>$app-base/scripts</var> y
+    <var>$app-base/media</var> tengan cada uno su propia clave de cach&eacute;
+    independiente. Una pol&iacute;tica mejor es nombrar la
+    <code class="directive">AuthnCacheContext</code> seg&uacute;n el proveedor de
+    contrase&ntilde;as: por ejemplo, un archivo <var>htpasswd</var> o una tabla
+    de base de datos.</p>
+    <p>Los contextos pueden compartirse entre distintas &aacute;reas de un
+    servidor, cuando las credenciales son compartidas. Sin embargo, esto
+    tiene el potencial de convertirse en un vector para brechas de
+    seguridad entre sitios o entre aplicaciones, por lo que esta directiva
+    no est&aacute; permitida en contextos <var>.htaccess</var>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authncacheenable">Directiva <span id="AuthnCacheEnable">AuthnCacheEnable</span> <a title="Enlace permanente" href="#authncacheenable" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Habilita la cach&eacute; de Authn configurada en cualquier lugar</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnCacheEnable</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_socache</td></tr>
+</table>
+    <p>Esta directiva normalmente no es necesaria: se implica si la cach&eacute;
+    de autenticaci&oacute;n est&aacute; habilitada en cualquier parte de
+    <var>httpd.conf</var>. Sin embargo, si no est&aacute; habilitada en ninguna
+    parte de <var>httpd.conf</var>, por defecto no se inicializar&aacute;, y por
+    lo tanto no estar&aacute; disponible en un contexto <var>.htaccess</var>.
+    Esta directiva asegura que se inicialice, de modo que pueda usarse en
+    <var>.htaccess</var>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authncacheprovidefor">Directiva <span id="AuthnCacheProvideFor">AuthnCacheProvideFor</span> <a title="Enlace permanente" href="#authncacheprovidefor" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica para qu&eacute; proveedor(es) de authn se debe usar la cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnCacheProvideFor <var>authn-provider</var> [...]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_socache</td></tr>
+</table>
+    <p>Esta directiva especifica uno o varios proveedores de autenticaci&oacute;n
+    para los que se debe usar la cach&eacute;. Las credenciales encontradas por
+    un proveedor que no est&eacute; listado en una directiva
+    <code class="directive">AuthnCacheProvideFor</code> no se cachear&aacute;n.</p>
+
+    <p>Por ejemplo, para cachear las credenciales encontradas por
+    <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code> o por un proveedor personalizado
+    <var>myprovider</var>, pero dejando sin cachear las consultadas por
+    proveedores ligeros como file o dbm:</p>
+    <pre class="prettyprint lang-config">AuthnCacheProvideFor dbd myprovider</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authncachesocache">Directiva <span id="AuthnCacheSOCache">AuthnCacheSOCache</span> <a title="Enlace permanente" href="#authncachesocache" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Selecciona el proveedor de backend socache a usar</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnCacheSOCache <var>provider-name[:provider-args]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_socache</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Los argumentos opcionales del proveedor est&aacute;n disponibles
+en Apache HTTP Server 2.4.7 y posteriores</td></tr>
+</table>
+    <p>Esta es una configuraci&oacute;n a nivel de todo el servidor para
+    seleccionar un proveedor para la <a href="../socache.html">cach&eacute; de
+    objetos compartida</a>, seguida de los argumentos opcionales para ese
+    proveedor. Algunos valores posibles para <var>provider-name</var> son
+    "dbm", "dc", "memcache" o "shmcb", cada uno sujeto a que el m&oacute;dulo
+    correspondiente est&eacute; cargado. Si no se establece, se usar&aacute; el valor
+    por defecto de su plataforma.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authncachetimeout">Directiva <span id="AuthnCacheTimeout">AuthnCacheTimeout</span> <a title="Enlace permanente" href="#authncachetimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece un tiempo de expiraci&oacute;n para las entradas de la cach&eacute;</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthnCacheTimeout <var>timeout</var> (seconds)</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthnCacheTimeout 300 (5 minutos)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_socache</td></tr>
+</table>
+    <p>Cachear datos de autenticaci&oacute;n puede suponer un problema de
+    seguridad, aunque es poco probable que el uso de cach&eacute; a corto plazo
+    lo sea. Normalmente, una buena soluci&oacute;n es cachear las credenciales
+    durante el tiempo necesario para reducir la carga sobre un backend,
+    pero no m&aacute;s, aunque si los cambios en sus usuarios y contrase&ntilde;as son
+    poco frecuentes, un tiempo de expiraci&oacute;n m&aacute;s largo puede resultarle
+    adecuado. El valor por defecto de 300 segundos (5 minutos) es a la vez
+    prudente y suficiente para mantener baja la carga sobre un backend
+    como dbd (consultas a bases de datos SQL).</p>
+    <p>Esto no debe confundirse con el tiempo de expiraci&oacute;n de la sesi&oacute;n,
+    que es un asunto completamente diferente. Sin embargo, quiz&aacute; quiera
+    comprobar si su software de gesti&oacute;n de sesiones permite que las
+    credenciales cacheadas extiendan "accidentalmente" una sesi&oacute;n, y
+    tenerlo en cuenta al establecer su tiempo de expiraci&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_socache.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_socache.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

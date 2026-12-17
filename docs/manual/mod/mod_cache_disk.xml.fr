@@ -168,18 +168,28 @@ sous-répertoires</description>
 <name>CacheMinFileSize</name>
 <description>La taille minimale (en octets) d'un document pour pouvoir
 être stocké dans le cache</description>
-<syntax>CacheMinFileSize <var>octets</var></syntax>
+<syntax>CacheMinFileSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheMinFileSize 1</default>
 <contextlist><context>server config</context>
   <context>virtual host</context>
   <context>directory</context>
   <context>.htaccess</context>
 </contextlist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive>CacheMinFileSize</directive> permet de
     définir la taille minimale d'un document, en octets, pour que
     celui-ci puisse faire l'objet d'un stockage dans le cache.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>1K</code> est équivalent à
+    <code>1024</code>.</p>
 
     <highlight language="config">
       CacheMinFileSize 64
@@ -191,18 +201,28 @@ sous-répertoires</description>
 <name>CacheMaxFileSize</name>
 <description>>La taille maximale (en octets) d'un document pour pouvoir
 être stocké dans le cache</description>
-<syntax>CacheMaxFileSize <var>octets</var></syntax>
+<syntax>CacheMaxFileSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheMaxFileSize 1000000</default>
 <contextlist><context>server config</context>
   <context>virtual host</context>
   <context>directory</context>
   <context>.htaccess</context>
 </contextlist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive>CacheMaxFileSize</directive> permet de
     définir la taille maximale d'un document, en octets, pour que
     celui-ci puisse faire l'objet d'un stockage dans le cache.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>10M</code> est équivalent à
+    <code>10485760</code>.</p>
 
     <highlight language="config">
       CacheMaxFileSize 64000
@@ -213,13 +233,16 @@ sous-répertoires</description>
 <name>CacheReadSize</name>
 <description>La quantité minimale (en octets) de données à lire et à
 mettre en cache avant de les envoyer au client</description>
-<syntax>CacheReadSize <var>octets</var></syntax>
+<syntax>CacheReadSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>CacheReadSize 0</default>
 <contextlist><context>server config</context>
     <context>virtual host</context>
     <context>directory</context>
     <context>.htaccess</context>
 </contextlist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
     
 <usage>
     <p>La directive <directive>CacheReadSize</directive> permet de
@@ -235,6 +258,13 @@ mettre en cache avant de les envoyer au client</description>
     <p>Cette directive ne prend effet que lorsque les données sont
     enregistrées dans le cache, et non lorsque les données sont servies à
     partir du cache.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>100K</code> est équivalent à
+    <code>102400</code>.</p>
   
     <highlight language="config">
       CacheReadSize 102400
