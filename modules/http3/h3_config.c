@@ -66,6 +66,7 @@ void* h3_merge_server_config(apr_pool_t* p, void* base_conf, void* new_conf)
     merged->h3_max_connections = new->h3_max_connections ? new->h3_max_connections : base->h3_max_connections;
     merged->h3_stream_buffer_size = new->h3_stream_buffer_size ? new->h3_stream_buffer_size : base->h3_stream_buffer_size;
     merged->h3_max_request_body_size = new->h3_max_request_body_size ? new->h3_max_request_body_size : base->h3_max_request_body_size;
+    merged->h3_request_body_spool_size = new->h3_request_body_spool_size ? new->h3_request_body_spool_size : base->h3_request_body_spool_size;
     merged->h3_max_response_body_size = new->h3_max_response_body_size ? new->h3_max_response_body_size : base->h3_max_response_body_size;
     merged->h3_alt_svc = new->h3_alt_svc != H3_FLAG_UNSET ? new->h3_alt_svc : base->h3_alt_svc;
     merged->h3_address_validation = new->h3_address_validation != H3_FLAG_UNSET ? new->h3_address_validation : base->h3_address_validation;
@@ -449,6 +450,32 @@ static const char* set_h3_max_request_body_size(cmd_parms* cmd, void* dummy H3_U
     return NULL;
 }
 
+static const char* set_h3_request_body_spool_size(cmd_parms* cmd, void* dummy H3_UNUSED, const char* arg)
+{
+    if (!arg || !*arg)
+    {
+        return "H3RequestBodySpoolSize: empty value";
+    }
+    apr_uint64_t val = 0;
+    apr_status_t rv = apr_cstr_atoui64(&val, arg);
+    if (rv == APR_EINVAL)
+    {
+        return apr_psprintf(cmd->pool, "H3RequestBodySpoolSize: '%s' is not a number", arg);
+    }
+    if (rv == APR_ERANGE)
+    {
+        return apr_psprintf(cmd->pool, "H3RequestBodySpoolSize: '%s' is out of representable range", arg);
+    }
+    if (val == 0 || val > H3_REQUEST_BODY_SPOOL_SIZE_MAX)
+    {
+        return apr_psprintf(cmd->pool, "H3RequestBodySpoolSize: '%s' is out of allowed range (1-%lu)", arg, (unsigned long)H3_REQUEST_BODY_SPOOL_SIZE_MAX);
+    }
+    h3_server_conf* conf = ap_get_module_config(cmd->server->module_config, &http3_module);
+    CHECK(conf);
+    conf->h3_request_body_spool_size = (apr_size_t)val;
+    return NULL;
+}
+
 static const char* set_h3_max_response_body_size(cmd_parms* cmd, void* dummy H3_UNUSED, const char* arg)
 {
     if (!arg || !*arg)
@@ -744,6 +771,10 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
             {
                 vc->h3_max_request_body_size = H3_MAX_REQUEST_BODY_SIZE_DEFAULT;
             }
+            if (vc->h3_request_body_spool_size == 0)
+            {
+                vc->h3_request_body_spool_size = H3_REQUEST_BODY_SPOOL_SIZE_DEFAULT;
+            }
             if (vc->h3_max_response_body_size == 0)
             {
                 vc->h3_max_response_body_size = H3_MAX_RESPONSE_BODY_SIZE_DEFAULT;
@@ -815,7 +846,8 @@ const command_rec h3_cmds[] = {
     AP_INIT_TAKE1("H3MaxConcurrentStreams", set_h3_max_concurrent_streams, NULL, RSRC_CONF, "Maximum number of concurrent HTTP/3 streams per connection (default: 100)"),
     AP_INIT_TAKE1("H3MaxConnections", set_h3_max_connections, NULL, RSRC_CONF, "Maximum concurrent QUIC/HTTP/3 connections per child process (default: 256)"),
     AP_INIT_TAKE1("H3StreamBufferSize", set_h3_stream_buffer_size, NULL, RSRC_CONF, "Per-stream request and streaming-response buffer size in bytes (default: 65536)"),
-    AP_INIT_TAKE1("H3MaxRequestBodySize", set_h3_max_request_body_size, NULL, RSRC_CONF, "Maximum HTTP/3 request body size in bytes, fully buffered in memory (default: 10485760)"),
+    AP_INIT_TAKE1("H3MaxRequestBodySize", set_h3_max_request_body_size, NULL, RSRC_CONF, "Maximum HTTP/3 request body size in bytes; bytes past H3RequestBodySpoolSize are spooled to a temp file (default: 10485760)"),
+    AP_INIT_TAKE1("H3RequestBodySpoolSize", set_h3_request_body_spool_size, NULL, RSRC_CONF, "Request body bytes kept in memory before spooling the rest to a temp file, in bytes (default: 262144)"),
     AP_INIT_FLAG("H3AltSvc", set_h3_alt_svc, NULL, RSRC_CONF, "Whether to advertise HTTP/3 support via an Alt-Svc response header, required for browser discovery (default: on)"),
     AP_INIT_TAKE1("H3AltSvcMaxAge", set_h3_alt_svc_max_age, NULL, RSRC_CONF, "Seconds a client may cache the Alt-Svc HTTP/3 advertisement for (default: 86400)"),
     AP_INIT_TAKE1("H3HandshakeTimeout", set_h3_handshake_timeout, NULL, RSRC_CONF, "Timeout in seconds for QUIC handshakes to complete (default: 10)"),

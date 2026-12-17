@@ -25,6 +25,7 @@
 #include <util_time.h>
 
 #include <apr_buckets.h>
+#include <apr_file_io.h>
 #include <apr_lib.h>
 #include <apr_pools.h>
 #include <apr_strings.h>
@@ -94,10 +95,35 @@ apr_status_t h3_filter_in(ap_filter_t* f, apr_bucket_brigade* bb, ap_input_mode_
     return input_filter_eos(f, bb, mode, block, readbytes);
 }
 
-/* Serve request body. */
+/* Find the next line within a spooled body: read a bounded window from the
+ * spool file at the current offset and scan it for '\n'. A line that does not
+ * fit the window is handed to the caller in chunks, same as a GETLINE read
+ * would see on a slow network source; request bodies are not expected to
+ * contain pathologically long lines.
+ */
+static apr_size_t getline_want_from_file(apr_file_t* file, apr_off_t offset, apr_size_t avail)
+{
+    char scan_buf[STREAM_CHUNK_BYTES];
+    apr_size_t scan_len = avail < sizeof(scan_buf) ? avail : sizeof(scan_buf);
+    apr_off_t seek_to = offset;
+    if (apr_file_seek(file, APR_SET, &seek_to) != APR_SUCCESS)
+    {
+        return scan_len;
+    }
+    apr_size_t nread = scan_len;
+    apr_status_t rv = apr_file_read(file, scan_buf, &nread);
+    if (rv != APR_SUCCESS && rv != APR_EOF)
+    {
+        return scan_len;
+    }
+    const void* nl = memchr(scan_buf, '\n', nread);
+    return nl ? (apr_size_t)((const char*)nl - scan_buf) + 1 : nread;
+}
+
+/* Serve request body, either from the in-memory buffer or, once the body has
+ * been spooled (see H3RequestBodySpoolSize), from its temp file. */
 static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucket_brigade* bb, ap_input_mode_t mode, apr_read_type_e block H3_UNUSED, apr_off_t readbytes)
 {
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body started, h3s=%p", (void*)h3s);
     apr_bucket_alloc_t* ba = f->c->bucket_alloc;
 
     if (mode != AP_MODE_READBYTES && mode != AP_MODE_GETLINE && mode != AP_MODE_EXHAUSTIVE && mode != AP_MODE_SPECULATIVE)
@@ -113,7 +139,6 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
         return APR_SUCCESS;
     }
 
-    const uint8_t* unread = h3s->request_body + h3s->request_body_offset;
     apr_size_t want = avail;
     if (mode == AP_MODE_READBYTES || mode == AP_MODE_SPECULATIVE)
     {
@@ -122,18 +147,30 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
             want = (apr_size_t)readbytes;
         }
     }
-    else if (mode == AP_MODE_GETLINE)
-    {
-        const void* nl = memchr(unread, '\n', avail);
-        if (nl)
-        {
-            want = (apr_size_t)((const uint8_t*)nl - unread) + 1;
-        }
-    }
     /* AP_MODE_EXHAUSTIVE: take everything remaining, as already set above. */
 
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body: unread=%p, want=%" APR_SIZE_T_FMT, (void*)unread, want);
-    apr_bucket* b = apr_bucket_pool_create((const char*)unread, want, h3s->pool, ba);
+    apr_bucket* b;
+    if (h3s->request_body_file)
+    {
+        if (mode == AP_MODE_GETLINE)
+        {
+            want = getline_want_from_file(h3s->request_body_file, (apr_off_t)h3s->request_body_offset, avail);
+        }
+        b = apr_bucket_file_create(h3s->request_body_file, (apr_off_t)h3s->request_body_offset, want, h3s->pool, ba);
+    }
+    else
+    {
+        const uint8_t* unread = h3s->request_body + h3s->request_body_offset;
+        if (mode == AP_MODE_GETLINE)
+        {
+            const void* nl = memchr(unread, '\n', avail);
+            if (nl)
+            {
+                want = (apr_size_t)((const uint8_t*)nl - unread) + 1;
+            }
+        }
+        b = apr_bucket_pool_create((const char*)unread, want, h3s->pool, ba);
+    }
     APR_BRIGADE_INSERT_TAIL(bb, b);
 
     if (mode != AP_MODE_SPECULATIVE)
@@ -144,7 +181,6 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
             APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_eos_create(ba));
         }
     }
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body done, want=%" APR_SIZE_T_FMT ", offset=%" APR_SIZE_T_FMT, want, h3s->request_body_offset);
     return APR_SUCCESS;
 }
 
