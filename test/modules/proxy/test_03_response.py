@@ -101,6 +101,13 @@ class TestProxyResponse:
             lognos=["AH01106", "AH10404"]
         )
 
+    # empty backend response header values are valid
+    def test_proxy_03_004(self, env):
+        r = env.curl_get(env.mkurl("http", "test1", "/empty-header"))
+        assert r.response["status"] == 200
+        assert "x-empty" in r.response["header"]
+        assert r.response["body"] == b"Hello"
+
     # checks X-Forwarded headers
     def test_proxy_03_002(self, env):
         if not env.httpd_is_at_least("2.4.54"):
