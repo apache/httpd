@@ -1,0 +1,6 @@
+  *) mod_http2: A client cancelling a request (RST_STREAM) no longer lowers
+     a connection's willingness to process further requests when the
+     response had already started, which made long-lived streams such as
+     server-sent events or websockets look like abuse and could stall
+     unrelated requests on a busy connection.  PR 70388.
+     [Arturo Bernal]

@@ -115,6 +115,9 @@ struct h2_stream {
     unsigned int push_policy;   /* which push policy to use for this request */
     unsigned int sent_trailers : 1; /* trailers have been submitted */
     unsigned int output_eos : 1; /* output EOS in buffer/sent */
+    unsigned int client_rst_evaluated : 1; /* h2_mplx_c1_client_rst() has
+                                             * already judged a client
+                                             * RST_STREAM on this stream */
 
     conn_rec *c2;               /* connection processing stream */
     
