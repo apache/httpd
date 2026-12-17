@@ -1,0 +1,5 @@
+  *) core: Fix an unauthenticated request learning about a directory's
+     filesystem state (a broken symlink, a denied directory) through a
+     403 response, instead of the 401 it gets for every other request
+     under the same AuthType-protected tree. PR 70190
+     [Arturo Bernal]
