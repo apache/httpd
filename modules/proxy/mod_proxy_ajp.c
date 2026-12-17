@@ -200,6 +200,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     apr_byte_t conn_reuse = 0;
     const char *tenc;
     int havebody = 1;
+    int saw_eos = 0;
     int client_failed = 0;
     int filter_failed = 0;      /* an output filter failed (and logged it) */
     int backend_failed = 0;
@@ -312,6 +313,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
         /* have something */
         if (APR_BUCKET_IS_EOS(APR_BRIGADE_LAST(input_brigade))) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(00872) "APR_BUCKET_IS_EOS");
+            saw_eos = 1;
         }
 
         /* Try to send something */
@@ -418,12 +420,12 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     conn_poll->desc_type = APR_POLL_SOCKET;
     conn_poll->desc.s = conn->sock;
 
-    bufsiz = maxsize;
+    bufsiz = maxsize - AJP_HEADER_SZ;
     for (;;) {
         switch (result) {
             case CMD_AJP13_GET_BODY_CHUNK:
                 if (havebody) {
-                    if (APR_BUCKET_IS_EOS(APR_BRIGADE_LAST(input_brigade))) {
+                    if (saw_eos) {
                         /* This is the end */
                         bufsiz = 0;
                         havebody = 0;
@@ -446,7 +448,10 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                             client_failed = 1;
                             break;
                         }
-                        bufsiz = maxsize;
+                        if (APR_BUCKET_IS_EOS(APR_BRIGADE_LAST(input_brigade))) {
+                            saw_eos = 1;
+                        }
+                        bufsiz = maxsize - AJP_HEADER_SZ;
                         status = apr_brigade_flatten(input_brigade, buff,
                                                      &bufsiz);
                         apr_brigade_cleanup(input_brigade);
@@ -456,6 +461,9 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                             rv = HTTP_INTERNAL_SERVER_ERROR;
                             client_failed = 1;
                             break;
+                        }
+                        if (saw_eos && bufsiz == 0) {
+                            havebody = 0;
                         }
                     }
 
@@ -511,15 +519,29 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                     setup_failed = 1;
                     break;
                 }
-                if (status == APR_SUCCESS && (r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
-                    ap_proxy_keep_challenges(r);
+                if (status == APR_SUCCESS) {
+                    if ((r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
+                        ap_proxy_keep_challenges(r);
+                    }
+                    headers_sent = 1;
                 }
-                headers_sent = 1;
                 break;
             case CMD_AJP13_SEND_BODY_CHUNK:
                 /* AJP13_SEND_BODY_CHUNK: piece of data */
                 status = ajp_parse_data(r, conn->data, &size, &send_body_chunk_buff);
                 if (status == APR_SUCCESS) {
+                    if (size > 0 && !headers_sent) {
+                        /* Non-empty body chunk before SEND_HEADERS violates
+                         * AJP/1.3 and would leave a transient bucket
+                         * pointing into conn->data across subsequent reads.
+                         */
+                        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
+                                      "ap_proxy_ajp_request: received "
+                                      "non-empty body chunk before headers");
+                        status = AJP_EBAD_MESSAGE;
+                        backend_failed = 1;
+                        break;
+                    }
                     /* If we are overriding the errors, we can't put the content
                      * of the page into the brigade.
                      */
@@ -593,8 +615,15 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                  * So do nothing here, and it will be cleaned up below.
                  */
                 status = ajp_parse_reuse(r, conn->data, &conn_reuse);
-                if (status != APR_SUCCESS) {
+                if (status != APR_SUCCESS || !headers_sent) {
+                    if (status == APR_SUCCESS) {
+                        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
+                                      "ap_proxy_ajp_request: received "
+                                      "END_RESPONSE before headers");
+                        status = AJP_EBAD_MESSAGE;
+                    }
                     backend_failed = 1;
+                    break;
                 }
                 if (!ap_proxy_should_override(conf, r->status)) {
                     e = apr_bucket_eos_create(r->connection->bucket_alloc);
