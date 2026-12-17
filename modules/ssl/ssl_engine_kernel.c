@@ -29,6 +29,8 @@
                                   time I was too famous.''
                                             -- Unknown                */
 #include "ssl_private.h"
+#define APR_WANT_BYTEFUNC   /* for htonl() et al */
+#include "apr_want.h"
 #include "mod_ssl.h"
 #include "util_md5.h"
 #include "scoreboard.h"
@@ -332,9 +334,11 @@ static int modssl_verified_chain_depth(X509_STORE_CTX *ctx)
 static void modssl_session_note_verified_depth(SSL *ssl, int depth)
 {
     SSL_SESSION *session = SSL_get_session(ssl);
+    apr_uint32_t appdata;
 
-    if (session && depth != UNSET) {
-        SSL_SESSION_set1_ticket_appdata(session, &depth, sizeof(depth));
+    if (session && depth >= 0) {
+        appdata = (apr_uint32_t) htonl((unsigned int) depth);
+        SSL_SESSION_set1_ticket_appdata(session, &appdata, sizeof(appdata));
     }
 }
 
@@ -343,11 +347,16 @@ static int modssl_session_verified_depth(SSL *ssl)
     SSL_SESSION *session = SSL_get_session(ssl);
     void *data;
     size_t len;
+    apr_uint32_t appdata;
     int depth = UNSET;
 
     if (session && SSL_SESSION_get0_ticket_appdata(session, &data, &len)
-        && len == sizeof(depth)) {
-        memcpy(&depth, data, sizeof(depth));
+        && len == sizeof(appdata)) {
+        memcpy(&appdata, data, sizeof(appdata));
+        depth = (int) ntohl((unsigned int) appdata);
+        if (depth < 0) {
+            depth = UNSET;
+        }
     }
     return depth;
 }
