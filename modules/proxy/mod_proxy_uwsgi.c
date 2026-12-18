@@ -55,6 +55,12 @@ limitations under the License.
 
 APLOG_USE_MODULE(proxy_uwsgi);
 #define UWSGI_DEFAULT_PORT 3031
+#ifndef UWSGI_MAX_RESPONSE_HEADERS
+#define UWSGI_MAX_RESPONSE_HEADERS 1024
+#endif
+#ifndef UWSGI_MAX_RESPONSE_HEADER_BYTES
+#define UWSGI_MAX_RESPONSE_HEADER_BYTES (256 * 1024)
+#endif
 
 module AP_MODULE_DECLARE_DATA proxy_uwsgi_module;
 
@@ -127,8 +133,10 @@ static int uwsgi_send(proxy_conn_rec * conn, const char *buf,
 
     while (length > 0) {
         written = length;
-        if ((rv = apr_socket_send(conn->sock, buf, &written)) != APR_SUCCESS) {
-            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10098)
+        if ((rv = apr_socket_send(conn->sock, buf, &written)) != APR_SUCCESS
+            || written == 0) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR,
+                          rv == APR_SUCCESS ? APR_EOF : rv, r, APLOGNO(10098)
                           "sending data to %s:%u failed",
                           conn->hostname, conn->port);
             return HTTP_SERVICE_UNAVAILABLE;
@@ -156,7 +164,7 @@ static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
 
     int j;
 
-    apr_size_t headerlen = 4;
+    apr_size_t headerlen;
     apr_size_t pktsize, keylen, vallen;
     const char *script_name;
     const char *path_info;
@@ -180,10 +188,15 @@ static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
 
     if (script_name && path_info) {
         if (strcmp(path_info, "/")) {
-            apr_table_set(r->subprocess_env, "SCRIPT_NAME",
-                          apr_pstrndup(r->pool, script_name,
-                                       strlen(script_name) -
-                                       strlen(path_info)));
+            apr_size_t script_len = strlen(script_name);
+            apr_size_t path_len = strlen(path_info);
+
+            if (script_len >= path_len
+                && !strcmp(script_name + script_len - path_len, path_info)) {
+                apr_table_setn(r->subprocess_env, "SCRIPT_NAME",
+                               apr_pstrndup(r->pool, script_name,
+                                            script_len - path_len));
+            }
         }
         else {
             if (!strcmp(script_name, "/")) {
@@ -195,24 +208,35 @@ static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
     env_table = apr_table_elts(r->subprocess_env);
     env = (apr_table_entry_t *) env_table->elts;
 
+    pktsize = 0;
     for (j = 0; j < env_table->nelts; ++j) {
-        headerlen += 2 + strlen(env[j].key) + 2 + (env[j].val ? strlen(env[j].val) : 0);
+        if (!env[j].key) {
+            continue;
+        }
+        keylen = strlen(env[j].key);
+        vallen = env[j].val ? strlen(env[j].val) : 0;
+        if (keylen > APR_UINT16_MAX - 4
+            || vallen > APR_UINT16_MAX - 4 - keylen
+            || keylen + vallen + 4 > APR_UINT16_MAX - pktsize) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
+                          "can't send headers to %s:%u: packet size too "
+                          "large (> %u)",
+                          conn->hostname, conn->port,
+                          (unsigned int)APR_UINT16_MAX);
+            return HTTP_INTERNAL_SERVER_ERROR;
+        }
+        pktsize += 2 + keylen + 2 + vallen;
     }
 
-    pktsize = headerlen - 4;
-    if (pktsize > APR_UINT16_MAX) {
-        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
-                      "can't send headers to %s:%u: packet size too "
-                      "large (%" APR_SIZE_T_FMT ")",
-                      conn->hostname, conn->port, pktsize);
-        return HTTP_INTERNAL_SERVER_ERROR;
-    }
-
+    headerlen = 4 + pktsize;
     ptr = buf = apr_palloc(r->pool, headerlen);
 
     ptr += 4;
 
     for (j = 0; j < env_table->nelts; ++j) {
+        if (!env[j].key) {
+            continue;
+        }
         keylen = strlen(env[j].key);
         *ptr++ = (apr_byte_t) (keylen & 0xff);
         *ptr++ = (apr_byte_t) ((keylen >> 8) & 0xff);
@@ -305,9 +329,13 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
 
     char buffer[HUGE_STRING_LEN];
     const char *buf;
+    const char *err = NULL;
     char *value;
-    char keepchar;
+    char keepchar = '\0';
     int len;
+    int status_code = 0;
+    unsigned int header_count = 0;
+    apr_size_t header_bytes = 0;
     int backend_broke = 0;
     int status_start;
     int status_end;
@@ -327,19 +355,22 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     bb = apr_brigade_create(r->pool, c->bucket_alloc);
     pass_bb = apr_brigade_create(r->pool, c->bucket_alloc);
 
-    len = ap_getline(buffer, sizeof(buffer), rp, 1);
+    len = ap_getline(buffer, sizeof(buffer), rp, 0);
     if (len <= 0) {
         /* invalid or empty */
-        return HTTP_INTERNAL_SERVER_ERROR;
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                      "error reading status line from uwsgi backend %s:%u",
+                      backend->hostname, backend->port);
+        return HTTP_BAD_GATEWAY;
     }
     backend->worker->s->read += len;
+    status_start = 0;
+    status_end = 0;
     if ((apr_size_t)len >= sizeof(buffer)) {
         /* too long */
-        return HTTP_INTERNAL_SERVER_ERROR;
+        err = "line too long";
     }
-
-    /* Position of http status code */
-    if (apr_date_checkmask(buffer, "HTTP/#.# ###*")) {
+    else if (apr_date_checkmask(buffer, "HTTP/#.# ###*")) {
         status_start = 9;
     }
     else if (apr_date_checkmask(buffer, "HTTP/# ###*")) {
@@ -347,14 +378,36 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     }
     else {
         /* not HTTP */
+        err = "missing HTTP prefix";
+    }
+
+    if (!err) {
+        status_end = status_start + 3;
+        keepchar = buffer[status_end];
+        if (keepchar != ' ' && keepchar != '\0') {
+            err = "invalid status code delimiter";
+        }
+        else if (keepchar == ' '
+                 && *ap_scan_http_field_content(&buffer[status_end + 1])) {
+            err = "invalid reason phrase";
+        }
+        else {
+            buffer[status_end] = '\0';
+            status_code = atoi(&buffer[status_start]);
+            if (!ap_is_HTTP_VALID_RESPONSE(status_code)
+                || ap_is_HTTP_INFO(status_code)) {
+                err = "invalid status code";
+            }
+        }
+    }
+    if (err) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                      "malformed status line from uwsgi backend %s:%u: %s",
+                      backend->hostname, backend->port, err);
         return HTTP_BAD_GATEWAY;
     }
-    status_end = status_start + 3;
 
-    keepchar = buffer[status_end];
-    buffer[status_end] = '\0';
-    r->status = atoi(&buffer[status_start]);
-
+    r->status = status_code;
     if (keepchar != '\0') {
         buffer[status_end] = keepchar;
     }
@@ -368,38 +421,69 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     r->status_line = apr_pstrdup(r->pool, &buffer[status_start]);
 
     /* parse headers */
-    while ((len = ap_getline(buffer, sizeof(buffer), rp, 1)) > 0) {
+    while ((len = ap_getline(buffer, sizeof(buffer), rp, AP_GETLINE_FOLD)) > 0) {
+        char *end;
+
+        backend->worker->s->read += len;
         if ((apr_size_t)len >= sizeof(buffer)) {
             /* too long */
+            err = "header line too long";
             len = -1;
             break;
         }
+        if (++header_count > UWSGI_MAX_RESPONSE_HEADERS) {
+            err = "too many response headers";
+            len = -1;
+            break;
+        }
+        if ((apr_size_t)len > UWSGI_MAX_RESPONSE_HEADER_BYTES - header_bytes) {
+            err = "response header block too large";
+            len = -1;
+            break;
+        }
+        header_bytes += (apr_size_t)len;
+
         value = strchr(buffer, ':');
-        if (!value) {
-            /* invalid header */
+        if (!value || value == buffer) {
+            /* invalid header or empty header name */
+            err = "missing colon or empty header name";
             len = -1;
             break;
         }
         *value++ = '\0';
         if (*ap_scan_http_token(buffer)) {
             /* invalid name */
+            err = "invalid header name";
             len = -1;
             break;
         }
-        while (apr_isspace(*value))
+        while (*value == ' ' || *value == '\t') {
             ++value;
-        ap_cstr_stripws(value);
+        }
+        end = value + strlen(value);
+        while (end > value && (end[-1] == ' ' || end[-1] == '\t')) {
+            --end;
+        }
+        *end = '\0';
         if (*ap_scan_http_field_content(value)) {
             /* invalid value */
+            err = "invalid header value";
             len = -1;
             break;
         }
         apr_table_add(r->headers_out, buffer, value);
     }
     if (len < 0) {
-        /* Reset headers, but not to NULL because things below the chain expect
-         * this to be non NULL e.g. the ap_content_length_filter.
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                      "invalid response headers from uwsgi backend %s:%u: %s",
+                      backend->hostname, backend->port,
+                      err ? err : "read error");
+        /* Reset status and headers, but not headers_out to NULL because
+         * things below the chain expect this to be non NULL e.g. the
+         * ap_content_length_filter.
          */
+        r->status = HTTP_OK;
+        r->status_line = NULL;
         r->headers_out = apr_table_make(r->pool, 1);
         return HTTP_BAD_GATEWAY;
     }
@@ -454,11 +538,14 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
         apr_brigade_cleanup(bb);
         rv = ap_get_brigade(rp->input_filters, bb,
                             AP_MODE_READBYTES, mode, conf->io_buffer_size);
-        if (APR_STATUS_IS_EAGAIN(rv)
-            || (rv == APR_SUCCESS && APR_BRIGADE_EMPTY(bb))) {
+        if (mode == APR_NONBLOCK_READ
+            && (APR_STATUS_IS_EAGAIN(rv)
+                || (rv == APR_SUCCESS && APR_BRIGADE_EMPTY(bb)))) {
             e = apr_bucket_flush_create(c->bucket_alloc);
             APR_BRIGADE_INSERT_TAIL(bb, e);
-            if (ap_pass_brigade(r->output_filters, bb) || c->aborted) {
+            if (ap_pass_brigade(r->output_filters, bb) != APR_SUCCESS
+                || c->aborted) {
+                backend_broke = 1;
                 break;
             }
             mode = APR_BLOCK_READ;
@@ -474,6 +561,11 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
                               "Unexpected empty data reading uwscgi response");
                 status = HTTP_INTERNAL_SERVER_ERROR;
             }
+            else {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO()
+                              "error reading response body from uwsgi backend %s:%u",
+                              backend->hostname, backend->port);
+            }
             apr_brigade_cleanup(bb);
             ap_proxy_fill_error_brigade(r, status, bb, -1);
             ap_pass_brigade(r->output_filters, bb);
@@ -486,8 +578,10 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
             finish = 1;
 
         mode = APR_NONBLOCK_READ;
-        apr_brigade_length(bb, 0, &readbytes);
-        backend->worker->s->read += readbytes;
+        if (apr_brigade_length(bb, 0, &readbytes) == APR_SUCCESS
+            && readbytes > 0) {
+            backend->worker->s->read += readbytes;
+        }
 
         rv = ap_proxy_buckets_lifetime_transform(r, bb, pass_bb);
         if (rv != APR_SUCCESS) {
@@ -510,6 +604,7 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
         }
         if (ap_pass_brigade(r->output_filters, pass_bb) != APR_SUCCESS
             || c->aborted) {
+            backend_broke = 1;
             finish = 1;
         }
         apr_brigade_cleanup(pass_bb);
@@ -547,18 +642,19 @@ static int uwsgi_handler(request_rec *r, proxy_worker * worker,
     if (!u_path_info) {
         u_path_info = apr_pstrdup(r->pool, "/");
     }
-    else if (ap_unescape_url(u_path_info) != OK) {
-        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10100)
-                      "unable to decode uwsgi uri: %s", url);
-        return HTTP_INTERNAL_SERVER_ERROR;
-    }
     else {
+        u_path_info = apr_pstrdup(r->pool, u_path_info);
+        if (ap_unescape_url(u_path_info) != OK) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10100)
+                          "unable to decode uwsgi uri: %s", url);
+            return HTTP_INTERNAL_SERVER_ERROR;
+        }
         /* Remove duplicate slashes at the beginning of PATH_INFO */
         while (u_path_info[1] == '/') {
             u_path_info++;
         }
     }
-    apr_table_add(r->subprocess_env, "PATH_INFO", u_path_info);
+    apr_table_setn(r->subprocess_env, "PATH_INFO", u_path_info);
 
     /* Create space for state information */
     status = ap_proxy_acquire_connection(UWSGI_SCHEME, &backend, worker,
