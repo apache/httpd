@@ -1,0 +1,5 @@
+  *) mod_md: If the linked OpenSSL refuses to generate the ACME account's
+     RSA key (not the certificate key), mod_md now falls back to an EC
+     key instead of failing account creation outright. The account key's
+     JWS signatures and JWK thumbprint now correctly support EC keys.
+     PR 70404. [Arturo Bernal]
