@@ -2089,7 +2089,7 @@ static char *lookup_variable(char *var, rewrite_ctx *ctx)
 
         case  5:
             if (!strcmp(var, "HTTPS")) {
-                int flag = ap_ssl_conn_is_ssl(r->connection);
+                int flag = ap_remote_is_ssl(r);
                 return apr_pstrdup(r->pool, flag ? "on" : "off");
             }
             break;
@@ -2172,6 +2172,12 @@ static char *lookup_variable(char *var, rewrite_ctx *ctx)
             }
             break;
 
+        case 10:
+            if (!strcmp(var, "LOCAL_ADDR")) {
+                result = r->connection->local_ip;
+            }
+            break;
+
         case 11:
             switch (var[8]) {
             case 'A':
@@ -2185,7 +2191,7 @@ static char *lookup_variable(char *var, rewrite_ctx *ctx)
                     result = r->useragent_ip;
                 }
                 else if (!strcmp(var, "SERVER_ADDR")) {
-                    result = r->connection->local_ip;
+                    result = ap_req_local_ip(r);
                 }
                 break;
 
@@ -2195,6 +2201,13 @@ static char *lookup_variable(char *var, rewrite_ctx *ctx)
                 }
                 else if (!strcmp(var, "THE_REQUEST")) {
                     result = r->the_request;
+                }
+                break;
+
+            case 'H':
+                if (!strcmp(var, "HTTPS_LOCAL")) {
+                    int flag = ap_ssl_conn_is_ssl(r->connection);
+                    return apr_pstrdup(r->pool, flag ? "on" : "off");
                 }
                 break;
 
@@ -2247,6 +2260,13 @@ static char *lookup_variable(char *var, rewrite_ctx *ctx)
 
         case 12:
             switch (var[3]) {
+            case 'H':
+                if (!strcmp(var, "HTTPS_REMOTE")) {
+                    int flag = ap_remote_is_ssl(r);
+                    return apr_pstrdup(r->pool, flag ? "on" : "off");
+                }
+                break;
+
             case 'I':
                 if (!strcmp(var, "SCRIPT_GROUP")) {
                     result = "<unknown>";
