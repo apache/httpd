@@ -1,6 +1,13 @@
                                                          -*- coding: utf-8 -*-
 Changes with Apache 2.4.73
 
+  *) mod_authn_socache: Include the provider, auth type, realm and
+     server host:port in the cache key, so that a shared
+     AuthnCacheContext ("server" or a literal string) does not let an
+     entry cached for one protection space answer for another.
+     Backport of the wider trunk key, keeping the injective
+     length-prefixed encoding.  [Gavine]
+
 Changes with Apache 2.4.72
 
   *) SECURITY: CVE-2026-58577: mod_http2 Use-After-Free in nghttp2
