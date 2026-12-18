@@ -1,0 +1,4 @@
+  *) core: Fix request notes (used by modules such as mod_proxy_http,
+     and readable via %{name}n in LogFormat) being lost whenever an
+     ErrorDocument pointing at a local URL triggered an internal
+     redirect. PR 69772 [Arturo Bernal]
