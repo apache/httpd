@@ -96,4 +96,4 @@ class TestProxyFtpPasv:
         assert r.response is not None, f"{r}"
         # the PORT fallback fails too, binding the data socket or at the backend
         assert r.response["status"] in (500, 502)
-        env.httpd_error_log.ignore_recent(lognos=["AH01051"])
+        env.httpd_error_log.ignore_recent(lognos=["AH01051", "AH00898"])
