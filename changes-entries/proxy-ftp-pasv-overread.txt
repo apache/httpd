@@ -1,3 +1,0 @@
-  *) mod_proxy_ftp: Fix a one-byte out-of-bounds read of the FTP server's
-     PASV reply when the reply text contains no space.
-     [Ilyas Mallah <github ilyasm.dev>]
