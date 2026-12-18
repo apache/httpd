@@ -585,3 +585,37 @@ class TestSed:
     def test_filters_003_48(self, env):
         assert self.body(env, "N;P;D", path="/nd.html").decode() == \
             "A\n" + "B" * 12 + "\n"
+
+    # Line numbers and $ are not regular expressions, so an empty regex must
+    # not copy them as the previous pattern (which otherwise misreads the
+    # compiled opcode/index bytes, or hits out-of-bounds backreference state
+    # once enough line-number addresses exist).
+    @pytest.mark.parametrize("exprs", [
+        ["1s//X/"],
+        ["$s//X/"],
+        ["1,//p"],
+        [f"{i}p" for i in range(1, 37)] + ["37s//X/"],
+    ])
+    def test_filters_003_49(self, env, exprs):
+        err = self.configure(env, exprs, fails=True)
+        assert "first RE may not be null" in err, err
+
+    # Backreference counts travel with the remembered regex rather than
+    # leaking across directives or getting lost in address expressions.
+    def test_filters_003_50(self, env):
+        err = self.configure(env, [r"s/\(monday\)/X/", r"/two/s//\1/"],
+                             fails=True)
+        assert "out of range" in err, err
+
+    def test_filters_003_51(self, env):
+        assert self.body(env, r"/\(monday\)/s//[\1]/").decode() == \
+            "one [monday] two\nthree sunday four\n[monday] monday monday\n"
+
+    # Growing a line beyond INIT_BUF_SIZE (1024 bytes) during substitution
+    # and flushing queued r lines via arout() must work cleanly.
+    def test_filters_003_52(self, env):
+        assert self.body(env, [r"s/monday/" + "X" * 400 + "/g"]).decode() == \
+            DOC.replace("monday", "X" * 400)
+        path = self.sed_path(env, "insert.txt")
+        assert self.body(env, f"1r {path}").decode() == \
+            "one monday two\nINSERTED\nthree sunday four\nmonday monday monday\n"
