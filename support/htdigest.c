@@ -100,7 +100,7 @@ static int getword(char *word, char *line, char stop)
 static int get_line(char *s, int n, apr_file_t *f)
 {
     int i = 0;
-    char ch;
+    char ch = '\0';
     apr_status_t rv = APR_EINVAL;
 
     /* we need 2 remaining bytes in buffer */
@@ -108,13 +108,15 @@ static int get_line(char *s, int n, apr_file_t *f)
            ((rv = apr_file_getc(&ch, f)) == APR_SUCCESS) && (ch != '\n')) {
         s[i++] = ch;
     }
-    /* First remaining byte potentially used here */
-    if (ch == '\n')
-        s[i++] = ch;
+    /* First remaining byte potentially used here; a last line without
+     * a newline gets one, so it is kept and not joined with the next
+     * record written after it */
+    if (ch == '\n' || (rv != APR_SUCCESS && i > 0))
+        s[i++] = '\n';
     /* Second remaining byte used here */
     s[i] = '\0';
 
-    if (rv != APR_SUCCESS)
+    if (rv != APR_SUCCESS && i == 0)
         return 1;
 
     return 0;
