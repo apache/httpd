@@ -853,6 +853,20 @@ static void process_proxy_header(request_rec *r, proxy_dir_conf *c,
 }
 
 /*
+ * Cap on the number of response headers a backend may send for a
+ * single request. Without it, a malicious or buggy origin can make
+ * the proxy retain an unbounded number of headers in the request
+ * pool (one apr_table entry per header), exhausting worker memory.
+ * Mirrors AP_MAX_INTERIM_RESPONSES below, which caps interim
+ * responses for the same reason. The client side is already capped
+ * by LimitRequestFields (ap_get_mime_headers); the backend side had
+ * no equivalent until now.
+ */
+#ifndef AP_MAX_PROXY_RESPONSE_FIELDS
+#define AP_MAX_PROXY_RESPONSE_FIELDS 1000
+#endif
+
+/*
  * Note: pread_len is the length of the response that we've  mistakenly
  * read (assuming that we don't consider that an  error via
  * ProxyBadHeader StartBody). This depends on buffer actually being
@@ -867,6 +881,7 @@ static apr_status_t ap_proxy_read_headers(request_rec *r, request_rec *rr,
     int len;
     char *value;
     int saw_headers = 0;
+    int fields_read = 0;
     void *sconf = r->server->module_config;
     proxy_server_conf *psc;
     proxy_dir_conf *dconf;
@@ -975,6 +990,21 @@ static apr_status_t ap_proxy_read_headers(request_rec *r, request_rec *rr,
 
         /* should strip trailing whitespace as well */
         ap_cstr_stripws(value);
+
+        /* Cap the number of headers retained from the backend.
+         * Counting every field line (including Content-Type and
+         * friends), like LimitRequestFields does on the client side.
+         * Exceeding the cap fails the request; the caller turns any
+         * non-success return into a 502 Bad Gateway.
+         */
+        if (++fields_read > AP_MAX_PROXY_RESPONSE_FIELDS) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01137)
+                          "Number of response headers from backend "
+                          "exceeds the limit (%d)",
+                          AP_MAX_PROXY_RESPONSE_FIELDS);
+            r->headers_out = NULL;
+            return APR_EINVAL;
+        }
 
         /* make sure we add so as not to destroy duplicated headers
          * Modify headers requiring canonicalisation and/or affected
