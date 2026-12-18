@@ -1,0 +1,3 @@
+  *) mod_rewrite: Fix incorrect RewriteCond integer comparisons for large
+     positive and negative numbers.
+     [Sunny Raghvendra Singh <beartester34 users.noreply.github.com>]
