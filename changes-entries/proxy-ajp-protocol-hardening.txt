@@ -1,0 +1,3 @@
+  *) mod_proxy_ajp: Reject malformed or out-of-order AJP backend responses
+     (invalid status codes, truncated or headerless responses, embedded NUL
+     bytes, and repeated body requests after EOF).  [abvnyr]
