@@ -1,0 +1,3 @@
+  *) mod_proxy_fcgi: Validate FastCGI end-of-request records, reject unknown
+     record types and responses without complete headers, accept mixed CRLF/LF
+     header terminators, and cap buffered response headers.  [abvnyr]
