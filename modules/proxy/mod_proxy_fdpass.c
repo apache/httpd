@@ -30,8 +30,6 @@ module AP_MODULE_DECLARE_DATA proxy_fdpass_module;
 
 static int proxy_fdpass_canon(request_rec *r, char *url)
 {
-    const char *path;
-
     if (ap_cstr_casecmpn(url, "fd://", 5) == 0) {
         url += 5;
     }
@@ -39,9 +37,13 @@ static int proxy_fdpass_canon(request_rec *r, char *url)
         return DECLINED;
     }
 
-    path = ap_server_root_relative(r->pool, url);
-
-    r->filename = apr_pstrcat(r->pool, "proxy:fd://", path, NULL);
+    /* Keep the URL as configured, relative to ServerRoot included, so
+     * that the worker mod_proxy matches for it is the ProxyPass worker
+     * (carrying parameters like flusher=), and not the generic
+     * "proxy:reverse" one. The ServerRoot-relative path is resolved in
+     * the handler, where it is used.
+     */
+    r->filename = apr_pstrcat(r->pool, "proxy:fd://", url, NULL);
 
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01151)
                   "set r->filename to %s", r->filename);
@@ -128,6 +130,7 @@ static int proxy_fdpass_handler(request_rec *r, proxy_worker *worker,
     apr_status_t rv;
     apr_socket_t *sock;
     apr_socket_t *clientsock;
+    const char *path;
 
     if (ap_cstr_casecmpn(url, "fd://", 5) == 0) {
         url += 5;
@@ -136,18 +139,19 @@ static int proxy_fdpass_handler(request_rec *r, proxy_worker *worker,
         return DECLINED;
     }
 
-    rv = get_socket_from_path(r->pool, url, &sock);
+    path = ap_server_root_relative(r->pool, url);
+
+    rv = get_socket_from_path(r->pool, path, &sock);
 
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01152)
-                      "Failed to connect to '%s'", url);
+                      "Failed to connect to '%s'", path);
         return HTTP_INTERNAL_SERVER_ERROR;
     }
 
     {
         int status;
         const char *flush_method = *worker->s->flusher ? worker->s->flusher : "flush";
-
         proxy_fdpass_flush *flush = ap_lookup_provider(PROXY_FDPASS_FLUSHER,
                                                        flush_method, "0");
 
@@ -185,7 +189,14 @@ static int proxy_fdpass_handler(request_rec *r, proxy_worker *worker,
                           "failed to create dummy socket");
             return HTTP_INTERNAL_SERVER_ERROR;
         }
-        ap_set_core_module_config(r->connection->conn_config, dummy);
+        /* Since the core connection config holds more than the socket,
+         * the dummy must be stored through ap_set_conn_socket() rather
+         * than as the config itself, lest ap_get_conn_socket() return
+         * the first field of the socket (its pool!) instead of the
+         * socket, corrupting the connection pool and crashing at the
+         * connection's lingering close.
+         */
+        ap_set_conn_socket(r->connection, dummy);
     }
 
     return OK;
