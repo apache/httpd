@@ -183,7 +183,8 @@ static void ap_die_r(int type, request_rec *r, int recursive_error)
              * This redirect needs to be a GET no matter what the original
              * method was.
              */
-            apr_table_setn(r->subprocess_env, "REQUEST_METHOD", r->method);
+            apr_table_setn(r->subprocess_env, "REQUEST_METHOD",
+                           r->method ? r->method : "");
 
             /*
              * Provide a special method for modules to communicate
