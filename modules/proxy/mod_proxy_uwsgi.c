@@ -49,6 +49,7 @@ limitations under the License.
 #include "util_script.h"
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 
 
 #define UWSGI_SCHEME "uwsgi"
@@ -445,8 +446,16 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     if (ap_proxy_should_override(conf, r->status)) {
 #endif
         int status = r->status;
+
+        if (status == HTTP_UNAUTHORIZED) {
+            /* The headers_out are not sent with the error response, keep
+             * the challenges in the err_headers_out which are.
+             */
+            ap_proxy_keep_challenges(r);
+        }
         r->status = HTTP_OK;
         r->status_line = NULL;
+        apr_table_setn(r->notes, "proxy-error-override", "1");
         return status;
     }
 

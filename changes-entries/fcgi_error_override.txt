@@ -1,0 +1,3 @@
+  *) mod_proxy_fcgi: Don't send the backend's headers with the error page when
+     ProxyErrorOverride handles its error, except WWW-Authenticate for a 401.
+     [Yann Ylavic]

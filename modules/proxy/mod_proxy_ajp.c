@@ -17,6 +17,7 @@
 /* AJP routines for Apache proxy */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "ajp.h"
 
 module AP_MODULE_DECLARE_DATA proxy_ajp_module;
@@ -491,15 +492,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                     backend_failed = 1;
                 }
                 else if ((r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
-                    const char *buf;
-                    const char *wa = "WWW-Authenticate";
-                    if ((buf = apr_table_get(r->headers_out, wa))) {
-                        apr_table_set(r->err_headers_out, wa, buf);
-                    } else {
-                        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(00885)
-                                      "ap_proxy_ajp_request: origin server "
-                                      "sent 401 without WWW-Authenticate header");
-                    }
+                    ap_proxy_keep_challenges(r);
                 }
                 headers_sent = 1;
                 break;
