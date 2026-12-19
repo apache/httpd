@@ -102,6 +102,7 @@ struct sed_commands_s {
     int          nrep;
     apr_pool_t   *pool;
     int          canbefinal;
+    int          lastre_nbra;
 };
 
 typedef struct sed_eval_s sed_eval_t;
