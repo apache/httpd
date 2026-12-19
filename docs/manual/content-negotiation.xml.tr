@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <!DOCTYPE manualpage SYSTEM "./style/manualpage.dtd">
 <?xml-stylesheet type="text/xsl" href="./style/manual.tr.xsl"?>
-<!-- English Revision: 1450091:1933740 (outdated) -->
+<!-- English Revision: 1933740 -->
+<!-- EN-Revision: 8f199e27a2524bb035748694a3468b4717cd4ced -->
 <!-- =====================================================
  Translated by: Nilgün Belma Bugüner <nilgun belgeler.gen.tr>
    Reviewed by: Orhan Berent <berent belgeler.gen.tr>
@@ -68,9 +69,10 @@
       her ortam türüne de izin verdiğini belirtiyor olsun:</p>
 
     <example>
-      Accept-Language: fr; q=1.0, en; q=0.5<br />
-      Accept: text/html; q=1.0, text/*; q=0.8, image/gif; q=0.6, image/jpeg;
-      q=0.6, image/*; q=0.5, */*; q=0.1
+<highlight language="config">
+Accept-Language: fr; q=1.0, en; q=0.5
+Accept: text/html; q=1.0, text/*; q=0.8, image/gif; q=0.6, image/jpeg; q=0.6, image/*; q=0.5, */*; q=0.1
+</highlight>
     </example>
 
     <p>httpd, HTTP/1.1 belirtiminde tanımlanan şekliyle 'sunucu yönetiminde'
@@ -139,35 +141,72 @@
      veya göreli URI'ler belirtebilirsiniz.</p>
 
     <example>
-      URI: misal<br />
-    <br />
-      URI: misal.en.html<br />
-      Content-type: text/html<br />
-      Content-language: en<br />
-    <br />
-      URI: misal.fr.de.html<br />
-      Content-type: text/html;charset=iso-8859-2<br />
-      Content-language: fr, de<br />
+<highlight language="config">
+URI: foo
+
+URI: foo.en.html
+Content-type: text/html
+Content-language: en
+
+URI: foo.fr.de.html
+Content-type: text/html;charset=iso-8859-2
+Content-language: fr, de
+</highlight>
     </example>
 
-    <p>Ayrıca, <code>MultiViews</code> etkin olsa bile bir türeşlem dosyasının
-      dosya ismi uzantılarının taranmasına göre öncelik alacağına dikkat
-      ediniz. Eğer gösterimler bu örnekteki resim dosyasında olduğu gibi
-      farklı kaynak üstünlüklerine sahipseler, ortam türünün <code>qs</code>
-      parametresi kullanılarak kaynak üstünlükleri belirtilebilir: </p>
+     <p>Ayrıca, Multiviews özelliği etkin olsa bile, bir "typemap" (tür
+      eşleme) dosyasının dosya uzantısından daha öncelikli olacağına dikkat
+      edilmelidir. Multiviews dizin taraması sırasında bir <code>.var</code>
+      tür eşleme dosyası bulunursa, sunucu <em>yalnızca</em> bu dosya içinde
+      listelenen dilleri kullanacaktır. Dizin içinde bulunan ve temel adla
+      eşleşen ancak tür eşleme dosyasında yer almayan diğer tüm dosyalar
+      tamamen göz ardı edilecektir. Örneğin, <code>foo.var</code> dosyası
+      mevcutsa ve yalnızca <code>foo.en.html</code> ile
+      <code>foo.fr.de.html</code> dosyalarını listeliyorsa, aynı dizinde
+      bulunan <code>foo.mn.html</code> dosyası —istemci Moğolca talep etse
+      dahi— içerik müzakeresi (negotiation) yoluyla asla sunulmayacaktır.
+      Böyle bir dilin kullanılabilir hale gelmesi için, ilgili tür eşleme
+      dosyasına eklenmesi gerekir.</p>
 
-    <example>
-      URI: misal<br />
-    <br />
-      URI: misal.jpeg<br />
-      Content-type: image/jpeg; <strong>qs=0.8</strong><br />
-    <br />
-      URI: misal.gif<br />
-      Content-type: image/gif; <strong>qs=0.5</strong><br />
-    <br />
-      URI: misal.txt<br />
-      Content-type: text/plain; <strong>qs=0.01</strong><br />
-    </example>
+     <p>Bu davranış, zaman içinde yeni dilleri ekleyen siteler için önemlidir.
+      Mevcut bir <code>foo.html</code> kaynağınız varsa ve daha sonra dil
+      uzantılarına sahip çevrilmiş dosyalar eklerseniz, tüm dilleri (özgün
+      olan dahil) tür eşleme (type map) dosyasında listelemelisiniz. Özgün
+      dosya, yeniden adlandırılmasına gerek kalmaksızın, tür eşleme dosyası
+      içinde kendi diline atanabilir:</p>
+
+<example>
+<highlight language="config">
+URI: foo
+
+URI: foo.html
+Content-type: text/html
+Content-language: en
+
+URI: foo.fr.html
+Content-type: text/html
+Content-language: fr
+</highlight>
+</example>
+
+    <p>Eğer dosyalar farklı kaynak kalitelerine sahipse, bu durum medya türüne
+     eklenen "qs" değişkeniyle belirtilebilir; tıpkı (JPEG, GIF veya ASCII
+     sanatı biçimlerinde sunulan) bu resimde olduğu gibi:</p>
+
+<example>
+<highlight language="config">
+URI: foo
+
+URI: foo.jpeg
+Content-type: image/jpeg; qs=0.8
+
+URI: foo.gif
+Content-type: image/gif; qs=0.5
+
+URI: foo.txt
+Content-type: text/plain; qs=0.01
+</highlight>
+</example>
 
     <p><code>qs</code> değerleri 0.000-1.000 değer aralığı içinde
       belirtilebilir. 0.000 <code>qs</code> değerine sahip gösterimin asla
