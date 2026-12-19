@@ -49,6 +49,15 @@ class TestHeaders:
                                               for i in range(15)])
         assert r.status == 200, f"{r}"
 
+    @pytest.mark.parametrize("extra, status", [(0, 200), (1, 431)])
+    def test_h3_104_06_joined_cookie_field_size(self, env, extra, status):
+        # The joined field is 1000 bytes including "Cookie: " and "; ".
+        r = env.h3_client().get("/", headers=[
+            ("cookie", "a=" + "x" * 494),
+            ("cookie", "b=" + "y" * (492 + extra)),
+        ])
+        assert r.status == status, f"{r}"
+
 
 class TestRequestLine:
 
