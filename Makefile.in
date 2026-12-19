@@ -34,7 +34,7 @@ DISTCLEAN_TARGETS  = include/ap_config_auto.h include/ap_config_layout.h \
 	build/pkg/pkginfo build/config_vars.sh bsd_converted
 EXTRACLEAN_TARGETS = configure include/ap_config_auto.h.in generated_lists \
 	httpd.spec
-PHONY_TARGETS := check check-conf check-dirs check-include check-pytest check-all-pytest unittest-objdir \
+PHONY_TARGETS = check check-conf check-dirs check-include check-pytest check-all-pytest unittest-objdir \
 	allocate-aplogno
 
 TESTS =
@@ -366,7 +366,7 @@ include $(top_srcdir)/os/os2/core.mk
 
 # Installs the include/ header files into the ./check/ directory so we can use
 # them during `make check`.
-check-include: override includedir:=$(top_builddir)/check/include
+check-include: override includedir=$(top_builddir)/check/include
 check-include: install-include
 
 # This is basically the same as install-conf, but we only care about the files
