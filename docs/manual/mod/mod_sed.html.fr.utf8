@@ -85,8 +85,8 @@ taille sup&eacute;rieure &agrave; 8 Mo provoquent une erreur.
 <div class="section">
 <h2 id="sampleconf">Exemple de configuration <a title="Lien permanent" href="#sampleconf" class="permalink">&para;</a></h2>
     <div class="example"><h3>Ajout d'un filtre en sortie</h3><pre class="prettyprint lang-config"># Dans l'exemple suivant, le filtre sed va remplacer la cha&icirc;ne
-	 # "monday" par "MON" et la cha&icirc;ne "sunday" par "SUN" dans les
-	 # documents html avant de les envoyer au client.
+# "monday" par "MON" et la cha&icirc;ne "sunday" par "SUN" dans les
+# documents html avant de les envoyer au client.
 &lt;Directory "/var/www/docs/sed"&gt;
     AddOutputFilter Sed html
     OutputSed "s/monday/MON/g"
@@ -94,10 +94,10 @@ taille sup&eacute;rieure &agrave; 8 Mo provoquent une erreur.
 &lt;/Directory&gt;</pre>
 </div>
 
-    <div class="example"><h3>Ajout d'un filtre en entr&eacute;e</h3><pre class="prettyprint lang-config">         # Dans l'exemple suivant, le filtre sed va remplacer la cha&icirc;ne
-	 # "monday" par "MON" et la cha&icirc;ne "sunday" par "SUN" dans les
-	 # donn&eacute;es POST envoy&eacute;es &agrave; PHP.
-        &lt;Directory "/var/www/docs/sed"&gt;
+    <div class="example"><h3>Ajout d'un filtre en entr&eacute;e</h3><pre class="prettyprint lang-config"># Dans l'exemple suivant, le filtre sed va remplacer la cha&icirc;ne
+# "monday" par "MON" et la cha&icirc;ne "sunday" par "SUN" dans les
+# donn&eacute;es POST envoy&eacute;es &agrave; PHP.
+&lt;Directory "/var/www/docs/sed"&gt;
     AddInputFilter Sed php
     InputSed "s/monday/MON/g"
     InputSed "s/sunday/SUN/g"

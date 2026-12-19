@@ -1202,8 +1202,8 @@ en ligne, les feuilles de style et les &eacute;v&egrave;nements de type scriptin
 <code class="directive">ProxyHTMLURLMap</code> pour chaque requ&ecirc;te.</td></tr>
 <tr><td><a href="mod_proxy_html.html#proxyhtmllinks">ProxyHTMLLinks <var>&eacute;l&eacute;ment attribut [attribut2 ...]</var></a></td><td></td><td>svd</td><td>B</td></tr><tr><td class="descr" colspan="4">Sp&eacute;cifie les &eacute;l&eacute;ments HTML dont les attributs d'URL doivent
 &ecirc;tre r&eacute;&eacute;crits.</td></tr>
-<tr class="odd"><td><a href="mod_proxy_html.html#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize <var>bytes</var></a></td><td> 1M </td><td>svd</td><td>B</td></tr><tr class="odd"><td class="descr" colspan="4">Sets the maximum size of an inline script, stylesheet or
-comment which is rewritten.</td></tr>
+<tr class="odd"><td><a href="mod_proxy_html.html#proxyhtmlmaxbufsize">ProxyHTMLMaxBufSize <var>bytes</var></a></td><td> 1M </td><td>svd</td><td>B</td></tr><tr class="odd"><td class="descr" colspan="4">D&eacute;finition de la taille maximale d&rsquo;un script, d&rsquo;une feuille de
+style ou d&rsquo;un commentaire en ligne qui est r&eacute;&eacute;crit.</td></tr>
 <tr><td><a href="mod_proxy_html.html#proxyhtmlmeta">ProxyHTMLMeta On|Off</a></td><td> Off </td><td>svd</td><td>B</td></tr><tr><td class="descr" colspan="4">Active ou d&eacute;sactive une pr&eacute;interpr&eacute;tation suppl&eacute;mentaire
 des m&eacute;tadonn&eacute;es dans les sections HTML <code>&lt;head&gt;</code>.</td></tr>
 <tr class="odd"><td><a href="mod_proxy_html.html#proxyhtmlstripcomments">ProxyHTMLStripComments On|Off</a></td><td> Off </td><td>svd</td><td>B</td></tr><tr class="odd"><td class="descr" colspan="4">D&eacute;termine si les commentaires HTML doivent &ecirc;tre supprim&eacute;s.</td></tr>
