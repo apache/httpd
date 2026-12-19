@@ -102,8 +102,9 @@ struct h2_stream {
     struct h2_bucket_beam *input;
     apr_bucket_brigade *in_buffer;
     int in_window_size;
+    apr_off_t in_window_consumed; /* bytes consumed since window last resized */
     apr_time_t in_last_write;
-    
+
     struct h2_bucket_beam *output;
     apr_bucket_brigade *out_buffer;
 
