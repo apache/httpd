@@ -106,11 +106,21 @@ static apr_status_t data_out_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         content_length = apr_table_get(r->headers_out, "Content-Length");
         if (content_length) {
             apr_off_t len, clen;
+            const apr_off_t max_b64_in = ((APR_INT32_MAX - 1) / 4) * 3;
+            const apr_off_t off_max = sizeof(apr_off_t) == 8 ? APR_INT64_MAX
+                                                             : APR_INT32_MAX;
             apr_brigade_length(ctx->bb, 1, &len);
             if (ap_parse_strict_length(&clen, content_length)
-                    && clen < APR_INT32_MAX) {
-                ap_set_content_length(r, len +
-                                      apr_base64_encode_len((int)clen) - 1);
+                    && clen <= max_b64_in
+                    && len >= 0) {
+                apr_off_t encoded_len =
+                    (apr_off_t)apr_base64_encode_len((int)clen) - 1;
+                if (encoded_len >= 0 && len <= off_max - encoded_len) {
+                    ap_set_content_length(r, len + encoded_len);
+                }
+                else {
+                    apr_table_unset(r->headers_out, "Content-Length");
+                }
             }
             else {
                 apr_table_unset(r->headers_out, "Content-Length");
