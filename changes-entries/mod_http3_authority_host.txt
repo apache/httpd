@@ -1,0 +1,4 @@
+  *) mod_http3: Let the :authority and :scheme pseudo-headers take
+     precedence over request fields named Host and Scheme, as mod_http2
+     does. A mismatching Host is logged and kept in H3_ORIGINAL_HOST.
+     [unkownerror0x0]
