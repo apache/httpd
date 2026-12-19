@@ -1,0 +1,2 @@
+  *) mod_fcgid: New module, moved from the separate mod_fcgid project
+     (last release 2.3.9) with its history.  [Jamal Tantaoui]
