@@ -118,6 +118,90 @@ END_TEST
 
 
 /*
+ * ap_sockaddr_parse()
+ */
+
+struct ap_sockaddr_parse_case {
+    const char *input;
+    apr_int32_t family;
+    apr_int32_t flags;
+    apr_status_t expected_rv;
+    apr_int32_t expected_family;
+    const char *expected;
+};
+
+const struct ap_sockaddr_parse_case ap_sockaddr_parse_cases[] = {
+    { "192.0.2.1",     APR_UNSPEC, 0, APR_SUCCESS, APR_INET, "192.0.2.1" },
+    { "192.0.2.1",     APR_INET,   0, APR_SUCCESS, APR_INET, "192.0.2.1" },
+    { NULL,            APR_UNSPEC, 0, APR_EINVAL },
+    { "192.0.2.1",     APR_UNSPEC, 0x1000, APR_EINVAL },
+    { "192.0.2.1",     APR_INET,   AP_SOCKADDR_UNMAP_V4, APR_EINVAL },
+    { "",              APR_UNSPEC, 0, APR_EBADIP },
+    { "localhost",     APR_UNSPEC, 0, APR_EBADIP },
+    { "localhost",     APR_INET,   0, APR_EBADIP },
+    { "/x",            APR_UNSPEC, 0, APR_EBADIP },
+    { "192.0.2",       APR_UNSPEC, 0, APR_EBADIP },
+    { "192.0.2.256",   APR_UNSPEC, 0, APR_EBADIP },
+    { "192.0.2.1 ",    APR_UNSPEC, 0, APR_EBADIP },
+    { "192.0.2.1:80",  APR_UNSPEC, 0, APR_EBADIP },
+    { "[192.0.2.1]",   APR_UNSPEC, 0, APR_EBADIP },
+    { "2001:db8::1",   APR_INET,   0, APR_EBADIP },
+    { "[",             APR_UNSPEC, 0, APR_EBADIP },
+    { "[]",            APR_UNSPEC, 0, APR_EBADIP },
+    { "[2001:db8::1",  APR_UNSPEC, 0, APR_EBADIP },
+    { "2001:db8::1]",  APR_UNSPEC, 0, APR_EBADIP },
+    { "[2001:db8::1]:80", APR_UNSPEC, 0, APR_EBADIP },
+    { "2001:db8:::1",  APR_UNSPEC, 0, APR_EBADIP },
+    { "fe80::1%1",     APR_UNSPEC, 0, APR_EBADIP },
+#if APR_HAVE_IPV6
+    { "2001:db8::1",   APR_UNSPEC, 0, APR_SUCCESS, APR_INET6, "2001:db8::1" },
+    { "2001:db8::1",   APR_INET6,  0, APR_SUCCESS, APR_INET6, "2001:db8::1" },
+    { "[2001:db8::1]", APR_UNSPEC, 0, APR_SUCCESS, APR_INET6, "2001:db8::1" },
+    { "2001:db8::1",   APR_UNSPEC,
+      AP_SOCKADDR_NO_BRACKETS | AP_SOCKADDR_UNMAP_V4,
+      APR_SUCCESS, APR_INET6, "2001:db8::1" },
+    { "[2001:db8::1]", APR_UNSPEC, AP_SOCKADDR_NO_BRACKETS, APR_EBADIP },
+    { "192.0.2.1",     APR_INET6,  0, APR_EBADIP },
+    { "localhost",     APR_INET6,  0, APR_EBADIP },
+    { "2001:db8::1",   APR_INET6,  AP_SOCKADDR_UNMAP_V4, APR_EINVAL },
+    /* apr_sockaddr_ip_get() drops the "::ffff:" in either case */
+    { "::ffff:192.0.2.1", APR_UNSPEC, 0, APR_SUCCESS, APR_INET6, "192.0.2.1" },
+    { "::ffff:192.0.2.1", APR_UNSPEC, AP_SOCKADDR_UNMAP_V4,
+      APR_SUCCESS, APR_INET, "192.0.2.1" },
+    { "[::ffff:c000:201]", APR_UNSPEC, AP_SOCKADDR_UNMAP_V4,
+      APR_SUCCESS, APR_INET, "192.0.2.1" },
+#else
+    { "2001:db8::1",   APR_UNSPEC, 0, APR_EBADIP },
+#endif
+};
+
+const size_t ap_sockaddr_parse_cases_len = sizeof(ap_sockaddr_parse_cases) /
+                                           sizeof(ap_sockaddr_parse_cases[0]);
+
+HTTPD_START_LOOP_TEST(sockaddr_parse_accepts_only_numeric_addresses, ap_sockaddr_parse_cases_len)
+{
+    const struct ap_sockaddr_parse_case *c = &ap_sockaddr_parse_cases[_i];
+    apr_sockaddr_t dummy, *sa = &dummy;
+    apr_status_t rv;
+    char *ip;
+
+    rv = ap_sockaddr_parse(&sa, c->input, c->family, 8080, c->flags, g_pool);
+    ck_assert_int_eq(rv, c->expected_rv);
+    if (c->expected_rv != APR_SUCCESS) {
+        ck_assert(sa == NULL);
+        return;
+    }
+
+    ck_assert_int_eq(sa->family, c->expected_family);
+    ck_assert_int_eq(sa->port, 8080);
+    ck_assert(sa->next == NULL);
+    ck_assert_int_eq(apr_sockaddr_ip_get(&ip, sa), APR_SUCCESS);
+    ck_assert_str_eq(ip, c->expected);
+}
+END_TEST
+
+
+/*
  * ap_escape_quotes()
  */
 

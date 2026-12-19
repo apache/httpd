@@ -1,0 +1,2 @@
+  *) core: Add ap_sockaddr_parse() to create a socket address from a numeric
+     IP address string, without a DNS query.  [Serhii Vasylchenko]
