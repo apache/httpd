@@ -107,3 +107,11 @@ which rootless podman supports on a cgroup v2 host:
 then, in another terminal, "podman exec" into it and run pytest as a
 non-root user with XDG_RUNTIME_DIR set.  The other four suites need none of
 this and run anywhere.
+
+
+mod_landlock tests
+==================
+test_010_landlock.py tests mod_landlock (modules/arch/unix), the other
+Linux-only module.  It shares this package's environment but not its
+mod_systemd requirement; it is skipped unless httpd was configured with
+--enable-landlock and the running kernel supports Landlock.
