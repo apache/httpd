@@ -1,0 +1,4 @@
+  *) Build: Fix a 2.4.70 regression that made the top-level Makefile.in
+     unparseable by native SVR4/Solaris make (only GNU make worked), by
+     using a portable `=` assignment instead of the GNU-only `:=` operator
+     in two places. PR 70418. [Arturo Bernal]
