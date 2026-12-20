@@ -112,7 +112,7 @@ class TestProxyFdpass:
                     detected=f"no mod_proxy_fdpass.so in {env.libexec_dir}")
         if sys.platform == "win32":
             pytest.skip("mod_proxy_fdpass is unix only")
-        # The crash fix this test needs (gh-XXX, which also makes the
+        # The crash fix this test needs (gh-1265, which also makes the
         # flusher= parameter work) is not on this branch: every
         # request would crash the child. It bumps the module magic
         # number, which is how its absence is detected, so the tests
@@ -122,7 +122,7 @@ class TestProxyFdpass:
                       r.stdout, re.M)
         assert m, r.stdout
         if int(m.group(1)) == 20211221 and int(m.group(2)) < 38:
-            pytest.skip("needs the mod_proxy_fdpass crash fix (gh-XXX)")
+            pytest.skip("needs the mod_proxy_fdpass crash fix (gh-1265)")
 
         # fd:// URLs are interpreted relative to ServerRoot (see
         # proxy_fdpass_canon), so the fake external processes bind
@@ -202,7 +202,7 @@ class TestProxyFdpass:
     # without the fix's flusher worker lookup, 2.4.x serves this with
     # the default flush provider (200) instead of failing to find
     # 'nosuch' (500)
-    @not_backported("gh-XXX", "mod_proxy_fdpass flusher= worker parameter")
+    @not_backported("gh-1265", "mod_proxy_fdpass flusher= worker parameter")
     def test_proxy_18_03_unknown_flusher(self, env, _class_scope):
         # a flusher= parameter naming no registered provider gives 500;
         # the connection to the external process is made before the
