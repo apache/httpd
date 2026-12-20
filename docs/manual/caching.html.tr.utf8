@@ -57,7 +57,8 @@
             <code class="module"><a href="./mod/mod_cache.html">mod_cache</a></code> ve destek mod&uuml;l&uuml;
             <code class="module"><a href="./mod/mod_cache_disk.html">mod_cache_disk</a></code> akılcı ve HTTP'ye uygun
             &ouml;nbellekleme sağlar. İ&ccedil;eriğin kendisi &ouml;nbellekte saklanır ve
-            <code class="module"><a href="./mod/mod_cache.html">mod_cache</a></code>, <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html">RFC2616'nın 13. b&ouml;l&uuml;m&uuml;</a>nde a&ccedil;ıklandığı gibi, i&ccedil;eriğin
+            <code class="module"><a href="./mod/mod_cache.html">mod_cache</a></code>, <a href="https://www.rfc-editor.org/rfc/rfc2616#section-13">RFC 2616</a>
+            RFC2616'nın 13. b&ouml;l&uuml;m&uuml;nde a&ccedil;ıklandığı gibi, i&ccedil;eriğin
             &ouml;nbelleklenebilirliğini denetleyen &ccedil;eşitli HTTP başlıklarının ve
             se&ccedil;eneklerinin t&uuml;m&uuml;n&uuml; onurlandırmayı hedefler.
             Devingen yerel i&ccedil;erik veya vekalet edilen i&ccedil;erik ile ilgilendiğiniz
@@ -100,15 +101,16 @@
     <table class="related"><tr><th>İlgili Mod&uuml;ller</th><th>İlgili Y&ouml;nergeler</th></tr><tr><td><ul><li><code class="module"><a href="./mod/mod_cache.html">mod_cache</a></code></li><li><code class="module"><a href="./mod/mod_cache_disk.html">mod_cache_disk</a></code></li></ul></td><td><ul><li><code class="directive"><a href="./mod/mod_cache.html#cacheenable">CacheEnable</a></code></li><li><code class="directive"><a href="./mod/mod_cache.html#cachedisable">CacheDisable</a></code></li><li><code class="directive"><a href="./mod/core.html#usecanonicalname">UseCanonicalName</a></code></li><li><code class="directive"><a href="./mod/mod_negotiation.html#cachenegotiateddocs">CacheNegotiatedDocs</a></code></li></ul></td></tr></table>
 
     <p>HTTP protokol&uuml;
-      <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html">RFC2616'nın 13. b&ouml;l&uuml;m&uuml;</a>nde a&ccedil;ıklanan satıri&ccedil;i &ouml;nbellekleme
-      mekanizması i&ccedil;in yerleşik bir destek i&ccedil;erir ve bunun getirilerinden
+      <a href="https://www.rfc-editor.org/rfc/rfc2616#section-13">RFC 2616</a> RFC2616'nın 13. b&ouml;l&uuml;m&uuml;nde a&ccedil;ıklanan
+      satır i&ccedil;i &ouml;nbellekleme
+      d&uuml;zeneği i&ccedil;in yerleşik bir destek i&ccedil;erir ve bunun getirilerinden
       yararlanmak i&ccedil;in <code class="module"><a href="./mod/mod_cache.html">mod_cache</a></code> mod&uuml;l&uuml; kullanılabilir.</p>
 
     <p>İ&ccedil;eriğin taze olmadığı durumda i&ccedil;eriğin kaybolmasına sebep olan basit
       iki durumlu anahtar/değer &ouml;nbelleklemesinin tersine, HTTP &ouml;nbelleği
       eskimiş i&ccedil;eriği tutan ve bu eski i&ccedil;eriğin değişip değişmediğini &ouml;zg&uuml;n
       sunucuya soran ve duruma g&ouml;re onu tekrar taze duruma getiren bir
-      mekanizma i&ccedil;erir.</p>
+      d&uuml;zenek  i&ccedil;erir.</p>
 
     <p>HTTP &ouml;nbelleğinde bulunan bir girdi şu &uuml;&ccedil; durumdan birinde olabilir:</p>
 
@@ -147,7 +149,7 @@
     </dl>
 
     <p>HTTP &ouml;nbelleklemesinin &ccedil;alışması ile ilgili b&uuml;t&uuml;n ayrıntılar
-    <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html">RFC2616'nın 13. b&ouml;l&uuml;m&uuml;nde</a> bulunabilir.</p>
+     <a href="https://www.rfc-editor.org/rfc/rfc2616#section-13">RFC 2616</a> RFC2616'nın 13. b&ouml;l&uuml;m&uuml;nde bulunabilir.</p>
 
     <h3>Sunucu ile etkileşim</h3>
       
@@ -304,9 +306,9 @@
       
 
       <p>HTTP &ouml;nbelleğin tarafından &ouml;nbelleklenebilecek i&ccedil;erik
-<a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html#sec13.4">
-       RFC2616 Section 13.4 Response Cacheability</a> belgesinde tanımlanmış
-       olup, bunlar ş&ouml;yle &ouml;zetlenebilir:</p>
+        <a href="https://www.rfc-editor.org/rfc/rfc2616#section-13.4">RFC 2616</a> RFC2616'nın 13.4 (Response
+        Cacheability) b&ouml;l&uuml;m&uuml;nde tanımlanmış olup, bunlar ş&ouml;yle
+        &ouml;zetlenebilir:</p>
 
       <ol>
         <li>&Ouml;nbellekleme bu URL ile etkin kılınabilmelidir. <code class="directive"><a href="./mod/mod_cache.html#cacheenable">CacheEnable</a></code> ve <code class="directive"><a href="./mod/mod_cache.html#cachedisable">CacheDisable</a></code> y&ouml;nergelerine bakınız.</li>

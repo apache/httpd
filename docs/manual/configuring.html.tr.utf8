@@ -30,7 +30,6 @@
 <a href="./ko/configuring.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
 <a href="./tr/configuring.html" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
 </div>
-<div class="outofdate">Bu &ccedil;eviri g&uuml;ncel olmayabilir. Son değişiklikler i&ccedil;in İngilizce s&uuml;r&uuml;m ge&ccedil;erlidir.</div>
 
 <p>Bu belgede Apache HTTP Sunucusunu yapılandırmakta kullanılan dosyalar
 a&ccedil;ıklanmıştır.</p>
@@ -71,20 +70,66 @@ a&ccedil;ıklanmıştır.</p>
     bulunur ve bir y&ouml;nergenin birden fazla satıra yayılması daha iyi
     olacaksa satır katlanabilir; devamı bir alt satırda olan her satırın
     son karakteri "\" (tersb&ouml;l&uuml;) olmalı, satırsonu karakteri ile bu tersb&ouml;l&uuml;
-    karakteri arasında başka karakter bulunmamalıdır.</p>
+    karakteri arasında boşluk veya herhangi bir başka karakter bulunmamalıdır.
+    </p>
 
-    <p>Y&ouml;nergelerdeki değiştirgeler boşluklarla ayrılır. Eğer bir değiştirge
-    kendi i&ccedil;inde boşluklar i&ccedil;eriyorsa tırnak i&ccedil;ine alınır.</p>
+    <p>"#" karakteriyle başlayan satırlar a&ccedil;ıklama (yorum) olarak kabul edilir
+     ve g&ouml;z ardı edilir. A&ccedil;ıklamalar, bir yapılandırma y&ouml;nergesiyle aynı
+     satırda yer alamaz; buna, &ouml;nceki paragrafta a&ccedil;ıklandığı &uuml;zere katlanan
+     satırların başlangı&ccedil; ​​kısımları da dahildir. A&ccedil;ıklama i&ccedil;eren satırlar da
+     katlanabilir; yani, mantıksal satır bir "#" karakteriyle başladığı i&ccedil;in,
+     onu takip eden fiziksel satır da a&ccedil;ıklama olarak yorumlanır.</p>
+
+    <p>Bir y&ouml;nergeden &ouml;nce gelen boşluklar g&ouml;z ardı edilir; bu nedenle, daha
+     anlaşılır olması i&ccedil;in y&ouml;nergeleri girintili yazabilirsiniz. Boş satırlar
+     da g&ouml;z ardı edilir. Y&ouml;nergelere verilen bağımsız değişkenler, aralarında
+     boşluk bırakılarak ayrılır. Eğer bir bağımsız değişken boşluk i&ccedil;eriyorsa,
+     onu tırnak işaretleri i&ccedil;ine almanız gerekir.</p>
+
+    <h3 id="quotes">Tırnaklar ve &Ouml;nceleme</h3>
+
+    <p>Boşluklar i&ccedil;eren bir bağımsız değişkeni sarmalamak i&ccedil;in &ccedil;ift tırnak
+     (<code>"</code>) veya tek tırnak (<code>'</code>) kullanılabilir. Tırnak
+     işaretlerinin kendisi, bağımsız değişkenin bir par&ccedil;ası değildir.</p>
+
+    <p>Tırnak i&ccedil;ine alınmış bir dizge i&ccedil;erisinde yalnızca iki t&uuml;r &ouml;ncelem
+     tanınır: <code>\\</code> ifadesi doğrudan bir ters eğik &ccedil;izgi karakteri
+     &uuml;retir; <code>\"</code> ifadesi (veya tek tırnakla oluşturulmuş bir
+     dizgede <code>\'</code> ifadesi) ise dizgeyi sonlandırmadan, doğrudan bir
+     tırnak karakteri &uuml;retir. Diğer t&uuml;m ters eğik &ccedil;izgi dizileri ise olduğu
+     gibi bırakılır; &ouml;rneğin <code>\n</code> ifadesi, bir satır sonu karakteri
+     değil, <code>\n</code> şeklindeki iki karakterden oluşan bir dizidir.</p>
+
+    <p>Tırnak işaretlerinin dışında, ters eğik &ccedil;izgilerin &ouml;zel bir anlamı
+     yoktur ve bunlar d&uuml;z karakterler olarak ele alınır. Bunun tek istisnası,
+     yukarıda a&ccedil;ıklandığı &uuml;zere, bir satırın en sonunda yer alan ve satırın
+     devamını sağlayan ters eğik &ccedil;izgidir.</p>
+
+    <p>Aralarında boşluk bulunmayan, yan yana yer alan tırnak i&ccedil;indeki
+     dizgelerin birleştirilmediğine &mdash;bunların ayrı bileşenler olarak
+     ayrıştırıldığına&mdash; dikkat edin. &Ouml;rneğin:</p>
+
+    <div class="example"><p><code>
+# Burada iki dizge var, tek değil:<br>
+Header set X-Foo "bar""baz"
+    </code></p></div>
+
+    <p>Bazı y&ouml;nergeler, kendi s&ouml;zdizimlerine sahip alt ifadeler i&ccedil;eren
+     bileşenler kabul eder;
+     <code class="directive"><a href="./mod/mod_rewrite.html#rewriterule">RewriteRule</a></code> bayrakları veya
+     <a href="expr.html">ap_expr</a> ifadeleri buna &ouml;rnektir. Bu gibi
+     durumlarda, yapılandırma dosyası ayrıştırıcısı &ouml;nce sarmalayan tırnak
+     işaretlerini kaldırır ve yukarıda a&ccedil;ıklandığı şekilde ters eğik &ccedil;izgi ile
+     yapılan &ouml;ncelemeleri işler; ardından y&ouml;nergenin kendi ayrıştırıcısı
+     ortaya &ccedil;ıkan sonucu işler. Teredd&uuml;t ettiğiniz durumlarda, ters eğik
+     &ccedil;izgiler i&ccedil;eren bir bileşeni tek tırnak i&ccedil;ine almak, &ouml;ncelemlerin
+     beklenmedik bir şekilde iki kez işlenmesinin &ouml;n&uuml;ne ge&ccedil;ebilir.</p>
+
+    
 
     <p>Yapılandırma dosyalarındaki y&ouml;nergelerin isimleri harf b&uuml;y&uuml;kl&uuml;ğ&uuml;ne
-    duyarlı olduğu halde arg&uuml;manları genellikle harf b&uuml;y&uuml;kl&uuml;ğ&uuml;ne duyarlı
-    değildir. Diyez ("#") karakteri ile başlayan satırlar a&ccedil;ıklama olarak
-    ele alınır ve yok sayılırlar. Yapılandırma y&ouml;nergesi i&ccedil;eren satırlara
-    a&ccedil;ıklama yerleştirilemez. Y&ouml;nerge isminden &ouml;nce yer alan boşluklar
-    yoksayılır; bu &ouml;zellik, okunabilirliği sağlamak i&ccedil;in y&ouml;nergelerin
-    girintilenebilmesi olanağını verir. Ayrıca, boş satırlar da
-    yoksayılır.</p>
-
+    duyarlı olduğu halde bileşenleri genellikle harf b&uuml;y&uuml;kl&uuml;ğ&uuml;ne duyarlı
+    değildir.</p>
 
     <p><code class="directive"><a href="./mod/core.html#define">Define</a></code> ile veya kabuğun ortam
     değişkenleri ile tanımlanmış değişkenlerin değerleri, yapılandırma
