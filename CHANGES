@@ -1,6 +1,11 @@
                                                          -*- coding: utf-8 -*-
 Changes with Apache 2.5.1
 
+  *) core: Add ap_palloc_array() and ap_pcalloc_array(), pool array
+     allocation helpers that check the element count * element size
+     product for overflow, and use them for the HTTP/2 header vector
+     and LDAP attribute value allocations.  [gofur triad]
+
   *) mod_auth_form: Do not redirect to the httpd_location form field
      when login fails. The trailing redirect block in
      authenticate_form_authn() only ever fired on failure, overwriting
