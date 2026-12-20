@@ -737,7 +737,7 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
     int i;
 
     if (signature) {
-        apr_json_value_t *ph = signature->protected_header;
+        apr_json_value_t *ph = signature->protected_json;
 
         if (ph && ph->type == APR_JSON_OBJECT) {
 
