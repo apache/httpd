@@ -785,14 +785,27 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
 
     if (!conf)
     {
-        ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "mod_http3: no host serves HTTP/3: add h3 to Protocols on a host with SSLEngine on");
-        return HTTP_INTERNAL_SERVER_ERROR;
+        int asked = 0;
+        for (server_rec* vs = s; vs && !asked; vs = vs->next)
+        {
+            asked = ap_is_allowed_protocol(NULL, NULL, vs, "h3");
+        }
+        if (asked)
+        {
+            ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "mod_http3: no host serves HTTP/3: add h3 to Protocols on a host with SSLEngine on");
+            return HTTP_INTERNAL_SERVER_ERROR;
+        }
+        /* Loaded with h3 in no Protocols: start without HTTP/3, as mod_http2 does without h2. */
+        ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, APLOGNO() "mod_http3: no host serves HTTP/3, no host has h3 in Protocols; HTTP/3 is off");
     }
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, owner, "h3_post_config: pid=%d h3_port=%d mpm=%s threaded=%d forked=%d max_threads=%d", h3_getpid(), (int)conf->h3_port, ap_show_mpm(), mpm_query(AP_MPMQ_IS_THREADED), mpm_query(AP_MPMQ_IS_FORKED), mpm_query(AP_MPMQ_MAX_THREADS));
+    else
+    {
+        ap_log_error(APLOG_MARK, APLOG_INFO, 0, owner, "h3_post_config: pid=%d h3_port=%d mpm=%s threaded=%d forked=%d max_threads=%d", h3_getpid(), (int)conf->h3_port, ap_show_mpm(), mpm_query(AP_MPMQ_IS_THREADED), mpm_query(AP_MPMQ_IS_FORKED), mpm_query(AP_MPMQ_MAX_THREADS));
+        /* The listener serves conf's certificate by default and swaps by SNI. */
+        SSL_CTX_set_cert_cb(conf->ssl_ctx, h3_sni_select_cert, sni);
+    }
 
-    /* The listener serves conf's certificate by default and swaps by SNI. */
-    SSL_CTX_set_cert_cb(conf->ssl_ctx, h3_sni_select_cert, sni);
-
+    /* Also with no HTTP/3 host: a restart that removes it closes the parent's QUIC sockets here. */
     h3_request_init();
     h3_server_post_config(p, s);
     return OK;
