@@ -1,0 +1,3 @@
+  *) core: Reject malformed and out-of-range values for LimitRequestLine,
+     LimitRequestFieldSize, LimitRequestFields, MaxRanges, MaxRangeOverlaps,
+     MaxRangeReversals and LimitInternalRecursion. [Jasper Chen]
