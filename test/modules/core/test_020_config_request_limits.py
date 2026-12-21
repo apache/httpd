@@ -12,7 +12,7 @@ RANGE_LIMITS = ["MaxRanges", "MaxRangeOverlaps", "MaxRangeReversals"]
 # Exercise each argument of LimitInternalRecursion.
 POSITIVE_LIMITS = RANGE_LIMITS + ["LimitInternalRecursion", "LimitInternalRecursion 10"]
 DIRECTIVES = REQUEST_LIMITS + POSITIVE_LIMITS
-STRICT = not_backported("gh-NNNN", "strict parsing of request limits")
+STRICT = not_backported("gh-1286", "strict parsing of request limits")
 
 
 class TestConfigRequestLimits:
