@@ -195,6 +195,8 @@ static void hmac_md5(unsigned char out[APR_MD5_DIGESTSIZE],
     unsigned char inner[APR_MD5_DIGESTSIZE];
     apr_size_t i;
 
+    /* RFC 2104: the key is zero-padded to the block size; a longer
+     * key is replaced by its 16-byte digest first. */
     memset(k, 0, sizeof(k));
     if (keylen > MD5_BLOCK_SIZE) {
         apr_md5_init(&ctx);
