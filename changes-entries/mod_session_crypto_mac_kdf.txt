@@ -1,0 +1,6 @@
+  *) mod_session_crypto: Strengthen the SipHash MAC key derivation to
+     cost as much to brute force as the AES encryption key already
+     does, instead of a single unsalted MD5 of the passphrase. Existing
+     encrypted session cookies are invalidated by this change, the
+     same as rotating SessionCryptoPassphrase.
+     [Mike Read]
