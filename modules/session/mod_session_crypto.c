@@ -50,6 +50,13 @@
  */
 #define MAC_KEY_LABEL "mod_session_crypto MAC key"
 
+/* Size in bytes of the per-message salt prepended to the encrypted
+ * session, used both as the apr_crypto_passphrase() salt and mixed
+ * into the MAC key. A KDF salt only needs to be unique, not secret,
+ * so any SALT_SIZE random bytes will do.
+ */
+#define SALT_SIZE 16
+
 module AP_MODULE_DECLARE_DATA session_crypto_module;
 
 /**
@@ -233,16 +240,16 @@ static void hmac_md5(unsigned char out[APR_MD5_DIGESTSIZE],
  * even though both are derived from the same passphrase and salt.
  */
 static void derive_mac_key(const char *passphrase, apr_size_t passlen,
-                           const unsigned char salt[sizeof(apr_uuid_t)],
+                           const unsigned char salt[SALT_SIZE],
                            unsigned char key[APR_MD5_DIGESTSIZE])
 {
-    unsigned char salted[sizeof(apr_uuid_t) + sizeof(MAC_KEY_LABEL) - 1 + 4];
+    unsigned char salted[SALT_SIZE + sizeof(MAC_KEY_LABEL) - 1 + 4];
     unsigned char u[APR_MD5_DIGESTSIZE];
     apr_size_t saltedlen = 0;
     int i, j;
 
-    memcpy(salted + saltedlen, salt, sizeof(apr_uuid_t));
-    saltedlen += sizeof(apr_uuid_t);
+    memcpy(salted + saltedlen, salt, SALT_SIZE);
+    saltedlen += SALT_SIZE;
     memcpy(salted + saltedlen, MAC_KEY_LABEL, sizeof(MAC_KEY_LABEL) - 1);
     saltedlen += sizeof(MAC_KEY_LABEL) - 1;
     /* PBKDF2 block index, big endian, always 1: the MD5 output size
@@ -267,7 +274,7 @@ static void derive_mac_key(const char *passphrase, apr_size_t passlen,
 
 static void compute_auth(const void *src, apr_size_t len,
                          const char *passphrase, apr_size_t passlen,
-                         const unsigned char salt[sizeof(apr_uuid_t)],
+                         const unsigned char salt[SALT_SIZE],
                          unsigned char auth[AP_SIPHASH_DSIZE])
 {
     unsigned char key[APR_MD5_DIGESTSIZE];
@@ -352,13 +359,18 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     char *base64;
     apr_size_t blockSize = 0;
     const unsigned char *iv = NULL;
-    apr_uuid_t salt;
+    unsigned char salt[SALT_SIZE];
     apr_crypto_block_key_type_e *cipher;
     const char *passphrase;
     apr_size_t passlen;
 
-    /* use a uuid as a salt value, and prepend it to our result */
-    apr_uuid_get(&salt);
+    /* generate a random salt value, and prepend it to our result */
+    res = apr_generate_random_bytes(salt, sizeof(salt));
+    if (res != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, res, r, APLOGNO()
+                "error generating salt");
+        return res;
+    }
     res = crypt_init(r, f, &cipher, dconf);
     if (res != APR_SUCCESS) {
         return res;
@@ -368,7 +380,7 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     passphrase = APR_ARRAY_IDX(dconf->passphrases, 0, const char *);
     passlen = strlen(passphrase);
     res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
-            (unsigned char *) (&salt), sizeof(apr_uuid_t),
+            salt, SALT_SIZE,
             *cipher, APR_MODE_CBC, 1, CRYPTO_KDF_ITERATIONS, f, r->pool);
     if (APR_STATUS_IS_ENOKEY(res)) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, res, r, APLOGNO(01825)
@@ -413,15 +425,15 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     encryptlen += tlen;
 
     /* prepend the salt and the iv to the result (keep room for the MAC) */
-    combinedlen = AP_SIPHASH_DSIZE + sizeof(apr_uuid_t) + ivSize + encryptlen;
+    combinedlen = AP_SIPHASH_DSIZE + SALT_SIZE + ivSize + encryptlen;
     combined = apr_palloc(r->pool, combinedlen);
-    memcpy(combined + AP_SIPHASH_DSIZE, &salt, sizeof(apr_uuid_t));
-    memcpy(combined + AP_SIPHASH_DSIZE + sizeof(apr_uuid_t), iv, ivSize);
-    memcpy(combined + AP_SIPHASH_DSIZE + sizeof(apr_uuid_t) + ivSize,
+    memcpy(combined + AP_SIPHASH_DSIZE, salt, SALT_SIZE);
+    memcpy(combined + AP_SIPHASH_DSIZE + SALT_SIZE, iv, ivSize);
+    memcpy(combined + AP_SIPHASH_DSIZE + SALT_SIZE + ivSize,
            encrypt, encryptlen);
     /* authenticate the whole salt+IV+ciphertext with a leading MAC */
     compute_auth(combined + AP_SIPHASH_DSIZE, combinedlen - AP_SIPHASH_DSIZE,
-                 passphrase, passlen, (const unsigned char *) &salt, combined);
+                 passphrase, passlen, salt, combined);
 
     /* base64 encode the result (APR handles the trailing '\0') */
     base64 = apr_palloc(r->pool, apr_base64_encode_len(combinedlen));
@@ -459,7 +471,7 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
     decoded[decodedlen] = '\0';
 
     /* sanity check - decoded too short? */
-    if (decodedlen < (AP_SIPHASH_DSIZE + sizeof(apr_uuid_t))) {
+    if (decodedlen < (AP_SIPHASH_DSIZE + SALT_SIZE)) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, APR_SUCCESS, r, APLOGNO(10005)
                 "too short to decrypt, aborting");
         return APR_ECRYPT;
@@ -491,7 +503,7 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
 
         /* encrypt using the first passphrase in the list */
         res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
-                                    slider, sizeof(apr_uuid_t),
+                                    slider, SALT_SIZE,
                                     *cipher, APR_MODE_CBC, 1,
                                     CRYPTO_KDF_ITERATIONS, f, r->pool);
         if (APR_STATUS_IS_ENOKEY(res)) {
@@ -516,7 +528,7 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         }
 
         /* sanity check - decoded too short? */
-        if (len < (sizeof(apr_uuid_t) + ivSize)) {
+        if (len < (SALT_SIZE + ivSize)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, APR_SUCCESS, r, APLOGNO(01836)
                     "too short to decrypt, skipping");
             res = APR_ECRYPT;
@@ -524,8 +536,8 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         }
 
         /* bypass the salt at the start of the decoded block */
-        slider += sizeof(apr_uuid_t);
-        len -= sizeof(apr_uuid_t);
+        slider += SALT_SIZE;
+        len -= SALT_SIZE;
 
         res = apr_crypto_block_decrypt_init(&block, &blockSize, slider, key,
                                             r->pool);
