@@ -407,6 +407,14 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
         return res;
     }
 
+    /* CBC mode requires the IV length to match the cipher block size */
+    if (ivSize != blockSize) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, APR_EGENERAL, r, APLOGNO()
+                "IV size (%" APR_SIZE_T_FMT ") does not match block size "
+                "(%" APR_SIZE_T_FMT ")", ivSize, blockSize);
+        return APR_EGENERAL;
+    }
+
     /* encrypt the given string */
     res = apr_crypto_block_encrypt(&encrypt, &encryptlen,
                                    (const unsigned char *)in, strlen(in),
@@ -527,8 +535,8 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
             continue;
         }
 
-        /* sanity check - decoded too short? */
-        if (len < (SALT_SIZE + ivSize)) {
+        /* sanity check - must leave at least salt + IV + ciphertext */
+        if (len <= (SALT_SIZE + ivSize)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, APR_SUCCESS, r, APLOGNO(01836)
                     "too short to decrypt, skipping");
             res = APR_ECRYPT;
@@ -550,6 +558,14 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         /* bypass the iv at the start of the decoded block */
         slider += ivSize;
         len -= ivSize;
+
+        /* CBC with padding: whole blocks, at least one */
+        if (ivSize != blockSize || len < blockSize || (len % blockSize) != 0) {
+            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, APR_SUCCESS, r, APLOGNO()
+                    "invalid ciphertext block length, skipping");
+            res = APR_ECRYPT;
+            continue;
+        }
 
         /* decrypt the given string */
         res = apr_crypto_block_decrypt(&decrypted, &decryptedlen,
