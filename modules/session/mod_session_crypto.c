@@ -317,6 +317,11 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     encryptlen += tlen;
 
     /* prepend the salt and the iv to the result (keep room for the MAC) */
+    if (encryptlen > (apr_size_t)(((APR_INT32_MAX - 1) / 4) * 3)
+        || AP_SIPHASH_DSIZE + sizeof(apr_uuid_t) + ivSize
+           > (apr_size_t)(((APR_INT32_MAX - 1) / 4) * 3) - encryptlen) {
+        return APR_EINVAL;
+    }
     combinedlen = AP_SIPHASH_DSIZE + sizeof(apr_uuid_t) + ivSize + encryptlen;
     combined = apr_palloc(r->pool, combinedlen);
     memcpy(combined + AP_SIPHASH_DSIZE, &salt, sizeof(apr_uuid_t));
@@ -328,8 +333,8 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
                  passphrase, passlen, combined);
 
     /* base64 encode the result (APR handles the trailing '\0') */
-    base64 = apr_palloc(r->pool, apr_base64_encode_len(combinedlen));
-    apr_base64_encode(base64, (const char *) combined, combinedlen);
+    base64 = apr_palloc(r->pool, apr_base64_encode_len((int)combinedlen));
+    apr_base64_encode(base64, (const char *) combined, (int)combinedlen);
     *out = base64;
 
     return res;

@@ -18,6 +18,7 @@
 #include "apr_thread_mutex.h"
 #include "apr_pools.h"
 #include "apr_optional.h"
+#include "apr_lib.h"
 
 /* getpid for *NIX vs Windows */
 #if APR_HAVE_SYS_TYPES_H
@@ -937,11 +938,11 @@ static const char *direct_chunkreader(lua_State *lvm, void *udata,
     }
     *plen = config_getstr(ctx->cfp, ctx->buf, HUGE_STRING_LEN);
 
-    for (p = ctx->buf; isspace(*p); ++p);
+    for (p = ctx->buf; apr_isspace(*p); ++p);
     if (p[0] == '<' && p[1] == '/') {
         apr_size_t i = 0;
         while (i < strlen(ctx->endstr)) {
-            if (tolower(p[i + 2]) != ctx->endstr[i])
+            if (apr_tolower(p[i + 2]) != ctx->endstr[i])
                 return ctx->buf;
             ++i;
         }

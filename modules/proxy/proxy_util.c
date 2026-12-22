@@ -4478,7 +4478,7 @@ ap_proxy_hashfunc(const char *str, proxy_hash_t method)
 PROXY_DECLARE(apr_status_t) ap_proxy_set_wstatus(char c, int set, proxy_worker *w)
 {
     volatile apr_uint32_t *status = (volatile apr_uint32_t *)&w->s->status;
-    char flag = toupper(c);
+    char flag = apr_toupper(c);
     proxy_wstat_t *pwt = proxy_wstat_tbl;
     while (pwt->bit) {
         if (flag == pwt->flag) {
