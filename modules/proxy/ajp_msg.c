@@ -395,14 +395,14 @@ apr_status_t ajp_msg_get_uint32(ajp_msg_t *msg, apr_uint32_t *rvalue)
 {
     apr_uint32_t value;
 
-    if ((msg->pos + 3) >= msg->len) {
+    if (msg->pos > msg->len || (msg->len - msg->pos) < 4) {
         return ajp_log_overflow(msg, "ajp_msg_get_uint32");
     }
 
-    value  = ((msg->buf[(msg->pos++)] & 0xFF) << 24);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 16);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 8);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF));
+    value  = (((apr_uint32_t)msg->buf[(msg->pos++)] & 0xFFU) << 24);
+    value |= (((apr_uint32_t)msg->buf[(msg->pos++)] & 0xFFU) << 16);
+    value |= (((apr_uint32_t)msg->buf[(msg->pos++)] & 0xFFU) << 8);
+    value |= (((apr_uint32_t)msg->buf[(msg->pos++)] & 0xFFU));
 
     *rvalue = value;
     return APR_SUCCESS;
@@ -543,7 +543,8 @@ apr_status_t ajp_msg_get_bytes(ajp_msg_t *msg, apr_byte_t **rvalue,
     /* save the current position */
     start = msg->pos;
 
-    if ((status != APR_SUCCESS) || (size + start > msg->max_size)) {
+    if ((status != APR_SUCCESS) || (start > msg->len)
+        || ((apr_size_t)size > msg->len - start)) {
         return ajp_log_overflow(msg, "ajp_msg_get_bytes");
     }
     msg->pos += (apr_size_t)size;   /* only bytes, no trailer */
