@@ -41,6 +41,7 @@
 #include "http_protocol.h"
 #include "http_log.h"
 #include "http_main.h"
+#include "http_ssl.h"
 #include "util_filter.h"
 #include "util_charset.h"
 #include "util_script.h"
@@ -74,6 +75,8 @@ APR_HOOK_STRUCT(
     APR_HOOK_LINK(dirwalk_stat)
     APR_HOOK_LINK(force_authn)
     APR_HOOK_LINK(token_checker)
+    APR_HOOK_LINK(remote_is_ssl)
+    APR_HOOK_LINK(req_local_ip)
 )
 
 AP_IMPLEMENT_HOOK_RUN_FIRST(int,pre_translate_name,
@@ -106,6 +109,10 @@ AP_IMPLEMENT_HOOK_RUN_FIRST(int,force_authn,
                             (request_rec *r), (r), DECLINED)
 AP_IMPLEMENT_HOOK_RUN_FIRST(int,token_checker,
                             (request_rec *r), (r), DECLINED)
+AP_IMPLEMENT_HOOK_RUN_FIRST(int, remote_is_ssl,
+                            (request_rec *r), (r), DECLINED)
+AP_IMPLEMENT_HOOK_RUN_FIRST(const char *, req_local_ip,
+                            (const request_rec *r), (r), NULL)
 
 static int auth_internal_per_conf = 0;
 static int auth_internal_per_conf_hooks = 0;
@@ -2656,3 +2663,22 @@ AP_DECLARE(int) ap_is_initial_req(request_rec *r)
            && (r->prev == NULL);   /* otherwise, this is an internal redirect */
 }
 
+/*
+ * Is remote frontend connection SSL? Hooks return OK if yes, DONE if no
+ * If hook sequence returns DECLINED, we fall back to ap_ssl_conn_is_ssl()
+*/
+AP_DECLARE(int) ap_remote_is_ssl(request_rec *r)
+{
+    int result = ap_run_remote_is_ssl(r);
+    return (result == DECLINED) ? ap_ssl_conn_is_ssl(r->connection) : (result == OK);
+}
+
+/*
+ * If hook sequence returns non-NULL, address returned by hook is used.
+ * Returns connection local IP address by default.
+*/
+AP_DECLARE(const char *) ap_req_local_ip(const request_rec *r)
+{
+    const char *result = ap_run_req_local_ip(r);
+    return result ? result : r->connection->local_ip;
+}

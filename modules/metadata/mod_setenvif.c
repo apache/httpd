@@ -50,8 +50,11 @@
  *
  * Special values for 'name' are:
  *
- *   server_addr        IP address of interface on which request arrived
+ *   server_addr        IP address of server on which request arrived
  *                      (analogous to SERVER_ADDR set in ap_add_common_vars())
+ *                      (can be changed by ap_req_local_ip() hooks)
+ *   local_addr         Local IP address of interface on which request arrived
+ *                      (unchanged by hooks)
  *   remote_host        Remote host name (if available)
  *   remote_addr        Remote IP address
  *   request_method     Request method (GET, POST, etc)
@@ -93,6 +96,7 @@
 #include "http_core.h"
 #include "http_log.h"
 #include "http_protocol.h"
+#include "http_request.h"
 
 enum special {
     SPECIAL_NOT,
@@ -101,7 +105,8 @@ enum special {
     SPECIAL_REQUEST_URI,
     SPECIAL_REQUEST_METHOD,
     SPECIAL_REQUEST_PROTOCOL,
-    SPECIAL_SERVER_ADDR
+    SPECIAL_SERVER_ADDR,
+    SPECIAL_LOCAL_ADDR
 };
 typedef struct {
     char *name;                 /* header name */
@@ -386,6 +391,9 @@ static const char *add_setenvif_core(cmd_parms *cmd, void *mconfig,
         else if (!strcasecmp(fname, "server_addr")) {
             new->special_type = SPECIAL_SERVER_ADDR;
         }
+        else if (!strcasecmp(fname, "local_addr")) {
+            new->special_type = SPECIAL_LOCAL_ADDR;
+        }
         else {
             new->special_type = SPECIAL_NOT;
             /* Handle fname as a regular expression.
@@ -559,6 +567,9 @@ static int match_headers(request_rec *r)
                     val = r->useragent_ip;
                     break;
                 case SPECIAL_SERVER_ADDR:
+                    val = ap_req_local_ip(r);
+                    break;
+                case SPECIAL_LOCAL_ADDR:
                     val = r->connection->local_ip;
                     break;
                 case SPECIAL_REMOTE_HOST:
