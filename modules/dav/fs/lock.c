@@ -584,34 +584,49 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
     if ((err = dav_dbm_fetch(lockdb->info->db, key, &val)) != NULL)
         return err;
 
-    if (!val.dsize)
+    if (!val.dsize || !val.dptr)
         return NULL;
 
     while (offset < val.dsize) {
         switch (*(val.dptr + offset++)) {
         case DAV_LOCK_DIRECT:
+        {
+            const char *nul;
+
             /* Create and fill a dav_lock_discovery structure */
+            if (val.dsize - offset < sizeof(dp->f) + sizeof(*dp->locktoken)) {
+                goto corrupt_truncated;
+            }
 
             dp = apr_pcalloc(p, sizeof(*dp));
             memcpy(dp, val.dptr + offset, sizeof(dp->f));
             offset += sizeof(dp->f);
             dp->locktoken = apr_pmemdup(p, val.dptr + offset, sizeof(*dp->locktoken));
             offset += sizeof(*dp->locktoken);
-            if (*(val.dptr + offset) == '\0') {
-                ++offset;
-            }
-            else {
-                dp->owner = apr_pstrdup(p, val.dptr + offset);
-                offset += strlen(dp->owner) + 1;
-            }
 
-            if (*(val.dptr + offset) == '\0') {
-                ++offset;
+            if (offset >= val.dsize) {
+                goto corrupt_truncated;
             }
-            else {
+            nul = memchr(val.dptr + offset, '\0', val.dsize - offset);
+            if (!nul) {
+                goto corrupt_truncated;
+            }
+            if (nul != val.dptr + offset) {
+                dp->owner = apr_pstrdup(p, val.dptr + offset);
+            }
+            offset = (apr_size_t)(nul - val.dptr) + 1;
+
+            if (offset >= val.dsize) {
+                goto corrupt_truncated;
+            }
+            nul = memchr(val.dptr + offset, '\0', val.dsize - offset);
+            if (!nul) {
+                goto corrupt_truncated;
+            }
+            if (nul != val.dptr + offset) {
                 dp->auth_user = apr_pstrdup(p, val.dptr + offset);
-                offset += strlen(dp->auth_user) + 1;
             }
+            offset = (apr_size_t)(nul - val.dptr) + 1;
 
             if (!dav_fs_lock_expired(dp->f.timeout)) {
                 dp->next = *direct;
@@ -637,9 +652,14 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
                 }
             }
             break;
+        }
 
         case DAV_LOCK_INDIRECT:
             /* Create and fill a dav_lock_indirect structure */
+            if (val.dsize - offset < sizeof(*ip->locktoken) + sizeof(ip->timeout)
+                                     + sizeof(ip->key.dsize)) {
+                goto corrupt_truncated;
+            }
 
             ip = apr_pcalloc(p, sizeof(*ip));
             ip->locktoken = apr_pmemdup(p, val.dptr + offset, sizeof(*ip->locktoken));
@@ -648,6 +668,14 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
             offset += sizeof(ip->timeout);
             memcpy(&ip->key.dsize, val.dptr + offset, sizeof(ip->key.dsize)); /* length of datum */
             offset += sizeof(ip->key.dsize);
+            if (ip->key.dsize == 0 || ip->key.dsize > val.dsize - offset) {
+                goto corrupt_truncated;
+            }
+            if ((unsigned char)val.dptr[offset] == DAV_TYPE_FNAME
+                && (ip->key.dsize < 2
+                    || val.dptr[offset + ip->key.dsize - 1] != '\0')) {
+                goto corrupt_truncated;
+            }
             ip->key.dptr = apr_pmemdup(p, val.dptr + offset, ip->key.dsize);
             offset += ip->key.dsize;
 
@@ -667,10 +695,14 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
             break;
 
         default:
+        {
+            unsigned char bad_byte;
+
+            --offset;
+            bad_byte = (unsigned char)val.dptr[offset];
             dav_dbm_freedatum(lockdb->info->db, val);
 
             /* ### should use a computed_desc and insert corrupt token data */
-            --offset;
             return dav_new_error(p,
                                  HTTP_INTERNAL_SERVER_ERROR,
                                  DAV_ERR_LOCK_CORRUPT_DB, 0,
@@ -678,7 +710,8 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
                                              "The lock database was found to "
                                              "be corrupt. offset %"
                                              APR_SIZE_T_FMT ", c=%02x",
-                                             offset, val.dptr[offset]));
+                                             offset, bad_byte));
+        }
         }
     }
 
@@ -694,6 +727,18 @@ static dav_error * dav_fs_load_lock_record(dav_lockdb *lockdb, apr_datum_t key,
     }
 
     return NULL;
+
+corrupt_truncated:
+    dav_dbm_freedatum(lockdb->info->db, val);
+    return dav_new_error(p,
+                         HTTP_INTERNAL_SERVER_ERROR,
+                         DAV_ERR_LOCK_CORRUPT_DB, 0,
+                         apr_psprintf(p,
+                                      "The lock database was found to "
+                                      "be corrupt. Truncated record at "
+                                      "offset %" APR_SIZE_T_FMT
+                                      " (size %" APR_SIZE_T_FMT ")",
+                                      offset, val.dsize));
 }
 
 /* resolve <indirect>, returning <*direct> */
