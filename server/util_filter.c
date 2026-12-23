@@ -1444,3 +1444,76 @@ AP_DECLARE(apr_bucket *) ap_bucket_wc_create(apr_bucket_alloc_t *list)
     b->list = list;
     return ap_bucket_wc_make(b);
 }
+
+AP_DECLARE(apr_status_t) ap_brigade_to_string(apr_bucket_brigade *bb,
+                                              apr_pool_t *pool,
+                                              apr_size_t max_len,
+                                              char **out,
+                                              apr_size_t *out_len)
+{
+    apr_bucket *e;
+    apr_size_t limit;
+    apr_size_t total = 0;
+    apr_size_t size;
+    apr_status_t rv;
+    char *buf;
+
+    if (out != NULL) {
+        *out = NULL;
+    }
+    if (out_len != NULL) {
+        *out_len = 0;
+    }
+    if (bb == NULL || pool == NULL || out == NULL) {
+        return APR_EINVAL;
+    }
+
+    /* Leave room for the trailing NUL and enforce max_len incrementally. */
+    limit = (max_len > 0 && max_len < APR_SIZE_MAX)
+            ? max_len : (APR_SIZE_MAX - 1);
+
+    for (e = APR_BRIGADE_FIRST(bb);
+         e != APR_BRIGADE_SENTINEL(bb);
+         e = APR_BUCKET_NEXT(e)) {
+        apr_size_t blen;
+
+        if (APR_BUCKET_IS_METADATA(e)) {
+            continue;
+        }
+        if (e->length == (apr_size_t)-1) {
+            const char *data;
+            rv = apr_bucket_read(e, &data, &blen, APR_BLOCK_READ);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+        }
+        else {
+            blen = e->length;
+        }
+
+        if (blen > limit - total) {
+            return APR_ENOSPC;
+        }
+        total += blen;
+    }
+
+    buf = apr_palloc(pool, total + 1);
+    if (buf == NULL) {
+        return APR_ENOMEM;
+    }
+
+    size = total;
+    if (size > 0) {
+        rv = apr_brigade_flatten(bb, buf, &size);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+    }
+    buf[size] = '\0';
+
+    *out = buf;
+    if (out_len != NULL) {
+        *out_len = size;
+    }
+    return APR_SUCCESS;
+}

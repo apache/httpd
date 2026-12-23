@@ -17,6 +17,7 @@
 #include "../httpdunit.h"
 
 #include "httpd.h"
+#include "util_filter.h"
 #include "apr_strings.h"
 
 #include <string.h>
@@ -231,6 +232,56 @@ HTTPD_START_LOOP_TEST(unescape_url_does_not_decode_past_rejected_byte, 1)
      * strlen() on the result could see the bytes smuggled past the
      * embedded NUL. */
     ck_assert(memchr(url, 'A', sizeof(url)) == NULL);
+}
+END_TEST
+
+
+HTTPD_START_LOOP_TEST(brigade_to_string_bounds_and_flatten, 1)
+{
+    apr_bucket_alloc_t *ba = apr_bucket_alloc_create(g_pool);
+    apr_bucket_brigade *bb = apr_brigade_create(g_pool, ba);
+    char *out = NULL;
+    apr_size_t out_len = 99;
+    apr_status_t rv;
+
+    /* Invalid args */
+    ck_assert_int_eq(ap_brigade_to_string(NULL, g_pool, 0, &out, &out_len),
+                     APR_EINVAL);
+    ck_assert_ptr_null(out);
+    ck_assert_uint_eq(out_len, 0);
+    ck_assert_int_eq(ap_brigade_to_string(bb, NULL, 0, &out, &out_len),
+                     APR_EINVAL);
+    ck_assert_int_eq(ap_brigade_to_string(bb, g_pool, 0, NULL, &out_len),
+                     APR_EINVAL);
+
+    /* Empty brigade */
+    rv = ap_brigade_to_string(bb, g_pool, 0, &out, &out_len);
+    ck_assert_int_eq(rv, APR_SUCCESS);
+    ck_assert_ptr_nonnull(out);
+    ck_assert_str_eq(out, "");
+    ck_assert_uint_eq(out_len, 0);
+
+    /* Multi-bucket brigade within limit */
+    APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_immortal_create("hello ", 6, ba));
+    APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_immortal_create("world", 5, ba));
+    rv = ap_brigade_to_string(bb, g_pool, 11, &out, &out_len);
+    ck_assert_int_eq(rv, APR_SUCCESS);
+    ck_assert_str_eq(out, "hello world");
+    ck_assert_uint_eq(out_len, 11);
+
+    /* out_len == NULL allowed */
+    rv = ap_brigade_to_string(bb, g_pool, 11, &out, NULL);
+    ck_assert_int_eq(rv, APR_SUCCESS);
+    ck_assert_str_eq(out, "hello world");
+
+    /* Exceeds max_len */
+    rv = ap_brigade_to_string(bb, g_pool, 10, &out, &out_len);
+    ck_assert_int_eq(rv, APR_ENOSPC);
+    ck_assert_ptr_null(out);
+    ck_assert_uint_eq(out_len, 0);
+
+    apr_brigade_destroy(bb);
+    apr_bucket_alloc_destroy(ba);
 }
 END_TEST
 
