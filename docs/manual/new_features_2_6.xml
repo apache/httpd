@@ -64,6 +64,12 @@
       controls <code>Content-Length</code> handling for
       <code>HEAD</code> requests.</dd>
 
+      <dt>HTTP/0.9 requests are rejected by default</dt>
+      <dd>A request line without an HTTP version, such as
+      <code>GET /</code>, is now rejected unless
+      <directive module="core">HttpProtocolOptions</directive>
+      <code>Allow0.9</code> is configured.</dd>
+
       <dt>Per-context log level overrides</dt>
       <dd>The new <directive module="core">LogLevelOverride</directive>
       directive allows the log level to be overridden for individual
