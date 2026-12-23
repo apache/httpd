@@ -1,6 +1,6 @@
 """The workers of balancers at run time: added through the balancer-managers,
 listed by them, by mod_status and by ProxyPassReverse, with and without a
-growth, and persisted.
+growth, and persisted; and their choice by lbmethod=bybusyness.
 
 Each class says what it covers.
 """
@@ -16,6 +16,7 @@ import urllib.parse
 import pytest
 
 from pyhttpd.conf import HttpdConf
+from .test_15_reuse_timeout import _SlowFaker
 
 NBALANCERS = 16
 NVHOSTS = 8
@@ -724,3 +725,108 @@ class TestBalancerMgrHostEscaped:
         env.httpd_error_log.ignore_recent(
             lognos=["AH01106", "AH01114", "AH00957", "AH10187"]
         )
+
+
+class TestBalancerByBusyness:
+    """lbmethod=bybusyness breaks the ties between the least busy workers by
+    their load factors: requests spread by the busy counts, whatever the
+    factors, must not count against them once the workers are idle."""
+
+    FACTORS = [1, 10]
+    CLIENTS = 20
+    BATCHES = 20
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        env.require(env.has_shared_module("lbmethod_bybusyness"),
+                    "mod_lbmethod_bybusyness not available",
+                    dep="mod_lbmethod_bybusyness")
+        cls.domain = f"bybusyness.{env.http_tld}"
+        ports = [env.http_port2 + 5 + i for i in range(len(cls.FACTORS))]
+        fakers = [_SlowFaker("127.0.0.1", port) for port in ports]
+        for faker in fakers:
+            faker.start()
+        conf = HttpdConf(env)
+        conf.start_vhost(domains=[cls.domain], port=env.http_port)
+        conf.add(["<Proxy balancer://bybusyness>"]
+                 + [f"    BalancerMember http://127.0.0.1:{port} loadfactor={factor}"
+                    for port, factor in zip(ports, cls.FACTORS)]
+                 + ["    ProxySet lbmethod=bybusyness",
+                    "</Proxy>",
+                    "ProxyPass /app balancer://bybusyness",
+                    "<Location /balancer-manager>",
+                    "    SetHandler balancer-manager",
+                    "    Require all granted",
+                    "</Location>"])
+        conf.end_vhost()
+        conf.install()
+        assert env.apache_restart() == 0
+        yield
+        for faker in fakers:
+            faker.stop()
+
+    def _get(self, env, path, count=1):
+        """The last body of count requests, one after the other."""
+        conn = http.client.HTTPConnection("127.0.0.1", env.http_port, timeout=10)
+        # the balancer-manager ignores the parameters of other sites' links
+        headers = {"Host": self.domain,
+                   "Referer": f"http://{self.domain}/balancer-manager"}
+        try:
+            for _ in range(count):
+                conn.request("GET", path, headers=headers)
+                r = conn.getresponse()
+                body = r.read().decode(errors="replace")
+                assert r.status == 200, f"{path}: {r.status}"
+            return body
+        finally:
+            conn.close()
+
+    def _workers(self, env, name):
+        """The value of name for each worker, in the order of FACTORS."""
+        page = self._get(env, "/balancer-manager?xml=1")
+        values = [int(v) for v in re.findall(rf"<httpd:{name}>(-?\d+)</httpd:{name}>", page)]
+        assert len(values) == len(self.FACTORS), page
+        return values
+
+    def _load(self, env):
+        """Batches of concurrent requests which the workers hold, so that
+        the busy counts choose."""
+        failed = []
+
+        def client():
+            try:
+                self._get(env, "/app/?sleep=0.05", self.BATCHES)
+            except Exception as e:
+                failed.append(repr(e))
+
+        threads = [threading.Thread(target=client) for _ in range(self.CLIENTS)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=60)
+        assert not failed, failed
+        for _ in range(50):
+            if not any(self._workers(env, "busy")):
+                return
+            time.sleep(0.1)
+        assert False, f"still busy: {self._workers(env, 'busy')}"
+
+    def test_proxy_12_10_factors_after_load(self, env):
+        elected = self._workers(env, "elected")
+        self._load(env)
+        loaded = self._workers(env, "elected")
+        # the busy counts did choose: the first worker got much more than
+        # its load factor gives
+        share = loaded[0] - elected[0]
+        assert share > self.CLIENTS * self.BATCHES / 4, f"{elected} -> {loaded}"
+        # httpd scales the load factors by 100
+        total = 100 * sum(self.FACTORS)
+        lbstatus = self._workers(env, "lbstatus")
+        assert all(-total <= v <= total for v in lbstatus), lbstatus
+        # idle, the first worker gets one request out of sum(FACTORS), after
+        # at most as many for its lbstatus to catch up
+        rounds = 5
+        self._get(env, "/app/", rounds * sum(self.FACTORS))
+        idle = self._workers(env, "elected")
+        assert rounds - 2 <= idle[0] - loaded[0] <= rounds + 1, f"{loaded} -> {idle}"
