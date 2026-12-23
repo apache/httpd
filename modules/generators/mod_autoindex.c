@@ -2146,7 +2146,7 @@ static int index_directory(request_rec *r,
                 else if (qstring[2] == '2') {
                     autoindex_opts |= FANCY_INDEXING | TABLE_INDEXING;
                 }
-                strcpy(fval, ";F= ");
+                apr_cpystrn(fval, ";F= ", sizeof(fval));
                 fval[3] = qstring[2];
                 qstring += qstring[3] ? 4 : 3;
             }
@@ -2162,7 +2162,7 @@ static int index_directory(request_rec *r,
                 else if (qstring[2] == '1') {
                     autoindex_opts |= VERSION_SORT;
                 }
-                strcpy(vval, ";V= ");
+                apr_cpystrn(vval, ";V= ", sizeof(vval));
                 vval[3] = qstring[2];
                 qstring += qstring[3] ? 4 : 3;
             }

@@ -496,7 +496,9 @@ static void log_xlate_error(ap_filter_t *f, apr_status_t rv)
         break;
     case EES_INCOMPLETE_CHAR:
         rv = 0;
-        strcpy(msgbuf, APLOGNO(02196) "xlate filter - incomplete char at end of input - ");
+        apr_cpystrn(msgbuf,
+                    APLOGNO(02196) "xlate filter - incomplete char at end of input - ",
+                    sizeof(msgbuf));
         len = ctx->saved;
 
         /* We must ensure not to process more than what would fit in the

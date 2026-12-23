@@ -142,7 +142,7 @@ AP_DECLARE(int) ap_rxplus_exec(apr_pool_t *pool, ap_rxplus_t *rx,
                                const char *pattern, char **newpattern)
 {
     int ret = 1;
-    int startl, oldl, newl, diffsz;
+    apr_size_t startl, oldl, newl, remlen;
     const char *remainder;
     char *subs;
 /* snrf process_regexp from mod_headers */
@@ -157,10 +157,9 @@ AP_DECLARE(int) ap_rxplus_exec(apr_pool_t *pool, ap_rxplus_t *rx,
         if (!*newpattern) {
             return 0; /* FIXME - should we do more to handle error? */
         }
-        startl = rx->pmatch[0].rm_so;
-        oldl = rx->pmatch[0].rm_eo - startl;
+        startl = (apr_size_t)rx->pmatch[0].rm_so;
+        oldl = (apr_size_t)rx->pmatch[0].rm_eo - startl;
         newl = strlen(*newpattern);
-        diffsz = newl - oldl;
         remainder = pattern + startl + oldl;
         if ((rx->flags & AP_REG_MULTI) && startl + oldl > 0) {
             /* recurse to do any further matches (unless the match was
@@ -170,14 +169,14 @@ AP_DECLARE(int) ap_rxplus_exec(apr_pool_t *pool, ap_rxplus_t *rx,
             ret += ap_rxplus_exec(pool, rx, remainder, &subs);
             if (ret > 1) {
                 /* a further substitution happened */
-                diffsz += strlen(subs) - strlen(remainder);
                 remainder = subs;
             }
         }
-        subs  = apr_palloc(pool, strlen(pattern) + 1 + diffsz);
+        remlen = strlen(remainder);
+        subs = apr_palloc(pool, startl + newl + remlen + 1);
         memcpy(subs, pattern, startl);
-        memcpy(subs+startl, *newpattern, newl);
-        strcpy(subs+startl+newl, remainder);
+        memcpy(subs + startl, *newpattern, newl);
+        memcpy(subs + startl + newl, remainder, remlen + 1);
         *newpattern = subs;
     }
     return ret;

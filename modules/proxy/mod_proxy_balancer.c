@@ -1303,13 +1303,13 @@ static int balancer_process_balancer_worker(request_rec *r, proxy_server_conf *c
         }
         if ((val = apr_table_get(params, "w_wr"))) {
             if (*val && strlen(val) < sizeof(wsel->s->route))
-                strcpy(wsel->s->route, val);
+                apr_cpystrn(wsel->s->route, val, sizeof(wsel->s->route));
             else
                 *wsel->s->route = '\0';
         }
         if ((val = apr_table_get(params, "w_rr"))) {
             if (*val && strlen(val) < sizeof(wsel->s->redirect))
-                strcpy(wsel->s->redirect, val);
+                apr_cpystrn(wsel->s->redirect, val, sizeof(wsel->s->redirect));
             else
                 *wsel->s->redirect = '\0';
         }
@@ -1373,13 +1373,13 @@ static int balancer_process_balancer_worker(request_rec *r, proxy_server_conf *c
         }
         if ((val = apr_table_get(params, "w_hu"))) {
             if (*val && strlen(val) < sizeof(wsel->s->hcuri))
-                strcpy(wsel->s->hcuri, val);
+                apr_cpystrn(wsel->s->hcuri, val, sizeof(wsel->s->hcuri));
             else
                 *wsel->s->hcuri = '\0';
         }
         if (hc_valid_expr_f && (val = apr_table_get(params, "w_he"))) {
             if (*val && hc_valid_expr_f(r, val) && strlen(val) < sizeof(wsel->s->hcexpr))
-                strcpy(wsel->s->hcexpr, val);
+                apr_cpystrn(wsel->s->hcexpr, val, sizeof(wsel->s->hcexpr));
             else
                 *wsel->s->hcexpr = '\0';
         }

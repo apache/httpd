@@ -1299,8 +1299,8 @@ static void log_error_core(const char *file, int line, int module_index,
             if (len > MAX_STRING_LEN - sizeof(APR_EOL_STR)) {
                 len = MAX_STRING_LEN - sizeof(APR_EOL_STR);
             }
-            strcpy(errstr + len, APR_EOL_STR);
-            len += strlen(APR_EOL_STR);
+            memcpy(errstr + len, APR_EOL_STR, sizeof(APR_EOL_STR));
+            len += sizeof(APR_EOL_STR) - 1;
         }
 
         if (logf) {
@@ -1545,8 +1545,8 @@ AP_DECLARE(void) ap_log_command_line(apr_pool_t *plog, server_rec *s)
 {
     int i;
     process_rec *process = s->process;
-    char *result;
-    int len_needed = 0;
+    char *result, *p;
+    apr_size_t len_needed = 1;
 
     /* Piece together the command line from the pieces
      * in process->argv, with spaces in between.
@@ -1556,14 +1556,17 @@ AP_DECLARE(void) ap_log_command_line(apr_pool_t *plog, server_rec *s)
     }
 
     result = (char *) apr_palloc(plog, len_needed);
-    *result = '\0';
+    p = result;
 
     for (i = 0; i < process->argc; i++) {
-        strcat(result, process->argv[i]);
-        if ((i+1)< process->argc) {
-            strcat(result, " ");
+        apr_size_t arglen = strlen(process->argv[i]);
+        memcpy(p, process->argv[i], arglen);
+        p += arglen;
+        if ((i + 1) < process->argc) {
+            *p++ = ' ';
         }
     }
+    *p = '\0';
     ap_log_error(APLOG_MARK, APLOG_NOTICE, 0, s, APLOGNO(00094)
                  "Command line: '%s'", result);
 }

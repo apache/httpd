@@ -1149,20 +1149,23 @@ PROXY_DECLARE(const char *) ap_proxy_cookie_reverse_map(request_rec *r,
                 memcpy(ret + poffs, newpath, l1);
                 memcpy(ret + poffs + l1, pathe, str + doffs - pathe);
                 memcpy(ret + doffs + pdiff, newdomain, l2);
-                strcpy(ret + doffs + pdiff + l2, domaine);
+                memcpy(ret + doffs + pdiff + l2, domaine,
+                       (apr_size_t)(str + len - domaine) + 1);
             }
             else {
-                memcpy(ret, str, doffs) ;
+                memcpy(ret, str, doffs);
                 memcpy(ret + doffs, newdomain, l2);
                 memcpy(ret + doffs + l2, domaine, str + poffs - domaine);
                 memcpy(ret + poffs + ddiff, newpath, l1);
-                strcpy(ret + poffs + ddiff + l1, pathe);
+                memcpy(ret + poffs + ddiff + l1, pathe,
+                       (apr_size_t)(str + len - pathe) + 1);
             }
         }
         else {
             memcpy(ret, str, poffs);
             memcpy(ret + poffs, newpath, l1);
-            strcpy(ret + poffs + l1, pathe);
+            memcpy(ret + poffs + l1, pathe,
+                   (apr_size_t)(str + len - pathe) + 1);
         }
     }
     else if (newdomain) {
@@ -1170,7 +1173,8 @@ PROXY_DECLARE(const char *) ap_proxy_cookie_reverse_map(request_rec *r,
             l2 = strlen(newdomain);
             memcpy(ret, str, doffs);
             memcpy(ret + doffs, newdomain, l2);
-            strcpy(ret + doffs + l2, domaine);
+            memcpy(ret + doffs + l2, domaine,
+                   (apr_size_t)(str + len - domaine) + 1);
     }
     else {
         ret = (char *)str; /* no change */

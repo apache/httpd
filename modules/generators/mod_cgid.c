@@ -1101,10 +1101,13 @@ static int cgid_init(apr_pool_t *p, apr_pool_t *plog, apr_pool_t *ptemp,
         }
         sockname = tmp_sockname;
 
-        server_addr_len = APR_OFFSETOF(struct sockaddr_un, sun_path) + strlen(sockname);
-        server_addr = (struct sockaddr_un *)apr_palloc(p, server_addr_len + 1);
-        server_addr->sun_family = AF_UNIX;
-        strcpy(server_addr->sun_path, sockname);
+        {
+            apr_size_t sockname_len = strlen(sockname);
+            server_addr_len = APR_OFFSETOF(struct sockaddr_un, sun_path) + sockname_len;
+            server_addr = (struct sockaddr_un *)apr_palloc(p, server_addr_len + 1);
+            server_addr->sun_family = AF_UNIX;
+            memcpy(server_addr->sun_path, sockname, sockname_len + 1);
+        }
 
         ret = cgid_start(p, main_server, procnew);
         if (ret != OK ) {

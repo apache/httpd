@@ -978,10 +978,13 @@ PROXY_DECLARE(int) ap_proxy_trans_match(request_rec *r, struct proxy_alias *ent,
              * directory context match does not have to handle path parameters.
              * We change r->uri in-place so that r->parsed_uri.path is updated
              * too. Since normalized servlet_uri is necessarily shorter than
-             * the original r->uri, strcpy() is fine.
+             * the original r->uri, an in-place bounded copy is safe.
              */
-            AP_DEBUG_ASSERT(strlen(r->uri) >= strlen(servlet_uri));
-            strcpy(r->uri, servlet_uri);
+            {
+                apr_size_t slen = strlen(servlet_uri);
+                AP_DEBUG_ASSERT(strlen(r->uri) >= slen);
+                memcpy(r->uri, servlet_uri, slen + 1);
+            }
         }
         else {
             ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, APLOGNO(03464)

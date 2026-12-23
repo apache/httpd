@@ -845,7 +845,7 @@ static remoteip_parse_status_t remoteip_process_v1_header(conn_rec *c,
     *hdr_len = end + 2 - hdr->v1.line; /* skip header + CRLF */
 
     /* parse in separate buffer so have the original for error messages */
-    strcpy(buf, hdr->v1.line);
+    apr_cpystrn(buf, hdr->v1.line, sizeof(buf));
 
     apr_strtok(buf, " ", &saveptr);
 
