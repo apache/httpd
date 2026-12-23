@@ -2358,9 +2358,12 @@ static const char *set_cache_factor(cmd_parms *parms, void *dummy,
                                     const char *arg)
 {
     cache_dir_conf *dconf = (cache_dir_conf *)dummy;
+    char *endp;
     double val;
 
-    if (sscanf(arg, "%lg", &val) != 1) {
+    errno = 0;
+    val = strtod(arg, &endp);
+    if (endp == arg || *endp != '\0' || errno == ERANGE) {
         return "CacheLastModifiedFactor value must be a float";
     }
     dconf->factor = val;
