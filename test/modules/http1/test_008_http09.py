@@ -6,7 +6,7 @@ from pyhttpd.backport import not_backported
 
 from .env import H1Conf
 
-rejected_by_default = not_backported("gh-NNNN", "HTTP/0.9 rejected by default")
+rejected_by_default = not_backported("gh-1292", "HTTP/0.9 rejected by default")
 
 
 class TestHttp09:
