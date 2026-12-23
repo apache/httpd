@@ -58,7 +58,23 @@ static proxy_worker *find_best_bybusyness(proxy_balancer *balancer,
                                           &total_factor);
 
     if (worker) {
+        int i;
+
         worker->s->lbstatus -= total_factor;
+
+        /* The busy counts choose first, so lbstatus could drift without bound:
+         * keep only what's needed to break the ties according to lbfactor.
+         */
+        for (i = 0; i < balancer->workers->nelts; i++) {
+            proxy_worker *w = APR_ARRAY_IDX(balancer->workers, i, proxy_worker *);
+
+            if (w->s->lbstatus > total_factor) {
+                w->s->lbstatus = total_factor;
+            }
+            else if (w->s->lbstatus < -total_factor) {
+                w->s->lbstatus = -total_factor;
+            }
+        }
     }
 
     return worker;
