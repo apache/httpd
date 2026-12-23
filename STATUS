@@ -218,6 +218,19 @@ HISTORIC PATCHES PROPOSED TO BACKPORT FROM TRUNK:
      2.4.x patch: https://gist.github.com/jimjag/a593d5dd174b7f4a49c594599b878e8c
      +1: jim,
 
+   *) mod_proxy: prevent bad busy values and problems with bybusyness
+     Trunk version of patch:
+       https://svn.apache.org/r1912245
+       https://svn.apache.org/r1913930
+        svn merge -c 1912245 ^/httpd/httpd/trunk .
+        svn merge -c 1913930 ^/httpd/httpd/trunk .
+     +1: minfrin, jim
+     minfrin: r1913930 added, votes reset, mmn bump needed
+     ylavic: not sure since it's not public (i.e. in mod_proxy.h)?
+     minfrin: true, mmn bump not needed
+     ylavic: new proposal in https://github.com/apache/httpd/pull/396
+     -1: jfclere The new proposal is NOT in trunk
+
 PATCHES/ISSUES THAT ARE BEING WORKED
   [ New entries should be added at the START of the list ]
 
@@ -378,18 +391,4 @@ PATCHES/ISSUES THAT ARE STALLED
       2.4.x patch: https://svn.apache.org/repos/asf/httpd/httpd/patches/2.4.x/httpd-2.4-ab-source-address.patch
       +1: minfrin
       -1: jorton, appears to be a duplicate of the existing -B option
-
-   *) mod_proxy: prevent bad busy values and problems with bybusyness
-     Trunk version of patch:
-       https://svn.apache.org/r1912245
-       https://svn.apache.org/r1913930
-        svn merge -c 1912245 ^/httpd/httpd/trunk .
-        svn merge -c 1913930 ^/httpd/httpd/trunk .
-     +1: minfrin
-     minfrin: r1913930 added, votes reset, mmn bump needed
-     ylavic: not sure since it's not public (i.e. in mod_proxy.h)?
-     minfrin: true, mmn bump not needed
-     ylavic: new proposal in https://github.com/apache/httpd/pull/396
-     -1: jfclere The new proposal is NOT in trunk
-
 
