@@ -221,6 +221,7 @@ static int file_cache_recall_mydata(apr_file_t *fd, cache_info *info,
     apr_status_t rv;
     char *urlbuff;
     apr_size_t len;
+    apr_size_t expected_len;
 
     /* read the data from the cache file */
     len = sizeof(disk_cache_info_t);
@@ -238,20 +239,24 @@ static int file_cache_recall_mydata(apr_file_t *fd, cache_info *info,
 
     memcpy(&info->control, &dobj->disk_info.control, sizeof(cache_control_t));
 
-    /* Note that we could optimize this by conditionally doing the palloc
-     * depending upon the size. */
-    urlbuff = apr_palloc(r->pool, dobj->disk_info.name_len + 1);
-    len = dobj->disk_info.name_len;
-    rv = apr_file_read_full(fd, urlbuff, len, &len);
-    if (rv != APR_SUCCESS) {
-        return rv;
-    }
-    urlbuff[dobj->disk_info.name_len] = '\0';
-
-    /* check that we have the same URL */
-    /* Would strncmp be correct? */
-    if (strcmp(urlbuff, dobj->name) != 0) {
+    /* Reject mismatched or overflowing name_len before allocating */
+    expected_len = strlen(dobj->name);
+    if (dobj->disk_info.name_len != expected_len) {
         return APR_EGENERAL;
+    }
+
+    if (expected_len > 0) {
+        urlbuff = apr_palloc(r->pool, expected_len);
+        len = expected_len;
+        rv = apr_file_read_full(fd, urlbuff, len, &len);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+
+        /* check that we have the same URL */
+        if (memcmp(urlbuff, dobj->name, expected_len) != 0) {
+            return APR_EGENERAL;
+        }
     }
 
     return APR_SUCCESS;
@@ -454,14 +459,22 @@ static int open_entity(cache_handle_t *h, request_rec *r, const char *key)
 
     /* read the format from the cache file */
     len = sizeof(format);
-    apr_file_read_full(dobj->vary.fd, &format, len, &len);
+    rc = apr_file_read_full(dobj->vary.fd, &format, len, &len);
+    if (rc != APR_SUCCESS) {
+        apr_file_close(dobj->vary.fd);
+        return DECLINED;
+    }
 
     if (format == VARY_FORMAT_VERSION) {
         apr_array_header_t* varray;
         apr_time_t expire;
 
         len = sizeof(expire);
-        apr_file_read_full(dobj->vary.fd, &expire, len, &len);
+        rc = apr_file_read_full(dobj->vary.fd, &expire, len, &len);
+        if (rc != APR_SUCCESS) {
+            apr_file_close(dobj->vary.fd);
+            return DECLINED;
+        }
 
         varray = apr_array_make(r->pool, 5, sizeof(char*));
         rc = read_array(r, varray, dobj->vary.fd);
