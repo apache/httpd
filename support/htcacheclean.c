@@ -464,29 +464,40 @@ static int list_urls(char *path, apr_pool_t *pool, apr_off_t round)
                             == APR_SUCCESS) {
                         if (format == DISK_FORMAT_VERSION) {
                             apr_off_t offset = 0;
-
-                            apr_file_seek(fd, APR_SET, &offset);
+                            apr_finfo_t hinfo;
 
                             len = sizeof(disk_cache_info_t);
 
-                            if (apr_file_read_full(fd, &disk_info, len, &len)
-                                    == APR_SUCCESS) {
+                            /* Guard len + 1 wraparound (including 32-bit LFS
+                             * where apr_off_t is 64-bit) and bound allocation
+                             * by the remaining .header file size.
+                             */
+                            if (apr_file_seek(fd, APR_SET, &offset)
+                                    == APR_SUCCESS
+                                    && apr_file_info_get(&hinfo, APR_FINFO_SIZE,
+                                            fd) == APR_SUCCESS
+                                    && hinfo.size
+                                            >= (apr_off_t)sizeof(disk_cache_info_t)
+                                    && apr_file_read_full(fd, &disk_info, len,
+                                            &len) == APR_SUCCESS
+                                    && disk_info.name_len < APR_SIZE_MAX
+                                    && (apr_uint64_t)disk_info.name_len
+                                            <= (apr_uint64_t)(hinfo.size
+                                                    - (apr_off_t)sizeof(disk_cache_info_t))) {
                                 len = disk_info.name_len;
                                 url = apr_palloc(p, len + 1);
-                                url[len] = 0;
+                                if (url != NULL) {
+                                    url[len] = 0;
+                                }
 
-                                if (apr_file_read_full(fd, url, len, &len)
+                                if (url != NULL
+                                        && apr_file_read_full(fd, url, len, &len)
                                         == APR_SUCCESS) {
 
                                     if (listextended) {
-                                        apr_finfo_t hinfo, dinfo;
+                                        apr_finfo_t dinfo;
 
-                                        /* stat the header file */
-                                        if (APR_SUCCESS != apr_file_info_get(
-                                                &hinfo, APR_FINFO_SIZE, fd)) {
-                                            /* ignore the file */
-                                        }
-                                        else if (disk_info.has_body && APR_SUCCESS
+                                        if (disk_info.has_body && APR_SUCCESS
                                                 != apr_stat(
                                                         &dinfo,
                                                         apr_pstrcat(
@@ -789,12 +800,11 @@ static int process_dir(char *path, apr_pool_t *pool, apr_off_t *nodes)
                     if (format == DISK_FORMAT_VERSION) {
                         apr_off_t offset = 0;
 
-                        apr_file_seek(fd, APR_SET, &offset);
-
                         len = sizeof(disk_cache_info_t);
 
-                        if (apr_file_read_full(fd, &disk_info, len,
-                                               &len) == APR_SUCCESS) {
+                        if (apr_file_seek(fd, APR_SET, &offset) == APR_SUCCESS
+                            && apr_file_read_full(fd, &disk_info, len,
+                                                  &len) == APR_SUCCESS) {
                             apr_file_close(fd);
                             e = apr_palloc(pool, sizeof(ENTRY));
                             APR_RING_INSERT_TAIL(&root.link, e, _entry, link);
@@ -905,12 +915,11 @@ static int process_dir(char *path, apr_pool_t *pool, apr_off_t *nodes)
                     else if (format == DISK_FORMAT_VERSION) {
                         apr_off_t offset = 0;
 
-                        apr_file_seek(fd, APR_SET, &offset);
-
                         len = sizeof(disk_cache_info_t);
 
-                        if (apr_file_read_full(fd, &disk_info, len,
-                                               &len) == APR_SUCCESS) {
+                        if (apr_file_seek(fd, APR_SET, &offset) == APR_SUCCESS
+                            && apr_file_read_full(fd, &disk_info, len,
+                                                  &len) == APR_SUCCESS) {
                             apr_file_close(fd);
                             e = apr_palloc(pool, sizeof(ENTRY));
                             APR_RING_INSERT_TAIL(&root.link, e, _entry, link);
