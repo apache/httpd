@@ -374,21 +374,22 @@ static apr_status_t process_body(file_rec *file, header_rec *header,
  *     returned.
  * In general, any negative number can be considered an overflow error.
  */
-static apr_status_t read_hex(const char **buf, apr_uint64_t *val)
+static apr_status_t read_hex(const char **buf, const char *end,
+        apr_uint64_t *val)
 {
     const char *b = *buf;
     apr_uint64_t chunksize = 0;
     apr_size_t chunkbits = sizeof(apr_uint64_t) * 8;
 
-    if (!apr_isxdigit(*b)) {
+    if (b >= end || !apr_isxdigit(*b)) {
         return APR_EGENERAL;
     }
     /* Skip leading zeros */
-    while (*b == '0') {
+    while (b < end && *b == '0') {
         ++b;
     }
 
-    while (apr_isxdigit(*b) && (chunkbits > 0)) {
+    while (b < end && apr_isxdigit(*b) && (chunkbits > 0)) {
         int xvalue = 0;
 
         if (*b >= '0' && *b <= '9') {
@@ -406,7 +407,7 @@ static apr_status_t read_hex(const char **buf, apr_uint64_t *val)
         ++b;
     }
     *buf = b;
-    if (apr_isxdigit(*b) && (chunkbits <= 0)) {
+    if (b < end && apr_isxdigit(*b) && (chunkbits == 0)) {
         /* overflow */
         return APR_EGENERAL;
     }
@@ -433,35 +434,42 @@ static apr_status_t process_header(file_rec *file, header_rec *header,
     apr_uuid_t raw;
     const char *end = str + len;
 
-    if (APR_SUCCESS != (status = read_hex(&str, &val))) {
+    if (APR_SUCCESS != (status = read_hex(&str, end, &val))) {
         return status;
     }
-    header->len = val;
+    if (val > (apr_uint64_t)APR_SIZE_MAX
+            || val > (((apr_uint64_t)1 << (sizeof(apr_off_t) * 8 - 1)) - 1)) {
+        return APR_EGENERAL;
+    }
+    header->len = (apr_size_t)val;
 
-    if (!apr_isspace(*(str++))) {
+    if (str >= end || !apr_isspace(*(str++))) {
         return APR_EGENERAL;
     }
 
-    if (APR_SUCCESS != (status = read_hex(&str, &val))) {
+    if (APR_SUCCESS != (status = read_hex(&str, end, &val))) {
         return status;
     }
     header->timestamp = val;
 
-    if (!apr_isspace(*(str++))) {
+    if (str >= end || !apr_isspace(*(str++))) {
         return APR_EGENERAL;
     }
 
-    if (*str != '<' && *str != '>') {
+    if (str >= end || (*str != '<' && *str != '>')) {
         return APR_EGENERAL;
     }
     header->direction = *str;
     str++;
 
-    if (!apr_isspace(*(str++))) {
+    if (str >= end || !apr_isspace(*(str++))) {
         return APR_EGENERAL;
     }
 
-    for (i = 0; str[i] && i < APR_UUID_FORMATTED_LENGTH; i++) {
+    if ((apr_size_t)(end - str) < APR_UUID_FORMATTED_LENGTH) {
+        return APR_EGENERAL;
+    }
+    for (i = 0; i < APR_UUID_FORMATTED_LENGTH && str[i]; i++) {
         header->uuid[i] = str[i];
     }
     header->uuid[i] = 0;
@@ -470,19 +478,19 @@ static apr_status_t process_header(file_rec *file, header_rec *header,
     }
     str += i;
 
-    if (!apr_isspace(*(str++))) {
+    if (str >= end || !apr_isspace(*(str++))) {
         return APR_EGENERAL;
     }
 
-    if (APR_SUCCESS != (status = read_hex(&str, &val))) {
+    if (APR_SUCCESS != (status = read_hex(&str, end, &val))) {
         return status;
     }
     header->count = val;
 
-    if ((*(str++) != '\r')) {
+    if (str >= end || (*(str++) != '\r')) {
         return APR_EGENERAL;
     }
-    if ((*(str++) != '\n')) {
+    if (str >= end || (*(str++) != '\n')) {
         return APR_EGENERAL;
     }
     if (str != end) {
@@ -524,17 +532,26 @@ static apr_status_t demux(file_rec *file)
 
         if (APR_SUCCESS == status || APR_EOF == status) {
             char str[HUGE_STRING_LEN];
+            apr_status_t flat_status;
             len = HUGE_STRING_LEN;
 
-            apr_brigade_flatten(obb, str, &len);
+            flat_status = apr_brigade_flatten(obb, str, &len);
 
             apr_brigade_cleanup(obb);
 
+            if (APR_SUCCESS != flat_status) {
+                status = flat_status;
+                apr_file_printf(file->file_err,
+                        "Could not flatten fragment header from input file: %pm\n",
+                        &status);
+                break;
+            }
             if (len == HUGE_STRING_LEN) {
                 file->skipped_bytes += len;
                 continue;
             }
-            else if (footer) {
+            str[len] = '\0';
+            if (footer) {
                 if (len == 2 && str[0] == '\r' && str[1] == '\n') {
                     footer = 0;
                     continue;
