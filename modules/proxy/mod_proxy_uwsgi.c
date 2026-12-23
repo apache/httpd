@@ -144,20 +144,104 @@ static int uwsgi_send(proxy_conn_rec * conn, const char *buf,
 }
 
 
+#define UWSGI_HEADER_LEN 4
+
+typedef struct {
+    unsigned char *ptr;
+    apr_size_t rem;
+} uwsgi_buf_writer;
+
+static apr_status_t uwsgi_buf_put_u8(uwsgi_buf_writer *w, unsigned char v)
+{
+    if (w->rem < 1) {
+        return APR_ENOSPC;
+    }
+    *w->ptr++ = v;
+    w->rem -= 1;
+    return APR_SUCCESS;
+}
+
+static apr_status_t uwsgi_buf_put_u16_le(uwsgi_buf_writer *w, apr_uint16_t v)
+{
+    if (w->rem < 2) {
+        return APR_ENOSPC;
+    }
+    w->ptr[0] = (unsigned char)(v & 0xff);
+    w->ptr[1] = (unsigned char)((v >> 8) & 0xff);
+    w->ptr += 2;
+    w->rem -= 2;
+    return APR_SUCCESS;
+}
+
+static apr_status_t uwsgi_buf_put_bytes(uwsgi_buf_writer *w,
+                                        const char *src,
+                                        apr_size_t len)
+{
+    if (len > 0 && !src) {
+        return APR_EINVAL;
+    }
+    if (len > w->rem) {
+        return APR_ENOSPC;
+    }
+    if (len > 0) {
+        memcpy(w->ptr, src, len);
+        w->ptr += len;
+        w->rem -= len;
+    }
+    return APR_SUCCESS;
+}
+
+static apr_status_t uwsgi_env_packet_size(const apr_array_header_t *env_table,
+                                          apr_size_t *out_pktsize)
+{
+    const apr_table_entry_t *env = (const apr_table_entry_t *)env_table->elts;
+    apr_size_t pktsize = 0;
+    int j;
+
+    for (j = 0; j < env_table->nelts; ++j) {
+        apr_size_t keylen, vallen;
+
+        if (!env[j].key) {
+            continue;
+        }
+        keylen = strlen(env[j].key);
+        vallen = env[j].val ? strlen(env[j].val) : 0;
+
+        /* Each uWSGI var record is 2-byte keylen + key + 2-byte vallen + val,
+         * and the entire vars payload must fit in uint16_t (APR_UINT16_MAX). */
+        if (APR_UINT16_MAX - pktsize < 4) {
+            return APR_ENOSPC;
+        }
+        pktsize += 4;
+        if (keylen > APR_UINT16_MAX - pktsize) {
+            return APR_ENOSPC;
+        }
+        pktsize += keylen;
+        if (vallen > APR_UINT16_MAX - pktsize) {
+            return APR_ENOSPC;
+        }
+        pktsize += vallen;
+    }
+
+    *out_pktsize = pktsize;
+    return APR_SUCCESS;
+}
+
 /*
  * Send uwsgi header block
  */
 static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
 {
-    char *buf, *ptr;
+    unsigned char *buf;
+    uwsgi_buf_writer writer;
 
     const apr_array_header_t *env_table;
     const apr_table_entry_t *env;
 
     int j;
 
-    apr_size_t headerlen = 4;
-    apr_size_t pktsize, keylen, vallen;
+    apr_size_t headerlen;
+    apr_size_t pktsize;
     const char *script_name;
     const char *path_info;
     const char *auth;
@@ -180,10 +264,14 @@ static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
 
     if (script_name && path_info) {
         if (strcmp(path_info, "/")) {
-            apr_table_set(r->subprocess_env, "SCRIPT_NAME",
-                          apr_pstrndup(r->pool, script_name,
-                                       strlen(script_name) -
-                                       strlen(path_info)));
+            apr_size_t sn_len = strlen(script_name);
+            apr_size_t pi_len = strlen(path_info);
+
+            if (sn_len >= pi_len) {
+                apr_table_set(r->subprocess_env, "SCRIPT_NAME",
+                              apr_pstrndup(r->pool, script_name,
+                                           sn_len - pi_len));
+            }
         }
         else {
             if (!strcmp(script_name, "/")) {
@@ -193,47 +281,59 @@ static int uwsgi_send_headers(request_rec *r, proxy_conn_rec * conn)
     }
 
     env_table = apr_table_elts(r->subprocess_env);
-    env = (apr_table_entry_t *) env_table->elts;
+    env = (const apr_table_entry_t *) env_table->elts;
 
-    for (j = 0; j < env_table->nelts; ++j) {
-        headerlen += 2 + strlen(env[j].key) + 2 + (env[j].val ? strlen(env[j].val) : 0);
-    }
-
-    pktsize = headerlen - 4;
-    if (pktsize > APR_UINT16_MAX) {
+    if (uwsgi_env_packet_size(env_table, &pktsize) != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
-                      "can't send headers to %s:%u: packet size too "
-                      "large (%" APR_SIZE_T_FMT ")",
-                      conn->hostname, conn->port, pktsize);
+                      "can't send headers to %s:%u: packet size exceeds "
+                      "uWSGI maximum (%u bytes)",
+                      conn->hostname, conn->port, (unsigned)APR_UINT16_MAX);
         return HTTP_INTERNAL_SERVER_ERROR;
     }
 
-    ptr = buf = apr_palloc(r->pool, headerlen);
+    headerlen = UWSGI_HEADER_LEN + pktsize;
+    buf = apr_palloc(r->pool, headerlen);
+    writer.ptr = buf;
+    writer.rem = headerlen;
 
-    ptr += 4;
-
-    for (j = 0; j < env_table->nelts; ++j) {
-        keylen = strlen(env[j].key);
-        *ptr++ = (apr_byte_t) (keylen & 0xff);
-        *ptr++ = (apr_byte_t) ((keylen >> 8) & 0xff);
-        memcpy(ptr, env[j].key, keylen);
-        ptr += keylen;
-
-        vallen = env[j].val ? strlen(env[j].val) : 0;
-        *ptr++ = (apr_byte_t) (vallen & 0xff);
-        *ptr++ = (apr_byte_t) ((vallen >> 8) & 0xff);
-        if (env[j].val) {
-            memcpy(ptr, env[j].val, vallen);
-        }
-        ptr += vallen;
+    if (uwsgi_buf_put_u8(&writer, 0) != APR_SUCCESS
+        || uwsgi_buf_put_u16_le(&writer, (apr_uint16_t)pktsize) != APR_SUCCESS
+        || uwsgi_buf_put_u8(&writer, 0) != APR_SUCCESS) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
+                      "can't send headers to %s:%u: failed to encode uWSGI header",
+                      conn->hostname, conn->port);
+        return HTTP_INTERNAL_SERVER_ERROR;
     }
 
-    buf[0] = 0;
-    buf[1] = (apr_byte_t) (pktsize & 0xff);
-    buf[2] = (apr_byte_t) ((pktsize >> 8) & 0xff);
-    buf[3] = 0;
+    for (j = 0; j < env_table->nelts; ++j) {
+        apr_size_t keylen, vallen;
 
-    return uwsgi_send(conn, buf, headerlen, r);
+        if (!env[j].key) {
+            continue;
+        }
+        keylen = strlen(env[j].key);
+        vallen = env[j].val ? strlen(env[j].val) : 0;
+
+        if (uwsgi_buf_put_u16_le(&writer, (apr_uint16_t)keylen) != APR_SUCCESS
+            || uwsgi_buf_put_bytes(&writer, env[j].key, keylen) != APR_SUCCESS
+            || uwsgi_buf_put_u16_le(&writer, (apr_uint16_t)vallen) != APR_SUCCESS
+            || uwsgi_buf_put_bytes(&writer, env[j].val ? env[j].val : "",
+                                   vallen) != APR_SUCCESS) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
+                          "can't send headers to %s:%u: failed to encode uWSGI env",
+                          conn->hostname, conn->port);
+            return HTTP_INTERNAL_SERVER_ERROR;
+        }
+    }
+
+    if (writer.rem != 0) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10259)
+                      "can't send headers to %s:%u: uWSGI packet size mismatch",
+                      conn->hostname, conn->port);
+        return HTTP_INTERNAL_SERVER_ERROR;
+    }
+
+    return uwsgi_send(conn, (const char *)buf, headerlen, r);
 }
 
 

@@ -60,11 +60,17 @@ typedef struct {
  * protocol may increase the size.
  */
 #define AP_FCGI_HEADER_LEN  8
+#define AP_FCGI_BEGIN_REQUEST_BODY_LEN 8
 
 /*
  * Maximum number of bytes in the content portion of a FastCGI record.
  */
 #define AP_FCGI_MAX_CONTENT_LEN 65535
+
+/*
+ * Maximum length of a FastCGI name or value (31-bit wire encoding, FastCGI spec section 3.4).
+ */
+#define AP_FCGI_MAX_NVPAIR_LEN ((apr_size_t)0x7fffffffUL)
 
 /**
  * Possible values for the version field of ap_fcgi_header
@@ -234,7 +240,7 @@ AP_DECLARE(apr_size_t) ap_fcgi_encoded_env_len(apr_table_t *env,
 /**
  * Encode the next portion of the provided environment table using
  * a buffer previously allocated.
- * @param r The request, for logging
+ * @param r The request, for logging (may be NULL)
  * @param env The environment table
  * @param buffer A buffer to contain the encoded environment table
  * @param buflen The length of the buffer, previously computed by
@@ -253,6 +259,77 @@ AP_DECLARE(apr_status_t) ap_fcgi_encode_env(request_rec *r,
                                             void *buffer,
                                             apr_size_t buflen,
                                             int *starting_elem);
+
+/**
+ * Pack ap_fcgi_header into a bounded buffer.
+ * @param h The header to read from
+ * @param buf The destination buffer
+ * @param buflen Size of @a buf in bytes (must be >= AP_FCGI_HEADER_LEN)
+ * @return APR_SUCCESS, APR_EINVAL on NULL arguments, or APR_ENOSPC if
+ * @a buflen is smaller than AP_FCGI_HEADER_LEN.
+ */
+AP_DECLARE(apr_status_t) ap_fcgi_header_encode(const ap_fcgi_header *h,
+                                               unsigned char *buf,
+                                               apr_size_t buflen);
+
+/**
+ * Unpack a FastCGI record header from a bounded buffer into ap_fcgi_header.
+ * @param h The header to write to
+ * @param buf The source buffer
+ * @param buflen Size of @a buf in bytes (must be >= AP_FCGI_HEADER_LEN)
+ * @return APR_SUCCESS, APR_EINVAL on NULL arguments, or APR_INCOMPLETE if
+ * @a buflen is smaller than AP_FCGI_HEADER_LEN.
+ */
+AP_DECLARE(apr_status_t) ap_fcgi_header_decode(ap_fcgi_header *h,
+                                               const unsigned char *buf,
+                                               apr_size_t buflen);
+
+/**
+ * Unpack a FastCGI record header from a bounded buffer into individual fields.
+ * @param version The version, on output
+ * @param type The type, on output
+ * @param request_id The request id, on output
+ * @param content_len The content length, on output
+ * @param padding_len The amount of padding following the content, on output
+ * @param buf The source buffer
+ * @param buflen Size of @a buf in bytes (must be >= AP_FCGI_HEADER_LEN)
+ * @return APR_SUCCESS, APR_EINVAL on NULL arguments, or APR_INCOMPLETE if
+ * @a buflen is smaller than AP_FCGI_HEADER_LEN.
+ */
+AP_DECLARE(apr_status_t) ap_fcgi_header_fields_decode(unsigned char *version,
+                                                      unsigned char *type,
+                                                      apr_uint16_t *request_id,
+                                                      apr_uint16_t *content_len,
+                                                      unsigned char *padding_len,
+                                                      const unsigned char *buf,
+                                                      apr_size_t buflen);
+
+/**
+ * Pack ap_fcgi_begin_request_body into a bounded buffer.
+ * @param h The begin-request body to read from
+ * @param buf The destination buffer
+ * @param buflen Size of @a buf in bytes (must be >= AP_FCGI_BEGIN_REQUEST_BODY_LEN)
+ * @return APR_SUCCESS, APR_EINVAL on NULL arguments, or APR_ENOSPC if
+ * @a buflen is smaller than AP_FCGI_BEGIN_REQUEST_BODY_LEN.
+ */
+AP_DECLARE(apr_status_t) ap_fcgi_begin_request_body_encode(
+                                            const ap_fcgi_begin_request_body *h,
+                                            unsigned char *buf,
+                                            apr_size_t buflen);
+
+/**
+ * Compute the encoded byte length of a single FastCGI name-value pair
+ * without integer overflow, enforcing the 31-bit FastCGI length limit.
+ * @param keylen Length of the name in bytes
+ * @param vallen Length of the value in bytes
+ * @param out_len Receives the total encoded byte length on success
+ * @return APR_SUCCESS, APR_EINVAL if @a out_len is NULL or either length
+ * exceeds AP_FCGI_MAX_NVPAIR_LEN, or APR_ENOSPC if the total overflows
+ * apr_size_t.
+ */
+AP_DECLARE(apr_status_t) ap_fcgi_nvpair_len(apr_size_t keylen,
+                                            apr_size_t vallen,
+                                            apr_size_t *out_len);
 
 /**
  * String forms for the value of the FCGI_ROLE envvar
