@@ -4305,7 +4305,7 @@ static const char *set_http_protocol_options(cmd_parms *cmd, void *dummy,
         return "HttpProtocolOptions accepts "
                "'Unsafe' or 'Strict' (default), "
                "'RegisteredMethods' or 'LenientMethods' (default), and "
-               "'Require1.0' or 'Allow0.9' (default)";
+               "'Allow0.9' or 'Require1.0' (default)";
 
     if ((conf->http09_enable & AP_HTTP09_ENABLE)
             && (conf->http09_enable & AP_HTTP09_DISABLE))
