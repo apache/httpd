@@ -1,0 +1,5 @@
+  *) server: ap_password_validate() no longer reuses the result of a
+     different password validated earlier on the same connection. A wrong
+     password that merely started with an earlier correct one was being
+     accepted, and a correct password could be rejected right after an
+     earlier empty one.  PR 70423.  [Arturo Bernal]
