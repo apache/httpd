@@ -317,15 +317,34 @@ static apr_status_t get_data_full(proxy_conn_rec *conn,
     apr_size_t cumulative_len = 0;
     apr_status_t rv;
 
-    do {
+    while (cumulative_len < buflen) {
         readlen = buflen - cumulative_len;
         rv = get_data(conn, buffer + cumulative_len, &readlen);
         if (rv != APR_SUCCESS) {
             return rv;
         }
         cumulative_len += readlen;
-    } while (cumulative_len < buflen);
+    }
 
+    return APR_SUCCESS;
+}
+
+static apr_status_t drain_data(proxy_conn_rec *conn,
+                               char *scratch,
+                               apr_size_t scratch_size,
+                               apr_size_t remaining)
+{
+    if (scratch_size == 0) {
+        return APR_EINVAL;
+    }
+    while (remaining > 0) {
+        apr_size_t chunk = remaining > scratch_size ? scratch_size : remaining;
+        apr_status_t rv = get_data_full(conn, scratch, chunk);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        remaining -= chunk;
+    }
     return APR_SUCCESS;
 }
 
@@ -346,8 +365,10 @@ static apr_status_t send_begin_request(proxy_conn_rec *conn,
                                  ap_proxy_connection_reusable(conn)
                                      ? AP_FCGI_KEEP_CONN : 0);
 
-    ap_fcgi_header_to_array(&header, farray);
-    ap_fcgi_begin_request_body_to_array(&brb, abrb);
+    if (ap_fcgi_header_encode(&header, farray, sizeof(farray)) != APR_SUCCESS
+        || ap_fcgi_begin_request_body_encode(&brb, abrb, sizeof(abrb)) != APR_SUCCESS) {
+        return APR_EINVAL;
+    }
 
     vec[0].iov_base = (void *)farray;
     vec[0].iov_len = sizeof(farray);
@@ -511,7 +532,11 @@ static apr_status_t send_environment(proxy_conn_rec *conn, request_rec *r,
 
         ap_fcgi_fill_in_header(&header, AP_FCGI_PARAMS, request_id,
                                (apr_uint16_t)required_len, 0);
-        ap_fcgi_header_to_array(&header, farray);
+        rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+        if (rv != APR_SUCCESS) {
+            apr_pool_clear(temp_pool);
+            return rv;
+        }
 
         vec[0].iov_base = (void *)farray;
         vec[0].iov_len = sizeof(farray);
@@ -528,7 +553,10 @@ static apr_status_t send_environment(proxy_conn_rec *conn, request_rec *r,
 
     /* Envvars sent, so say we're done */
     ap_fcgi_fill_in_header(&header, AP_FCGI_PARAMS, request_id, 0, 0);
-    ap_fcgi_header_to_array(&header, farray);
+    rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
 
     vec[0].iov_base = (void *)farray;
     vec[0].iov_len = sizeof(farray);
@@ -726,7 +754,11 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
 
                 ap_fcgi_fill_in_header(&header, AP_FCGI_STDIN, request_id,
                                        (apr_uint16_t)write_this_time, 0);
-                ap_fcgi_header_to_array(&header, farray);
+                rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+                if (rv != APR_SUCCESS) {
+                    *err = "encoding FastCGI STDIN header";
+                    break;
+                }
 
                 vec[nvec].iov_base = (void *)farray;
                 vec[nvec].iov_len = sizeof(farray);
@@ -756,7 +788,11 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
                 /* signal EOF (empty FCGI_STDIN) */
                 ap_fcgi_fill_in_header(&header, AP_FCGI_STDIN, request_id,
                                        0, 0);
-                ap_fcgi_header_to_array(&header, farray);
+                rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+                if (rv != APR_SUCCESS) {
+                    *err = "encoding FastCGI STDIN EOF header";
+                    break;
+                }
 
                 vec[0].iov_base = (void *)farray;
                 vec[0].iov_len = sizeof(farray);
@@ -788,8 +824,13 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
             ap_log_rdata(APLOG_MARK, APLOG_TRACE8, r, "FastCGI header",
                          farray, AP_FCGI_HEADER_LEN, 0);
 
-            ap_fcgi_header_fields_from_array(&version, &type, &rid,
-                                             &clen, &plen, farray);
+            rv = ap_fcgi_header_fields_decode(&version, &type, &rid,
+                                              &clen, &plen,
+                                              farray, sizeof(farray));
+            if (rv != APR_SUCCESS) {
+                *err = "decoding FastCGI header";
+                break;
+            }
 
             if (version != AP_FCGI_VERSION_1) {
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01068)
@@ -983,12 +1024,36 @@ recv_again:
                 break;
 
             case AP_FCGI_END_REQUEST:
+                if (clen > readbuflen) {
+                    rv = drain_data(conn, iobuf, iobuf_size, clen - readbuflen);
+                    if (rv != APR_SUCCESS) {
+                        /* Never reuse a connection with unread record bytes,
+                         * but preserve an already-sent response. */
+                        conn->close = 1;
+                        if (*has_responded) {
+                            rv = APR_SUCCESS;
+                            done = 1;
+                            plen = 0;
+                        }
+                        else {
+                            *err = "draining END_REQUEST payload";
+                        }
+                        break;
+                    }
+                }
                 done = 1;
                 break;
 
             default:
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01072)
                               "Got bogus record %d", type);
+                if (clen > readbuflen) {
+                    rv = drain_data(conn, iobuf, iobuf_size, clen - readbuflen);
+                    if (rv != APR_SUCCESS) {
+                        *err = "draining bogus record payload";
+                        break;
+                    }
+                }
                 break;
             }
             /* Leave on above switch's inner error. */
@@ -997,7 +1062,7 @@ recv_again:
             }
 
             if (plen) {
-                rv = get_data_full(conn, iobuf, plen);
+                rv = drain_data(conn, iobuf, iobuf_size, plen);
                 if (rv != APR_SUCCESS) {
                     ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(02537)
                                   "Error occurred reading padding");

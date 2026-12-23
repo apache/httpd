@@ -198,15 +198,36 @@ static apr_status_t recv_data_full(const fcgi_provider_conf *conf,
     apr_size_t cumulative_len = 0;
     apr_status_t rv;
 
-    do {
+    while (cumulative_len < buflen) {
         readlen = buflen - cumulative_len;
         rv = recv_data(conf, r, s, buf + cumulative_len, &readlen);
         if (rv != APR_SUCCESS) {
             return rv;
         }
         cumulative_len += readlen;
-    } while (cumulative_len < buflen);
+    }
 
+    return APR_SUCCESS;
+}
+
+static apr_status_t drain_data(const fcgi_provider_conf *conf,
+                               request_rec *r,
+                               apr_socket_t *s,
+                               char *scratch,
+                               apr_size_t scratch_size,
+                               apr_size_t remaining)
+{
+    if (scratch_size == 0) {
+        return APR_EINVAL;
+    }
+    while (remaining > 0) {
+        apr_size_t chunk = remaining > scratch_size ? scratch_size : remaining;
+        apr_status_t rv = recv_data_full(conf, r, s, scratch, chunk);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        remaining -= chunk;
+    }
     return APR_SUCCESS;
 }
 
@@ -277,8 +298,10 @@ static apr_status_t send_begin_request(request_rec *r,
                            sizeof(abrb), 0);
     ap_fcgi_fill_in_request_body(&brb, role, 0 /* *NOT* AP_FCGI_KEEP_CONN */);
 
-    ap_fcgi_header_to_array(&header, farray);
-    ap_fcgi_begin_request_body_to_array(&brb, abrb);
+    if (ap_fcgi_header_encode(&header, farray, sizeof(farray)) != APR_SUCCESS
+        || ap_fcgi_begin_request_body_encode(&brb, abrb, sizeof(abrb)) != APR_SUCCESS) {
+        return APR_EINVAL;
+    }
 
     vec[0].iov_base = (void *)farray;
     vec[0].iov_len = sizeof(farray);
@@ -363,7 +386,11 @@ static apr_status_t send_environment(apr_socket_t *s,
 
         ap_fcgi_fill_in_header(&header, AP_FCGI_PARAMS, request_id,
                                (apr_uint16_t)required_len, 0);
-        ap_fcgi_header_to_array(&header, farray);
+        rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+        if (rv != APR_SUCCESS) {
+            apr_pool_clear(temp_pool);
+            return rv;
+        }
 
         vec[0].iov_base = (void *)farray;
         vec[0].iov_len = sizeof(farray);
@@ -380,7 +407,10 @@ static apr_status_t send_environment(apr_socket_t *s,
 
     /* Envvars sent, so say we're done */
     ap_fcgi_fill_in_header(&header, AP_FCGI_PARAMS, request_id, 0, 0);
-    ap_fcgi_header_to_array(&header, farray);
+    rv = ap_fcgi_header_encode(&header, farray, sizeof(farray));
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
 
     vec[0].iov_base = (void *)farray;
     vec[0].iov_len = sizeof(farray);
@@ -505,8 +535,11 @@ static apr_status_t handle_response(const fcgi_provider_conf *conf,
             break;
         }
 
-        ap_fcgi_header_fields_from_array(&version, &type, &rid, &clen, &plen,
-                                         farray);
+        rv = ap_fcgi_header_fields_decode(&version, &type, &rid, &clen, &plen,
+                                          farray, sizeof(farray));
+        if (rv != APR_SUCCESS) {
+            break;
+        }
 
         if (version != AP_FCGI_VERSION_1) {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
@@ -647,6 +680,13 @@ static apr_status_t handle_response(const fcgi_provider_conf *conf,
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
                           APLOGNO(02508) "%s: Got bogus FastCGI record type "
                           "%d", fn, type);
+            if (clen > readbuflen) {
+                rv = drain_data(conf, r, s, readbuf, sizeof(readbuf),
+                                clen - readbuflen);
+                if (rv != APR_SUCCESS) {
+                    break;
+                }
+            }
             break;
         }
         /* Leave on above switch's inner error. */
