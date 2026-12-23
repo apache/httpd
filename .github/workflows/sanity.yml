@@ -64,3 +64,13 @@ jobs:
            sudo apt-get install -o Acquire::Retries=5 libxml2-utils w3c-sgml-lib
     - name: Check docs XML
       run: ./test/gha-docs-check.sh
+
+  unsafe-scanf:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v6
+    - name: Check for unsafe scanf-family calls
+      run: ./test/travis_run_linux.sh
+      env:
+        TEST_UNSAFE_SCANF: 1
