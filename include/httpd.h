@@ -2645,6 +2645,31 @@ AP_DECLARE(void *) ap_calloc(size_t nelem, size_t size)
                    AP_FN_ATTR_ALLOC_SIZE2(1,2);
 
 /**
+ * Pool allocation of an array, checking the nelem * size product
+ * for overflow and calling ap_abort_on_oom() if it wraps, instead
+ * of allocating a wrapped, smaller block. Use this instead of
+ * apr_palloc(p, nelem * sizeof(...)) when nelem is not a constant.
+ * @param p The pool to allocate from
+ * @param nelem number of elements to allocate memory for
+ * @param size size of a single element
+ * @return pointer to the allocated memory
+ */
+AP_DECLARE(void *) ap_palloc_array(apr_pool_t *p, apr_size_t nelem,
+                                   apr_size_t size)
+                   AP_FN_ATTR_ALLOC_SIZE2(2,3);
+
+/**
+ * Zero-initialized variant of ap_palloc_array().
+ * @param p The pool to allocate from
+ * @param nelem number of elements to allocate memory for
+ * @param size size of a single element
+ * @return pointer to the allocated memory
+ */
+AP_DECLARE(void *) ap_pcalloc_array(apr_pool_t *p, apr_size_t nelem,
+                                    apr_size_t size)
+                   AP_FN_ATTR_ALLOC_SIZE2(2,3);
+
+/**
  * Wrapper for realloc() that calls ap_abort_on_oom() if out of memory
  * @param ptr pointer to the old memory block (or NULL)
  * @param size new size of the memory block

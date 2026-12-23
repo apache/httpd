@@ -3337,6 +3337,22 @@ AP_DECLARE(void *) ap_calloc(size_t nelem, size_t size)
     return p;
 }
 
+AP_DECLARE(void *) ap_palloc_array(apr_pool_t *p, apr_size_t nelem,
+                                   apr_size_t size)
+{
+    if (size != 0 && nelem > APR_SIZE_MAX / size)
+        ap_abort_on_oom();
+    return apr_palloc(p, nelem * size);
+}
+
+AP_DECLARE(void *) ap_pcalloc_array(apr_pool_t *p, apr_size_t nelem,
+                                    apr_size_t size)
+{
+    if (size != 0 && nelem > APR_SIZE_MAX / size)
+        ap_abort_on_oom();
+    return apr_pcalloc(p, nelem * size);
+}
+
 AP_DECLARE(void *) ap_realloc(void *ptr, size_t size)
 {
     void *p = realloc(ptr, size);
