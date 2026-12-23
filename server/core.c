@@ -5508,6 +5508,17 @@ AP_DECLARE(apr_socket_t *) ap_get_conn_socket(conn_rec *c)
     return AP_CORE_DEFAULT(conn_config, socket, NULL);
 }
 
+AP_DECLARE(void) ap_set_conn_socket(conn_rec *c, apr_socket_t *s)
+{
+    conn_config_t *conn_config = ap_get_core_module_config(c->conn_config);
+
+    if (!conn_config) {
+        conn_config = apr_pcalloc(c->pool, sizeof(*conn_config));
+        ap_set_core_module_config(c->conn_config, conn_config);
+    }
+    conn_config->socket = s;
+}
+
 static int core_create_req(request_rec *r)
 {
     /* Alloc the config struct and the array of request notes in

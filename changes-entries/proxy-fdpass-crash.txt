@@ -1,0 +1,5 @@
+  *) mod_proxy_fdpass: Fix a crash of the child process on every request
+     passed to the external process, a regression on trunk only, and
+     make the flusher= ProxyPass parameter effective for fd:// workers.
+     Add ap_set_conn_socket() to replace a connection's socket safely
+     from modules. [Paul Lodge]
