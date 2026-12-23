@@ -792,11 +792,11 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
         }
         if (asked)
         {
-            ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "mod_http3: no host serves HTTP/3: add h3 to Protocols on a host with SSLEngine on");
+            ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "mod_http3: no host can serve HTTP/3: a host with h3 in Protocols needs SSLEngine on and a certificate");
             return HTTP_INTERNAL_SERVER_ERROR;
         }
         /* Loaded with h3 in no Protocols: start without HTTP/3, as mod_http2 does without h2. */
-        ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, APLOGNO() "mod_http3: no host serves HTTP/3, no host has h3 in Protocols; HTTP/3 is off");
+        ap_log_error(APLOG_MARK, APLOG_NOTICE, 0, s, APLOGNO() "mod_http3: no host has h3 in Protocols; HTTP/3 is off");
     }
     else
     {

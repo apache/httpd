@@ -1,4 +1,4 @@
   *) mod_http3: Start httpd when the module is loaded and no host has h3
-     in Protocols. HTTP/3 is off and a warning is logged, where before
+     in Protocols. HTTP/3 is off and a notice is logged, where before
      httpd did not start. A host with h3 in Protocols that cannot serve
      it still stops the start. [Alexander Gerasimov <codeguard gmail.com>]
