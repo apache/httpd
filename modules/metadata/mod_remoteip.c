@@ -681,12 +681,10 @@ static int remoteip_modify_request(request_rec *r)
             break;
         }
 
-        /* We map as IPv4 rather than IPv6 for equivalent host names
-         * or IPV4OVERIPV6
-         */
-        rv = apr_sockaddr_info_get(&temp_sa,  parse_remote,
-                                   APR_UNSPEC, temp_sa->port,
-                                   APR_IPV4_ADDR_OK, r->pool);
+        rv = ap_sockaddr_parse(&temp_sa, parse_remote, APR_UNSPEC,
+                               temp_sa->port,
+                               AP_SOCKADDR_NO_BRACKETS | AP_SOCKADDR_UNMAP_V4,
+                               r->pool);
         if (rv != APR_SUCCESS) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG,  rv, r, APLOGNO(01568)
                           "RemoteIP: Header %s value of %s cannot be parsed "
@@ -905,8 +903,8 @@ static remoteip_parse_status_t remoteip_process_v1_header(conn_rec *c,
     /* GET_NEXT_WORD("destination-port") - no-op since we don't care about it */
 
     /* create a socketaddr from the info */
-    ret = apr_sockaddr_info_get(&conn_conf->client_addr, host, family, port, 0,
-                                c->pool);
+    ret = ap_sockaddr_parse(&conn_conf->client_addr, host, family, port,
+                            AP_SOCKADDR_NO_BRACKETS, c->pool);
     if (ret != APR_SUCCESS) {
         conn_conf->client_addr = NULL;
         ap_log_cerror(APLOG_MARK, APLOG_ERR, ret, c, APLOGNO(03502)
