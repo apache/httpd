@@ -9,7 +9,7 @@ from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 from .env import AAATestEnv
 
-CHANGE = ("gh-NNNN", "merging of the AuthDigest* directives")
+CHANGE = ("gh-1290", "merging of the AuthDigest* directives")
 MERGE = not_backported(*CHANGE)
 
 
