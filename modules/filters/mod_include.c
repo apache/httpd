@@ -534,9 +534,9 @@ static void decodehtml(char *s)
         }
     }
 
-    for (p = s; *s != '\0'; s++, p++) {
+    for (p = s; *s != '\0'; s++) {
         if (*s != '&') {
-            *p = *s;
+            *p++ = *s;
             continue;
         }
         /* find end of entity */
@@ -545,29 +545,28 @@ static void decodehtml(char *s)
         }
 
         if (s[i] == '\0') {     /* treat as normal data */
-            *p = *s;
+            *p++ = *s;
             continue;
         }
 
         /* is it numeric ? */
         if (s[1] == '#') {
             for (j = 2, val = 0; j < i && apr_isdigit(s[j]); j++) {
-                val = val * 10 + s[j] - '0';
+                if (val < 256) {
+                    val = val * 10 + s[j] - '0';
+                }
             }
             s += i;
-            if (j < i || val <= 8 || (val >= 11 && val <= 31) ||
-                (val >= 127 && val <= 160) || val >= 256) {
-                p--;            /* no data to output */
-            }
-            else {
-                *p = RAW_ASCII_CHAR(val);
+            if (j == i && val > 8 && !(val >= 11 && val <= 31) &&
+                !(val >= 127 && val <= 160) && val < 256) {
+                *p++ = RAW_ASCII_CHAR(val);
             }
         }
         else {
             j = i - 1;
             if (j > MAXENTLEN || entlist[j] == NULL) {
                 /* wrong length */
-                *p = '&';
+                *p++ = '&';
                 continue;       /* skip it */
             }
             for (ents = entlist[j]; *ents != '\0'; ents += i) {
@@ -577,10 +576,10 @@ static void decodehtml(char *s)
             }
 
             if (*ents == '\0') {
-                *p = '&';       /* unknown */
+                *p++ = '&';     /* unknown */
             }
             else {
-                *p = RAW_ASCII_CHAR(((const unsigned char *) ents)[j]);
+                *p++ = RAW_ASCII_CHAR(((const unsigned char *) ents)[j]);
                 s += i;
             }
         }
