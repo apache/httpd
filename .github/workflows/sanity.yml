@@ -42,6 +42,10 @@ jobs:
       run: ./test/travis_run_linux.sh
       env:
         TEST_LOGNO: 1
+    - name: Check for banned unsafe C string APIs
+      run: ./test/travis_run_linux.sh
+      env:
+        TEST_UNSAFE_STR: 1
 
   buildconf:
     runs-on: ubuntu-slim
