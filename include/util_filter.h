@@ -804,6 +804,29 @@ AP_DECLARE(apr_bucket *) ap_bucket_wc_make(apr_bucket *b);
 AP_DECLARE(apr_bucket *) ap_bucket_wc_create(apr_bucket_alloc_t *list);
 
 /**
+ * Flatten an apr_bucket_brigade into a newly allocated, NUL-terminated
+ * string from pool. Walks the brigade incrementally so that max_len is
+ * enforced before reading or allocating beyond the limit, ensures the
+ * allocation size cannot wrap apr_size_t when adding the trailing NUL,
+ * and checks all bucket read and flatten errors.
+ * @param bb The brigade to flatten
+ * @param pool The pool to allocate the resulting string from
+ * @param max_len Optional upper bound in bytes (0 means APR_SIZE_MAX - 1)
+ * @param out Receives the NUL-terminated string on APR_SUCCESS (NULL on error)
+ * @param out_len Optional; receives the flattened byte length on APR_SUCCESS
+ * @note Embedded NUL bytes in the brigade are preserved; callers requiring
+ *       binary safety should pass out_len.
+ * @return APR_SUCCESS on success, APR_EINVAL on invalid arguments,
+ *         APR_ENOSPC if the brigade exceeds max_len or APR_SIZE_MAX - 1,
+ *         APR_ENOMEM on allocation failure, or the underlying APR error.
+ */
+AP_DECLARE(apr_status_t) ap_brigade_to_string(apr_bucket_brigade *bb,
+                                              apr_pool_t *pool,
+                                              apr_size_t max_len,
+                                              char **out,
+                                              apr_size_t *out_len);
+
+/**
  * @}
  */
 

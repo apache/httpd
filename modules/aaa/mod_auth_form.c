@@ -605,10 +605,7 @@ static int get_form_auth(request_rec * r,
 
     /* find the username and password in the form */
     apr_array_header_t *pairs = NULL;
-    apr_off_t len;
-    apr_size_t size;
     int res;
-    char *buffer;
 
     /* have we isolated the user and pw before? */
     get_notes_auth(r, sent_user, sent_pw, sent_method, sent_mimetype);
@@ -622,48 +619,36 @@ static int get_form_auth(request_rec * r,
     }
     while (pairs && !apr_is_empty_array(pairs)) {
         ap_form_pair_t *pair = (ap_form_pair_t *) apr_array_pop(pairs);
+        const char **target = NULL;
         if (username && !strcmp(pair->name, username) && sent_user) {
-            apr_brigade_length(pair->value, 1, &len);
-            size = (apr_size_t) len;
-            buffer = apr_palloc(r->pool, size + 1);
-            apr_brigade_flatten(pair->value, buffer, &size);
-            buffer[len] = 0;
-            *sent_user = buffer;
+            target = sent_user;
         }
         else if (password && !strcmp(pair->name, password) && sent_pw) {
-            apr_brigade_length(pair->value, 1, &len);
-            size = (apr_size_t) len;
-            buffer = apr_palloc(r->pool, size + 1);
-            apr_brigade_flatten(pair->value, buffer, &size);
-            buffer[len] = 0;
-            *sent_pw = buffer;
+            target = sent_pw;
         }
         else if (location && !strcmp(pair->name, location) && sent_loc) {
-            apr_brigade_length(pair->value, 1, &len);
-            size = (apr_size_t) len;
-            buffer = apr_palloc(r->pool, size + 1);
-            apr_brigade_flatten(pair->value, buffer, &size);
-            buffer[len] = 0;
-            *sent_loc = buffer;
+            target = sent_loc;
         }
         else if (method && !strcmp(pair->name, method) && sent_method) {
-            apr_brigade_length(pair->value, 1, &len);
-            size = (apr_size_t) len;
-            buffer = apr_palloc(r->pool, size + 1);
-            apr_brigade_flatten(pair->value, buffer, &size);
-            buffer[len] = 0;
-            *sent_method = buffer;
+            target = sent_method;
         }
         else if (mimetype && !strcmp(pair->name, mimetype) && sent_mimetype) {
-            apr_brigade_length(pair->value, 1, &len);
-            size = (apr_size_t) len;
-            buffer = apr_palloc(r->pool, size + 1);
-            apr_brigade_flatten(pair->value, buffer, &size);
-            buffer[len] = 0;
-            *sent_mimetype = buffer;
+            target = sent_mimetype;
         }
         else if (body && !strcmp(pair->name, body) && sent_body) {
             *sent_body = pair->value;
+        }
+        if (target != NULL) {
+            char *buffer;
+            apr_status_t rv = ap_brigade_to_string(pair->value, r->pool,
+                                                   conf->form_size, &buffer,
+                                                   NULL);
+            if (rv != APR_SUCCESS) {
+                return (rv == APR_ENOSPC)
+                       ? HTTP_REQUEST_ENTITY_TOO_LARGE
+                       : HTTP_INTERNAL_SERVER_ERROR;
+            }
+            *target = buffer;
         }
     }
 

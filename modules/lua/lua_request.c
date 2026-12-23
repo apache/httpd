@@ -257,6 +257,8 @@ static int lua_read_body(request_rec *r, const char **rbuf, apr_off_t *size,
         long len_read;
         apr_off_t length = r->remaining;
         apr_size_t total;
+        apr_size_t limit;
+        apr_status_t rv;
         apr_bucket_brigade *bb;
         char *buf;
         /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -280,12 +282,16 @@ static int lua_read_body(request_rec *r, const char **rbuf, apr_off_t *size,
             apr_brigade_destroy(bb);
             return HTTP_BAD_REQUEST;
         }
-        apr_brigade_length(bb, 1, size);
-        total = (apr_size_t) *size;
-        buf = apr_palloc(r->pool, total + 1);
-        apr_brigade_flatten(bb, buf, &total);
-        buf[total] = '\0';
+        limit = (maxsize > 0 && (apr_uint64_t)maxsize < APR_SIZE_MAX)
+                ? (apr_size_t)maxsize : 0;
+        rv = ap_brigade_to_string(bb, r->pool, limit, &buf, &total);
         apr_brigade_destroy(bb);
+        if (rv != APR_SUCCESS) {
+            return (rv == APR_ENOSPC)
+                   ? HTTP_REQUEST_ENTITY_TOO_LARGE
+                   : HTTP_INTERNAL_SERVER_ERROR;
+        }
+        *size = (apr_off_t)total;
         *rbuf = buf;
     }
     else {
@@ -422,7 +428,6 @@ static char* ap_lua_binstrstr (const char * haystack, size_t hsize, const char* 
 static int req_parsebody(lua_State *L)
 {
     apr_array_header_t          *pairs;
-    apr_off_t len;
     int res;
     apr_size_t size;
     apr_size_t max_post_size;
@@ -480,12 +485,17 @@ static int req_parsebody(lua_State *L)
         if (res == OK) {
             while(pairs && !apr_is_empty_array(pairs)) {
                 ap_form_pair_t *pair = (ap_form_pair_t *) apr_array_pop(pairs);
-                apr_brigade_length(pair->value, 1, &len);
-                size = (apr_size_t) len;
-                buffer = apr_palloc(r->pool, size + 1);
-                apr_brigade_flatten(pair->value, buffer, &size);
-                buffer[size] = 0;
-                req_aprtable2luatable_cb(L, pair->name, buffer);
+                apr_status_t rv = ap_brigade_to_string(pair->value, r->pool,
+                                                       max_post_size, &buffer,
+                                                       NULL);
+                if (rv == APR_SUCCESS) {
+                    req_aprtable2luatable_cb(L, pair->name, buffer);
+                }
+                else {
+                    ap_log_rerror(APLOG_MARK, APLOG_TRACE1, rv, r,
+                                  "req_parsebody: could not flatten form field '%s'",
+                                  pair->name);
+                }
             }
         }
     }

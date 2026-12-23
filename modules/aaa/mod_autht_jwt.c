@@ -599,8 +599,6 @@ static const char *jwt_get_token(request_rec *r)
     auth_bearer_signature_rec *srec = NULL;
     apr_bucket_brigade *bb;
     char *auth_line;
-    apr_size_t len;
-    apr_off_t offset;
     apr_status_t status;
 
     auth_bearer_config_rec *conf = ap_get_module_config(r->per_dir_config,
@@ -685,11 +683,13 @@ static const char *jwt_get_token(request_rec *r)
         return "error:could-not-encode";
     }
 
-    apr_brigade_length(bb, 1, &offset);
-    auth_line = apr_pcalloc(r->pool, offset + 1);
-    len = offset;
-    apr_brigade_flatten(bb, auth_line, &len);
-    auth_line[offset] = 0;
+    status = ap_brigade_to_string(bb, r->pool, 0, &auth_line, NULL);
+    if (APR_SUCCESS != status) {
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
+                "AuthtJwtClaim: could not flatten JWT token for URI '%s'",
+                r->uri);
+        return "error:could-not-encode";
+    }
 
     return auth_line;
 }
@@ -948,14 +948,14 @@ static autht_status check_token(request_rec *r, const char *type,
 
     if (APR_SUCCESS != status) {
         const apu_err_t *err = apr_jose_error(jose);
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                 APLOGNO(10442) "AuthtJwt: could not decode a JWT token for URI '%s': %s: %s",
                 r->uri, err->msg, err->reason);
         return AUTHT_DENIED;
     }
 
     if (jose->type != APR_JOSE_TYPE_JWT) {
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                 APLOGNO(10443) "AuthtJwt: JOSE token was not a JWT token for URI '%s'",
                 r->uri);
         return AUTHT_DENIED;
@@ -1006,14 +1006,14 @@ static autht_status check_token(request_rec *r, const char *type,
     }
 
     if (!aud) {
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                 APLOGNO(10444) "AuthtJwt: JWT token 'aud' value was missing and did not match AuthName '%s' for URI '%s'",
                 ap_auth_name(r), r->uri);
         return AUTHT_MISMATCH;
     }
 
     if (strcmp(aud, ap_auth_name(r))) {
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                 APLOGNO(10445) "AuthtJwt: JWT token 'aud' value '%s' did not match AuthName '%s' for URI '%s'",
                 aud, ap_auth_name(r), r->uri);
         return AUTHT_MISMATCH;
@@ -1024,7 +1024,7 @@ static autht_status check_token(request_rec *r, const char *type,
 
         if (exp_set &&
                 exp < apr_time_sec(now)) {
-            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+            ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                     APLOGNO(10446) "AuthtJwt: JWT token is expired (%"
                     APR_INT64_T_FMT " < %" APR_TIME_T_FMT ") for URI '%s'",
                     exp, apr_time_sec(now), r->uri);
@@ -1033,7 +1033,7 @@ static autht_status check_token(request_rec *r, const char *type,
 
         if (nbf_set &&
                 nbf > apr_time_sec(now)) {
-            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, status, r,
+            ap_log_rerror(APLOG_MARK, APLOG_TRACE1, status, r,
                     APLOGNO(10447) "AuthtJwt: JWT token is not yet valid (%"
                     APR_INT64_T_FMT " > %" APR_TIME_T_FMT ") for URI '%s'",
                     nbf, apr_time_sec(now), r->uri);
