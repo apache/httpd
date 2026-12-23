@@ -18,7 +18,7 @@ class TestDigestNestedSections:
     @pytest.fixture(autouse=True, scope='class')
     @classmethod
     def _class_scope(cls, env):
-        docs = env.server_docs_dir
+        docs = env.server_docs_dir.replace('\\', '/')
 
         def section(path, *lines):
             return [f'<Location "/nested{path}">', *lines, '</Location>']
