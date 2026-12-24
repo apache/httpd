@@ -20,8 +20,8 @@ TRUNCATED = "Password truncated to 72 bytes"
 # What mod_auth_basic logs for a wrong password.
 AUTH_FAILURES = ["AH01617"]
 
-bcrypt_default = not_backported("gh-NNNN", "bcrypt is the default hash")
-bcrypt_warning = not_backported("gh-NNNN", "warning for long passwords")
+bcrypt_default = not_backported("gh-1315", "bcrypt is the default hash")
+bcrypt_warning = not_backported("gh-1315", "warning for long passwords")
 
 
 @pytest.fixture(params=["htpasswd", "htdbm"])
