@@ -5,7 +5,7 @@ import pytest
 from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 
-FIX = not_backported("gh-NNNN", "mod_ratelimit overflow checks")
+FIX = not_backported("gh-1317", "mod_ratelimit overflow checks")
 
 SIZE = 16 * 1024
 
@@ -57,7 +57,7 @@ class TestRatelimit:
         assert self.get(env, rate) < 1
 
     # The burst alone fits in an int, but not the burst and the first chunk
-    @skip_not_backported("gh-NNNN", "mod_ratelimit overflow checks")
+    @skip_not_backported("gh-1317", "mod_ratelimit overflow checks")
     def test_filters_014_04(self, env):
         assert self.get(env, 400, burst=2097151) < 1
 
