@@ -1,7 +1,6 @@
 """A realm with both a one-time-nonce location (AuthDigestNonceLifetime 0)
-and a timed one, which nothing stops a configuration from having: there is
-no directory merge for the directive, so every <Directory> starts from the
-defaults.
+and a timed one, which nothing stops a configuration from having: the
+directive is set per <Directory>.
 
 The time field of a nonce is a timestamp at the timed location and a small
 ordinal at the one-time one, and a one-time client records the last nonce
