@@ -41,11 +41,21 @@
 
 static char *default_attributes[3] = { "member", "uniqueMember", NULL };
 
+/* The AuthLDAPGroupAttribute and AuthLDAPSubGroupClass defaults,
+ * used as they are when a section configures neither.  They are
+ * never written into a section's configuration: see
+ * ldapgroup_check_authorization(). */
+static struct mod_auth_ldap_groupattr_entry_t default_groupattr[] = {
+    { "member" },
+    { "uniqueMember" }
+};
+static struct mod_auth_ldap_groupattr_entry_t default_subgroupclasses[] = {
+    { "groupOfNames" },
+    { "groupOfUniqueNames" }
+};
+
 typedef struct {
     apr_pool_t *pool;               /* Pool that this config is allocated from */
-#if APR_HAS_THREADS
-    apr_thread_mutex_t *lock;       /* Lock for this config */
-#endif
 
     /* These parameters are all derived from the AuthLDAPURL directive */
     char *url;                      /* String representation of the URL */
@@ -82,6 +92,23 @@ typedef struct {
     const char *bind_subst;         /* basic auth -> bind'able username substitution */
     int search_as_user;             /* true if authz searches should be done with the users credentials (when we did authn) */
     int compare_as_user;            /* true if authz compares should be done with the users credentials (when we did authn) */
+
+    /* Which of the fields above a section set itself, so that a
+     * nested section inherits the ones it did not set instead of
+     * resetting them to their defaults.  Fields which are NULL or
+     * empty until set (binddn, bindpw, remote_user_attribute,
+     * bind_regex, the group attribute arrays) need no bit, and the
+     * AuthLDAPURL fields are covered by have_ldap_url. */
+    unsigned int deref_set:1,
+                 bind_authoritative_set:1,
+                 user_is_dn_set:1,
+                 compare_dn_on_server_set:1,
+                 group_attrib_is_dn_set:1,
+                 max_nesting_depth_set:1,
+                 authz_prefix_set:1,
+                 initial_bind_as_user_set:1,
+                 search_as_user_set:1,
+                 compare_as_user_set:1;
 } authn_ldap_config_t;
 
 typedef struct {
@@ -335,9 +362,6 @@ static void *create_authnz_ldap_dir_config(apr_pool_t *p, char *d)
         (authn_ldap_config_t *)apr_pcalloc(p, sizeof(authn_ldap_config_t));
 
     sec->pool = p;
-#if APR_HAS_THREADS
-    apr_thread_mutex_create(&sec->lock, APR_THREAD_MUTEX_DEFAULT, p);
-#endif
 /*
     sec->authz_enabled = 1;
 */
@@ -365,6 +389,120 @@ static void *create_authnz_ldap_dir_config(apr_pool_t *p, char *d)
     sec->authz_prefix = AUTHZ_PREFIX;
 
     return sec;
+}
+
+static void *merge_authnz_ldap_dir_config(apr_pool_t *p, void *basev,
+                                          void *addv)
+{
+    authn_ldap_config_t *new =
+        (authn_ldap_config_t *)apr_pcalloc(p, sizeof(authn_ldap_config_t));
+    authn_ldap_config_t *base = (authn_ldap_config_t *)basev;
+    authn_ldap_config_t *add = (authn_ldap_config_t *)addv;
+    authn_ldap_config_t *url = add->have_ldap_url ? add : base;
+    int i;
+
+    new->pool = p;
+
+    /* Everything AuthLDAPURL derives is taken as a whole from the
+     * section which set it: a nested section with its own URL does
+     * not keep the enclosing section's host, base DN or filter. */
+    new->url = url->url;
+    new->host = url->host;
+    new->port = url->port;
+    new->basedn = url->basedn;
+    new->attribute = url->attribute;
+    new->attributes = url->attributes;
+    new->scope = url->scope;
+    new->filter = url->filter;
+    new->secure = url->secure;
+    new->have_ldap_url = url->have_ldap_url;
+
+    new->deref = add->deref_set ? add->deref : base->deref;
+    new->deref_set = add->deref_set || base->deref_set;
+
+    /* The bind credentials belong to the URL they were configured
+     * with, and the password belongs to the DN it was configured
+     * with.  A section which sets its own AuthLDAPURL, for example
+     * in an .htaccess file, must not inherit the enclosing
+     * section's bind DN or password and send them to its own
+     * server; likewise a section which sets its own
+     * AuthLDAPBindDN without an AuthLDAPBindPassword must not
+     * inherit the enclosing section's password, which belongs to
+     * a different DN.  Keying the reset to the URL as well as to
+     * the DN is what makes the .htaccess case safe: there the URL
+     * is the only thing the section sets, so a DN-only reset would
+     * still leak the password to its server. */
+    new->binddn = add->binddn ? add->binddn
+                              : (add->have_ldap_url ? NULL : base->binddn);
+    new->bindpw = add->bindpw ? add->bindpw
+                              : ((add->have_ldap_url || add->binddn)
+                                     ? NULL : base->bindpw);
+    new->bind_authoritative = add->bind_authoritative_set
+                              ? add->bind_authoritative
+                              : base->bind_authoritative;
+    new->bind_authoritative_set = add->bind_authoritative_set
+                                  || base->bind_authoritative_set;
+    new->user_is_dn = add->user_is_dn_set ? add->user_is_dn
+                                          : base->user_is_dn;
+    new->user_is_dn_set = add->user_is_dn_set || base->user_is_dn_set;
+    new->remote_user_attribute = add->remote_user_attribute
+                                 ? add->remote_user_attribute
+                                 : base->remote_user_attribute;
+    new->compare_dn_on_server = add->compare_dn_on_server_set
+                                ? add->compare_dn_on_server
+                                : base->compare_dn_on_server;
+    new->compare_dn_on_server_set = add->compare_dn_on_server_set
+                                    || base->compare_dn_on_server_set;
+
+    /* The attribute lists replace the inherited ones when set, as
+     * AuthDigestDomain does.  An empty list means the directive was
+     * not set in that section: the defaults are applied at request
+     * time without filling them in here, so they cannot be mistaken
+     * for a configured list by a later merge. */
+    new->groupattr = apr_array_copy(p, add->groupattr->nelts
+                                       ? add->groupattr : base->groupattr);
+    new->group_attrib_is_dn = add->group_attrib_is_dn_set
+                              ? add->group_attrib_is_dn
+                              : base->group_attrib_is_dn;
+    new->group_attrib_is_dn_set = add->group_attrib_is_dn_set
+                                  || base->group_attrib_is_dn_set;
+    new->sgAttributes = apr_pcalloc(p, sizeof(char *)
+                                       * (GROUPATTR_MAX_ELTS + 1));
+    for (i = 0; (add->sgAttributes[0] ? add : base)->sgAttributes[i]; i++) {
+        new->sgAttributes[i] = (add->sgAttributes[0] ? add : base)
+                                   ->sgAttributes[i];
+    }
+    new->subgroupclasses = apr_array_copy(p, add->subgroupclasses->nelts
+                                             ? add->subgroupclasses
+                                             : base->subgroupclasses);
+    new->maxNestingDepth = add->max_nesting_depth_set
+                           ? add->maxNestingDepth : base->maxNestingDepth;
+    new->max_nesting_depth_set = add->max_nesting_depth_set
+                                 || base->max_nesting_depth_set;
+
+    new->authz_prefix = add->authz_prefix_set ? add->authz_prefix
+                                              : base->authz_prefix;
+    new->authz_prefix_set = add->authz_prefix_set
+                            || base->authz_prefix_set;
+    new->initial_bind_as_user = add->initial_bind_as_user_set
+                                ? add->initial_bind_as_user
+                                : base->initial_bind_as_user;
+    new->initial_bind_as_user_set = add->initial_bind_as_user_set
+                                    || base->initial_bind_as_user_set;
+    new->bind_regex = add->bind_regex ? add->bind_regex
+                                      : base->bind_regex;
+    new->bind_subst = add->bind_regex ? add->bind_subst
+                                      : base->bind_subst;
+    new->search_as_user = add->search_as_user_set ? add->search_as_user
+                                                  : base->search_as_user;
+    new->search_as_user_set = add->search_as_user_set
+                              || base->search_as_user_set;
+    new->compare_as_user = add->compare_as_user_set ? add->compare_as_user
+                                                    : base->compare_as_user;
+    new->compare_as_user_set = add->compare_as_user_set
+                               || base->compare_as_user_set;
+
+    return new;
 }
 
 static apr_status_t authnz_ldap_cleanup_connection_close(void *param)
@@ -878,6 +1016,10 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
     const char *t;
 
     struct mod_auth_ldap_groupattr_entry_t *ent;
+    apr_array_header_t *groupattr;
+    apr_array_header_t *subgroupclasses;
+    apr_array_header_t default_groupattr_array;
+    apr_array_header_t default_subgroupclasses_array;
     int i;
 
     if (!r->user) {
@@ -917,39 +1059,42 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
     }
 
     /*
-     * If there are no elements in the group attribute array, the default should be
-     * member and uniquemember; populate the array now.
+     * If no group attributes are configured, the defaults are member
+     * and uniqueMember, and likewise groupOfNames and
+     * groupOfUniqueNames for the sub-group classes.  Use the static
+     * lists rather than populating sec: sec may be a section's own
+     * configuration, shared by later requests, and filling it in
+     * would make a later merge see the defaults as configured in
+     * that section -- a <Location> which had served a request
+     * outside a <Directory> below it would then override that
+     * <Directory>'s AuthLDAPGroupAttribute with the defaults,
+     * because <Location> is merged over <Directory>.  Leaving sec
+     * unchanged also means no merge can copy a list another thread
+     * is filling, and no lock is needed here.
      */
-    if (sec->groupattr->nelts == 0) {
-        struct mod_auth_ldap_groupattr_entry_t *grp;
-#if APR_HAS_THREADS
-        apr_thread_mutex_lock(sec->lock);
-#endif
-        grp = apr_array_push(sec->groupattr);
-        grp->name = "member";
-        grp = apr_array_push(sec->groupattr);
-        grp->name = "uniqueMember";
-#if APR_HAS_THREADS
-        apr_thread_mutex_unlock(sec->lock);
-#endif
+    groupattr = sec->groupattr;
+    if (groupattr->nelts == 0) {
+        default_groupattr_array.pool = r->pool;
+        default_groupattr_array.elt_size =
+            sizeof(struct mod_auth_ldap_groupattr_entry_t);
+        default_groupattr_array.nelts =
+            (int)(sizeof(default_groupattr) / sizeof(default_groupattr[0]));
+        default_groupattr_array.nalloc = default_groupattr_array.nelts;
+        default_groupattr_array.elts = (char *)default_groupattr;
+        groupattr = &default_groupattr_array;
     }
-
-    /*
-     * If there are no elements in the sub group classes array, the default
-     * should be groupOfNames and groupOfUniqueNames; populate the array now.
-     */
-    if (sec->subgroupclasses->nelts == 0) {
-        struct mod_auth_ldap_groupattr_entry_t *grp;
-#if APR_HAS_THREADS
-        apr_thread_mutex_lock(sec->lock);
-#endif
-        grp = apr_array_push(sec->subgroupclasses);
-        grp->name = "groupOfNames";
-        grp = apr_array_push(sec->subgroupclasses);
-        grp->name = "groupOfUniqueNames";
-#if APR_HAS_THREADS
-        apr_thread_mutex_unlock(sec->lock);
-#endif
+    subgroupclasses = sec->subgroupclasses;
+    if (subgroupclasses->nelts == 0) {
+        default_subgroupclasses_array.pool = r->pool;
+        default_subgroupclasses_array.elt_size =
+            sizeof(struct mod_auth_ldap_groupattr_entry_t);
+        default_subgroupclasses_array.nelts =
+            (int)(sizeof(default_subgroupclasses)
+                  / sizeof(default_subgroupclasses[0]));
+        default_subgroupclasses_array.nalloc =
+            default_subgroupclasses_array.nelts;
+        default_subgroupclasses_array.elts = (char *)default_subgroupclasses;
+        subgroupclasses = &default_subgroupclasses_array;
     }
 
     /*
@@ -965,7 +1110,7 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
     }
 
    
-    ent = (struct mod_auth_ldap_groupattr_entry_t *) sec->groupattr->elts;
+    ent = (struct mod_auth_ldap_groupattr_entry_t *) groupattr->elts;
 
     if (sec->group_attrib_is_dn) {
         if (req->dn == NULL || !*req->dn) {
@@ -1000,7 +1145,7 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
                   t);
 
     /* PR52464 exhaust attrs in base group before checking subgroups */
-    for (i = 0; i < sec->groupattr->nelts; i++) {
+    for (i = 0; i < groupattr->nelts; i++) {
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01714)
                       "auth_ldap authorize: require group: testing for %s: "
                       "%s (%s)",
@@ -1029,7 +1174,7 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
     }
     
     /* nested groups need searches and compares, so grab a new handle */
-    if (sec->groupattr->nelts > 0) { 
+    if (groupattr->nelts > 0) {
         release_ldc(r, ldc);
         ldc = get_connection_for_authz(r, LDAP_COMPARE_AND_SEARCH);
         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01716)
@@ -1039,11 +1184,11 @@ static authz_status ldapgroup_check_authorization(request_rec *r,
     }
 
 
-    for (i = 0; i < sec->groupattr->nelts; i++) {
+    for (i = 0; i < groupattr->nelts; i++) {
         result = util_ldap_cache_check_subgroups(r, ldc, sec->url, t, ent[i].name,
                                                  sec->group_attrib_is_dn ? req->dn : req->user,
                                                  sec->sgAttributes[0] ? sec->sgAttributes : default_attributes,
-                                                 sec->subgroupclasses,
+                                                 subgroupclasses,
                                                  0, sec->maxNestingDepth);
         if (result == LDAP_COMPARE_TRUE) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01717)
@@ -1642,6 +1787,7 @@ static const char *mod_auth_ldap_set_deref(cmd_parms *cmd, void *config, const c
     else {
         return "Unrecognized value for AuthLDAPDereferenceAliases directive";
     }
+    sec->deref_set = 1;
     return NULL;
 }
 
@@ -1696,6 +1842,7 @@ static const char *mod_auth_ldap_set_subgroup_maxdepth(cmd_parms *cmd,
                "number";
     }
     sec->maxNestingDepth = (int)depth;
+    sec->max_nesting_depth_set = 1;
 
     return NULL;
 }
@@ -1781,6 +1928,36 @@ static const char *set_bind_password(cmd_parms *cmd, void *_cfg, const char *arg
     return NULL;
 }
 
+/* Flag and string directives which need a *_set bit for merging, so
+ * they cannot use ap_set_flag_slot()/ap_set_string_slot(). */
+#define AUTHNZ_LDAP_FLAG_SETTER(name, field)                            \
+static const char *name(cmd_parms *cmd, void *config, int flag)         \
+{                                                                       \
+    authn_ldap_config_t *sec = config;                                  \
+                                                                        \
+    sec->field = flag;                                                  \
+    sec->field##_set = 1;                                               \
+    return NULL;                                                        \
+}
+
+AUTHNZ_LDAP_FLAG_SETTER(set_bind_authoritative, bind_authoritative)
+AUTHNZ_LDAP_FLAG_SETTER(set_user_is_dn, user_is_dn)
+AUTHNZ_LDAP_FLAG_SETTER(set_compare_dn_on_server, compare_dn_on_server)
+AUTHNZ_LDAP_FLAG_SETTER(set_group_attrib_is_dn, group_attrib_is_dn)
+AUTHNZ_LDAP_FLAG_SETTER(set_initial_bind_as_user, initial_bind_as_user)
+AUTHNZ_LDAP_FLAG_SETTER(set_search_as_user, search_as_user)
+AUTHNZ_LDAP_FLAG_SETTER(set_compare_as_user, compare_as_user)
+
+static const char *set_authz_prefix(cmd_parms *cmd, void *config,
+                                    const char *arg)
+{
+    authn_ldap_config_t *sec = config;
+
+    sec->authz_prefix = (char *)arg;
+    sec->authz_prefix_set = 1;
+    return NULL;
+}
+
 static const command_rec authnz_ldap_cmds[] =
 {
     AP_INIT_TAKE12("AuthLDAPURL", mod_auth_ldap_parse_url, NULL, OR_AUTHCFG,
@@ -1814,12 +1991,10 @@ static const command_rec authnz_ldap_cmds[] =
     AP_INIT_TAKE1("AuthLDAPBindPassword", set_bind_password, NULL, OR_AUTHCFG,
                   "Password to use to bind to LDAP server. If not provided, will do an anonymous bind."),
 
-    AP_INIT_FLAG("AuthLDAPBindAuthoritative", ap_set_flag_slot,
-                  (void *)APR_OFFSETOF(authn_ldap_config_t, bind_authoritative), OR_AUTHCFG,
+    AP_INIT_FLAG("AuthLDAPBindAuthoritative", set_bind_authoritative, NULL, OR_AUTHCFG,
                   "Set to 'on' to return failures when user-specific bind fails - defaults to on."),
 
-    AP_INIT_FLAG("AuthLDAPRemoteUserIsDN", ap_set_flag_slot,
-                 (void *)APR_OFFSETOF(authn_ldap_config_t, user_is_dn), OR_AUTHCFG,
+    AP_INIT_FLAG("AuthLDAPRemoteUserIsDN", set_user_is_dn, NULL, OR_AUTHCFG,
                  "Set to 'on' to set the REMOTE_USER environment variable to be the full "
                  "DN of the remote user. By default, this is set to off, meaning that "
                  "the REMOTE_USER variable will contain whatever value the remote user sent."),
@@ -1830,8 +2005,7 @@ static const command_rec authnz_ldap_cmds[] =
                  "contents of this attribute in the REMOTE_USER "
                  "environment variable."),
 
-    AP_INIT_FLAG("AuthLDAPCompareDNOnServer", ap_set_flag_slot,
-                 (void *)APR_OFFSETOF(authn_ldap_config_t, compare_dn_on_server), OR_AUTHCFG,
+    AP_INIT_FLAG("AuthLDAPCompareDNOnServer", set_compare_dn_on_server, NULL, OR_AUTHCFG,
                  "Set to 'on' to force auth_ldap to do DN compares (for the \"require dn\" "
                  "directive) using the server, and set it 'off' to do the compares locally "
                  "(at the expense of possible false matches). See the documentation for "
@@ -1852,8 +2026,7 @@ static const command_rec authnz_ldap_cmds[] =
                     "A list of attribute labels used to identify the user members of groups - defaults to "
                     "member and uniquemember"),
 
-    AP_INIT_FLAG("AuthLDAPGroupAttributeIsDN", ap_set_flag_slot,
-                 (void *)APR_OFFSETOF(authn_ldap_config_t, group_attrib_is_dn), OR_AUTHCFG,
+    AP_INIT_FLAG("AuthLDAPGroupAttributeIsDN", set_group_attrib_is_dn, NULL, OR_AUTHCFG,
                  "If set to 'on', auth_ldap uses the DN that is retrieved from the server for "
                  "subsequent group comparisons. If set to 'off', auth_ldap uses the string "
                  "provided by the client directly. Defaults to 'on'."),
@@ -1867,25 +2040,21 @@ static const command_rec authnz_ldap_cmds[] =
                   "Character set conversion configuration file. If omitted, character set "
                   "conversion is disabled."),
 
-    AP_INIT_TAKE1("AuthLDAPAuthorizePrefix", ap_set_string_slot,
-                  (void *)APR_OFFSETOF(authn_ldap_config_t, authz_prefix), OR_AUTHCFG,
+    AP_INIT_TAKE1("AuthLDAPAuthorizePrefix", set_authz_prefix, NULL, OR_AUTHCFG,
                   "The prefix to add to environment variables set during "
                   "successful authorization, default '" AUTHZ_PREFIX "'"),
 
-    AP_INIT_FLAG("AuthLDAPInitialBindAsUser", ap_set_flag_slot,
-                 (void *)APR_OFFSETOF(authn_ldap_config_t, initial_bind_as_user), OR_AUTHCFG,
+    AP_INIT_FLAG("AuthLDAPInitialBindAsUser", set_initial_bind_as_user, NULL, OR_AUTHCFG,
                  "Set to 'on' to perform the initial DN lookup with the basic auth credentials "
                  "instead of anonymous or hard-coded credentials"),
 
      AP_INIT_TAKE2("AuthLDAPInitialBindPattern", set_bind_pattern, NULL, OR_AUTHCFG,
                    "The regex and substitution to determine a username that can bind based on an HTTP basic auth username"),
 
-     AP_INIT_FLAG("AuthLDAPSearchAsUser", ap_set_flag_slot,
-                  (void *)APR_OFFSETOF(authn_ldap_config_t, search_as_user), OR_AUTHCFG,
+     AP_INIT_FLAG("AuthLDAPSearchAsUser", set_search_as_user, NULL, OR_AUTHCFG,
                   "Set to 'on' to perform authorization-based searches with the users credentials, when this module "
                   "has also performed authentication.  Does not affect nested groups lookup."),
-     AP_INIT_FLAG("AuthLDAPCompareAsUser", ap_set_flag_slot,
-                  (void *)APR_OFFSETOF(authn_ldap_config_t, compare_as_user), OR_AUTHCFG,
+     AP_INIT_FLAG("AuthLDAPCompareAsUser", set_compare_as_user, NULL, OR_AUTHCFG,
                   "Set to 'on' to perform authorization-based compares with the users credentials, when this module "
                   "has also performed authentication.  Does not affect nested groups lookups."),
     {NULL}
@@ -2084,7 +2253,7 @@ AP_DECLARE_MODULE(authnz_ldap) =
 {
     STANDARD20_MODULE_STUFF,
     create_authnz_ldap_dir_config,   /* dir config creater */
-    NULL,                            /* dir merger --- default is to override */
+    merge_authnz_ldap_dir_config,    /* dir merger */
     NULL,                            /* server config */
     NULL,                            /* merge server config */
     authnz_ldap_cmds,                /* command apr_table_t */
