@@ -1,0 +1,4 @@
+  *) mod_proxy_scgi: Honor ProxyErrorOverride for the backend's error
+     status, serving the ErrorDocument instead of the backend's response
+     and headers, except WWW-Authenticate for a 401.
+     [Adrian Martinez]
