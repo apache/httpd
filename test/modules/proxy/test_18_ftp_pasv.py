@@ -62,7 +62,14 @@ class TestProxyFtpPasv:
                     detected=f"no mod_proxy_ftp.so in {env.libexec_dir}")
         faker = _FtpFaker("127.0.0.1", env.http_port2)
         faker.start()
+        mod_path = (f"{env.libexec_dir}/mod_proxy_ftp.so"
+                    .replace('\\', '/'))
         conf = HttpdConf(env)
+        conf.add([
+            "<IfModule !proxy_ftp_module>",
+            f'    LoadModule proxy_ftp_module "{mod_path}"',
+            "</IfModule>",
+        ])
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port)
         conf.add([
             f"ProxyPass /ftp/ ftp://127.0.0.1:{env.http_port2}/",
@@ -78,7 +85,7 @@ class TestProxyFtpPasv:
         "227 Entering Passive Mode ({addr}).",
         "227 Entering ={addr}",
     ])
-    def test_proxy_17_01(self, env, _class_scope, pasv):
+    def test_proxy_18_01(self, env, _class_scope, pasv):
         _class_scope.pasv = pasv
         r = env.curl_get(env.mkurl("http", "test1", "/ftp/file.txt"))
         assert r.response["status"] == 200
@@ -90,7 +97,7 @@ class TestProxyFtpPasv:
         "227 ={addr}",
         "227 x",
     ])
-    def test_proxy_17_02(self, env, _class_scope, pasv):
+    def test_proxy_18_02(self, env, _class_scope, pasv):
         _class_scope.pasv = pasv
         r = env.curl_get(env.mkurl("http", "test1", "/ftp/file.txt"))
         assert r.response is not None, f"{r}"

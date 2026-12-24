@@ -119,7 +119,7 @@ class ProxyTestSetup(HttpdTestSetup):
         self.add_optional_modules(["proxy_hcheck", "proxy_beacon",
                                    "proxy_scgi", "proxy_ajp",
                                    "proxy_uwsgi", "proxy_fcgi", "info",
-                                   "proxy_express", "proxy_ftp", "include",
+                                   "proxy_express", "include",
                                    "authnz_fcgi", "lbmethod_bybusyness"])
 
 
