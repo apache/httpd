@@ -22,6 +22,8 @@
 #include "http_request.h"
 #include "http_protocol.h"
 
+#include <errno.h>
+
 #define SESSION_EXPIRY "expiry"
 #define HTTP_SESSION "HTTP_SESSION"
 
@@ -606,12 +608,40 @@ static const char *
     return NULL;
 }
 
+/* Parse a whole number of seconds in [0, max].  atol()/atoi() would
+ * silently read a non-number as 0 -- for SessionMaxAge that disables
+ * session expiry altogether -- ignore trailing junk, and overflow
+ * without any indication. */
+static int parse_session_seconds(const char *arg, apr_int64_t max,
+                                 apr_int64_t *out)
+{
+    char *end;
+    apr_int64_t val;
+
+    errno = 0;
+    val = apr_strtoi64(arg, &end, 10);
+    if (errno || end == arg || *end != '\0' || val < 0 || val > max) {
+        return 0;
+    }
+    *out = val;
+    return 1;
+}
+
 static const char *
      set_session_maxage(cmd_parms * parms, void *dconf, const char *arg)
 {
     session_dir_conf *conf = dconf;
+    apr_int64_t maxage;
 
-    conf->maxage = atol(arg);
+    /* maxage is a long, which is 32 bits on some platforms, and the
+     * expiry is now + maxage * APR_USEC_PER_SEC: a larger value would
+     * truncate on assignment or overflow that product and wrap the
+     * expiry into the past.  APR_INT32_MAX seconds is some 68 years. */
+    if (!parse_session_seconds(arg, APR_INT32_MAX, &maxage)) {
+        return "SessionMaxAge must be zero (disable) or a positive "
+               "number of seconds";
+    }
+    conf->maxage = (long)maxage;
     conf->maxage_set = 1;
 
     return NULL;
@@ -663,12 +693,12 @@ static const char *
      set_session_expiry_update(cmd_parms * parms, void *dconf, const char *arg)
 {
     session_dir_conf *conf = dconf;
+    apr_int64_t interval;
 
-    conf->expiry_update_time = atoi(arg);
-    if (conf->expiry_update_time < 0) {
+    if (!parse_session_seconds(arg, APR_INT32_MAX, &interval)) {
         return "SessionExpiryUpdateInterval must be zero (disable) or a positive value";
     }
-    conf->expiry_update_time = apr_time_from_sec(conf->expiry_update_time);
+    conf->expiry_update_time = apr_time_from_sec(interval);
     conf->expiry_update_set = 1;
 
     return NULL;
