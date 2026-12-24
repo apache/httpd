@@ -1,0 +1,3 @@
+  *) mod_auth_form: Send "Cache-Control: no-store" on failed logins
+     through form-login-handler too, and do not send the
+     AuthFormLocation field name as a Location header. [Anish Aggarwal]
