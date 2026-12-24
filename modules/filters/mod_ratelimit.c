@@ -19,6 +19,8 @@
 #include "http_log.h"
 #include "util_filter.h"
 
+#include "apr_strings.h"
+
 #include "mod_ratelimit.h"
 
 #define RATE_LIMIT_FILTER_NAME "RATE_LIMIT"
@@ -56,6 +58,19 @@ static void brigade_dump(request_rec *r, apr_bucket_brigade *bb)
 }
 #endif /* RLFDEBUG */
 
+/* Convert a value in KiB to bytes.  Returns 0 if the value is not positive,
+ * or if the number of bytes does not fit in an int.
+ */
+static int kib_to_bytes(const char *val)
+{
+    apr_int64_t kib = apr_atoi64(val);
+
+    if (kib <= 0 || kib > INT_MAX / 1024) {
+        return 0;
+    }
+    return (int)kib * 1024;
+}
+
 static apr_status_t
 rate_limit_filter(ap_filter_t *f, apr_bucket_brigade *bb)
 {
@@ -84,7 +99,7 @@ rate_limit_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         }
         
         /* rl is in kilo bytes / second  */
-        ratelimit = atoi(rl) * 1024;
+        ratelimit = kib_to_bytes(rl);
         if (ratelimit <= 0) {
             /* remove ourselves */
             ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r,
@@ -96,7 +111,7 @@ rate_limit_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         /* Configuration: optional initial burst */
         rl = apr_table_get(f->r->subprocess_env, "rate-initial-burst");
         if (rl != NULL) {
-            burst = atoi(rl) * 1024;
+            burst = kib_to_bytes(rl);
             if (burst <= 0) {
                ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r,
                              APLOGNO(03489) "rl: disabling burst: rate-initial-burst = %s (too high?)", rl);
@@ -158,7 +173,7 @@ rate_limit_filter(ap_filter_t *f, apr_bucket_brigade *bb)
             }
 
             while (!APR_BRIGADE_EMPTY(bb)) {
-                apr_off_t len = ctx->chunk_size + ctx->burst;
+                apr_off_t len = (apr_off_t)ctx->chunk_size + ctx->burst;
 
                 APR_BRIGADE_CONCAT(ctx->tmpbb, bb);
 
