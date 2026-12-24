@@ -3837,9 +3837,25 @@ static const char *set_serv_tokens(cmd_parms *cmd, void *dummy,
 static int parse_limit_int(const char *arg, int *limit)
 {
     apr_off_t value;
+    char *end;
+
+    if (apr_strtoff(&value, arg, &end, 10) != APR_SUCCESS
+        || end == arg || *end || value < 0 || value > INT_MAX) {
+        return 0;
+    }
+    *limit = (int)value;
+    return 1;
+}
+
+/* The request line and header readers add two bytes before ap_rgetline(). */
+#define MAX_REQUEST_LIMIT_BYTES (INT_MAX - 2)
+
+static int parse_limit_size(const char *arg, int *limit)
+{
+    apr_off_t value;
 
     if (ap_size_parameter_parse(arg, &value) != APR_SUCCESS
-        || value < 0 || value > INT_MAX) {
+        || value < 0 || value > MAX_REQUEST_LIMIT_BYTES) {
         return 0;
     }
     *limit = (int)value;
@@ -3856,9 +3872,10 @@ static const char *set_limit_req_line(cmd_parms *cmd, void *dummy,
         return err;
     }
 
-    if (!parse_limit_int(arg, &lim)) {
-        return apr_pstrcat(cmd->temp_pool, "LimitRequestLine \"", arg,
-                           "\" must be a non-negative integer", NULL);
+    if (!parse_limit_size(arg, &lim)) {
+        return apr_psprintf(cmd->temp_pool, "LimitRequestLine \"%s\" must be "
+                            "a size between 0 and %d bytes",
+                            arg, MAX_REQUEST_LIMIT_BYTES);
     }
 
     cmd->server->limit_req_line = lim;
@@ -3875,10 +3892,10 @@ static const char *set_limit_req_fieldsize(cmd_parms *cmd, void *dummy,
         return err;
     }
 
-    if (!parse_limit_int(arg, &lim)) {
-        return apr_pstrcat(cmd->temp_pool, "LimitRequestFieldsize \"", arg,
-                          "\" must be a non-negative integer",
-                          NULL);
+    if (!parse_limit_size(arg, &lim)) {
+        return apr_psprintf(cmd->temp_pool, "LimitRequestFieldSize \"%s\" must "
+                            "be a size between 0 and %d bytes",
+                            arg, MAX_REQUEST_LIMIT_BYTES);
     }
 
     cmd->server->limit_req_fieldsize = lim;

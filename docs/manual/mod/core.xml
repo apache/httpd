@@ -3123,7 +3123,7 @@ LimitRequestFieldSize 4094
     <code>G</code>, in upper or lower case, to give it in kilobytes,
     megabytes, or gigabytes, each a multiple of 1024. <code>B</code> is
     also accepted, for bytes. For example, <code>16K</code> is the same
-    as <code>16384</code>.</p>
+    as <code>16384</code>. The maximum is 2147483645 bytes.</p>
 
     <note>Under normal conditions, the value should not be changed from
     the default.</note>
@@ -3174,7 +3174,7 @@ LimitRequestLine 4094
     <code>G</code>, in upper or lower case, to give it in kilobytes,
     megabytes, or gigabytes, each a multiple of 1024. <code>B</code> is
     also accepted, for bytes. For example, <code>4K</code> is the same
-    as <code>4096</code>.</p>
+    as <code>4096</code>. The maximum is 2147483645 bytes.</p>
 
     <note>Under normal conditions, the value should not be changed from
     the default.</note>
