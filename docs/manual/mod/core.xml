@@ -1353,10 +1353,11 @@ EnableSendfile On
 <description>Modify restrictions on HTTP Request Messages</description>
 <syntax>HttpProtocolOptions [Strict|Unsafe] [RegisteredMethods|LenientMethods]
  [Allow0.9|Require1.0]</syntax>
-<default>HttpProtocolOptions Strict LenientMethods Allow0.9</default>
+<default>HttpProtocolOptions Strict LenientMethods Require1.0</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
-<compatibility>2.2.32 or 2.4.24 and later</compatibility>
+<compatibility>2.2.32 or 2.4.24 and later. The default changed from
+<code>Allow0.9</code> to <code>Require1.0</code> in version 2.5.1.</compatibility>
 
 <usage>
     <p>This directive changes the rules applied to the HTTP Request Line
@@ -1446,9 +1447,9 @@ EnableSendfile On
       encouraged HTTP servers to support legacy HTTP/0.9 requests. RFC 7230
       supersedes this with "The expectation to support HTTP/0.9 requests has
       been removed" and offers additional comments in
-      <rfc anchor="appendix-A">7230</rfc> Appendix A. The <code>Require1.0</code> option allows
-      the user to remove support of the default <code>Allow0.9</code> option's
-      behavior.</p>
+      <rfc anchor="appendix-A">7230</rfc> Appendix A. With the default <code>Require1.0</code>
+      option, a request line without an HTTP version is rejected. The
+      <code>Allow0.9</code> option accepts it as an HTTP/0.9 request.</p>
 
       <example>
         <title>Example of a request leading to HTTP 400 with Require1.0 mode</title>

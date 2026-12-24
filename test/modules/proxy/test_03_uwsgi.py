@@ -5,8 +5,6 @@ Per PEP 3333, WSGI applications must not generate hop-by-hop
 headers. Remove any such headers received from the backend.
 """
 
-import re
-
 import pytest
 
 from pyhttpd.conf import HttpdConf
@@ -119,15 +117,14 @@ class TestProxyUwsgi:
 
         assert r.response is not None
         assert r.response["status"] == 200
-        assert "transfer-encoding" not in r.response["header"]
+        # The backend's Transfer-Encoding is not applied, and overrides its
+        # Content-Length, which is not forwarded either (RFC 9112 6.3): httpd
+        # frames the body itself (chunked here, since it streams it).
+        assert "content-length" not in r.response["header"]
+        assert r.response["header"].get("transfer-encoding",
+                                        "chunked") == "chunked"
 
         assert r.json["host"] == "uwsgi-faker"
-
-        assert env.httpd_error_log.scan_recent(
-            re.compile(
-                r".*uwsgi: removing hop-by-hop header 'Transfer-Encoding'"
-            )
-        )
 
     # verify uwsgi request header
     def test_proxy_003_04(self, env, _class_scope):

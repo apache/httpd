@@ -4260,6 +4260,19 @@ verrou pour tous les mutex ou seulement les mutex sp&eacute;cifi&eacute;s</td></
             <td>cache de r&eacute;sultat de recherche LDAP</td>
 	</tr>
 <tr>
+            <td><code>proxy</code></td>
+            <td><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></td>
+            <td>aucune&nbsp;: accept&eacute; &agrave; titre de compatibilit&eacute;, il n&rsquo;a aucun effet
+	    (les processus d'ex&eacute;cution sont prot&eacute;g&eacute;s par un mutex local &agrave; chaque
+	    processus enfant)</td>
+	</tr>
+<tr class="odd">
+            <td><code>proxy-balancer-shm</code></td>
+            <td><code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></td>
+            <td>les membres ajout&eacute;s &agrave; un r&eacute;partiteur de charge &agrave; l&rsquo;ex&eacute;cution en
+	    m&eacute;moire partag&eacute;e (gestionnaire du r&eacute;partiteur de charge)</td>
+	</tr>
+<tr>
             <td><code>rewrite-map</code></td>
             <td><code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code></td>
             <td>communication avec des programmes externes
