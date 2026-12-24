@@ -406,14 +406,43 @@ static const command_rec auth_form_cmds[] =
 
 module AP_MODULE_DECLARE_DATA auth_form_module;
 
+/*
+ * A failed login returns the login screen to the browser, so send a
+ * no-store to make sure a well behaved browser will not try and send
+ * the login details a second time if the back button is pressed,
+ * unless AuthFormDisableNoStore is on.  The header goes in both
+ * tables so that it survives the error response handling, which
+ * discards headers_out, and an ErrorDocument internal redirect.
+ */
+static void add_no_store(request_rec * r, auth_form_config_rec * conf)
+{
+    const char *cache_control;
+
+    if (conf->disable_no_store) {
+        return;
+    }
+    cache_control = apr_table_get(r->headers_out, "Cache-Control");
+    if (!ap_find_token(r->pool, cache_control, "no-store")) {
+        apr_table_addn(r->headers_out, "Cache-Control", "no-store");
+    }
+    cache_control = apr_table_get(r->err_headers_out, "Cache-Control");
+    if (!ap_find_token(r->pool, cache_control, "no-store")) {
+        apr_table_addn(r->err_headers_out, "Cache-Control", "no-store");
+    }
+}
+
 static void note_cookie_auth_failure(request_rec * r)
 {
     auth_form_config_rec *conf = ap_get_module_config(r->per_dir_config,
                                                       &auth_form_module);
 
-    if (conf->location && ap_strchr_c(conf->location, ':')) {
-        apr_table_setn(r->err_headers_out, "Location", conf->location);
-    }
+    /*
+     * conf->location is the name of the form field carrying the URL to
+     * redirect to on successful login, not a URL itself, so there is
+     * no Location header to send here; AuthFormLoginRequiredLocation
+     * is the redirect on failure.  Only mark the response no-store.
+     */
+    add_no_store(r, conf);
 }
 
 static int hook_note_cookie_auth_failure(request_rec * r,
@@ -1062,6 +1091,7 @@ static int authenticate_form_authn(request_rec * r)
                 conf->loginrequired, &err);
         if (!err) {
             apr_table_set(r->headers_out, "Location", loginrequired);
+            add_no_store(r, conf);
             return HTTP_MOVED_TEMPORARILY;
         }
         else {
@@ -1071,17 +1101,8 @@ static int authenticate_form_authn(request_rec * r)
         }
     }
 
-    /*
-     * potential security issue: if we return a login to the browser, we must
-     * send a no-store to make sure a well behaved browser will not try and
-     * send the login details a second time if the back button is pressed.
-     *
-     * if the user has full control over the backend, the
-     * AuthCookieDisableNoStore can be used to turn this off.
-     */
-    if (HTTP_UNAUTHORIZED == rv && !conf->disable_no_store) {
-        apr_table_addn(r->headers_out, "Cache-Control", "no-store");
-        apr_table_addn(r->err_headers_out, "Cache-Control", "no-store");
+    if (HTTP_UNAUTHORIZED == rv) {
+        add_no_store(r, conf);
     }
 
     return rv;
@@ -1158,6 +1179,7 @@ static int authenticate_form_login_handler(request_rec * r)
                 conf->loginrequired, &err);
         if (!err) {
             apr_table_set(r->headers_out, "Location", loginrequired);
+            add_no_store(r, conf);
             return HTTP_MOVED_TEMPORARILY;
         }
         else {
@@ -1165,6 +1187,10 @@ static int authenticate_form_login_handler(request_rec * r)
                           "Can't evaluate login required expression: %s", err);
             return HTTP_INTERNAL_SERVER_ERROR;
         }
+    }
+
+    if (HTTP_UNAUTHORIZED == rv) {
+        add_no_store(r, conf);
     }
 
     return rv;
