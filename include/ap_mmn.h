@@ -757,6 +757,10 @@
  *                         ap_parse_chunk_size(), ap_chunk_parser_t,
  *                         ap_chunk_state_e (with AP_CHUNK_STATE_USER) and
  *                         AP_CHUNK_PARSER_STRICT to http_protocol.h
+ * 20211221.40 (2.5.1-dev) Add ap_unixd_mpm_arm_one_process_exit_guard(),
+ *                         ap_unixd_mpm_note_one_process_shutdown_clean()
+ *                         and ap_unixd_mpm_note_one_process_exit_code()
+ *                         to unixd.h
  */
 
 #define MODULE_MAGIC_COOKIE 0x41503235UL /* "AP25" */
@@ -764,7 +768,7 @@
 #ifndef MODULE_MAGIC_NUMBER_MAJOR
 #define MODULE_MAGIC_NUMBER_MAJOR 20211221
 #endif
-#define MODULE_MAGIC_NUMBER_MINOR 39             /* 0...n */
+#define MODULE_MAGIC_NUMBER_MINOR 40             /* 0...n */
 
 /**
  * Determine if the server's current MODULE_MAGIC_NUMBER is at least a

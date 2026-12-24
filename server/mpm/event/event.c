@@ -503,6 +503,7 @@ static apr_pool_t *pchild;      /* Pool for httpd child stuff */
 static apr_pool_t *pruntime;    /* Pool for MPM threads stuff */
 static apr_pool_t *pconns;      /* Parent of the connections' pools */
 static int threads_joined;      /* Set once join_workers() joined them all */
+static int one_process_start_thread_created; /* No MPM thread exists before */
 
 static pid_t ap_my_pid;         /* Linux getpid() doesn't work except in main
                                    thread. Use this instead */
@@ -878,7 +879,15 @@ static void clean_child_exit(int code)
     }
 
     if (one_process) {
+        if (!one_process_start_thread_created) {
+            /* No MPM thread exists yet, so none can race ap_terminate(). */
+            ap_unixd_mpm_note_one_process_shutdown_clean();
+        }
         event_note_child_stopped(/* slot */ 0, 0, 0);
+        /* So the exit guard can still report this code if it bails out
+         * via _exit() instead of letting this exit() run its course
+         * (see ap_unixd_mpm_arm_one_process_exit_guard()). */
+        ap_unixd_mpm_note_one_process_exit_code(code);
         /* Run ap_terminate() as an atexit() handler. */
         exit(code);
     }
@@ -3268,10 +3277,18 @@ static void child_main(int child_num_arg, int child_bucket)
         }
     }
 
+    /* Before creating it: the start thread itself may call clean_child_exit()
+     * (e.g. if it fails to create a listener or worker), and needs to see
+     * this already set, since by then other threads may be live and race
+     * ap_terminate().
+     */
+    one_process_start_thread_created = 1;
+
     /* The start thread allocates from pruntime, don't use it after here. */
     rv = ap_thread_create(&start_thread_id, ts->threadattr, start_threads,
                           ts, pruntime);
     if (rv != APR_SUCCESS) {
+        one_process_start_thread_created = 0;
         ap_log_error(APLOG_MARK, APLOG_ALERT, rv, ap_server_conf, APLOGNO(00480)
                      "ap_thread_create: unable to create worker thread");
         /* let the parent decide how bad this really is */
@@ -3307,6 +3324,12 @@ static void child_main(int child_num_arg, int child_bucket)
          *   they have (then cleans up).
          */
         join_workers(ts);
+
+        if (threads_joined) {
+            /* Confirmed stopped: safe for the exit guard to let
+             * ap_terminate() destroy ap_pglobal. */
+            ap_unixd_mpm_note_one_process_shutdown_clean();
+        }
     }
     else {                      /* !one_process */
         /* remove SIGTERM from the set of blocked signals...  if one of
@@ -3877,6 +3900,12 @@ static int event_run(apr_pool_t * _pconf, apr_pool_t * plog, server_rec * s)
     /* Now on for the new generation. */
     ap_scoreboard_image->global->running_generation = retained->mpm->my_generation;
     ap_unixd_mpm_set_signals(pconf, one_process);
+    if (one_process) {
+        /* A worker thread can reach exit() directly (mod_lua's os.exit()
+         * does), bypassing child_main()'s normal shutdown sequence below.
+         */
+        ap_unixd_mpm_arm_one_process_exit_guard();
+    }
 
     if ((rv = ap_duplicate_listeners(retained->gen_pool, ap_server_conf,
                                      &listen_buckets, &num_buckets))) {
