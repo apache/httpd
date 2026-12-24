@@ -1,0 +1,3 @@
+  *) mod_auth_basic, mod_auth_form, mod_autht_jwt: Compare credential
+     hashes and the HS256 JWT signature in constant time.
+     [Anish Aggarwal]

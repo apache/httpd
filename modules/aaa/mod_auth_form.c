@@ -737,7 +737,7 @@ static int check_site(request_rec * r, const char *site, const char *sent_user, 
         const char *hash = ap_md5(r->pool,
                       (unsigned char *) apr_pstrcat(r->pool, sent_user, ":", site, NULL));
 
-        if (!strcmp(sent_hash, hash)) {
+        if (ap_streq_timingsafe(hash, sent_hash)) {
             return OK;
         }
         else {
