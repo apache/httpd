@@ -38,7 +38,7 @@ OTHER = "other.txt"
 # Seconds, for the location whose entries are to expire under test.
 SHORT_TIMEOUT = 2
 
-TIMEOUT = not_backported("gh-NNNN", "AuthnCacheTimeout parsing and merging")
+TIMEOUT = not_backported("gh-1322", "AuthnCacheTimeout parsing and merging")
 
 # What mod_auth_basic and mod_auth_digest log for a wrong password and
 # for an unknown user.
