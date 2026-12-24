@@ -1,0 +1,4 @@
+  *) mod_usertrack: Merge the Cookie* directives of nested sections and
+     virtual hosts instead of resetting unset ones to their defaults, and
+     apply CookieExpires only to the section it is set in.
+     [Anish Aggarwal]

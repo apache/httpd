@@ -64,13 +64,10 @@
 #include "http_request.h"
 #include "http_log.h"
 
+#include <errno.h>
+
 
 module AP_MODULE_DECLARE_DATA usertrack_module;
-
-typedef struct {
-    int always;
-    int expires;
-} cookie_log_state;
 
 typedef enum {
     CT_UNSET,
@@ -80,15 +77,19 @@ typedef enum {
 } cookie_type_e;
 
 typedef struct {
+    /* Tri-state flags: -1 if unset in this section (inherit), else 0/1. */
     int enabled;
     cookie_type_e style;
     const char *cookie_name;
+    int cookie_name_set;
     const char *cookie_domain;
     char *regexp_string;  /* used to compile regexp; save for debugging */
     ap_regex_t *regexp;  /* used to find usertrack cookie in cookie header */
     int is_secure;
     int is_httponly;
     const char *samesite;
+    int expires;
+    int expires_set;
 } cookie_dir_rec;
 
 /* Make Cookie: Now we have to generate something that is going to be
@@ -98,8 +99,6 @@ typedef struct {
 
 static void make_cookie(request_rec *r)
 {
-    cookie_log_state *cls = ap_get_module_config(r->server->module_config,
-                                                 &usertrack_module);
     char cookiebuf[2 * (sizeof(apr_uint64_t) + sizeof(int)) + 2];
     unsigned int random;
     apr_time_t now = r->request_time ? r->request_time : apr_time_now();
@@ -110,7 +109,7 @@ static void make_cookie(request_rec *r)
     apr_snprintf(cookiebuf, sizeof(cookiebuf), "%x.%" APR_UINT64_T_HEX_FMT,
                  random, (apr_uint64_t)now);
     dcfg = ap_get_module_config(r->per_dir_config, &usertrack_module);
-    if (cls->expires) {
+    if (dcfg->expires) {
 
         /* Cookie with date; as strftime '%a, %d-%h-%y %H:%M:%S GMT' */
         new_cookie = apr_psprintf(r->pool, "%s=%s; path=/",
@@ -119,7 +118,7 @@ static void make_cookie(request_rec *r)
         if ((dcfg->style == CT_UNSET) || (dcfg->style == CT_NETSCAPE)) {
             apr_time_exp_t tms;
             apr_time_exp_gmt(&tms, r->request_time
-                                 + apr_time_from_sec(cls->expires));
+                                 + apr_time_from_sec(dcfg->expires));
             new_cookie = apr_psprintf(r->pool,
                                        "%s; expires=%s, "
                                        "%.2d-%s-%.2d %.2d:%.2d:%.2d GMT",
@@ -131,7 +130,7 @@ static void make_cookie(request_rec *r)
         }
         else {
             new_cookie = apr_psprintf(r->pool, "%s; max-age=%d",
-                                      new_cookie, cls->expires);
+                                      new_cookie, dcfg->expires);
         }
     }
     else {
@@ -151,11 +150,11 @@ static void make_cookie(request_rec *r)
                                  dcfg->samesite,
                                  NULL);
     }
-    if (dcfg->is_secure) {
+    if (dcfg->is_secure > 0) {
         new_cookie = apr_pstrcat(r->pool, new_cookie, "; Secure",
                                  NULL);
     }
-    if (dcfg->is_httponly) {
+    if (dcfg->is_httponly > 0) {
         new_cookie = apr_pstrcat(r->pool, new_cookie, "; HttpOnly",
                                  NULL);
     }
@@ -227,7 +226,7 @@ static int spot_cookie(request_rec *r)
     ap_regmatch_t regm[NUM_SUBS];
 
     /* Do not run in subrequests */
-    if (!dcfg->enabled || r->main) {
+    if (dcfg->enabled != 1 || r->main) {
         return DECLINED;
     }
 
@@ -268,16 +267,6 @@ static int spot_cookie(request_rec *r)
     return OK;                  /* We set our cookie */
 }
 
-static void *make_cookie_log_state(apr_pool_t *p, server_rec *s)
-{
-    cookie_log_state *cls =
-    (cookie_log_state *) apr_palloc(p, sizeof(cookie_log_state));
-
-    cls->expires = 0;
-
-    return (void *) cls;
-}
-
 static void *make_cookie_dir(apr_pool_t *p, char *d)
 {
     cookie_dir_rec *dcfg;
@@ -285,8 +274,11 @@ static void *make_cookie_dir(apr_pool_t *p, char *d)
     dcfg = (cookie_dir_rec *) apr_pcalloc(p, sizeof(cookie_dir_rec));
     dcfg->cookie_name = COOKIE_NAME;
     dcfg->style = CT_UNSET;
-    /* calloc'ed to disabled: enabled, cookie_domain, samesite, is_secure,
-     * is_httponly */
+    dcfg->enabled = -1;
+    dcfg->is_secure = -1;
+    dcfg->is_httponly = -1;
+    /* calloc'ed: cookie_domain, samesite, cookie_name_set,
+     * expires and expires_set */
 
     /* In case the user does not use the CookieName directive,
      * we need to compile the regexp for the default cookie name. */
@@ -295,19 +287,63 @@ static void *make_cookie_dir(apr_pool_t *p, char *d)
     return dcfg;
 }
 
-static const char *set_cookie_exp(cmd_parms *parms, void *dummy,
+static void *merge_cookie_dir(apr_pool_t *p, void *basev, void *addv)
+{
+    cookie_dir_rec *new = apr_pcalloc(p, sizeof(cookie_dir_rec));
+    cookie_dir_rec *base = basev;
+    cookie_dir_rec *add = addv;
+
+    new->enabled = add->enabled != -1 ? add->enabled : base->enabled;
+    new->style = add->style != CT_UNSET ? add->style : base->style;
+    if (add->cookie_name_set) {
+        new->cookie_name = add->cookie_name;
+        new->cookie_name_set = 1;
+        new->regexp_string = add->regexp_string;
+        new->regexp = add->regexp;
+    }
+    else {
+        new->cookie_name = base->cookie_name;
+        new->cookie_name_set = base->cookie_name_set;
+        new->regexp_string = base->regexp_string;
+        new->regexp = base->regexp;
+    }
+    new->cookie_domain = add->cookie_domain ? add->cookie_domain
+                                           : base->cookie_domain;
+    new->is_secure = add->is_secure != -1 ? add->is_secure
+                                          : base->is_secure;
+    new->is_httponly = add->is_httponly != -1 ? add->is_httponly
+                                              : base->is_httponly;
+    new->samesite = add->samesite ? add->samesite : base->samesite;
+    new->expires = add->expires_set ? add->expires : base->expires;
+    new->expires_set = add->expires_set || base->expires_set;
+
+    return new;
+}
+
+static const char *set_cookie_exp(cmd_parms *parms, void *mconfig,
                                   const char *arg)
 {
-    cookie_log_state *cls;
-    time_t factor, modifier = 0;
-    time_t num = 0;
+    cookie_dir_rec *dcfg = (cookie_dir_rec *) mconfig;
+    apr_int64_t factor, modifier = 0;
+    apr_int64_t num = 0;
     char *word;
+    char *end;
 
-    cls  = ap_get_module_config(parms->server->module_config,
-                                &usertrack_module);
+    if (!arg[0]) {
+        return "bad expires code, numeric value expected.";
+    }
     /* The simple case first - all numbers (we assume) */
     if (apr_isdigit(arg[0]) && apr_isdigit(arg[strlen(arg) - 1])) {
-        cls->expires = atol(arg);
+        errno = 0;
+        num = apr_strtoi64(arg, &end, 10);
+        if (errno == ERANGE || num > APR_INT32_MAX) {
+            return "bad expires code, value too large";
+        }
+        if (errno || *end != '\0') {
+            return "bad expires code, numeric value expected.";
+        }
+        dcfg->expires = (int)num;
+        dcfg->expires_set = 1;
         return NULL;
     }
 
@@ -325,10 +361,17 @@ static const char *set_cookie_exp(cmd_parms *parms, void *dummy,
     /* {<num> <type>}* */
     while (word[0]) {
         /* <num> */
-        if (apr_isdigit(word[0]))
-            num = atoi(word);
-        else
+        if (!apr_isdigit(word[0])) {
             return "bad expires code, numeric value expected.";
+        }
+        errno = 0;
+        num = apr_strtoi64(word, &end, 10);
+        if (errno == ERANGE) {
+            return "bad expires code, value too large";
+        }
+        if (errno || *end != '\0') {
+            return "bad expires code, numeric value expected.";
+        }
 
         /* <type> */
         word = ap_getword_conf(parms->temp_pool, &arg);
@@ -352,13 +395,17 @@ static const char *set_cookie_exp(cmd_parms *parms, void *dummy,
         else
             return "bad expires code, unrecognized type";
 
+        if (num > (APR_INT32_MAX - modifier) / factor) {
+            return "bad expires code, value too large";
+        }
         modifier = modifier + factor * num;
 
         /* next <num> */
         word = ap_getword_conf(parms->temp_pool, &arg);
     }
 
-    cls->expires = modifier;
+    dcfg->expires = (int)modifier;
+    dcfg->expires_set = 1;
 
     return NULL;
 }
@@ -379,6 +426,8 @@ static const char *set_cookie_name(cmd_parms *cmd, void *mconfig,
         return apr_pstrcat(cmd->pool, "Invalid cookie name \"",
                            name, "\"", NULL);
     }
+
+    dcfg->cookie_name_set = 1;
 
     return NULL;
 }
@@ -495,8 +544,8 @@ static void register_hooks(apr_pool_t *p)
 AP_DECLARE_MODULE(usertrack) = {
     STANDARD20_MODULE_STUFF,
     make_cookie_dir,            /* dir config creater */
-    NULL,                       /* dir merger --- default is to override */
-    make_cookie_log_state,      /* server config */
+    merge_cookie_dir,           /* dir merger */
+    NULL,                       /* server config */
     NULL,                       /* merge server configs */
     cookie_log_cmds,            /* command apr_table_t */
     register_hooks              /* register hooks */
