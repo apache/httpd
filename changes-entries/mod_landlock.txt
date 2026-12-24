@@ -1,5 +1,3 @@
-  *) mod_landlock: New module to confine the filesystem access of the
-     unprivileged server processes (MPM children, and the mod_cgid daemon
-     with the CGI scripts it runs) with the Linux Landlock LSM, enabled by
-     "LandlockSandbox On".  LandlockReadPath, LandlockWritePath and
-     LandlockExecPath extend the allow-list.  [Robson Pereira]
+  *) mod_landlock: New module to restrict which files the child processes
+     and CGI scripts can access, using Landlock on Linux.
+     [Robson Pereira]

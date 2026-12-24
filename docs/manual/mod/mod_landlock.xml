@@ -114,9 +114,9 @@ contains both the link and the release directories avoids this.</p>
 <example><title>Example</title>
 <highlight language="config">
 LandlockSandbox On
-LandlockReadPath /etc/apache2/htpasswd /usr/share/apache2/icons
-LandlockWritePath /var/lib/apache2/dav /var/lib/apache2/davlock
-LandlockExecPath /usr/lib/cgi-bin /usr/bin
+LandlockReadPath "/etc/apache2/htpasswd" "/usr/share/apache2/icons"
+LandlockWritePath "/var/lib/apache2/dav" "/var/lib/apache2/davlock"
+LandlockExecPath "/usr/lib/cgi-bin" "/usr/bin"
 </highlight>
 </example>
 </section>
