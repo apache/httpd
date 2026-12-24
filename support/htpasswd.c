@@ -108,7 +108,7 @@ static void usage(void)
         " -b  Use the password from the command line rather than prompting "
             "for it." NL
         " -i  Read password from stdin without verification (for script usage)." NL
-        " -m  Force MD5 hashing of the password (default)." NL
+        " -m  Force MD5 hashing of the password." NL
         " -2  Force SHA-256 hashing of the password (secure)." NL
         " -5  Force SHA-512 hashing of the password (secure)." NL
         " -B  Force bcrypt hashing of the password (very secure)." NL
@@ -124,7 +124,8 @@ static void usage(void)
         "On other systems than Windows and NetWare the '-p' flag will "
             "probably not work." NL
         "The SHA-1 algorithm does not use a salt and is less secure than the "
-            "MD5 algorithm." NL,
+            "MD5 algorithm." NL
+        "If no algorithm is specified, " ALG_DEFAULT_NAME " is used." NL,
         BCRYPT_DEFAULT_COST
     );
     exit(ERR_SYNTAX);
@@ -306,7 +307,7 @@ int main(int argc, const char * const argv[])
     apr_pool_abort_set(abort_on_oom, pool);
     apr_file_open_stderr(&errfile, pool);
     ctx.pool = pool;
-    ctx.alg = ALG_APMD5;
+    ctx.alg = ALG_DEFAULT;
 
 #if APR_CHARSET_EBCDIC
     rv = apr_xlate_open(&to_ascii, "ISO-8859-1", APR_DEFAULT_CHARSET, pool);
