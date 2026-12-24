@@ -1,0 +1,2 @@
+  *) core: Reject HTTP/0.9 requests by default. HttpProtocolOptions Allow0.9
+     accepts them again. [Ahmed Mohamed Sabri <ahmedsabri85 gmail.com>]

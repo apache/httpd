@@ -1,0 +1,3 @@
+  *) mod_proxy_http, mod_proxy_ajp: Keep every WWW-Authenticate challenge of a
+     401 handled by ProxyErrorOverride, not only the first one.
+     [Yann Ylavic]

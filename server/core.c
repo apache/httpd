@@ -4311,7 +4311,7 @@ static const char *set_http_protocol_options(cmd_parms *cmd, void *dummy,
         return "HttpProtocolOptions accepts "
                "'Unsafe' or 'Strict' (default), "
                "'RegisteredMethods' or 'LenientMethods' (default), and "
-               "'Require1.0' or 'Allow0.9' (default)";
+               "'Allow0.9' or 'Require1.0' (default)";
 
     if ((conf->http09_enable & AP_HTTP09_ENABLE)
             && (conf->http09_enable & AP_HTTP09_DISABLE))
@@ -6266,6 +6266,11 @@ static void register_hooks(apr_pool_t *p)
     ap_old_write_func =
         ap_register_output_filter("OLD_WRITE", ap_old_write_filter,
                                   NULL, AP_FTYPE_RESOURCE - 10);
+    /* Before any filter that may change the body (resource filters,
+     * INFLATE at AP_FTYPE_RESOURCE - 1...)
+     */
+    ap_register_output_filter("CGILIKE_CL", ap_cgilike_cl_filter, NULL, AP_FTYPE_RESOURCE - 5);
+    ap_register_output_filter("CGILIKE_TE", ap_cgilike_te_filter, NULL, AP_FTYPE_RESOURCE - 6);
 }
 
 AP_DECLARE_MODULE(core) = {

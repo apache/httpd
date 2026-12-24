@@ -1,0 +1,3 @@
+  *) mod_proxy_fcgi: Don't send the headers of a backend's response with the
+     error response when the request fails before the backend's response is
+     sent. [Yann Ylavic]

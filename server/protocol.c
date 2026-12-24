@@ -1216,7 +1216,7 @@ AP_DECLARE(int) ap_assign_request_line(request_rec *r,
                   "parsed uri: r->status=%d, error=%d", r->status, error);
     /* With the request understood, we can consider HTTP/0.9 specific errors */
     if (r->proto_num == HTTP_VERSION(0, 9) && error == http_error_none) {
-        if (conf->http09_enable == AP_HTTP09_DISABLE)
+        if (conf->http09_enable != AP_HTTP09_ENABLE)
             error = http_error_reject09;
         else if (strict && (r->method_number != M_GET || r->header_only))
             error = http_error_badmethod09;

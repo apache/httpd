@@ -60,6 +60,38 @@ PROXY_DECLARE(int) ap_proxy_is_word(struct dirconn_entry *This, apr_pool_t *p);
 PROXY_DECLARE(const apr_array_header_t *) ap_proxy_balancer_snap_workers(proxy_balancer *balancer,
                                                                          apr_pool_t *p);
 
+/**
+ * Add to a table every value of another one: apr_table_add() of each, so that
+ * repeated headers (e.g. Set-Cookie or WWW-Authenticate) are all kept.
+ * @param dst the table to add to
+ * @param src the table to take the values from
+ * @param key only the values of this key, or all of them when NULL
+ * @return    the number of values added
+ */
+PROXY_DECLARE(int) ap_proxy_table_add_all(apr_table_t *dst, const apr_table_t *src, const char *key);
+
+/**
+ * Restore r->err_headers_out to the entries of a copy taken earlier, in place:
+ * the original table is cleared and filled again, since it can be shared with
+ * another request (an ErrorDocument's, after an internal redirect).
+ * @param r     the request
+ * @param orig  the table r->err_headers_out was before the copy was taken
+ * @param saved the copy, whose entries become those of orig
+ */
+PROXY_DECLARE(void) ap_proxy_restore_err_headers(request_rec *r, apr_table_t *orig, const apr_table_t *saved);
+
+/**
+ * Keep the challenges of a 401 that ProxyErrorOverride handles: the response
+ * headers of the backend are not sent with the error response, but the
+ * error headers are. Copy every WWW-Authenticate header of r->headers_out to
+ * r->err_headers_out (replacing the ones it holds), for the callers to use
+ * once they know the status is overridden and is a 401.
+ * @param r the request
+ * @return  the number of headers copied; when none, the origin server sent
+ *          the 401 without a challenge (logged at debug level)
+ */
+PROXY_DECLARE(int) ap_proxy_keep_challenges(request_rec *r);
+
 extern PROXY_DECLARE_DATA int proxy_lb_workers;
 extern PROXY_DECLARE_DATA const apr_strmatch_pattern *ap_proxy_strmatch_path;
 extern PROXY_DECLARE_DATA const apr_strmatch_pattern *ap_proxy_strmatch_domain;

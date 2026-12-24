@@ -61,28 +61,26 @@ static apr_bucket *create_trailers_bucket(request_rec *r, apr_bucket_alloc_t *bu
 static apr_bucket *create_response_bucket(request_rec *r, apr_bucket_alloc_t *bucket_alloc);
 static void merge_response_headers(request_rec *r);
 
+/* The body states, in addition to the AP_CHUNK_* ones of the chunk parser
+ * (ctx->chunk.state).
+ */
+#define BODY_NONE          AP_CHUNK_STATE_USER       /* streamed data */
+#define BODY_LENGTH        (AP_CHUNK_STATE_USER + 1) /* constrained by C-L */
+#define BODY_CHUNK         AP_CHUNK_SIZE
+#define BODY_CHUNK_PART    AP_CHUNK_SIZE_PART
+#define BODY_CHUNK_EXT     AP_CHUNK_EXT
+#define BODY_CHUNK_CR      AP_CHUNK_CR
+#define BODY_CHUNK_LF      AP_CHUNK_LF
+#define BODY_CHUNK_DATA    AP_CHUNK_DATA
+#define BODY_CHUNK_END     AP_CHUNK_END
+#define BODY_CHUNK_END_LF  AP_CHUNK_END_LF
+#define BODY_CHUNK_TRAILER AP_CHUNK_TRAILER
+
 typedef struct http_filter_ctx
 {
-    apr_off_t remaining;
+    ap_chunk_parser_t chunk;    /* state and remaining (any body) */
     apr_off_t limit;
     apr_off_t limit_used;
-    apr_int32_t chunk_used;
-    apr_int32_t chunk_bws;
-    apr_int32_t chunkbits;
-    enum
-    {
-        BODY_NONE, /* streamed data */
-        BODY_LENGTH, /* data constrained by content length */
-        BODY_CHUNK, /* chunk expected */
-        BODY_CHUNK_PART, /* chunk digits */
-        BODY_CHUNK_EXT, /* chunk extension */
-        BODY_CHUNK_CR, /* got space(s) after digits, expect [CR]LF or ext */
-        BODY_CHUNK_LF, /* got CR after digits or ext, expect LF */
-        BODY_CHUNK_DATA, /* data constrained by chunked encoding */
-        BODY_CHUNK_END, /* chunked data terminating CRLF */
-        BODY_CHUNK_END_LF, /* got CR after data, expect LF */
-        BODY_CHUNK_TRAILER /* trailers */
-    } state;
     unsigned int at_eos:1,
                  seen_data:1;
 } http_ctx_t;
@@ -90,102 +88,120 @@ typedef struct http_filter_ctx
 /**
  * Parse a chunk line with optional extension, detect overflow.
  * There are several error cases:
- *  1) If the chunk link is misformatted, APR_EINVAL is returned.
- *  2) If the conversion would require too many bits, APR_EGENERAL is returned.
- *  3) If the conversion used the correct number of bits, but an overflow
- *     caused only the sign bit to flip, then APR_ENOSPC is returned.
+ *  1) If the chunk line is misformatted, APR_EINVAL is returned.
+ *  2) If the chunk size overflows, or the chunk line is longer than
+ *     parser->linelimit (checked as the bytes are scanned), APR_ENOSPC is
+ *     returned.
+ *  3) If called in a state that it does not handle (AP_CHUNK_DATA,
+ *     AP_CHUNK_TRAILER or a caller's own state), APR_EGENERAL is returned.
+ * The parsing stops after the LF ending the line: *consumed is the number of
+ * bytes used up (see ap_parse_chunk_size() in http_protocol.h).
  * A negative chunk length always indicates an overflow error.
  */
-static apr_status_t parse_chunk_size(http_ctx_t *ctx, const char *buffer,
-                                     apr_size_t len, int linelimit, int strict)
+AP_DECLARE(apr_status_t) ap_parse_chunk_size(ap_chunk_parser_t *parser, const char *buffer,
+                                             apr_size_t len, apr_size_t *consumed)
 {
+    int strict = (parser->flags & AP_CHUNK_PARSER_STRICT) != 0;
+    apr_status_t rv = APR_SUCCESS;
     apr_size_t i = 0;
 
-    while (i < len) {
+    /* The chunk data, the trailer fields and the caller's own states are the
+     * caller's to handle
+     */
+    if (parser->state == AP_CHUNK_DATA || parser->state >= AP_CHUNK_TRAILER) {
+        rv = APR_EGENERAL;
+        len = 0;
+    }
+
+    for (; i < len; i++) {
         char c = buffer[i];
 
         ap_xlate_proto_from_ascii(&c, 1);
 
+        /* A new chunk line starts, with its own limit */
+        if (parser->state == AP_CHUNK_SIZE) {
+            parser->used = 0;
+        }
+        if (++parser->used > parser->linelimit) {
+            rv = APR_ENOSPC;
+            break;
+        }
+
         /* handle CRLF after the chunk */
-        if (ctx->state == BODY_CHUNK_END
-                || ctx->state == BODY_CHUNK_END_LF) {
+        if (parser->state == AP_CHUNK_END || parser->state == AP_CHUNK_END_LF) {
             if (c == LF) {
-                if (strict && (ctx->state != BODY_CHUNK_END_LF)) {
-                    /*
-                     * CR missing before LF.
-                     */
-                    return APR_EINVAL;
+                if (strict && (parser->state != AP_CHUNK_END_LF)) {
+                    /* CR missing before LF */
+                    rv = APR_EINVAL;
+                    break;
                 }
-                ctx->state = BODY_CHUNK;
+                parser->state = AP_CHUNK_SIZE;
+                i++; /* the LF ends the line */
+                break;
             }
-            else if (c == CR && ctx->state == BODY_CHUNK_END) {
-                ctx->state = BODY_CHUNK_END_LF;
+            if (c != CR || parser->state != AP_CHUNK_END) {
+                /* CRLF expected */
+                rv = APR_EINVAL;
+                break;
             }
-            else {
-                /*
-                 * CRLF expected.
-                 */
-                return APR_EINVAL;
-            }
-            i++;
+            parser->state = AP_CHUNK_END_LF;
             continue;
         }
 
         /* handle start of the chunk */
-        if (ctx->state == BODY_CHUNK) {
+        if (parser->state == AP_CHUNK_SIZE) {
             if (!apr_isxdigit(c)) {
                 /*
                  * Detect invalid character at beginning. This also works for
                  * empty chunk size lines.
                  */
-                return APR_EINVAL;
+                rv = APR_EINVAL;
+                break;
             }
-            else {
-                ctx->state = BODY_CHUNK_PART;
-            }
-            ctx->remaining = 0;
+            parser->state = AP_CHUNK_SIZE_PART;
+            parser->remaining = 0;
             /* The maximum number of bits that can be handled in a
              * chunk size is in theory sizeof(apr_off_t)*8-1 since
              * off_t is signed, but use -4 to avoid undefined
              * behaviour when bitshifting left. */
-            ctx->chunkbits = sizeof(apr_off_t) * 8 - 4;
-            ctx->chunk_used = 0;
-            ctx->chunk_bws = 0;
+            parser->bits = sizeof(apr_off_t) * 8 - 4;
+            parser->bws = 0;
         }
 
         if (c == LF) {
-            if (strict && (ctx->state != BODY_CHUNK_LF)) {
-                /*
-                 * CR missing before LF.
-                 */
-                return APR_EINVAL;
+            if (strict && (parser->state != AP_CHUNK_LF)) {
+                /* CR missing before LF */
+                rv = APR_EINVAL;
+                break;
             }
-            if (ctx->remaining) {
-                ctx->state = BODY_CHUNK_DATA;
+            if (parser->remaining) {
+                parser->state = AP_CHUNK_DATA;
             }
             else {
-                ctx->state = BODY_CHUNK_TRAILER;
+                parser->state = AP_CHUNK_TRAILER;
             }
+            i++; /* the LF ends the line */
+            break;
         }
-        else if (ctx->state == BODY_CHUNK_LF) {
-            /*
-             * LF expected.
-             */
-            return APR_EINVAL;
+        if (parser->state == AP_CHUNK_LF) {
+            /* LF expected */
+            rv = APR_EINVAL;
+            break;
         }
-        else if (c == CR) {
-            ctx->state = BODY_CHUNK_LF;
+        if (c == CR) {
+            parser->state = AP_CHUNK_LF;
         }
         else if (c == ';') {
-            ctx->state = BODY_CHUNK_EXT;
+            parser->state = AP_CHUNK_EXT;
         }
-        else if (ctx->state == BODY_CHUNK_EXT) {
+        else if (parser->state == AP_CHUNK_EXT) {
             /*
              * Control chars (excluding tabs) are invalid.
              * TODO: more precisely limit input
              */
             if (c != '\t' && apr_iscntrl(c)) {
-                return APR_EINVAL;
+                rv = APR_EINVAL;
+                break;
             }
         }
         else if (c == ' ' || c == '\t') {
@@ -195,34 +211,36 @@ static apr_status_t parse_chunk_size(http_ctx_t *ctx, const char *buffer,
              * seen which emit spaces here. The code previously (and
              * mistakenly?) referenced the 7230 errata concerning BWS
              * *within* chunk-ext, but the conditional above is
-             * followed during chunk-ext (state BODY_CHUNK_EXT):
+             * followed during chunk-ext (state AP_CHUNK_EXT):
              * https://www.rfc-editor.org/errata_search.php?rfc=7230&eid=4667
              * See also: https://github.com/squid-cache/squid/pull/1914
              */
-            ctx->state = BODY_CHUNK_CR;
-            if (++ctx->chunk_bws > 10) {
-                return APR_EINVAL;
+            parser->state = AP_CHUNK_CR;
+            if (++parser->bws > 10) {
+                rv = APR_EINVAL;
+                break;
             }
         }
-        else if (ctx->state == BODY_CHUNK_CR) {
+        else if (parser->state == AP_CHUNK_CR) {
             /*
              * ';', CR or LF expected.
              */
-            return APR_EINVAL;
+            rv = APR_EINVAL;
+            break;
         }
-        else if (ctx->state == BODY_CHUNK_PART) {
+        else if (parser->state == AP_CHUNK_SIZE_PART) {
             int xvalue;
 
             /* ignore leading zeros */
-            if (!ctx->remaining && c == '0') {
-                i++;
+            if (!parser->remaining && c == '0') {
                 continue;
             }
 
-            ctx->chunkbits -= 4;
-            if (ctx->chunkbits < 0) {
+            parser->bits -= 4;
+            if (parser->bits < 0) {
                 /* overflow */
-                return APR_ENOSPC;
+                rv = APR_ENOSPC;
+                break;
             }
 
             if (c >= '0' && c <= '9') {
@@ -236,31 +254,32 @@ static apr_status_t parse_chunk_size(http_ctx_t *ctx, const char *buffer,
             }
             else {
                 /* bogus character */
-                return APR_EINVAL;
+                rv = APR_EINVAL;
+                break;
             }
 
-            ctx->remaining = (ctx->remaining << 4) | xvalue;
-            if (ctx->remaining < 0) {
+            parser->remaining = (parser->remaining << 4) | xvalue;
+            if (parser->remaining < 0) {
                 /* Overflow - should be unreachable since the
                  * chunkbits limit will be reached first. */
-                return APR_ENOSPC;
+                rv = APR_ENOSPC;
+                break;
             }
         }
         else {
             /* Should not happen */
-            return APR_EGENERAL;
+            rv = APR_EGENERAL;
+            break;
         }
-
-        i++;
     }
 
-    /* sanity check */
-    ctx->chunk_used += len;
-    if (ctx->chunk_used < 0 || ctx->chunk_used > linelimit) {
-        return APR_ENOSPC;
+    /* Up to and including the LF ending the line, the offending byte on error,
+     * or all of buffer if the line goes on
+     */
+    if (consumed) {
+        *consumed = i;
     }
-
-    return APR_SUCCESS;
+    return rv;
 }
 
 static apr_status_t read_chunked_trailers(http_ctx_t *ctx, ap_filter_t *f,
@@ -439,7 +458,6 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
     core_server_config *conf =
         (core_server_config *) ap_get_module_config(f->r->server->module_config,
                                                     &core_module);
-    int strict = (conf->http_conformance != AP_HTTP_CONFORMANCE_UNSAFE);
     apr_bucket *e;
     http_ctx_t *ctx = f->ctx;
     apr_status_t rv;
@@ -453,7 +471,10 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
     if (!ctx) {
         const char *tenc, *lenp;
         f->ctx = ctx = apr_pcalloc(f->r->pool, sizeof(*ctx));
-        ctx->state = BODY_NONE;
+        ctx->chunk.state = BODY_NONE;
+        ctx->chunk.linelimit = f->r->server->limit_req_fieldsize;
+        ctx->chunk.flags = (conf->http_conformance != AP_HTTP_CONFORMANCE_UNSAFE)
+                           ? AP_CHUNK_PARSER_STRICT : 0;
 
         /* LimitRequestBody does not apply to proxied responses.
          * Consider implementing this check in its own filter.
@@ -472,7 +493,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
 
         if (tenc) {
             if (ap_is_chunked(f->r->pool, tenc)) {
-                ctx->state = BODY_CHUNK;
+                ctx->chunk.state = BODY_CHUNK;
             }
             else if (f->r->proxyreq == PROXYREQ_RESPONSE) {
                 /* http://tools.ietf.org/html/draft-ietf-httpbis-p1-messaging-23
@@ -498,14 +519,14 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
             lenp = NULL;
         }
         if (lenp) {
-            ctx->state = BODY_LENGTH;
+            ctx->chunk.state = BODY_LENGTH;
 
             /* Protects against over/underflow, non-digit chars in the
              * string, leading plus/minus signs, trailing characters and
              * a negative number.
              */
-            if (!ap_parse_strict_length(&ctx->remaining, lenp)) {
-                ctx->remaining = 0;
+            if (!ap_parse_strict_length(&ctx->chunk.remaining, lenp)) {
+                ctx->chunk.remaining = 0;
                 ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO(01587)
                               "Invalid Content-Length");
 
@@ -515,11 +536,11 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
             /* If we have a limit in effect and we know the C-L ahead of
              * time, stop it here if it is invalid.
              */
-            if (ctx->limit && ctx->limit < ctx->remaining) {
+            if (ctx->limit && ctx->limit < ctx->chunk.remaining) {
                 ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO(01588)
                           "Requested content-length of %" APR_OFF_T_FMT
                           " is larger than the configured limit"
-                          " of %" APR_OFF_T_FMT, ctx->remaining, ctx->limit);
+                          " of %" APR_OFF_T_FMT, ctx->chunk.remaining, ctx->limit);
                 return APR_ENOSPC;
             }
         }
@@ -535,7 +556,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
          * Note that since the proxy uses this filter to handle the
          * proxied *response*, proxy responses MUST be exempt.
          */
-        if (ctx->state == BODY_NONE && f->r->proxyreq != PROXYREQ_RESPONSE) {
+        if (ctx->chunk.state == BODY_NONE && f->r->proxyreq != PROXYREQ_RESPONSE) {
             ctx->at_eos = 1; /* send EOS below */
         }
     }
@@ -552,7 +573,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
         again = 0; /* until further notice */
 
         /* read and handle the brigade */
-        switch (ctx->state) {
+        switch (ctx->chunk.state) {
         case BODY_CHUNK:
         case BODY_CHUNK_PART:
         case BODY_CHUNK_EXT:
@@ -587,10 +608,18 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
                     rv = apr_bucket_read(e, &buffer, &len, APR_BLOCK_READ);
                     if (rv == APR_SUCCESS) {
                         if (len > 0) {
+                            apr_size_t consumed;
+
                             ctx->seen_data = 1;
+
+                            /* GETLINE gives up to one line: bytes after its
+                             * LF would desync the framing.
+                             */
+                            rv = ap_parse_chunk_size(&ctx->chunk, buffer, len, &consumed);
+                            if (rv == APR_SUCCESS && consumed < len) {
+                                rv = APR_EINVAL;
+                            }
                         }
-                        rv = parse_chunk_size(ctx, buffer, len,
-                                f->r->server->limit_req_fieldsize, strict);
                     }
                     if (rv != APR_SUCCESS) {
                         ap_log_rerror(APLOG_MARK, APLOG_INFO, rv, f->r, APLOGNO(01590)
@@ -605,7 +634,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
             }
             again = 1; /* come around again */
 
-            if (ctx->state == BODY_CHUNK_TRAILER) {
+            if (ctx->chunk.state == BODY_CHUNK_TRAILER) {
                 /* Treat UNSET as DISABLE - trailers aren't merged by default */
                 return read_chunked_trailers(ctx, f, b);
             }
@@ -617,8 +646,8 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
         case BODY_CHUNK_DATA: {
 
             /* Ensure that the caller can not go over our boundary point. */
-            if (ctx->state != BODY_NONE && ctx->remaining < readbytes) {
-                readbytes = ctx->remaining;
+            if (ctx->chunk.state != BODY_NONE && ctx->chunk.remaining < readbytes) {
+                readbytes = ctx->chunk.remaining;
             }
             if (readbytes > 0) {
                 apr_off_t totalread;
@@ -632,8 +661,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
                     return APR_EAGAIN;
                 }
 
-                if (rv == APR_EOF && ctx->state != BODY_NONE
-                        && ctx->remaining > 0) {
+                if (rv == APR_EOF && ctx->chunk.state != BODY_NONE && ctx->chunk.remaining > 0) {
                     return APR_INCOMPLETE;
                 }
 
@@ -651,19 +679,19 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
                  * it means our assumptions have changed. */
                 AP_DEBUG_ASSERT(totalread >= 0);
 
-                if (ctx->state != BODY_NONE) {
-                    ctx->remaining -= totalread;
-                    if (ctx->remaining > 0) {
+                if (ctx->chunk.state != BODY_NONE) {
+                    ctx->chunk.remaining -= totalread;
+                    if (ctx->chunk.remaining > 0) {
                         e = APR_BRIGADE_LAST(b);
                         if (APR_BUCKET_IS_EOS(e)) {
                             apr_bucket_delete(e);
                             return APR_INCOMPLETE;
                         }
                     }
-                    else if (ctx->state == BODY_CHUNK_DATA) {
+                    else if (ctx->chunk.state == BODY_CHUNK_DATA) {
                         /* next chunk please */
-                        ctx->state = BODY_CHUNK_END;
-                        ctx->chunk_used = 0;
+                        ctx->chunk.state = BODY_CHUNK_END;
+                        ctx->chunk.used = 0;
                     }
                 }
 
@@ -689,7 +717,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
             /* If we have no more bytes remaining on a C-L request,
              * save the caller a round trip to discover EOS.
              */
-            if (ctx->state == BODY_LENGTH && ctx->remaining == 0) {
+            if (ctx->chunk.state == BODY_LENGTH && ctx->chunk.remaining == 0) {
                 e = apr_bucket_eos_create(f->c->bucket_alloc);
                 APR_BRIGADE_INSERT_TAIL(b, e);
                 ctx->at_eos = 1;
@@ -717,7 +745,7 @@ apr_status_t ap_h1_body_in_filter(ap_filter_t *f, apr_bucket_brigade *b,
         default: {
             /* Should not happen */
             ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO(02901)
-                          "Unexpected body state (%i)", (int)ctx->state);
+                          "Unexpected body state (%i)", (int)ctx->chunk.state);
             return APR_EGENERAL;
         }
         }
