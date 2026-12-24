@@ -1,0 +1,3 @@
+  *) mod_log_config: Fix long piped-log entries occasionally being
+     interleaved with another process' or thread's log entry. PR 54339.
+     [Arturo Bernal]

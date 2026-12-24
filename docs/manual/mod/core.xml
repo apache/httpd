@@ -4020,6 +4020,13 @@ or specified mutexes</description>
             <td>LDAP result cache</td>
 	</tr>
         <tr>
+            <td><code>pipelog</code></td>
+            <td><module>mod_log_config</module></td>
+            <td>communication with a piped <directive
+            module="mod_log_config">CustomLog</directive> program, to
+            avoid intermixed I/O from multiple requests</td>
+	</tr>
+        <tr>
             <td><code>proxy</code></td>
             <td><module>mod_proxy</module></td>
             <td>none: accepted for compatibility, it has no effect (the
