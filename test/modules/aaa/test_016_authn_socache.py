@@ -21,6 +21,7 @@ import time
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 from . import digest_client as dc
 from .env import AAATestEnv
@@ -36,6 +37,8 @@ OTHER = "other.txt"
 
 # Seconds, for the location whose entries are to expire under test.
 SHORT_TIMEOUT = 2
+
+TIMEOUT = not_backported("gh-NNNN", "AuthnCacheTimeout parsing and merging")
 
 # What mod_auth_basic and mod_auth_digest log for a wrong password and
 # for an unknown user.
@@ -174,6 +177,9 @@ class TestAuthnSocache(_SocacheBase):
             ("server1", cached + ['AuthnCacheContext server']),
             ("server2", cached + ['AuthnCacheContext server']),
             ("timeout", cached + [f'AuthnCacheTimeout {SHORT_TIMEOUT}']),
+            # Nested in "timeout", the first one with the default value.
+            ("timeout/default", ['AuthnCacheTimeout 300']),
+            ("timeout/inherit", ['AuthnCacheContext inherit']),
         ]:
             conf.add(_directory(env, name,
                                 _basic_lines(basic_pwfile, cache_lines)))
@@ -320,6 +326,30 @@ class TestAuthnSocache(_SocacheBase):
         time.sleep(SHORT_TIMEOUT + 1)
         assert self.basic(env, "timeout", user, P1) == 401
         assert self.basic(env, "timeout", user, P2) == 200
+
+    @TIMEOUT
+    def test_authn_socache_168_timeout_nested_default(
+            self, env, basic_pwfile):
+        """A nested section can set AuthnCacheTimeout back to the default
+        value."""
+        user = "user168default"
+        AAATestEnv.write_basic_pwfile(basic_pwfile, {user: P1})
+        assert self.basic(env, "timeout/default", user, P1) == 200
+        AAATestEnv.write_basic_pwfile(basic_pwfile, {user: P2})
+        time.sleep(SHORT_TIMEOUT + 1)
+        assert self.basic(env, "timeout/default", user, P1) == 200
+
+    def test_authn_socache_168_timeout_nested_inherit(
+            self, env, basic_pwfile):
+        """A nested section which does not set AuthnCacheTimeout keeps the
+        one of the enclosing section."""
+        user = "user168inherit"
+        AAATestEnv.write_basic_pwfile(basic_pwfile, {user: P1})
+        assert self.basic(env, "timeout/inherit", user, P1) == 200
+        AAATestEnv.write_basic_pwfile(basic_pwfile, {user: P2})
+        assert self.basic(env, "timeout/inherit", user, P1) == 200
+        time.sleep(SHORT_TIMEOUT + 1)
+        assert self.basic(env, "timeout/inherit", user, P1) == 401
 
     def test_authn_socache_169_restart_empties_cache(self, env, basic_pwfile):
         """The cache does not survive a restart."""
@@ -534,3 +564,18 @@ class TestAuthnSocacheConfig:
                 '<VirtualHost *:*>', directive, '</VirtualHost>'])
             assert r.exit_code != 0, directive
             assert directive.split()[0] in r.stderr
+
+    @pytest.mark.parametrize("value", ["0", "1", "300", "2147483647"])
+    def test_authn_socache_192_timeout_valid(self, env, value):
+        """AuthnCacheTimeout takes a number of seconds."""
+        r = env.configtest([f'AuthnCacheTimeout {value}'])
+        assert r.exit_code == 0, r.stderr
+
+    @TIMEOUT
+    @pytest.mark.parametrize("value", ["abc", "5m", "1O", "-1", "1.5",
+                                       "2147483648", "4294967297"])
+    def test_authn_socache_193_timeout_invalid(self, env, value):
+        """Anything else is a configuration error."""
+        r = env.configtest([f'AuthnCacheTimeout {value}'])
+        assert r.exit_code != 0, f"{value} was accepted"
+        assert "AuthnCacheTimeout" in r.stderr

@@ -37,6 +37,7 @@ typedef struct authn_cache_dircfg {
     apr_interval_time_t timeout;
     apr_array_header_t *providers;
     const char *context;
+    unsigned int timeout_set:1;
 } authn_cache_dircfg;
 
 /* FIXME:
@@ -201,6 +202,7 @@ static void* authn_cache_dircfg_create(apr_pool_t *pool, char *s)
     ret->timeout = apr_time_from_sec(300);
     ret->providers = NULL;
     ret->context = directory;
+    ret->timeout_set = 0;
     return ret;
 }
 
@@ -210,12 +212,13 @@ static void* authn_cache_dircfg_merge(apr_pool_t *pool, void *BASE, void *ADD)
     authn_cache_dircfg *base = BASE;
     authn_cache_dircfg *add = ADD;
     authn_cache_dircfg *ret = apr_pmemdup(pool, add, sizeof(authn_cache_dircfg));
-    /* preserve context and timeout if not defaults */
+    /* preserve context and timeout if not set here */
     if (add->context == directory) {
         ret->context = base->context;
     }
-    if (add->timeout == apr_time_from_sec(300)) {
+    if (!add->timeout_set) {
         ret->timeout = base->timeout;
+        ret->timeout_set = base->timeout_set;
     }
     if (add->providers == NULL) {
         ret->providers = base->providers;
@@ -243,8 +246,14 @@ static const char *authn_cache_timeout(cmd_parms *cmd, void *CFG,
                                        const char *arg)
 {
     authn_cache_dircfg *cfg = CFG;
-    int secs = atoi(arg);
+    apr_off_t secs;
+
+    if (!ap_parse_strict_length(&secs, arg) || secs > APR_INT32_MAX) {
+        return "AuthnCacheTimeout must be a number of seconds between 0 and "
+               "2147483647";
+    }
     cfg->timeout = apr_time_from_sec(secs);
+    cfg->timeout_set = 1;
     return NULL;
 }
 

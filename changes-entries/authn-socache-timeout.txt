@@ -1,0 +1,3 @@
+  *) mod_authn_socache: AuthnCacheTimeout 300 in a nested section is no longer
+     ignored in favour of the timeout of the enclosing section, and invalid
+     values are rejected.  [Ferenc Bajza]
