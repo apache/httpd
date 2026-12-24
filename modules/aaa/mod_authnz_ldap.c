@@ -33,6 +33,7 @@
 #include "apr_lib.h"
 
 #include <ctype.h>
+#include <errno.h>
 
 #if !APR_HAS_LDAP
 #error mod_authnz_ldap requires APR-util to have LDAP support built in. To fix add --with-ldap to ./configure.
@@ -72,7 +73,7 @@ typedef struct {
                                         it's the exact string passed by the HTTP client */
     char **sgAttributes;            /* Array of strings constructed (post-config) from subgroupattrs. Last entry is NULL. */
     apr_array_header_t *subgroupclasses; /* List of object classes of sub-groups. Default:"groupOfNames groupOfUniqueNames" */
-    int maxNestingDepth;            /* Maximum recursive nesting depth permitted during subgroup processing. Default: 10 */
+    int maxNestingDepth;            /* Maximum recursive nesting depth permitted during subgroup processing. Default: 0 */
 
     int secure;                     /* True if SSL connections are requested */
     char *authz_prefix;             /* Prefix for environment variables added during authz */
@@ -1680,8 +1681,21 @@ static const char *mod_auth_ldap_set_subgroup_maxdepth(cmd_parms *cmd,
                                                        const char *max_depth)
 {
     authn_ldap_config_t *sec = config;
+    char *end;
+    apr_int64_t depth;
 
-    sec->maxNestingDepth = atol(max_depth);
+    /* atol() read a non-number as 0, silently disabling sub-group
+     * checking, ignored trailing junk, and truncated a value which
+     * does not fit the int field (4294967297 became 1).  A negative
+     * depth disabled sub-groups just as silently. */
+    errno = 0;
+    depth = apr_strtoi64(max_depth, &end, 10);
+    if (errno || end == max_depth || *end != '\0'
+        || depth < 0 || depth > APR_INT32_MAX) {
+        return "AuthLDAPMaxSubGroupDepth must be zero or a positive "
+               "number";
+    }
+    sec->maxNestingDepth = (int)depth;
 
     return NULL;
 }
@@ -1832,7 +1846,7 @@ static const command_rec authnz_ldap_cmds[] =
                      "defaults to groupOfNames and groupOfUniqueNames"),
 
     AP_INIT_TAKE1("AuthLDAPMaxSubGroupDepth", mod_auth_ldap_set_subgroup_maxdepth, NULL, OR_AUTHCFG,
-                      "Maximum subgroup nesting depth to be evaluated - defaults to 10 (top-level group = 0)"),
+                      "Maximum subgroup nesting depth to be evaluated - defaults to 0 (top-level group = 0)"),
 
     AP_INIT_ITERATE("AuthLDAPGroupAttribute", mod_auth_ldap_add_group_attribute, NULL, OR_AUTHCFG,
                     "A list of attribute labels used to identify the user members of groups - defaults to "
