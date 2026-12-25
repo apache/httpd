@@ -613,7 +613,7 @@ DIGIT       ::= &lt;any US-ASCII digit "0".."9"&gt;
             (Available in httpd 2.4.53 and later)</td><td></td></tr>
     <tr><td><code>replace</code></td>
         <td>replace(string, "from", "to") replaces all occurrences of "from"
-            in the string with "to". The first parameter must not be a literal string.
+            in the string with "to".
             </td><td></td></tr>
     <tr><td><code>escapehtml</code></td>
         <td>Escape a HTML string</td><td></td></tr>
