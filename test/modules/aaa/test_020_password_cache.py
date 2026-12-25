@@ -17,7 +17,6 @@ import os
 
 import pytest
 
-from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 from .env import AAATestEnv
@@ -46,7 +45,10 @@ class TestPasswordCache:
         env.httpd_error_log.add_ignored_lognos(AUTH_FAILURES)
         docdir = os.path.join(env.server_docs_dir, "pwcache")
         os.makedirs(docdir, exist_ok=True)
-        with open(os.path.join(docdir, "secret.txt"), 'w') as fd:
+        # newline='' keeps Windows from turning the "\n" into "\r\n",
+        # which would no longer match the body the server sends back.
+        with open(os.path.join(docdir, "secret.txt"), 'w',
+                  newline='') as fd:
             fd.write(BODY)
         pwfile = os.path.join(env.server_dir, "pwcache.passwd")
         AAATestEnv.write_basic_pwfile(pwfile, {USER: PASSWORD})
@@ -95,14 +97,12 @@ class TestPasswordCache:
     # The right password fills the cache with a success. The same password
     # with a suffix appended is a different, wrong password, and is denied
     # however much of the cached one it begins with.
-    @not_backported("gh-1215", "whole password compared with the cached one")
     def test_pw_cache_020_longer_password_denied(self, env):
         assert self.statuses(env, [PASSWORD, PASSWORD + "X"]) == [200, 401]
 
     # The other way round: a wrong password which the right one begins with
     # fills the cache with a failure, which must not be the answer for the
     # right password that follows it.
-    @not_backported("gh-1215", "whole password compared with the cached one")
     def test_pw_cache_020_longer_right_password_granted(self, env):
         assert self.statuses(env, [PASSWORD[:4], PASSWORD]) == [401, 200]
 
