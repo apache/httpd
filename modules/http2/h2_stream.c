@@ -1092,47 +1092,57 @@ static apr_status_t buffer_output_receive(h2_stream *stream)
         goto cleanup;
     }
 
-    if (stream->output_eos) {
-        rv = APR_BRIGADE_EMPTY(stream->out_buffer)? APR_EOF : APR_SUCCESS;
-    }
-    else {
-        H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "pre");
-        rv = h2_beam_receive(stream->output, stream->session->c1, stream->out_buffer,
-                             APR_NONBLOCK_READ, stream->session->max_stream_mem - buf_len);
-        if (APR_SUCCESS != rv) {
-            if (APR_EAGAIN != rv) {
-                ap_log_cerror(APLOG_MARK, APLOG_TRACE1, rv, c1,
-                              H2_STRM_MSG(stream, "out_buffer, receive unsuccessful"));
+    /* When all we receive are buckets we have no need for, a FLUSH for
+     * example, and the output is complete, try again. There may be no more
+     * events for this stream and it would hang if we do not see the APR_EOF
+     * of an output that has been closed without an EOS.
+     * While the output is not complete, any change to it triggers an event.
+     * Do not try again then, or c2 could keep us here by just flushing. */
+    do {
+        if (stream->output_eos) {
+            rv = APR_BRIGADE_EMPTY(stream->out_buffer)? APR_EOF : APR_SUCCESS;
+        }
+        else {
+            H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "pre");
+            rv = h2_beam_receive(stream->output, stream->session->c1, stream->out_buffer,
+                                 APR_NONBLOCK_READ, stream->session->max_stream_mem - buf_len);
+            if (APR_SUCCESS != rv) {
+                if (APR_EAGAIN != rv) {
+                    ap_log_cerror(APLOG_MARK, APLOG_TRACE1, rv, c1,
+                                  H2_STRM_MSG(stream, "out_buffer, receive unsuccessful"));
+                }
             }
         }
-    }
 
-    /* get rid of buckets we have no need for */
-    if (!APR_BRIGADE_EMPTY(stream->out_buffer)) {
-        b = APR_BRIGADE_FIRST(stream->out_buffer);
-        while (b != APR_BRIGADE_SENTINEL(stream->out_buffer)) {
-            e = APR_BUCKET_NEXT(b);
-            if (APR_BUCKET_IS_METADATA(b)) {
-                if (APR_BUCKET_IS_FLUSH(b)) {  /* we flush any c1 data already */
+        /* get rid of buckets we have no need for */
+        if (!APR_BRIGADE_EMPTY(stream->out_buffer)) {
+            b = APR_BRIGADE_FIRST(stream->out_buffer);
+            while (b != APR_BRIGADE_SENTINEL(stream->out_buffer)) {
+                e = APR_BUCKET_NEXT(b);
+                if (APR_BUCKET_IS_METADATA(b)) {
+                    if (APR_BUCKET_IS_FLUSH(b)) {  /* we flush any c1 data already */
+                        APR_BUCKET_REMOVE(b);
+                        apr_bucket_destroy(b);
+                    }
+                    else if (APR_BUCKET_IS_EOS(b)) {
+                        stream->output_eos = 1;
+                    }
+                    else if (AP_BUCKET_IS_ERROR(b)) {
+                        stream_do_error_bucket(stream, b);
+                        break;
+                    }
+                }
+                else if (b->length == 0) {  /* zero length data */
                     APR_BUCKET_REMOVE(b);
                     apr_bucket_destroy(b);
                 }
-                else if (APR_BUCKET_IS_EOS(b)) {
-                    stream->output_eos = 1;
-                }
-                else if (AP_BUCKET_IS_ERROR(b)) {
-                    stream_do_error_bucket(stream, b);
-                    break;
-                }
+                b = e;
             }
-            else if (b->length == 0) {  /* zero length data */
-                APR_BUCKET_REMOVE(b);
-                apr_bucket_destroy(b);
-            }
-            b = e;
         }
-    }
-    H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "out_buffer, after receive");
+        H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "out_buffer, after receive");
+    } while (APR_SUCCESS == rv && !stream->output_eos && !stream->rst_error
+             && APR_BRIGADE_EMPTY(stream->out_buffer)
+             && h2_beam_is_complete(stream->output));
 
 cleanup:
     return rv;
