@@ -128,6 +128,19 @@ void* h3_merge_dir_config(apr_pool_t* p, void* base, void* add);
 int h3_ssl_add_cert_files(server_rec* s, apr_pool_t* p, apr_array_header_t* cert_files, apr_array_header_t* key_files);
 
 /**
+ * init_server hook of mod_ssl: runs once mod_ssl has configured a host.
+ * Applies the TLSv1.3 cipher suites of mod_ssl's context, and whether the
+ * server's order of them is preferred, to the QUIC TLS context. HTTP/3 is not
+ * started for a host that has TLSv1.3 disabled.
+ * @param s        The host being configured.
+ * @param p        Config pool; owns the QUIC TLS context.
+ * @param is_proxy Set for the context of backend connections, ignored.
+ * @param ctx      mod_ssl's context for the host.
+ * @return OK, or HTTP_INTERNAL_SERVER_ERROR if the cipher suites cannot be used.
+ */
+int h3_ssl_init_server(server_rec* s, apr_pool_t* p, int is_proxy, struct ssl_ctx_st* ctx);
+
+/**
  * ap_post_config hook: fill in defaults on every vhost that serves HTTP/3;
  * the first one owns the listener, and an SNI callback swaps in each other
  * host's certificate by name. No-op in AP_SQ_MS_CREATE_PRE_CONFIG.
