@@ -250,6 +250,7 @@ void ssl_var_register(apr_pool_t *p)
     APR_REGISTER_OPTIONAL_FN(ssl_get_tls_cb);
     APR_REGISTER_OPTIONAL_FN(ssl_var_lookup);
     APR_REGISTER_OPTIONAL_FN(ssl_ext_list);
+    APR_REGISTER_OPTIONAL_FN(ssl_vhost_compatible);
 
     /* Perform once-per-process library version determination: */
     var_library = apr_pstrdup(p, MODSSL_LIBRARY_DYNTEXT);

@@ -113,8 +113,10 @@ apr_status_t h3_session_create(h3_session** psession, server_rec* s, h3q_conn* q
     nghttp3_conn_set_max_client_streams_bidi(session->ngh3, session->max_client_streams_bidi);
 
     h3q_tls_info tls = {0};
+    session->handshake_server = s;
     if (h3q_conn_tls_info(qconn, &tls))
     {
+        session->handshake_server = h3_handshake_server(s, tls.sni);
         session->tls_env.protocol = tls.protocol ? apr_pstrdup(pool, tls.protocol) : NULL;
         session->tls_env.cipher = tls.cipher ? apr_pstrdup(pool, tls.cipher) : NULL;
         session->tls_env.cipher_usekeysize = apr_psprintf(pool, "%d", tls.cipher_bits);

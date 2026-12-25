@@ -623,25 +623,41 @@ typedef struct
 {
     const char* name;
     SSL_CTX* ctx;
+    server_rec* server;
 } h3_sni_host;
 
-/// cert_cb: serve each host its own certificate over one listener, selected by SNI.
-/// SSL_set_SSL_CTX does not switch the certificate of a QUIC connection; applying
-/// the matched host's certificate, key and chain to the connection does.
-static int h3_sni_select_cert(SSL* ssl, void* arg)
+static const h3_sni_host* find_sni_host(const apr_array_header_t* hosts, const char* sni)
 {
-    const apr_array_header_t* hosts = arg;
-    const char* sni = SSL_get_servername(ssl, TLSEXT_NAMETYPE_host_name);
     for (int i = 0; sni && i < hosts->nelts; i++)
     {
         const h3_sni_host* h = &APR_ARRAY_IDX(hosts, i, h3_sni_host);
         /* httpd's ServerAlias matcher: wildcards for wild_names, exact otherwise. */
         if (ap_strcasecmp_match(sni, h->name) == 0)
         {
-            STACK_OF(X509)* chain = NULL;
-            SSL_CTX_get0_chain_certs(h->ctx, &chain);
-            return SSL_use_certificate(ssl, SSL_CTX_get0_certificate(h->ctx)) == 1 && SSL_use_PrivateKey(ssl, SSL_CTX_get0_privatekey(h->ctx)) == 1 && (!chain || SSL_set1_chain(ssl, chain) == 1);
+            return h;
         }
+    }
+    return NULL;
+}
+
+server_rec* h3_handshake_server(server_rec* s, const char* sni)
+{
+    const h3_server_conf* conf = ap_get_module_config(s->module_config, &http3_module);
+    const h3_sni_host* h = conf && conf->sni_hosts ? find_sni_host(conf->sni_hosts, sni) : NULL;
+    return h ? h->server : s;
+}
+
+/// cert_cb: serve each host its own certificate over one listener, selected by SNI.
+/// SSL_set_SSL_CTX does not switch the certificate of a QUIC connection; applying
+/// the matched host's certificate, key and chain to the connection does.
+static int h3_sni_select_cert(SSL* ssl, void* arg)
+{
+    const h3_sni_host* h = find_sni_host(arg, SSL_get_servername(ssl, TLSEXT_NAMETYPE_host_name));
+    if (h)
+    {
+        STACK_OF(X509)* chain = NULL;
+        SSL_CTX_get0_chain_certs(h->ctx, &chain);
+        return SSL_use_certificate(ssl, SSL_CTX_get0_certificate(h->ctx)) == 1 && SSL_use_PrivateKey(ssl, SSL_CTX_get0_privatekey(h->ctx)) == 1 && (!chain || SSL_set1_chain(ssl, chain) == 1);
     }
     return 1; /* no match: the listener's own certificate */
 }
@@ -672,6 +688,7 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
                 h3_sni_host* e = apr_array_push(sni);
                 e->name = vs->server_hostname;
                 e->ctx = vc->ssl_ctx;
+                e->server = vs;
             }
             /* ServerAlias: httpd keeps exact names in names and wildcards in wild_names. */
             for (int i = 0; vs->names && i < vs->names->nelts; i++)
@@ -679,12 +696,14 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
                 h3_sni_host* e = apr_array_push(sni);
                 e->name = APR_ARRAY_IDX(vs->names, i, const char*);
                 e->ctx = vc->ssl_ctx;
+                e->server = vs;
             }
             for (int i = 0; vs->wild_names && i < vs->wild_names->nelts; i++)
             {
                 h3_sni_host* e = apr_array_push(sni);
                 e->name = APR_ARRAY_IDX(vs->wild_names, i, const char*);
                 e->ctx = vc->ssl_ctx;
+                e->server = vs;
             }
             vc->host_port = get_server_port(vs);
             if (vc->h3_port == 0)
@@ -792,6 +811,7 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
 
     /* The listener serves conf's certificate by default and swaps by SNI. */
     SSL_CTX_set_cert_cb(conf->ssl_ctx, h3_sni_select_cert, sni);
+    conf->sni_hosts = sni;
 
     h3_request_init();
     h3_server_post_config(p, s);

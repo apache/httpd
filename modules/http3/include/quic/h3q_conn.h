@@ -29,6 +29,7 @@ typedef struct h3q_tls_info
     const char* cipher;
     int cipher_bits;
     int cipher_alg_bits;
+    const char* sni; /* host name the client asked for, or NULL */
     unsigned resumed : 1;
 } h3q_tls_info;
 
