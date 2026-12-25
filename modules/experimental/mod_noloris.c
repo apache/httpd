@@ -41,6 +41,7 @@
 #include "mpm_common.h"
 #include "ap_mpm.h"
 #include "apr_hash.h"
+#include "apr_strings.h"
 #include "scoreboard.h"
 
 module AP_MODULE_DECLARE_DATA noloris_module;
@@ -54,6 +55,9 @@ static apr_shm_t *shm;
 static apr_size_t shm_size;
 static int server_limit;
 static int thread_limit;
+/* for noloris_monitor(), so that it does not need more memory for each call */
+static apr_hash_t *connections;
+static int *totals;
 
 static int noloris_conn(conn_rec *conn)
 {
@@ -85,9 +89,7 @@ static int noloris_conn(conn_rec *conn)
 }
 static int noloris_monitor(apr_pool_t *pool, server_rec *s)
 {
-    static apr_hash_t *connections = NULL;
     static apr_time_t last_check = 0;
-    static int *totals;
 
     int i, j;
     int *n;
@@ -109,13 +111,6 @@ static int noloris_monitor(apr_pool_t *pool, server_rec *s)
         return 0;
     }
     last_check = time_now;
-
-    /* alloc lots of stuff at start, so we don't leak memory per-call */
-    if (connections == NULL) {
-        connections = apr_hash_make(pool);
-        totals = apr_palloc(pool, server_limit*thread_limit);
-        ip = apr_palloc(pool, ADDR_MAX_SIZE);
-    }
 
     /* Get a per-client count of connections in READ state */
     for (i = 0; i < server_limit; ++i) {
@@ -149,7 +144,7 @@ static int noloris_monitor(apr_pool_t *pool, server_rec *s)
                 ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, APLOGNO(02060)
                        "noloris: banning %s with %d connections in READ state",
                        ip, *n);
-                strcpy(shm_rec, ip);
+                apr_cpystrn(shm_rec, ip, ADDR_MAX_SIZE);
                 shm_rec += ADDR_MAX_SIZE;
             }
         }
@@ -161,8 +156,15 @@ static int noloris_post(apr_pool_t *pconf, apr_pool_t *ptmp, apr_pool_t *plog,
                         server_rec *s)
 {
     apr_status_t rv;
-    int max_bans = thread_limit * server_limit / default_max_connections;
-    shm_size = ADDR_MAX_SIZE * max_bans;
+    int max_bans;
+
+    /* not known before the MPM has checked its configuration */
+    ap_mpm_query(AP_MPMQ_HARD_LIMIT_THREADS, &thread_limit);
+    ap_mpm_query(AP_MPMQ_HARD_LIMIT_DAEMONS, &server_limit);
+    max_bans = thread_limit * server_limit / default_max_connections;
+
+    /* one more for the empty address at the end */
+    shm_size = ADDR_MAX_SIZE * (max_bans + 1);
 
     rv = apr_shm_create(&shm, shm_size, NULL, pconf);
     if (rv != APR_SUCCESS) {
@@ -171,13 +173,16 @@ static int noloris_post(apr_pool_t *pconf, apr_pool_t *ptmp, apr_pool_t *plog,
         apr_hash_clear(trusted);
         shm = NULL;
     }
+    else {
+        memset(apr_shm_baseaddr_get(shm), 0, shm_size);
+        connections = apr_hash_make(pconf);
+        totals = apr_palloc(pconf,
+                            sizeof(*totals) * server_limit * thread_limit);
+    }
     return 0;
 }
 static int noloris_pre(apr_pool_t *pconf, apr_pool_t *ptmp, apr_pool_t *plog)
 {
-    ap_mpm_query(AP_MPMQ_HARD_LIMIT_THREADS, &thread_limit);
-    ap_mpm_query(AP_MPMQ_HARD_LIMIT_DAEMONS, &server_limit);
-
     /* set up default config stuff here */
     trusted = apr_hash_make(pconf);
     default_max_connections = 50;
@@ -211,7 +216,11 @@ static const char *noloris_max_conn(cmd_parms *cmd, void *cfg, const char *val)
 {
     const char* err = ap_check_cmd_context(cmd, GLOBAL_ONLY);
     if (!err) {
-        default_max_connections = atoi(val);
+        int max = atoi(val);
+        if (max <= 0) {
+            return "MaxClientConnections must be a positive number";
+        }
+        default_max_connections = max;
     }
     return err;
 }
