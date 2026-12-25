@@ -239,6 +239,7 @@ class TestProxyHttpCl:
         assert r.headers["content-length"] == ["5"]
         assert r.body == b"Hello"
 
+    @CL
     @pytest.mark.parametrize("path", ["/dupsame", "/dupthree"])
     def test_identical_repeats_collapsed(self, env, path):
         r = self.request(path)
