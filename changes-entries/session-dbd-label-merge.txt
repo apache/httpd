@@ -1,0 +1,3 @@
+  *) mod_session_dbd: Inherit the SessionDBD*Label directives of an
+     enclosing section instead of resetting them to their defaults.
+     [Anish Aggarwal]
