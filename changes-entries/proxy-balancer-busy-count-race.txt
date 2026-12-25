@@ -1,0 +1,3 @@
+  *) mod_proxy_balancer: Make the worker "busy" counter updates atomic,
+     preventing bad busy values under concurrent requests. PR 70424.
+     [Jean-Frederic Clere, Yann Ylavic, Eric Covener]
