@@ -176,6 +176,8 @@ typedef struct ct_callback_info {
 
 typedef struct ct_cached_server_data {
     apr_status_t validation_result;
+    /* from gen_key(); the entry outlives the connection */
+    char key[2 * SHA256_DIGEST_LENGTH + 1];
 } ct_cached_server_data;
 
 /* the log configuration in use -- either db_log_config or static_log_config */
@@ -196,7 +198,8 @@ static ct_server_config *copy_ct_server_config(apr_pool_t *p,
 static apr_thread_t *service_thread;
 static apr_pool_t *service_pool;
 
-static apr_hash_t *cached_server_data;
+static apr_hash_t *cached_server_data; /* and its pool: only with
+                                        * cached_server_data_mutex */
 
 static const char *audit_fn_perm, *audit_fn_active;
 static apr_file_t *audit_file;
@@ -2233,8 +2236,9 @@ static int ssl_ct_proxy_post_handshake(conn_rec *c, SSL *ssl)
 
         if (!cached) {
             ct_cached_server_data *new_server_data =
-                (ct_cached_server_data *)calloc(1, sizeof(ct_cached_server_data));
+                (ct_cached_server_data *)ap_calloc(1, sizeof(ct_cached_server_data));
 
+            apr_cpystrn(new_server_data->key, key, sizeof new_server_data->key);
             new_server_data->validation_result = 
                 rv = validate_server_data(p, c, conncfg->certs, conncfg, sconf);
 
@@ -2254,8 +2258,8 @@ static int ssl_ct_proxy_post_handshake(conn_rec *c, SSL *ssl)
             }
             else {
                 /* no other thread snuck in */
-                apr_hash_set(cached_server_data, key, APR_HASH_KEY_STRING,
-                             new_server_data);
+                apr_hash_set(cached_server_data, new_server_data->key,
+                             APR_HASH_KEY_STRING, new_server_data);
                 new_server_data = NULL;
             }
 
@@ -2549,14 +2553,33 @@ static apr_status_t inactivate_audit_file(void *data)
     return APR_SUCCESS; /* what, you think anybody cares? */
 }
 
+/* CTProxyAwareness can be different for each virtual host */
+static int is_any_proxy_aware(server_rec *s)
+{
+    for (; s; s = s->next) {
+        ct_server_config *sconf = ap_get_module_config(s->module_config,
+                                                       &ssl_ct_module);
+
+        if (sconf->proxy_awareness != PROXY_OBLIVIOUS) {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 static void ssl_ct_child_init(apr_pool_t *p, server_rec *s)
 {
     apr_status_t rv;
+    apr_pool_t *cache_pool;
+    int proxy_aware = is_any_proxy_aware(s);
     const char *audit_basename;
     ct_server_config *sconf = ap_get_module_config(s->module_config,
                                                    &ssl_ct_module);
 
-    cached_server_data = apr_hash_make(p);
+    apr_pool_create(&cache_pool, p);
+    apr_pool_tag(cache_pool, "ssl_ct_server_data");
+    cached_server_data = apr_hash_make(cache_pool);
 
     rv = apr_global_mutex_child_init(&ssl_ct_sct_update,
                                      apr_global_mutex_lockfile(ssl_ct_sct_update), p);
@@ -2602,7 +2625,7 @@ static void ssl_ct_child_init(apr_pool_t *p, server_rec *s)
 
     apr_pool_pre_cleanup_register(p, service_thread, stop_service_thread);
 
-    if (sconf->proxy_awareness != PROXY_OBLIVIOUS) {
+    if (proxy_aware) {
         rv = apr_thread_mutex_create(&cached_server_data_mutex,
                                      APR_THREAD_MUTEX_DEFAULT,
                                      p);
@@ -2616,7 +2639,7 @@ static void ssl_ct_child_init(apr_pool_t *p, server_rec *s)
         }
     }
 
-    if (sconf->proxy_awareness != PROXY_OBLIVIOUS && sconf->audit_storage) {
+    if (proxy_aware && sconf->audit_storage) {
         rv = apr_thread_mutex_create(&audit_file_mutex,
                                      APR_THREAD_MUTEX_DEFAULT, p);
         if (rv != APR_SUCCESS) {
