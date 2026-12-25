@@ -1,0 +1,3 @@
+  *) mod_autoindex: Merge IndexForbiddenReturn404 and incremental
+     IndexOptions of nested sections instead of dropping them.
+     [Anish Aggarwal]
