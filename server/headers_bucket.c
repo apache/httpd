@@ -192,6 +192,7 @@ AP_DECLARE(apr_bucket *) ap_bucket_response_clone(apr_bucket *source,
     b->free = apr_bucket_free;
     b->list = list;
     h = apr_bucket_alloc(sizeof(*h), b->list);
+    h->pool = p;
     h->status = sresp->status;
     h->reason = sresp->reason? apr_pstrdup(p, sresp->reason) : NULL;
     h->headers = apr_table_clone(p, sresp->headers);
@@ -260,6 +261,7 @@ AP_DECLARE(apr_bucket *) ap_bucket_headers_clone(apr_bucket *source,
     b->free = apr_bucket_free;
     b->list = list;
     h = apr_bucket_alloc(sizeof(*h), b->list);
+    h->pool = p;
     h->headers = apr_table_clone(p, shdrs->headers);
 
     b = apr_bucket_shared_make(b, h, 0, 0);
