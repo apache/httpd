@@ -13,6 +13,7 @@ class CoreTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(CoreTestSetup)))
         self.add_modules(["cgid","include","userdir","headers","macro","info"])
+        self.add_optional_modules(["log_json"])
 
 
 class CoreTestEnv(HttpdTestEnv):
