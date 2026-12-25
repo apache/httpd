@@ -409,6 +409,8 @@ typedef struct
 typedef struct socket_callback_baton
 {
     ap_mpm_callback_fn_t *cbfunc;
+    ap_mpm_callback_fn_t *tofunc; /* called at the timeout, if any */
+    apr_time_t timeout;
     void *user_baton;
     apr_array_header_t *pfds;
     timer_event_t *cancel_event; /* If a timeout was requested, a pointer to the timer event */
@@ -1765,19 +1767,20 @@ static void push_timer2worker(timer_event_t* te, int locked)
     }
 }
 
+/* Pre-condition: the caller holds g_timer_skiplist_mtx, and wakes up the
+ * listener if *wakeup is set, once out of the mutex (a syscall).
+ */
 static timer_event_t * event_get_timer_event(apr_time_t t,
                                              ap_mpm_callback_fn_t *cbfn,
                                              void *baton,
                                              int insert, 
-                                             apr_array_header_t *pfds)
+                                             apr_array_header_t *pfds,
+                                             int *wakeup)
 {
     timer_event_t *te;
     apr_time_t now = (t < 0) ? 0 : apr_time_now();
-    int wakeup = 0;
 
     /* oh yeah, and make locking smarter/fine grained. */
-
-    apr_thread_mutex_lock(g_timer_skiplist_mtx);
 
     if (!APR_RING_EMPTY(&timer_free_ring.link, timer_event_t, link)) {
         te = APR_RING_FIRST(&timer_free_ring.link);
@@ -1806,16 +1809,8 @@ static timer_event_t * event_get_timer_event(apr_time_t t,
         next_expiry = timers_next_expiry;
         if (!next_expiry || next_expiry > te->when + EVENT_FUDGE_FACTOR) {
             timers_next_expiry = te->when;
-            wakeup = listener_is_wakeable;
+            *wakeup = listener_is_wakeable;
         }
-    }
-    apr_thread_mutex_unlock(g_timer_skiplist_mtx);
-
-    /* Unblock the poll()ing listener for it to update its timeout, out of the
-     * mutex (a syscall).
-     */
-    if (wakeup) {
-        apr_pollset_wakeup(event_pollset);
     }
 
     return te;
@@ -1826,7 +1821,17 @@ static apr_status_t event_register_timed_callback_ex(apr_time_t t,
                                                   void *baton, 
                                                   apr_array_header_t *pfds)
 {
-    event_get_timer_event(t, cbfn, baton, 1, pfds);
+    int wakeup = 0;
+
+    apr_thread_mutex_lock(g_timer_skiplist_mtx);
+    event_get_timer_event(t, cbfn, baton, 1, pfds, &wakeup);
+    apr_thread_mutex_unlock(g_timer_skiplist_mtx);
+
+    /* Unblock the poll()ing listener for it to update its timeout. */
+    if (wakeup) {
+        apr_pollset_wakeup(event_pollset);
+    }
+
     return APR_SUCCESS;
 }
 
@@ -1859,6 +1864,81 @@ static apr_status_t event_cleanup_poll_callback(void *data)
     return final_rc;
 }
 
+/* Start polling for a registered callback. As soon as it does, the callback
+ * may be called by another thread, which may destroy scb: the listener waits
+ * for g_timer_skiplist_mtx before it lets that happen.
+ */
+static apr_status_t event_start_poll_callback(socket_callback_baton_t *scb)
+{
+    apr_status_t rc, final_rc = APR_SUCCESS;
+    int i, wakeup = 0;
+
+    apr_thread_mutex_lock(g_timer_skiplist_mtx);
+    if (scb->timeout > 0) {
+        scb->cancel_event = event_get_timer_event(scb->timeout, scb->tofunc,
+                                                  scb->user_baton, 1,
+                                                  scb->pfds, &wakeup);
+    }
+    for (i = 0; i < scb->pfds->nelts; i++) {
+        apr_pollfd_t *pfd = (apr_pollfd_t *)scb->pfds->elts + i;
+        if (pfd->client_data) {
+            rc = apr_pollset_add(event_pollset, pfd);
+            if (rc != APR_SUCCESS) {
+                final_rc = rc;
+            }
+        }
+    }
+    apr_thread_mutex_unlock(g_timer_skiplist_mtx);
+
+    if (wakeup) {
+        apr_pollset_wakeup(event_pollset);
+    }
+
+    return final_rc;
+}
+
+#if AP_HAS_THREAD_LOCAL
+/* The callbacks which this thread registered while in process_socket(). They
+ * are started when it is done with the connection: if another thread called
+ * them before, it could finish the request while it is still in use here, and
+ * resume the connection before it is suspended.
+ */
+static AP_THREAD_LOCAL int defer_poll_callbacks;
+static AP_THREAD_LOCAL socket_callback_baton_t *deferred_poll_callbacks;
+
+static apr_status_t event_drop_poll_callback(void *data)
+{
+    socket_callback_baton_t **scb = &deferred_poll_callbacks;
+
+    while (*scb && *scb != data) {
+        scb = &(*scb)->next;
+    }
+    if (*scb) {
+        *scb = (*scb)->next;
+    }
+    return APR_SUCCESS;
+}
+
+static void event_start_deferred_poll_callbacks(void)
+{
+    socket_callback_baton_t *scb;
+
+    defer_poll_callbacks = 0;
+    while ((scb = deferred_poll_callbacks)) {
+        apr_status_t rc;
+
+        deferred_poll_callbacks = scb->next;
+        scb->next = NULL;
+        apr_pool_cleanup_kill(scb->pfds->pool, scb, event_drop_poll_callback);
+        rc = event_start_poll_callback(scb);
+        if (rc != APR_SUCCESS) {
+            ap_log_error(APLOG_MARK, APLOG_ERR, rc, ap_server_conf,
+                         APLOGNO() "could not poll for a suspended connection");
+        }
+    }
+}
+#endif
+
 static apr_status_t event_register_poll_callback_ex(apr_pool_t *p,
                                                 const apr_array_header_t *pfds,
                                                 ap_mpm_callback_fn_t *cbfn,
@@ -1868,13 +1948,14 @@ static apr_status_t event_register_poll_callback_ex(apr_pool_t *p,
 {
     socket_callback_baton_t *scb = apr_pcalloc(p, sizeof(*scb));
     listener_poll_type *pt = apr_palloc(p, sizeof(*pt));
-    apr_status_t rc, final_rc = APR_SUCCESS;
     int i;
 
     pt->type = PT_USER;
     pt->baton = scb;
 
     scb->cbfunc = cbfn;
+    scb->tofunc = tofn;
+    scb->timeout = timeout;
     scb->user_baton = baton;
     scb->pfds = apr_array_copy(p, pfds);
 
@@ -1894,20 +1975,15 @@ static apr_status_t event_register_poll_callback_ex(apr_pool_t *p,
         }
     }
 
-    if (timeout > 0) { 
-        /* XXX:  This cancel timer event can fire before the pollset is updated */
-        scb->cancel_event = event_get_timer_event(timeout, tofn, baton, 1, scb->pfds);
+#if AP_HAS_THREAD_LOCAL
+    if (defer_poll_callbacks) {
+        scb->next = deferred_poll_callbacks;
+        deferred_poll_callbacks = scb;
+        apr_pool_pre_cleanup_register(p, scb, event_drop_poll_callback);
+        return APR_SUCCESS;
     }
-    for (i = 0; i < scb->pfds->nelts; i++) {
-        apr_pollfd_t *pfd = (apr_pollfd_t *)scb->pfds->elts + i;
-        if (pfd->client_data) {
-            rc = apr_pollset_add(event_pollset, pfd);
-            if (rc != APR_SUCCESS) {
-                final_rc = rc;
-            }
-        }
-    }
-    return final_rc;
+#endif
+    return event_start_poll_callback(scb);
 }
 
 static apr_status_t event_register_poll_callback(apr_pool_t *p,
@@ -2495,6 +2571,8 @@ static void * APR_THREAD_FUNC listener_thread(apr_thread_t * thd, void *dummy)
             user_chain = user_chain->next;
             baton->next = NULL;
 
+            apr_thread_mutex_lock(g_timer_skiplist_mtx);
+
             /* remove all sockets from the pollset */
             apr_pool_cleanup_run(baton->pfds->pool, baton->pfds,
                                  event_cleanup_poll_callback);
@@ -2504,8 +2582,11 @@ static void * APR_THREAD_FUNC listener_thread(apr_thread_t * thd, void *dummy)
                                        baton->cbfunc, 
                                        baton->user_baton, 
                                        0, /* don't insert it */
-                                       NULL /* no associated socket callback */);
-            push_timer2worker(te, 0);
+                                       NULL, /* no associated socket callback */
+                                       NULL);
+            push_timer2worker(te, 1);
+
+            apr_thread_mutex_unlock(g_timer_skiplist_mtx);
         }
 
         /* We process the timeout queues here only when the global
@@ -2731,7 +2812,13 @@ static void *APR_THREAD_FUNC worker_thread(apr_thread_t * thd, void *dummy)
                  * and unpublishes it before closing the connection or
                  * handing it over (see unpublish_worker_socket())
                  */
+#if AP_HAS_THREAD_LOCAL
+                defer_poll_callbacks = 1;
+#endif
                 process_socket(thd, ptrans, csd, cs, process_slot, thread_slot);
+#if AP_HAS_THREAD_LOCAL
+                event_start_deferred_poll_callbacks();
+#endif
             }
         }
 
