@@ -317,6 +317,7 @@ const char *cache_table_getm(apr_pool_t *p, const apr_table_t *t,
 /**
  * String tokenizer per RFC 7234 section 5.2 (1#token[=["]arg["]]).
  * If any (and arg not NULL), the argument is also returned (unquoted).
+ * Returns APR_SUCCESS, or APR_EOF if there are no more tokens.
  */
 apr_status_t cache_strqtok(char *str, char **token, char **arg, char **last);
 
