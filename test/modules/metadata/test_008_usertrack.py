@@ -12,9 +12,9 @@ from .env import MetadataTestEnv
 # server, for a virtual host) must be inherited by a nested section
 # that sets only some of them, and CookieExpires must apply only to
 # the section it is set in.  CookieSecure/CookieHttpOnly/
-# CookieSameSite only exist on trunk (2.5.1+), so they are only
-# configured there; the rest of this file can be synced to 2.4.x
-# as is.
+# CookieSameSite exist since 2.4.42, so they are configured on
+# 2.4.42 and later; this file can be synced between trunk and
+# 2.4.x as is.
 MERGE = not_backported("gh-1321", "mod_usertrack config merging")
 
 
@@ -50,7 +50,7 @@ class TestUserTrackMerge:
                      "insecure"]:
             with open(os.path.join(doc_dir, f"{name}.html"), "w") as f:
                 f.write(f"{name}\n")
-        cls.has_cookie_attrs = env.httpd_is_at_least("2.5.1")
+        cls.has_cookie_attrs = env.httpd_is_at_least("2.4.42")
         attrs = """
             CookieSecure on
             CookieHttpOnly on
@@ -153,7 +153,7 @@ class TestUserTrackMerge:
         # other inherited attributes stay.
         if not self.has_cookie_attrs:
             pytest.skip("CookieSecure/CookieHttpOnly/CookieSameSite "
-                        "need httpd 2.5.1+")
+                        "need httpd 2.4.42+")
         cookie = self.get_cookie(env, "/insecure.html")
         assert cookie is not None
         assert cookie.startswith("vhosttrack=")
