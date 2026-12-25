@@ -1,0 +1,3 @@
+  *) mod_rewrite, httxt2dbm: Read lines of any length from text RewriteMap
+     files.  Values were cut after 1024 characters, and the rest of the line
+     was used as another entry.  [Prasanna Dabi]
