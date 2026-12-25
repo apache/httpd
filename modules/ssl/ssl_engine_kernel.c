@@ -133,6 +133,14 @@ static int ssl_check_vhost_sni_policy(SSLSrvConfigRec *sc1,
 }
 #endif
 
+/* Whether the request arrived over TLS terminated by another module, as
+ * with HTTP/3. There is no SSL * to inspect then, and no way to ask the
+ * client for a certificate. */
+static int ssl_is_foreign_tls(request_rec *r, SSL *ssl)
+{
+    return !ssl && ap_ssl_conn_is_ssl(r->connection);
+}
+
 /*
  *  Post Read Request Handler
  */
@@ -150,6 +158,20 @@ int ssl_hook_ReadReq(request_rec *r)
     sslconn = myConnConfig(r->connection);
     if (!(sslconn && sslconn->ssl) && r->connection->master) {
         sslconn = myConnConfig(r->connection->master);
+    }
+
+    /* A virtual host which requires a client certificate is not reachable
+     * over a connection which cannot provide one. mod_ssl fails the
+     * handshake in this case, so refuse the request before any other
+     * access control ("Satisfy any") can allow it. */
+    if (sc->enabled != SSL_ENABLED_FALSE
+        && sc->server->auth.verify_mode == SSL_CVERIFY_REQUIRE
+        && ap_is_initial_req(r)
+        && ssl_is_foreign_tls(r, sslconn ? sslconn->ssl : NULL)) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                      "client certificate required, but not available over "
+                      "%s", r->protocol);
+        return HTTP_MISDIRECTED_REQUEST;
     }
 
     if (!sslconn) {
@@ -1221,7 +1243,7 @@ int ssl_hook_Access(request_rec *r)
     SSL *ssl                    = sslconn ? sslconn->ssl : NULL;
     apr_array_header_t *requires;
     ssl_require_t *ssl_requires;
-    int ok, i, ret;
+    int ok, i, ret, foreign_tls;
 
     /* On a slave connection, we do not expect to have an SSLConnRec, but
      * our master connection might have one. */
@@ -1240,10 +1262,12 @@ int ssl_hook_Access(request_rec *r)
         return HTTP_FORBIDDEN;
     }
 
+    foreign_tls = ssl_is_foreign_tls(r, ssl);
+
     /*
      * Support for SSLRequireSSL directive
      */
-    if (dc->bSSLRequired && !ssl) {
+    if (dc->bSSLRequired && !ssl && !foreign_tls) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(02219)
                       "access to %s failed, reason: %s",
                       r->filename, "SSL connection required");
@@ -1259,8 +1283,26 @@ int ssl_hook_Access(request_rec *r)
      * further access control checks are relevant.  (the test for
      * sc->enabled is probably strictly unnecessary)
      */
-    if (sc->enabled == SSL_ENABLED_FALSE || !ssl) {
+    if (sc->enabled == SSL_ENABLED_FALSE || (!ssl && !foreign_tls)) {
         return DECLINED;
+    }
+
+    if (foreign_tls) {
+        /* 421 lets the client retry over a connection which mod_ssl
+         * handles, where a certificate can be requested. */
+        if (dc->nVerifyClient == SSL_CVERIFY_REQUIRE
+            || sc->server->auth.verify_mode == SSL_CVERIFY_REQUIRE) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                          "access to %s failed, reason: client certificate "
+                          "required, but not available over %s",
+                          r->filename, r->protocol);
+
+            /* remember forbidden access for strict require option */
+            apr_table_setn(r->notes, "ssl-access-forbidden", "1");
+
+            return HTTP_MISDIRECTED_REQUEST;
+        }
+        goto check_requirements;
     }
 
     /* The checks below may ask the client for a certificate, so one is
@@ -1299,6 +1341,7 @@ int ssl_hook_Access(request_rec *r)
         return ret;
     }
 
+check_requirements:
     /* If we're trying to have the user name set from a client
      * certificate then we need to set it here. This should be safe as
      * the user name probably isn't important from an auth checking point
