@@ -1,0 +1,2 @@
+  *) mod_http2: Fix requests that could hang until the Timeout expired when
+     a response broke off before its end.  [Eric Covener]
