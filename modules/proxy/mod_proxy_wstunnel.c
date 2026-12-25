@@ -22,7 +22,9 @@ module AP_MODULE_DECLARE_DATA proxy_wstunnel_module;
 
 typedef struct {
     unsigned int fallback_to_proxy_http     :1,
-                 fallback_to_proxy_http_set :1;
+                 fallback_to_proxy_http_set :1,
+                 idle_timeout_set           :1,
+                 async_delay_set            :1;
     int mpm_can_poll;
     apr_time_t idle_timeout;
     apr_time_t async_delay;
@@ -60,12 +62,16 @@ static int proxy_wstunnel_pump(ws_baton_t *baton, int async)
 
 static void proxy_wstunnel_finish(ws_baton_t *baton)
 { 
+    conn_rec *c = baton->r->connection;
+
     ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, baton->r, "proxy_wstunnel_finish");
     ap_proxy_release_connection(baton->scheme, baton->backend, baton->r->server);
     ap_finalize_request_protocol(baton->r);
-    ap_lingering_close(baton->r->connection);
-    ap_mpm_resume_suspended(baton->r->connection);
     ap_process_request_after_handler(baton->r); /* don't touch baton or r after here */
+
+    /* The MPM closes the connection, and may have done so when this returns. */
+    c->cs->state = CONN_STATE_LINGER;
+    ap_mpm_resume_suspended(c);
 }
 
 /* If neither socket becomes readable in the specified timeout,
@@ -303,7 +309,10 @@ static int proxy_wstunnel_request(apr_pool_t *p, request_rec *r,
     baton->tunnel = tunnel;
     baton->scheme = scheme;
 
-    if (!dconf->mpm_can_poll) {
+    /* A secondary connection (HTTP/2) is over when the handler returns, so it
+     * can't be suspended.
+     */
+    if (!dconf->mpm_can_poll || c->master) {
         tunnel->timeout = dconf->idle_timeout;
         status = proxy_wstunnel_pump(baton, 0);
     }  
@@ -439,17 +448,20 @@ static int proxy_wstunnel_handler(request_rec *r, proxy_worker *worker,
         goto cleanup;
     }
 
+    /* The connection can't be reused after the tunnel. Once this request is
+     * suspended, it may already be released by another thread.
+     */
+    backend->close = 1;
+
     /* Step Four: Process the Request */
     status = proxy_wstunnel_request(p, r, backend, worker, conf, uri, locurl,
                                   server_portstr, scheme, upgrade);
 
 cleanup:
     /* Do not close the socket */
-    if (backend) {
+    if (backend && status != SUSPENDED) {
         backend->close = 1;
-        if (status != SUSPENDED) { 
-            ap_proxy_release_connection(scheme, backend, r->server);
-        }
+        ap_proxy_release_connection(scheme, backend, r->server);
     }
     return status;
 }
@@ -478,8 +490,12 @@ static void *merge_proxyws_dir_config(apr_pool_t *p, void *vbase, void *vadd)
     new->fallback_to_proxy_http_set = (add->fallback_to_proxy_http_set
                                        || base->fallback_to_proxy_http_set);
     new->mpm_can_poll = add->mpm_can_poll;
-    new->idle_timeout = add->idle_timeout;
-    new->async_delay = add->async_delay;
+    new->idle_timeout = add->idle_timeout_set ? add->idle_timeout
+                                              : base->idle_timeout;
+    new->idle_timeout_set = add->idle_timeout_set || base->idle_timeout_set;
+    new->async_delay = add->async_delay_set ? add->async_delay
+                                            : base->async_delay;
+    new->async_delay_set = add->async_delay_set || base->async_delay_set;
 
     return new;
 }
@@ -489,6 +505,7 @@ static const char * proxyws_set_idle(cmd_parms *cmd, void *conf, const char *val
     proxyws_dir_conf *dconf = conf;
     if (ap_timeout_parameter_parse(val, &(dconf->idle_timeout), "s") != APR_SUCCESS)
         return "ProxyWebsocketIdleTimeout timeout has wrong format";
+    dconf->idle_timeout_set = 1;
     return NULL;
 }
 
@@ -497,6 +514,7 @@ static const char * proxyws_set_asynch_delay(cmd_parms *cmd, void *conf, const c
     proxyws_dir_conf *dconf = conf;
     if (ap_timeout_parameter_parse(val, &(dconf->async_delay), "s") != APR_SUCCESS)
         return "ProxyWebsocketAsyncDelay timeout has wrong format";
+    dconf->async_delay_set = 1;
     return NULL;
 }
 
