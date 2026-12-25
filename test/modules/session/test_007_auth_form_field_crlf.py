@@ -55,7 +55,7 @@ class TestAuthFormFieldCrlf:
         assert r.response["status"] == 302, f"{r.stdout}"
         assert r.response["header"]["location"] == "/index.html"
 
-    @not_backported("gh-1221", "line breaks refused in mod_auth_form fields")
+    @not_backported("gh-1282", "line breaks refused in mod_auth_form fields")
     def test_session_007_02_crlf_location(self, env):
         r = self._login(env, "httpd_username=user&httpd_password=secret"
                              "&httpd_location=/index.html"
@@ -63,7 +63,7 @@ class TestAuthFormFieldCrlf:
         assert "x-injected" not in r.response["header"], f"{r.stdout}"
         assert r.response["status"] == 400, f"{r.stdout}"
 
-    @not_backported("gh-1221", "line breaks refused in mod_auth_form fields")
+    @not_backported("gh-1282", "line breaks refused in mod_auth_form fields")
     def test_session_007_03_crlf_location_no_credentials(self, env):
         # the fields are taken from the form before the credentials are
         # checked, so the redirect is answered without a login
