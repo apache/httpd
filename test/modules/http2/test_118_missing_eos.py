@@ -73,7 +73,8 @@ class TestMissingEos:
     # handler is done. The client must get a RST_STREAM then and must not be
     # left waiting. The slow request on stream 3 keeps the server working on
     # the connection in the meantime.
-    @not_backported("gh-1364", "reset of a stream whose output ends without EOS")
+    @not_backported("gh-1364", "reset of a stream whose output ends without EOS",
+                    backported_in="2.4.73")
     def test_h2_118_01_reset_after_window_update(self, env):
         window = 8192
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
