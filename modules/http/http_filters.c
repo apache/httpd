@@ -836,6 +836,25 @@ static int check_headers_table(apr_table_t *t, struct check_header_ctx *ctx)
     return 1;
 }
 
+struct te_header_ctx {
+    apr_pool_t *p;
+    const char *val;
+};
+
+static int collect_te_header(void *rec, const char *key, const char *value)
+{
+    struct te_header_ctx *ctx = rec;
+
+    (void)key;
+    if (ctx->val) {
+        ctx->val = apr_pstrcat(ctx->p, ctx->val, ", ", value, NULL);
+    }
+    else {
+        ctx->val = value;
+    }
+    return 1;
+}
+
 /**
  * Check headers for HTTP conformance
  * @return 1 if ok, 0 if bad
@@ -845,14 +864,19 @@ static APR_INLINE int check_headers(request_rec *r)
     struct check_header_ctx ctx;
     core_server_config *conf =
             ap_get_core_module_config(r->server->module_config);
-    const char *val;
- 
-    if ((val = apr_table_get(r->headers_out, "Transfer-Encoding"))) {
+    struct te_header_ctx te_ctx;
+
+    te_ctx.p = r->pool;
+    te_ctx.val = NULL;
+    apr_table_do(collect_te_header, &te_ctx, r->headers_out,
+                 "Transfer-Encoding", NULL);
+
+    if (te_ctx.val) {
         if (apr_table_get(r->headers_out, "Content-Length")) {
             apr_table_unset(r->headers_out, "Content-Length");
             r->connection->keepalive = AP_CONN_CLOSE;
         }
-        if (!ap_is_chunked(r->pool, val)) {
+        if (!ap_is_chunked(r->pool, te_ctx.val)) {
             r->connection->keepalive = AP_CONN_CLOSE;
             return 0;
         }
