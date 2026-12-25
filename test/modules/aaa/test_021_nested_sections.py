@@ -10,7 +10,7 @@ from pyhttpd.conf import HttpdConf
 from .env import AAATestEnv
 
 CHANGE = ("gh-1290", "merging of the AuthDigest* directives")
-MERGE = not_backported(*CHANGE)
+MERGE = not_backported(*CHANGE, backported_in="2.4.73")
 
 
 class TestDigestNestedSections:
@@ -118,7 +118,8 @@ class TestDigestNestedSections:
     @pytest.mark.parametrize("path, second", [
         ("/provider/", 200),
         pytest.param("/provider/other", 401,
-                     marks=skip_not_backported(*CHANGE)),
+                     marks=skip_not_backported(*CHANGE,
+                                               backported_in="2.4.73")),
     ])
     def test_digest_183_provider(self, env, path, second):
         assert self.send_twice(env, path) == [200, second]
