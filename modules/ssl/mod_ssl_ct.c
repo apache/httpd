@@ -1711,11 +1711,7 @@ static apr_status_t deserialize_SCTs(apr_pool_t *p,
         }
     }
 
-    if (rv == APR_SUCCESS && avail != 0) {
-        return APR_EINVAL;
-    }
-
-    return APR_SUCCESS;
+    return rv;
 }
 
 /* perform quick sanity check of server SCT(s) during handshake;
@@ -2017,6 +2013,7 @@ static int ocsp_resp_cb(SSL *ssl, void *arg)
     if (!br) {
         ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, c, APLOGNO(03029)
                       "no OCSP basic response");
+        OCSP_RESPONSE_free(rsp); /* UNDOC */
         return 0;
     }
 
@@ -2058,6 +2055,7 @@ static int ocsp_resp_cb(SSL *ssl, void *arg)
         }
     }
 
+    OCSP_BASICRESP_free(br); /* UNDOC */
     OCSP_RESPONSE_free(rsp); /* UNDOC */
 
     return 1;
