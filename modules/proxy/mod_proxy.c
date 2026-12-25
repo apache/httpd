@@ -1322,6 +1322,15 @@ static void proxy_restore_on_final_error(request_rec *r, apr_table_t *orig_err_h
         && !apr_table_get(r->notes, "proxy-error-override")
         && !apr_table_get(r->notes, "proxy-keep-err-headers")) {
         ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
+        /* A Content-Length noted before the attempt does not describe
+         * the error response (or the ErrorDocument's) that follows, and
+         * the core merges err_headers_out into it, duplicating the
+         * length it sets itself: do not restore that one header.  A
+         * scheme handler removing it from err_headers_out (as
+         * mod_proxy_http does) is not enough on its own, since this
+         * restore would put it back.
+         */
+        apr_table_unset(r->err_headers_out, "Content-Length");
     }
 }
 

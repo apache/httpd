@@ -1,0 +1,5 @@
+  *) mod_proxy_http: Fail a backend response whose Content-Length is
+     invalid, or repeated with differing values, with a 502 instead of
+     forwarding them all; replace identical repeats with a single
+     value, and remove a Content-Length from an interim response.
+     [Anish Aggarwal]
