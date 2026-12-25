@@ -87,9 +87,15 @@ static void ap_die_r(int type, request_rec *r, int recursive_error)
     /*
      * if we have already passed the final response down the
      * output filter chain, we cannot generate a second final
-     * response here.
+     * response here. Unless this is just AP_FILTER_ERROR after a
+     * complete response (from ap_die() called by a filter), what the
+     * client got may be cut off and the request body may be unread, so
+     * do not use the connection for another request.
      */
     if (r->final_resp_passed) {
+        if (type != AP_FILTER_ERROR || !r->eos_sent) {
+            r->connection->keepalive = AP_CONN_CLOSE;
+        }
         return;
     }
 
