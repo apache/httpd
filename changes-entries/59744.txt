@@ -1,0 +1,3 @@
+  *) mod_cache_disk: Fix a cached entry losing its headers, and the
+     ability to be revalidated, after being invalidated by a
+     PUT/POST/DELETE request. PR 59744. [Arturo Bernal]
