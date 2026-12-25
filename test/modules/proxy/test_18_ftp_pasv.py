@@ -4,6 +4,7 @@ import socket
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 from .env import TCPFaker
 
@@ -92,6 +93,7 @@ class TestProxyFtpPasv:
         assert r.response["body"] == b"Hello"
 
     # a reply without a space is not parsed, and must not be read past
+    @skip_not_backported("gh-1277", "over-read of a PASV reply without a space")
     @pytest.mark.parametrize("pasv", [
         "227 ({addr})",
         "227 ={addr}",
