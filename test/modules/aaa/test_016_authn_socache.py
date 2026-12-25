@@ -172,6 +172,14 @@ class TestAuthnSocache(_SocacheBase):
             conf.add(_directory(env, name,
                                 _basic_lines(basic_pwfile, cache_lines)))
         # One directory with two password files: OTHER has its own.
+        # Two protection spaces sharing the "server" context, with
+        # different realms and password files.
+        conf.add(_directory(env, "realm1", _basic_lines(
+            basic_pwfile, cached + ['AuthnCacheContext server'],
+            realm="AAA Realm One")))
+        conf.add(_directory(env, "realm2", _basic_lines(
+            basic_pwfile2, cached + ['AuthnCacheContext server'],
+            realm="AAA Realm Two")))
         for name, other_lines in [
             ("files", []),
             ("files-context", ['AuthnCacheContext other-file']),
@@ -375,6 +383,23 @@ class TestAuthnSocache(_SocacheBase):
         AAATestEnv.write_basic_pwfile(basic_pwfile2, {})
         assert self.basic(env, "files-context", user, P1) == 200
         assert self.basic(env, "files-context", user, P2, OTHER) == 200
+
+
+    def test_authn_socache_175_server_context_keeps_realms_apart(
+            self, env, basic_pwfile, basic_pwfile2):
+        """A shared "server" AuthnCacheContext must not let an entry
+        cached for one realm answer for another realm which uses a
+        different password file: the realm is part of the cache key."""
+        user = "user175"
+        AAATestEnv.write_basic_pwfile(basic_pwfile, {user: P1})
+        AAATestEnv.write_basic_pwfile(basic_pwfile2, {user: P2})
+        assert self.basic(env, "realm1", user, P1) == 200
+        # P1 is not this realm's password, cached entry or not.
+        assert self.basic(env, "realm2", user, P1) == 401
+        assert self.basic(env, "realm2", user, P2) == 200
+        # and the first realm's entry is still its own
+        assert self.basic(env, "realm1", user, P1) == 200
+        assert self.basic(env, "realm1", user, P2) == 401
 
 
 class TestAuthnSocacheHtaccess(_SocacheBase):
