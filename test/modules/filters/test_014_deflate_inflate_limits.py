@@ -11,7 +11,8 @@ from pyhttpd.conf import HttpdConf
 # DeflateInflateRatioBurst are merged one by one: a section which sets one of
 # them keeps the other two of the enclosing section.
 
-MERGE = not_backported("gh-1291", "merging of the DeflateInflate* directives")
+MERGE = not_backported("gh-1291", "merging of the DeflateInflate* directives",
+                       backported_in="2.4.73")
 
 # Logged when the filter refuses the body, and then by mod_cgid or mod_cgi.
 LOGNOS = ["AH02648", "AH02649", "AH01270", "AH01225"]
