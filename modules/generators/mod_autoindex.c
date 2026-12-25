@@ -132,8 +132,10 @@ typedef struct autoindex_config_struct {
     int desc_width;
     int desc_adjust;
     int icon_width;
+    int icon_width_set;
     int icon_height;
-    int not_found;
+    int icon_height_set;
+    int not_found;              /* -1 if unset in this section */
     char default_keyid;
     char default_direction;
 
@@ -422,12 +424,14 @@ static const char *add_opts(cmd_parms *cmd, void *d, int argc, char *const argv[
             else {
                 d_cfg->icon_width = 0;
             }
+            d_cfg->icon_width_set = 1;
         }
         else if (!strncasecmp(w, "IconWidth=", 10)) {
             if (action == '-') {
                 return "Cannot combine '-' with IconWidth=n";
             }
             d_cfg->icon_width = atoi(&w[10]);
+            d_cfg->icon_width_set = 1;
         }
         else if (!strcasecmp(w, "IconHeight")) {
             if (action != '-') {
@@ -436,12 +440,14 @@ static const char *add_opts(cmd_parms *cmd, void *d, int argc, char *const argv[
             else {
                 d_cfg->icon_height = 0;
             }
+            d_cfg->icon_height_set = 1;
         }
         else if (!strncasecmp(w, "IconHeight=", 11)) {
             if (action == '-') {
                 return "Cannot combine '-' with IconHeight=n";
             }
             d_cfg->icon_height = atoi(&w[11]);
+            d_cfg->icon_height_set = 1;
         }
         else if (!strcasecmp(w, "NameWidth")) {
             if (action != '-') {
@@ -640,6 +646,7 @@ static void *create_autoindex_config(apr_pool_t *p, char *dummy)
     new->decremented_opts = 0;
     new->default_keyid = '\0';
     new->default_direction = '\0';
+    new->not_found = -1;
 
     return (void *) new;
 }
@@ -661,8 +668,14 @@ static void *merge_autoindex_configs(apr_pool_t *p, void *basev, void *addv)
                                 : base->header;
     new->readme = add->readme ? add->readme
                                 : base->readme;
-    new->icon_height = add->icon_height ? add->icon_height : base->icon_height;
-    new->icon_width = add->icon_width ? add->icon_width : base->icon_width;
+    new->icon_height = add->icon_height_set ? add->icon_height
+                                            : base->icon_height;
+    new->icon_height_set = add->icon_height_set || base->icon_height_set;
+    new->icon_width = add->icon_width_set ? add->icon_width
+                                          : base->icon_width;
+    new->icon_width_set = add->icon_width_set || base->icon_width_set;
+    new->not_found = (add->not_found == -1) ? base->not_found
+                                            : add->not_found;
 
     new->ctype = add->ctype ? add->ctype : base->ctype;
     new->charset = add->charset ? add->charset : base->charset;
@@ -672,47 +685,47 @@ static void *merge_autoindex_configs(apr_pool_t *p, void *basev, void *addv)
     new->desc_list = apr_array_append(p, add->desc_list, base->desc_list);
     new->icon_list = apr_array_append(p, add->icon_list, base->icon_list);
     new->ign_list = add->ign_noinherit ? add->ign_list : apr_array_append(p, add->ign_list, base->ign_list);
-    if (add->opts == NO_OPTIONS) {
+    if (add->opts == OPTION_UNSET) {
         /*
-         * If the current directory explicitly says 'no options' then we also
-         * clear any incremental mods from being inheritable further down.
+         * The only settings here are incremental ones, so we inherit
+         * the options from above and apply them.  An incremental
+         * keyword also cancels the opposite incremental setting
+         * inherited from above, so that e.g. +SuppressSize re-enables
+         * an option an enclosing section removed with -SuppressSize.
          */
-        new->opts = NO_OPTIONS;
-        new->incremented_opts = 0;
-        new->decremented_opts = 0;
+        new->incremented_opts = (base->incremented_opts
+                                 | add->incremented_opts)
+                                & ~add->decremented_opts;
+        new->decremented_opts = (base->decremented_opts
+                                 | add->decremented_opts)
+                                & ~add->incremented_opts;
+        /*
+         * We may have incremental settings, so make sure we don't
+         * inadvertently inherit an IndexOptions None from above.
+         */
+        new->opts = (base->opts & ~NO_OPTIONS);
     }
     else {
         /*
-         * If there were any nonincremental options selected for
-         * this directory, they dominate and we don't inherit *anything.*
-         * Contrariwise, we *do* inherit if the only settings here are
-         * incremental ones.
+         * There are local nonincremental settings, which clear
+         * all inheritance from above.  They *are* the new base
+         * settings, with any incremental keywords which followed
+         * them in this section accumulated on top.
          */
-        if (add->opts == OPTION_UNSET) {
-            new->incremented_opts = (base->incremented_opts
-                                     | add->incremented_opts)
-                                    & ~add->decremented_opts;
-            new->decremented_opts = (base->decremented_opts
-                                     | add->decremented_opts);
-            /*
-             * We may have incremental settings, so make sure we don't
-             * inadvertently inherit an IndexOptions None from above.
-             */
-            new->opts = (base->opts & ~NO_OPTIONS);
-        }
-        else {
-            /*
-             * There are local nonincremental settings, which clear
-             * all inheritance from above.  They *are* the new base settings.
-             */
-            new->opts = add->opts;
-        }
-        /*
-         * We're guaranteed that there'll be no overlap between
-         * the add-options and the remove-options.
-         */
-        new->opts |= new->incremented_opts;
-        new->opts &= ~new->decremented_opts;
+        new->incremented_opts = add->incremented_opts;
+        new->decremented_opts = add->decremented_opts;
+        new->opts = (add->opts & ~NO_OPTIONS);
+    }
+    /*
+     * We're guaranteed that there'll be no overlap between
+     * the add-options and the remove-options.
+     */
+    new->opts |= new->incremented_opts;
+    new->opts &= ~new->decremented_opts;
+    if (new->opts == 0 && add->opts == NO_OPTIONS
+        && add->incremented_opts == 0) {
+        /* An explicit 'IndexOptions None' with nothing added back. */
+        new->opts = NO_OPTIONS;
     }
     /*
      * Inherit the NameWidth settings if there aren't any specific to
@@ -2344,7 +2357,7 @@ static int handle_autoindex(request_rec *r)
                       "Options directive",
                        r->filename,
                        index_names ? index_names : "none");
-        return d->not_found ? HTTP_NOT_FOUND : HTTP_FORBIDDEN;
+        return (d->not_found > 0) ? HTTP_NOT_FOUND : HTTP_FORBIDDEN;
     }
 }
 
