@@ -332,6 +332,9 @@ class TestAutov2:
         domain_a = f"a{self.test_domain}"
         domain_b = f"b{self.test_domain}"
         conf = MDConf(env, admin=f"admin@{domain_a}", proxy=True)
+        # One thread renews both domains, so with a short delay the retry for
+        # A is overdue when B completes and runs during the checks below.
+        conf.add("MDRetryDelay 30s")
         conf.start_md([domain_a])
         conf.add(f"    MDHttpProxy http://localhost:1")
         conf.end_md()
