@@ -1276,6 +1276,25 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
         }
 
         if (!ctx->final_status && bcontent) {
+            /* The content may be followed by an ERROR in the same brigade,
+             * e.g. when a filter held it back until then. Nothing has been
+             * passed on yet, so ap_die() below can still send a proper error
+             * response in place of all this. Do not generate the RESPONSE
+             * then: it would get discarded, and the error response would
+             * not get one of its own.
+             */
+            for (e = bcontent;
+                 e != APR_BRIGADE_SENTINEL(b) && !AP_BUCKET_IS_EOC(e);
+                 e = APR_BUCKET_NEXT(e))
+            {
+                if (AP_BUCKET_IS_ERROR(e)) {
+                    bcontent = NULL;
+                    break;
+                }
+            }
+        }
+
+        if (!ctx->final_status && bcontent) {
             ap_log_rerror(APLOG_MARK, APLOG_TRACE3, 0, r,
                           "ap_http_header_filter prep response status %d",
                           r->status);

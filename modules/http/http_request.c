@@ -74,10 +74,27 @@ static void update_r_in_filters(ap_filter_t *f,
     }
 }
 
+/* Find the request that passed on the final response, if any did, among r and
+ * the ones linked to it by internal redirects: the response may be the one of
+ * an ErrorDocument, or be sent on behalf of the original request when that
+ * ErrorDocument fails.
+ */
+static request_rec *find_final_resp(request_rec *r)
+{
+    while (r->prev) {
+        r = r->prev;
+    }
+    while (r && !r->final_resp_passed) {
+        r = r->next;
+    }
+    return r;
+}
+
 static void ap_die_r(int type, request_rec *r, int recursive_error)
 {
     char *custom_response;
     request_rec *r_1st_err = r;
+    request_rec *r_final;
 
     if (type == OK || type == DONE) {
         ap_finalize_request_protocol(r);
@@ -92,8 +109,9 @@ static void ap_die_r(int type, request_rec *r, int recursive_error)
      * client got may be cut off and the request body may be unread, so
      * do not use the connection for another request.
      */
-    if (r->final_resp_passed) {
-        if (type != AP_FILTER_ERROR || !r->eos_sent) {
+    r_final = find_final_resp(r);
+    if (r_final) {
+        if (type != AP_FILTER_ERROR || !r_final->eos_sent) {
             r->connection->keepalive = AP_CONN_CLOSE;
         }
         return;
