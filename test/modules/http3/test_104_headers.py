@@ -64,3 +64,35 @@ class TestRequestLine:
         assert env.curl_get(url, options=["--http1.1"]).response["status"] == 414
         r = env.h3_client().get(path)
         assert r.status == 414, f"{r}"
+
+
+class TestRequestLineChecks:
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def _class_scope(cls, env):
+        conf = H3Conf(env)
+        conf.add("HttpProtocolOptions RegisteredMethods")
+        conf.add_h3_vhost().install()
+        assert env.apache_restart() == 0
+
+    def test_h3_104_20_unregistered_method(self, env):
+        url = f"https://{env.h3_domain}:{env.https_port}/cgi/env.py"
+        r = env.curl_get(url, options=["--http1.1", "-X", "WOW"])
+        assert r.response["status"] == 501
+        r1, r2 = env.h3_client().requests([dict(method="WOW", path="/cgi/env.py"),
+                                           dict(path="/cgi/env.py")],
+                                          sequential=True)
+        assert r1.status == 501, f"{r1}"
+        assert r2.status == 200, f"{r2}"
+
+    def test_h3_104_21_fragment(self, env):
+        url = f"https://{env.h3_domain}:{env.https_port}/"
+        r = env.curl_get(url, options=["--http1.1", "--request-target",
+                                       "/index.html#x"])
+        assert r.response["status"] == 400
+        r1, r2 = env.h3_client().requests([dict(path="/index.html#x"),
+                                           dict(path="/index.html")],
+                                          sequential=True)
+        assert r1.status == 400, f"{r1}"
+        assert r2.status == 200, f"{r2}"

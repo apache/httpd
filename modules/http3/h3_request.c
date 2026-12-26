@@ -304,16 +304,20 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     r->log = c->log ? c->log : &s->log;
     r->request_time = apr_time_now();
     r->connection->keepalive = AP_CONN_KEEPALIVE;
-    r->protocol = "HTTP/3.0";
-    r->proto_num = HTTP_VERSION(3, 0);
-    r->method = apr_pstrdup(r->pool, h3s->method ? h3s->method : "GET");
-    r->method_number = ap_method_number_of(r->method);
-    r->header_only = (r->method_number == M_GET && r->method[0] == 'H');
     h3s->r = r;
 
-    /* CONNECT has no :path; its target is the authority, as in HTTP/1.1. */
-    ap_parse_uri(r, h3s->path ? h3s->path : h3s->authority ? h3s->authority : "");
-    r->the_request = apr_pstrcat(r->pool, r->method, " ", r->unparsed_uri, " ", r->protocol, NULL);
+    /* Check the request line against HttpProtocolOptions, like HTTP/1.1 and
+     * HTTP/2 do; on failure r->status holds the error.
+     * CONNECT has no :path; its target is the authority, as in HTTP/1.1.
+     */
+    const char* method = apr_pstrdup(r->pool, h3s->method ? h3s->method : "GET");
+    const char* target = h3s->path ? h3s->path : h3s->authority ? h3s->authority : "";
+#if H3_DEVEL
+    ap_assign_request_line(r, method, target, "HTTP/3.0");
+#else
+    r->the_request = apr_pstrcat(r->pool, method, " ", target, " HTTP/3.0", NULL);
+    ap_parse_request_line(r);
+#endif
     if (s->limit_req_line > 0 && strlen(r->the_request) > (apr_size_t)s->limit_req_line)
     {
         ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO(00565)
@@ -337,7 +341,6 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     {
         apr_table_setn(r->headers_in, "Content-Length", apr_psprintf(r->pool, "%" APR_SIZE_T_FMT, h3s->request_body_len));
 
-        const char* method = h3s->method ? h3s->method : "?";
         const char* overflow = h3s->request_body_overflow ? " (overflow)" : "";
         ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "h3 stream %" APR_INT64_T_FMT " %s body=%" APR_SIZE_T_FMT "%s", (apr_int64_t)h3s->stream_id, method, h3s->request_body_len, overflow);
     }
@@ -362,10 +365,13 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     ap_add_output_filter_handle(h3_proto_out_filter_handle, h3ctx, r, r->connection);
 
     /* Validate the request and select the vhost like HTTP/1.1 and HTTP/2 do
-     * (StrictHostCheck, a missing Host, Expect); on failure r->status holds
-     * the error.
+     * (StrictHostCheck, a missing Host, Expect), unless the request line was
+     * rejected; on failure r->status holds the error.
      */
-    ap_check_request_header(r);
+    if (r->status == HTTP_OK)
+    {
+        ap_check_request_header(r);
+    }
     r->per_dir_config = r->server->lookup_defaults;
 
     /* H3_NET_OUT sets the EOR aside here, so r outlives ap_process_request(). */
