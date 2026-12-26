@@ -835,15 +835,15 @@ proxy_ftp_command(const char *cmd, request_rec *r, conn_rec *ftp_ctrl,
             if ((crlf = strchr(message, '\r')) != NULL ||
                 (crlf = strchr(message, '\n')) != NULL)
                 *crlf = '\0';
-            if (strncmp(message,"PASS ", 5) == 0)
-                strcpy(&message[5], "****");
+            if (strncmp(message, "PASS ", 5) == 0)
+                apr_cpystrn(&message[5], "****", sizeof(message) - 5);
             ap_log_rerror(APLOG_MARK, APLOG_TRACE2, 0, r, ">%s", message);
         }
     }
 
     rc = ftp_getrc_msg(ftp_ctrl, bb, message, sizeof(message));
     if (rc == -1 || rc == 421)
-        strcpy(message,"<unable to read result>");
+        apr_cpystrn(message, "<unable to read result>", sizeof(message));
     if ((crlf = strchr(message, '\r')) != NULL ||
         (crlf = strchr(message, '\n')) != NULL)
         *crlf = '\0';

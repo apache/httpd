@@ -37,6 +37,36 @@ if test -v TEST_LOGNO; then
     fi
 fi
 
+# Fail if unbounded C string functions (strcpy/strcat/sprintf/vsprintf)
+# are introduced in cross-platform server/, modules/, or support/ code.
+if test -v TEST_UNSAFE_STR; then
+    find server modules support \( -name '*.c' -o -name '*.h' \) -print0 | \
+    xargs -0 perl -e '
+        use strict;
+        use warnings;
+        my $found = 0;
+        for my $file (@ARGV) {
+            next if $file =~ m{(?:^|/)(?:win32|winnt|netware)/};
+            open my $fh, "<", $file or die "open $file: $!";
+            local $/;
+            my $src = <$fh>;
+            close $fh;
+            # Strip string/char literals and C/C++ comments while preserving line numbers
+            $src =~ s{"(?:\\.|[^"\\\n])*"|\x27(?:\\.|[^\x27\\\n])*\x27|/\*.*?\*/|//[^\n]*}{ (my $c = $&) =~ tr/\n//cd; $c }sge;
+            my $lineno = 0;
+            for my $line (split /\n/, $src) {
+                $lineno++;
+                if ($line =~ /\b(strcpy|strcat|sprintf|vsprintf)\s*\(/) {
+                    print STDERR "$file:$lineno: banned unsafe string call $1(): $line\n";
+                    $found = 1;
+                }
+            }
+        }
+        exit($found ? 1 : 0);
+    '
+    exit $?
+fi
+
 ### Installed apr/apr-util don't include the *.m4 files but the
 ### Debian packages helpfully install them, so use the system APR to buildconf
 ./buildconf --with-apr=/usr/bin/apr-1-config ${BUILDCONFIG}

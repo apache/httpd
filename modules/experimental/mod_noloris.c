@@ -41,6 +41,7 @@
 #include "mpm_common.h"
 #include "ap_mpm.h"
 #include "apr_hash.h"
+#include "apr_strings.h"
 #include "scoreboard.h"
 
 module AP_MODULE_DECLARE_DATA noloris_module;
@@ -149,7 +150,7 @@ static int noloris_monitor(apr_pool_t *pool, server_rec *s)
                 ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, APLOGNO(02060)
                        "noloris: banning %s with %d connections in READ state",
                        ip, *n);
-                strcpy(shm_rec, ip);
+                apr_cpystrn(shm_rec, ip, ADDR_MAX_SIZE);
                 shm_rec += ADDR_MAX_SIZE;
             }
         }

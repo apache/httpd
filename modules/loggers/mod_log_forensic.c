@@ -204,15 +204,19 @@ static int log_before(request_rec *r)
 
     apr_table_do(count_headers, &h, r->headers_in, NULL);
 
-    h.count += 1+strlen(id)+1+count_string(r->the_request)+1+1;
-    h.log = apr_palloc(r->pool, h.count);
-    h.pos = h.log;
-    h.end = h.log+h.count;
+    {
+        apr_size_t id_len = strlen(id);
 
-    *h.pos++ = '+';
-    strcpy(h.pos, id);
-    h.pos += strlen(h.pos);
-    *h.pos++ = '|';
+        h.count += 1 + id_len + 1 + count_string(r->the_request) + 1 + 1;
+        h.log = apr_palloc(r->pool, h.count);
+        h.pos = h.log;
+        h.end = h.log + h.count;
+
+        *h.pos++ = '+';
+        memcpy(h.pos, id, id_len);
+        h.pos += id_len;
+        *h.pos++ = '|';
+    }
     h.pos = log_escape(h.pos, h.end, r->the_request);
 
     apr_table_do(log_headers, &h, r->headers_in, NULL);

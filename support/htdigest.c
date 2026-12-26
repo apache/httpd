@@ -267,7 +267,7 @@ int main(int argc, const char * const argv[])
             putline(tfp, line);
             continue;
         }
-        strcpy(l, line);
+        apr_cpystrn(l, line, sizeof(l));
         if (getword(w, l, ':') || getword(x, l, ':')) {
             apr_file_printf(errfile, "The following line contains a string longer than the "
                                      "allowed maximum size (%i): %s\n", MAX_STRING_LEN - 1, line);

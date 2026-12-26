@@ -938,7 +938,7 @@ static size_t subst_str(link_ctx *ctx, int start, int end, const char *ns)
     p = apr_palloc(ctx->pool, plen);
     memcpy(p, ctx->s, start);
     memcpy(p + start, ns, nlen);
-    strcpy(p + start + nlen, ctx->s + end);
+    memcpy(p + start + nlen, ctx->s + end, (size_t)(ctx->slen - end) + 1);
     ctx->s = p;
     ctx->slen = plen - 1;   /* (int)strlen(p) */
     if (ctx->i >= end) {

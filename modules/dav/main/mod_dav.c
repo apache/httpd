@@ -2098,18 +2098,22 @@ static int dav_method_options(request_rec *r)
         text_size += strlen(elts[i].key) + 1;
     }
 
-    s = allow = apr_palloc(r->pool, text_size);
+    s = allow = apr_palloc(r->pool, text_size > 0 ? text_size : 1);
 
     for (i = 0; i < arr->nelts; ++i) {
+        apr_size_t key_len;
+
         if (elts[i].key == NULL)
             continue;
 
         if (s != allow)
             *s++ = ',';
 
-        strcpy(s, elts[i].key);
-        s += strlen(s);
+        key_len = strlen(elts[i].key);
+        memcpy(s, elts[i].key, key_len);
+        s += key_len;
     }
+    *s = '\0';
 
     apr_table_setn(r->headers_out, "Allow", allow);
 

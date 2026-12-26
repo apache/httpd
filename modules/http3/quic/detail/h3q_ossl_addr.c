@@ -33,9 +33,12 @@
 
 static void h3q_hex(char* out, const unsigned char* data, size_t len)
 {
+    static const char hex[] = "0123456789abcdef";
     size_t i;
-    for (i = 0; i < len; i++)
-        sprintf(out + i * 2, "%02x", data[i]);
+    for (i = 0; i < len; i++) {
+        out[i * 2] = hex[data[i] >> 4];
+        out[i * 2 + 1] = hex[data[i] & 0x0f];
+    }
     out[len * 2] = '\0';
 }
 
