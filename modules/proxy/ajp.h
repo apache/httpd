@@ -255,15 +255,6 @@ apr_status_t ajp_msg_append_bytes(ajp_msg_t *msg, const apr_byte_t *value,
                                   apr_size_t valuelen);
 
 /**
- * Get a 32bits unsigned value from AJP Message
- *
- * @param msg       AJP Message to get value from
- * @param rvalue    Pointer where value will be returned
- * @return          APR_SUCCESS or error
- */
-apr_status_t ajp_msg_get_uint32(ajp_msg_t *msg, apr_uint32_t *rvalue);
-
-/**
  * Get a 16bits unsigned value from AJP Message
  *
  * @param msg       AJP Message to get value from
@@ -310,17 +301,6 @@ apr_status_t ajp_msg_peek_uint8(ajp_msg_t *msg, apr_byte_t *rvalue);
  */
 apr_status_t ajp_msg_get_string(ajp_msg_t *msg, const char **rvalue);
 
-
-/**
- * Get a Byte array from AJP Message
- *
- * @param msg        AJP Message to get value from
- * @param rvalue     Pointer where value will be returned
- * @param rvalue_len Pointer where Byte array len will be returned
- * @return           APR_SUCCESS or error
- */
-apr_status_t ajp_msg_get_bytes(ajp_msg_t *msg, apr_byte_t **rvalue,
-                               apr_size_t *rvalue_len);
 
 /**
  * Create an AJP Message from pool

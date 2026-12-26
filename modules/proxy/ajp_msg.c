@@ -385,31 +385,6 @@ apr_status_t ajp_msg_append_bytes(ajp_msg_t *msg, const apr_byte_t *value,
 }
 
 /**
- * Get a 32bits unsigned value from AJP Message
- *
- * @param msg       AJP Message to get value from
- * @param rvalue    Pointer where value will be returned
- * @return          APR_SUCCESS or error
- */
-apr_status_t ajp_msg_get_uint32(ajp_msg_t *msg, apr_uint32_t *rvalue)
-{
-    apr_uint32_t value;
-
-    if ((msg->pos + 3) >= msg->len) {
-        return ajp_log_overflow(msg, "ajp_msg_get_uint32");
-    }
-
-    value  = ((msg->buf[(msg->pos++)] & 0xFF) << 24);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 16);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 8);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF));
-
-    *rvalue = value;
-    return APR_SUCCESS;
-}
-
-
-/**
  * Get a 16bits unsigned value from AJP Message
  *
  * @param msg       AJP Message to get value from
@@ -520,37 +495,6 @@ apr_status_t ajp_msg_get_string(ajp_msg_t *msg, const char **rvalue)
     msg->pos++;                   /* a String in AJP is NULL terminated */
 
     *rvalue = (const char *)(msg->buf + start);
-    return APR_SUCCESS;
-}
-
-
-/**
- * Get a Byte array from AJP Message
- *
- * @param msg       AJP Message to get value from
- * @param rvalue    Pointer where value will be returned
- * @param rvalueLen Pointer where Byte array len will be returned
- * @return          APR_SUCCESS or error
- */
-apr_status_t ajp_msg_get_bytes(ajp_msg_t *msg, apr_byte_t **rvalue,
-                               apr_size_t *rvalue_len)
-{
-    apr_uint16_t size;
-    apr_size_t   start;
-    apr_status_t status;
-
-    status = ajp_msg_get_uint16(msg, &size);
-    /* save the current position */
-    start = msg->pos;
-
-    if ((status != APR_SUCCESS) || (size + start > msg->max_size)) {
-        return ajp_log_overflow(msg, "ajp_msg_get_bytes");
-    }
-    msg->pos += (apr_size_t)size;   /* only bytes, no trailer */
-
-    *rvalue     = msg->buf + start;
-    *rvalue_len = size;
-
     return APR_SUCCESS;
 }
 
