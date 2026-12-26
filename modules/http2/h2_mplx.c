@@ -1191,6 +1191,18 @@ apr_status_t h2_mplx_c1_client_rst(h2_mplx *m, int stream_id, h2_stream *stream)
     int registered;
 
     H2_MPLX_ENTER_ALWAYS(m);
+    if (stream && stream->client_rst_evaluated) {
+        /* nghttp2 reports a single client RST_STREAM to us twice: once
+         * as the frame arrives, and again when it then closes the
+         * stream because of it. Judging its effect on our mood here a
+         * second time would double the penalty, and always find the
+         * stream "bad" regardless of reset_is_acceptable()'s checks,
+         * since h2_stream_rst() has set stream->rst_error by now, which
+         * that function takes as reason enough on its own. Only the
+         * first call's judgement, made before rst_error was set, counts.
+         */
+        goto cleanup;
+    }
     registered = (h2_ihash_get(m->streams, stream_id) != NULL);
     if (!stream) {
       /* a RST might arrive so late, we have already forgotten
@@ -1204,6 +1216,7 @@ apr_status_t h2_mplx_c1_client_rst(h2_mplx *m, int stream_id, h2_stream *stream)
        * which the session knows. Very early and annoying. */
       ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, m->c1,
                     H2_STRM_MSG(stream, "very early RST, drop"));
+      stream->client_rst_evaluated = 1;
       h2_stream_set_monitor(stream, NULL);
       h2_stream_rst(stream, H2_ERR_STREAM_CLOSED);
       /* Clear nghttp2 user_data so on_stream_close_cb cannot retrieve
@@ -1214,9 +1227,13 @@ apr_status_t h2_mplx_c1_client_rst(h2_mplx *m, int stream_id, h2_stream *stream)
       m_stream_cleanup(m, stream);
       m_be_annoyed(m);
     }
-    else if (!reset_is_acceptable(stream)) {
-        m_be_annoyed(m);
+    else {
+      stream->client_rst_evaluated = 1;
+      if (!reset_is_acceptable(stream)) {
+          m_be_annoyed(m);
+      }
     }
+cleanup:
     H2_MPLX_LEAVE(m);
     return status;
 }
