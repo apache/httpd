@@ -120,7 +120,8 @@ class ProxyTestSetup(HttpdTestSetup):
                                    "proxy_scgi", "proxy_ajp",
                                    "proxy_uwsgi", "proxy_fcgi", "info",
                                    "proxy_express", "include",
-                                   "authnz_fcgi", "lbmethod_bybusyness"])
+                                   "authnz_fcgi", "lbmethod_bybusyness",
+                                   "buffer"])
 
 
 class ProxyTestEnv(HttpdTestEnv):
