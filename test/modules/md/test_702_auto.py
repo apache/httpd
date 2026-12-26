@@ -666,39 +666,22 @@ class TestAutov2:
         domain = self.test_domain
         domains = [domain, "www." + domain]
         #
-        # generate 1 MD and 1 vhost
+        # generate 1 MD and 1 vhost. The protocols are checked when the server
+        # starts, no renewal is needed, and one would delay the next stop.
         conf = MDConf(env, admin="admin@" + domain)
         conf.add("LogLevel core:debug")
-        conf.add_drive_mode("auto")
+        conf.add_drive_mode("manual")
         conf.add("MDCAChallenges tls-alpn-01")
         conf.add_md(domains)
         conf.add_vhost(domains)
         conf.install()
         #
-        # restart (-> drive), check that MD job shows errors 
-        # and that missing proto is detected
+        # restart, check that missing proto is detected
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md(domains)
         # check that acme-tls/1 is available for none of the domains
         stat = env.get_md_status(domain)
         assert stat["proto"]["acme-tls/1"] == []
-        MDConf(env).install()
-        if not env.httpd_is_at_least("2.5.0"):
-            # On 2.4.x, mod_watchdog does not stop its threads before a
-            # child exits, so the renewal can still be signing when
-            # OpenSSL's atexit handler has run, failing with APR_ENOTIMPL.
-            # Logged by the exiting child after the restart, so possibly
-            # after this test: ignore it from here on.
-            env.httpd_error_log.add_ignored_matches([
-                r'.*\(70023\)[^:]*: (signing|jwk signed message)$',
-                r'.*\(70023\)[^:]*: md\[test-md-702-041-[^]]*\]$',
-            ])
-        assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
-        env.httpd_error_log.ignore_recent(matches=[
-            r'.*None of offered challenge types for domain.*',
-        ], lognos=[
-            "AH10056"  # challenges not available
-        ])
 
     # test case: 2.4.40 mod_ssl stumbles over a SSLCertificateChainFile when installing
     # a fallback certificate
