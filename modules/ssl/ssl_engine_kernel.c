@@ -979,6 +979,22 @@ static int ssl_hook_Access_classic(request_rec *r, SSLSrvConfigRec *sc, SSLDirCo
             const char *reneg_support;
             request_rec *id = r->main ? r->main : r;
 
+#if defined(BIO_get_ktls_send) && !defined(OPENSSL_NO_KTLS)
+            /* With kernel TLS transmit offload the keys live in the
+             * kernel, which cannot switch to the keys of a new handshake;
+             * OpenSSL would abort the connection half way.  Fail cleanly
+             * instead (TLS 1.3 post-handshake auth is not affected). */
+            if (BIO_get_ktls_send(SSL_get_wbio(ssl))) {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
+                              APLOGNO() "TLS renegotiation required by the per-directory "
+                              "configuration is not possible on a connection "
+                              "using kernel TLS (kTLS); use TLS 1.3, or move "
+                              "the SSL settings to the virtual host level");
+                r->connection->keepalive = AP_CONN_CLOSE;
+                return HTTP_FORBIDDEN;
+            }
+#endif
+
             /* Additional mitigation for CVE-2009-3555: At this point,
              * before renegotiating, an (entire) request has been read
              * from the connection.  An attacker may have sent further
