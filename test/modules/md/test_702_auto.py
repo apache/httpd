@@ -640,7 +640,8 @@ class TestAutov2:
         #
         # generate 1 MD and 1 vhost
         conf = MDConf(env, admin="admin@" + domain)
-        conf.add("LogLevel core:debug")
+        # md:debug shows what a renewal that delays a stop (AH00045) is doing
+        conf.add("LogLevel core:debug md:debug")
         conf.add("Protocols http/1.1 acme-tls/1")
         conf.add_drive_mode("auto")
         conf.add("MDCAChallenges tls-alpn-01")
@@ -666,8 +667,8 @@ class TestAutov2:
         domain = self.test_domain
         domains = [domain, "www." + domain]
         #
-        # generate 1 MD and 1 vhost. The protocols are checked when the server
-        # starts, no renewal is needed, and one would delay the next stop.
+        # generate 1 MD and 1 vhost
+        # No renewal needed: this only checks the protocols found at startup.
         conf = MDConf(env, admin="admin@" + domain)
         conf.add("LogLevel core:debug")
         conf.add_drive_mode("manual")
