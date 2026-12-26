@@ -1,0 +1,3 @@
+  *) mod_autht_jwt, mod_auth_form: Compare the JWT signature and the
+     site-passphrase cookie hash in constant time, as mod_auth_digest
+     and mod_session_crypto already do for their secrets.
