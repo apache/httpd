@@ -94,8 +94,8 @@ The CI scripts use the following environment variables:
   job, since the runner's curl has no HTTP/3.
 
 * TEST_MD - set together with TEST_PYTEST; installs pebble first so
-  that modules/md runs instead of skipping.  See the
-  "Python pytest test suites" job in .github/workflows/linux.yml.
+  that modules/md runs instead of skipping.  See the OpenSSL
+  version jobs in .github/workflows/linux.yml.
 
 * TEST_APR_TARBALL - if set, APR/APR-util source is fetched as a
   release tarball from archive.apache.org rather than cloned from git.

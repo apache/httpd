@@ -33,7 +33,8 @@ struct md_srv_conf_t;
 struct md_pkey_spec_t;
 
 #define MD_PKEY_RSA_BITS_MIN       2048
-#define MD_PKEY_RSA_BITS_DEF       2048
+#define MD_PKEY_RSA_BITS_DEF       3072
+#define MD_PKEY_EC_CURVE_DEF       "secp384r1"
 
 /* Minimum age for the HSTS header (RFC 6797), considered appropriate by Mozilla Security */
 #define MD_HSTS_HEADER             "Strict-Transport-Security"
