@@ -1,0 +1,5 @@
+  *) mod_ext_filter: Fix unbounded memory growth, leading to an OOM kill,
+     when an ExtFilterDefine output filter processes a large response
+     body; the filtered output is now streamed to the client as it is
+     produced instead of being buffered in full. PR 69589
+     [Arturo Bernal]
