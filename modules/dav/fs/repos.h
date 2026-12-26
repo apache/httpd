@@ -60,6 +60,8 @@ const char *dav_fs_fname(const dav_resource *resource);
 /* return the size for a resource, -1 if unknown */
 apr_off_t dav_fs_size(const dav_resource *resource);
 
+/* let the write streams of a resource fail after this number of bytes */
+void dav_fs_set_write_limit(dav_resource *resource, apr_off_t limit);
 
 /* return the directory and filename for a resource */
 dav_error * dav_fs_dir_file_name(const dav_resource *resource,
