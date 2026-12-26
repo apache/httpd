@@ -170,7 +170,8 @@ class H3Client:
 
     def __init__(self, env, domain: str = None, port: int = None,
                  server_name: str = None, client_cert=None,
-                 session_ticket=None, timeout: float = 10):
+                 session_ticket=None, timeout: float = 10,
+                 alpn: Optional[List[str]] = H3_ALPN):
         self.env = env
         self.domain = domain or env.h3_domain
         self.port = port or env.https_port
@@ -178,10 +179,11 @@ class H3Client:
         self.client_cert = client_cert
         self.session_ticket = session_ticket
         self.timeout = timeout
+        self.alpn = alpn
         self.received_tickets = []
 
     def _config(self) -> QuicConfiguration:
-        cfg = QuicConfiguration(is_client=True, alpn_protocols=H3_ALPN,
+        cfg = QuicConfiguration(is_client=True, alpn_protocols=self.alpn,
                                 server_name=self.server_name,
                                 session_ticket=self.session_ticket)
         cfg.load_verify_locations(self.env.ca.cert_file)

@@ -55,6 +55,22 @@ void h3q_tls_error(char* err, size_t errlen, const char* fmt, ...)
     ERR_clear_error();
 }
 
+/* RFC 9001 8.1: a connection without a negotiated application protocol has to
+ * be closed. The ALPN callback is not called for a client that sends no ALPN. */
+static int h3q_tls_client_hello_cb(SSL* ssl, int* alert, void* arg)
+{
+    const unsigned char* ext = NULL;
+    size_t len = 0;
+    (void)arg;
+
+    if (SSL_client_hello_get0_ext(ssl, TLSEXT_TYPE_application_layer_protocol_negotiation, &ext, &len) != 1)
+    {
+        *alert = SSL_AD_NO_APPLICATION_PROTOCOL;
+        return SSL_CLIENT_HELLO_ERROR;
+    }
+    return SSL_CLIENT_HELLO_SUCCESS;
+}
+
 static int h3q_tls_alpn_select_cb(SSL* ssl, const unsigned char** out, unsigned char* outlen, const unsigned char* in, unsigned int inlen, void* arg)
 {
     static const unsigned char h3[] = "\x02h3";
@@ -65,7 +81,7 @@ static int h3q_tls_alpn_select_cb(SSL* ssl, const unsigned char** out, unsigned 
     {
         return SSL_TLSEXT_ERR_OK;
     }
-    return SSL_TLSEXT_ERR_NOACK;
+    return SSL_TLSEXT_ERR_ALERT_FATAL;
 }
 
 static void h3q_tls_keylog_cb(const SSL* ssl, const char* line)
@@ -138,6 +154,7 @@ SSL_CTX* h3q_tls_ctx_create(const char* const* cert_files, size_t ncerts, const 
         SSL_CTX_set_num_tickets(ssl_ctx, 0);
     }
 
+    SSL_CTX_set_client_hello_cb(ssl_ctx, h3q_tls_client_hello_cb, NULL);
     SSL_CTX_set_alpn_select_cb(ssl_ctx, h3q_tls_alpn_select_cb, NULL);
     if (getenv("SSLKEYLOGFILE"))
     {
