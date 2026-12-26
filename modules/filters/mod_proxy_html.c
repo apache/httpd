@@ -989,6 +989,7 @@ static void fixup_rules(saxctxt *ctx)
             if (err) {
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01421)
                               "Error evaluating expr: %s", err);
+                continue;
             }
             if (ok == 0) {
                 continue;  /* condition is unsatisfied */
