@@ -393,7 +393,8 @@ class TestAutov2:
         assert env.await_completion([domain], must_renew=True)
         stat = env.get_certificate_status(domain)
         assert creds.certificate.serial_number != int(stat['rsa']['serial'], 16)
-        env.httpd_error_log.clear_log()
+        # skip what was logged so far, but keep it for looking into failures
+        env.httpd_error_log.start_at(env.httpd_error_log.current_pos())
 
     # test case: drive with an unsupported challenge due to port availability 
     def test_md_702_010(self, env):

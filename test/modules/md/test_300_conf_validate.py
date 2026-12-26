@@ -566,6 +566,8 @@ class TestConf:
         )
         # It works, if we only match on ServerNames
         conf.add("MDMatchNames servernames")
+        # show what a renewal that delays the stop below (AH00045) is doing
+        conf.add("LogLevel md:debug")
         conf.install()
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         time.sleep(2)
