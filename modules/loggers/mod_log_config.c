@@ -151,6 +151,7 @@
 #include "apr_hash.h"
 #include "apr_optional.h"
 #include "apr_anylock.h"
+#include "apr_global_mutex.h"
 
 #define APR_WANT_STRFUNC
 #include "apr_want.h"
@@ -164,6 +165,7 @@
 #include "http_protocol.h"
 #include "http_ssl.h"
 #include "util_time.h"
+#include "util_mutex.h"
 #include "ap_mpm.h"
 #include "ap_provider.h"
 
@@ -205,6 +207,16 @@ static ap_log_writer *log_writer = ap_default_log_writer;
 static ap_log_writer_init *log_writer_init = ap_default_log_writer_init;
 static int buffered_logs = 0; /* default unbuffered */
 static apr_array_header_t *all_buffered_logs = NULL;
+
+/* Serializes writes to a piped CustomLog: a write() to a pipe is only
+ * guaranteed atomic up to PIPE_BUF, so concurrent writers (prefork
+ * children inherit the same pipe fd) can interleave a longer line with
+ * another's (PR 54339). One mutex instance per configured pipe; all of
+ * them are tracked here so child_init can re-initialize them post-fork.
+ */
+static const char * const pipelog_mutex_type = "pipelog";
+static int pipelog_mutex_count = 0;
+static apr_array_header_t *all_pipelog_mutexes = NULL;
 
 /* POSIX.1 defines PIPE_BUF as the maximum number of bytes that is
  * guaranteed to be atomic when writing a pipe.  And PIPE_BUF >= 512
@@ -321,6 +333,11 @@ enum default_log_writer_type {
 typedef struct {
     enum default_log_writer_type type;
     void *log_writer;
+    /* Non-NULL only for a piped target; see pipelog_mutex_type above. */
+    apr_global_mutex_t *mutex;
+    /* Whether a lock failure on this writer has already been warned
+     * about, to avoid spamming the error log on every request. */
+    int lock_warned;
 } default_log_writer;
 
 static char *pfmt(apr_pool_t *p, int i)
@@ -1587,6 +1604,10 @@ static int init_config_log(apr_pool_t *pc, apr_pool_t *p, apr_pool_t *pt, server
         all_buffered_logs = apr_array_make(p, 5, sizeof(buffered_log *));
     }
 
+    /* Track the mutex of every piped log opened below, so init_child()
+     * can re-initialize each of them in the forked child. */
+    all_pipelog_mutexes = apr_array_make(p, 5, sizeof(apr_global_mutex_t *));
+
     /* Next, do "physical" server, which gets default log fd and format
      * for the virtual servers, if they don't override...
      */
@@ -1604,12 +1625,25 @@ static int init_config_log(apr_pool_t *pc, apr_pool_t *p, apr_pool_t *pt, server
 static void init_child(apr_pool_t *p, server_rec *s)
 {
     int mpm_threads;
+    int i;
+    apr_global_mutex_t **mutexes;
 
     ap_mpm_query(AP_MPMQ_MAX_THREADS, &mpm_threads);
 
+    mutexes = (apr_global_mutex_t **)all_pipelog_mutexes->elts;
+    for (i = 0; i < all_pipelog_mutexes->nelts; i++) {
+        apr_status_t rv = apr_global_mutex_child_init(&mutexes[i],
+                             apr_global_mutex_lockfile(mutexes[i]), p);
+        if (rv != APR_SUCCESS) {
+            ap_log_error(APLOG_MARK, APLOG_WARNING, rv, s, APLOGNO()
+                         "could not initialize piped log serialization "
+                         "mutex in child; long log entries may be "
+                         "interleaved with those of another process");
+        }
+    }
+
     /* Now register the last buffer flush with the cleanup engine */
     if (buffered_logs) {
-        int i;
         buffered_log **array = (buffered_log **)all_buffered_logs->elts;
 
         apr_pool_cleanup_register(p, s, flush_all_logs, flush_all_logs);
@@ -1692,8 +1726,29 @@ static apr_status_t ap_default_log_writer( request_rec *r,
     }
 
     if (log_writer->type == LOG_WRITER_FD) {
+        int locked = 0;
+
+        if (log_writer->mutex) {
+            rv = apr_global_mutex_lock(log_writer->mutex);
+            if (rv == APR_SUCCESS) {
+                locked = 1;
+            }
+            else if (!log_writer->lock_warned) {
+                /* Fall back to an unsynchronized write rather than drop
+                 * the line; e.g. a sysvsem mutex can fail here for an
+                 * old-generation child racing a graceful restart. */
+                log_writer->lock_warned = 1;
+                ap_log_rerror(APLOG_MARK, APLOG_WARNING, rv, r, APLOGNO()
+                              "could not lock piped log serialization "
+                              "mutex; long log entries may be "
+                              "interleaved with those of another process");
+            }
+        }
         rv = apr_file_write_full((apr_file_t*)log_writer->log_writer, str,
                                  len, NULL);
+        if (locked) {
+            apr_global_mutex_unlock(log_writer->mutex);
+        }
     }
     else {
         errorlog_provider_data *data = log_writer->log_writer;
@@ -1731,6 +1786,8 @@ static void *ap_default_log_writer_init(apr_pool_t *p, server_rec *s,
 
     if (*name == '|') {
         piped_log *pl;
+        apr_status_t rv;
+        char *instance_id;
 
         pl = ap_open_piped_log(p, name + 1);
         if (pl == NULL) {
@@ -1742,6 +1799,22 @@ static void *ap_default_log_writer_init(apr_pool_t *p, server_rec *s,
         log_writer->log_writer = ap_piped_log_write_fd(pl);
         if (!log_writer->log_writer) {
             return NULL;
+        }
+
+        /* See pipelog_mutex_type above. */
+        instance_id = apr_psprintf(p, "%d", ++pipelog_mutex_count);
+        rv = ap_global_mutex_create(&log_writer->mutex, NULL,
+                                    pipelog_mutex_type, instance_id, s, p, 0);
+        if (rv != APR_SUCCESS) {
+            log_writer->mutex = NULL;
+            ap_log_error(APLOG_MARK, APLOG_WARNING, rv, s, APLOGNO()
+                         "could not create serialization mutex for piped "
+                         "log '%s'; long log entries may be interleaved "
+                         "with those of another process", name);
+        }
+        else if (log_writer->mutex) {
+            *(apr_global_mutex_t **)apr_array_push(all_pipelog_mutexes)
+                = log_writer->mutex;
         }
         return log_writer;
     }
@@ -1802,6 +1875,10 @@ static void *ap_buffered_log_writer_init(apr_pool_t *p, server_rec *s,
     else
         return NULL;
 }
+/* BufferedLogs does not get the pipelog_mutex_type protection above: it
+ * writes through its own buf->handle/mutex, independently of
+ * ap_default_log_writer(), so a long buffered line to a pipe can still
+ * be interleaved. */
 static apr_status_t ap_buffered_log_writer(request_rec *r,
                                            void *handle,
                                            const char **strs,
@@ -1855,6 +1932,10 @@ static apr_status_t ap_buffered_log_writer(request_rec *r,
 static int log_pre_config(apr_pool_t *p, apr_pool_t *plog, apr_pool_t *ptemp)
 {
     static APR_OPTIONAL_FN_TYPE(ap_register_log_handler) *log_pfn_register;
+
+    ap_mutex_register(p, pipelog_mutex_type, NULL, APR_LOCK_DEFAULT,
+                      AP_MUTEX_ALLOW_NONE);
+    pipelog_mutex_count = 0;
 
     log_pfn_register = APR_RETRIEVE_OPTIONAL_FN(ap_register_log_handler);
 
