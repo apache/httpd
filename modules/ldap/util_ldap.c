@@ -108,37 +108,46 @@ static apr_status_t uldap_rebind_add(util_ldap_connection_t *ldc)
                                                   (ldc)->bindpw)
 #endif
 
-static APR_INLINE apr_status_t ldap_cache_lock(util_ldap_state_t *st, request_rec *r) { 
+/*
+ * A lock failure means the global mutex is gone, e.g. a request from a
+ * superseded generation outliving a graceful restart (PR63305). Report it
+ * and let the caller fall back to its cache-miss path instead of aborting.
+ */
+static APR_INLINE apr_status_t ldap_cache_lock(util_ldap_state_t *st, request_rec *r) {
     apr_status_t rv = APR_SUCCESS;
-    if (st->util_ldap_cache_lock) { 
-        apr_status_t rv = apr_global_mutex_lock(st->util_ldap_cache_lock);
-        if (rv != APR_SUCCESS) { 
+    if (st->util_ldap_cache_lock) {
+        rv = apr_global_mutex_lock(st->util_ldap_cache_lock);
+        if (rv != APR_SUCCESS) {
             if (r) {
                 ap_log_rerror(APLOG_MARK, APLOG_CRIT, rv, r, APLOGNO(10134) "LDAP cache lock failed");
             }
-            else { 
+            else {
                 ap_log_error(APLOG_MARK, APLOG_CRIT, rv, NULL, APLOGNO(10165) "LDAP cache lock failed");
             }
-            ap_assert(0);
         }
     }
-    return rv; 
+    return rv;
 }
-static APR_INLINE apr_status_t ldap_cache_unlock(util_ldap_state_t *st, request_rec *r) { 
+/*
+ * An unlock failure still aborts: the mutex became invalid while held, so
+ * the cache may be unprotected. Conservative, not strictly required: the
+ * OS releases the lock for us either way (SEM_UNDO/fcntl) when we exit.
+ */
+static APR_INLINE apr_status_t ldap_cache_unlock(util_ldap_state_t *st, request_rec *r) {
     apr_status_t rv = APR_SUCCESS;
-    if (st->util_ldap_cache_lock) { 
-        apr_status_t rv = apr_global_mutex_unlock(st->util_ldap_cache_lock);
-        if (rv != APR_SUCCESS) { 
+    if (st->util_ldap_cache_lock) {
+        rv = apr_global_mutex_unlock(st->util_ldap_cache_lock);
+        if (rv != APR_SUCCESS) {
             if (r != NULL) {
                 ap_log_rerror(APLOG_MARK, APLOG_CRIT, rv, r, APLOGNO(10135) "LDAP cache unlock failed");
             }
-            else { 
+            else {
                 ap_log_error(APLOG_MARK, APLOG_CRIT, rv, NULL, APLOGNO(10166) "LDAP cache unlock failed");
             }
             ap_assert(0);
         }
     }
-    return rv; 
+    return rv;
 }
 
 static void util_ldap_strdup (char **str, const char *newstr)
@@ -1005,23 +1014,28 @@ static int uldap_cache_comparedn(request_rec *r, util_ldap_connection_t *ldc,
     int failures = 0;
     LDAPMessage *res, *entry;
     char *searchdn;
+    int locked;
 
     util_ldap_state_t *st = (util_ldap_state_t *)
                             ap_get_module_config(r->server->module_config,
                                                  &ldap_module);
 
     /* get cache entry (or create one) */
-    ldap_cache_lock(st, r);
-
     curnode.url = url;
-    curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
-    if (curl == NULL) {
-        curl = util_ald_create_caches(st, url);
+    curl = NULL;
+    locked = (ldap_cache_lock(st, r) == APR_SUCCESS);
+    if (locked) {
+        curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+        if (curl == NULL) {
+            curl = util_ald_create_caches(st, url);
+        }
     }
 
     /* a simple compare? */
     if (!compare_dn_on_server) {
-        ldap_cache_unlock(st, r);
+        if (locked) {
+            ldap_cache_unlock(st, r);
+        }
         if (strcmp(dn, reqdn)) {
             ldc->reason = "DN Comparison FALSE (direct strcmp())";
             return LDAP_COMPARE_FALSE;
@@ -1047,7 +1061,9 @@ static int uldap_cache_comparedn(request_rec *r, util_ldap_connection_t *ldc,
             return LDAP_COMPARE_TRUE;
         }
     }
-    ldap_cache_unlock(st, r);
+    if (locked) {
+        ldap_cache_unlock(st, r);
+    }
 
 start_over:
     if (failures > st->retries) {
@@ -1108,21 +1124,22 @@ start_over:
     else {
         {
             /* compare successful - add to the compare cache */
-            ldap_cache_lock(st, r);
-            curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
-            if (curl) {
-                newnode.reqdn = (char *)reqdn;
-                newnode.dn = (char *)dn;
+            if (ldap_cache_lock(st, r) == APR_SUCCESS) {
+                curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+                if (curl) {
+                    newnode.reqdn = (char *)reqdn;
+                    newnode.dn = (char *)dn;
 
-                node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
-                if (   (node == NULL)
-                    || (strcmp(reqdn, node->reqdn) != 0)
-                    || (strcmp(dn, node->dn) != 0))
-                {
-                    util_ald_cache_insert(curl->dn_compare_cache, &newnode);
+                    node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
+                    if (   (node == NULL)
+                        || (strcmp(reqdn, node->reqdn) != 0)
+                        || (strcmp(dn, node->dn) != 0))
+                    {
+                        util_ald_cache_insert(curl->dn_compare_cache, &newnode);
+                    }
                 }
+                ldap_cache_unlock(st, r);
             }
-            ldap_cache_unlock(st, r);
         }
         ldc->reason = "DN Comparison TRUE (checked on server)";
         result = LDAP_COMPARE_TRUE;
@@ -1151,17 +1168,21 @@ static int uldap_cache_compare(request_rec *r, util_ldap_connection_t *ldc,
     util_compare_node_t the_compare_node;
     apr_time_t curtime = 0; /* silence gcc -Wall */
     int failures = 0;
+    int locked;
 
     util_ldap_state_t *st = (util_ldap_state_t *)
                             ap_get_module_config(r->server->module_config,
                                                  &ldap_module);
 
     /* get cache entry (or create one) */
-    ldap_cache_lock(st, r);
     curnode.url = url;
-    curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
-    if (curl == NULL) {
-        curl = util_ald_create_caches(st, url);
+    curl = NULL;
+    locked = (ldap_cache_lock(st, r) == APR_SUCCESS);
+    if (locked) {
+        curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+        if (curl == NULL) {
+            curl = util_ald_create_caches(st, url);
+        }
     }
 
     if (curl) {
@@ -1214,7 +1235,9 @@ static int uldap_cache_compare(request_rec *r, util_ldap_connection_t *ldc,
         }
     }
     /* unlock this read lock */
-    ldap_cache_unlock(st, r);
+    if (locked) {
+        ldap_cache_unlock(st, r);
+    }
 
 start_over:
     if (failures > st->retries) {
@@ -1261,39 +1284,40 @@ start_over:
         (LDAP_NO_SUCH_ATTRIBUTE == result)) {
         {
             /* compare completed; caching result */
-            ldap_cache_lock(st, r);
-            curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
-            if (curl) {
-                the_compare_node.lastcompare = curtime;
-                the_compare_node.result = result;
-                the_compare_node.sgl_processed = 0;
-                the_compare_node.subgroupList = NULL;
+            if (ldap_cache_lock(st, r) == APR_SUCCESS) {
+                curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+                if (curl) {
+                    the_compare_node.lastcompare = curtime;
+                    the_compare_node.result = result;
+                    the_compare_node.sgl_processed = 0;
+                    the_compare_node.subgroupList = NULL;
 
-                /* If the node doesn't exist then insert it, otherwise just update
-                 * it with the last results
-                 */
-                compare_nodep = util_ald_cache_fetch(curl->compare_cache,
+                    /* If the node doesn't exist then insert it, otherwise just update
+                     * it with the last results
+                     */
+                    compare_nodep = util_ald_cache_fetch(curl->compare_cache,
+                                                         &the_compare_node);
+                    if (   (compare_nodep == NULL)
+                        || (strcmp(the_compare_node.dn, compare_nodep->dn) != 0)
+                        || (strcmp(the_compare_node.attrib,compare_nodep->attrib) != 0)
+                        || (strcmp(the_compare_node.value, compare_nodep->value) != 0))
+                    {
+                        void *junk;
+
+                        junk = util_ald_cache_insert(curl->compare_cache,
                                                      &the_compare_node);
-                if (   (compare_nodep == NULL)
-                    || (strcmp(the_compare_node.dn, compare_nodep->dn) != 0)
-                    || (strcmp(the_compare_node.attrib,compare_nodep->attrib) != 0)
-                    || (strcmp(the_compare_node.value, compare_nodep->value) != 0))
-                {
-                    void *junk;
-
-                    junk = util_ald_cache_insert(curl->compare_cache,
-                                                 &the_compare_node);
-                    if (junk == NULL) {
-                        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01287)
-                                      "cache_compare: Cache insertion failure.");
+                        if (junk == NULL) {
+                            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01287)
+                                          "cache_compare: Cache insertion failure.");
+                        }
+                    }
+                    else {
+                        compare_nodep->lastcompare = curtime;
+                        compare_nodep->result = result;
                     }
                 }
-                else {
-                    compare_nodep->lastcompare = curtime;
-                    compare_nodep->result = result;
-                }
+                ldap_cache_unlock(st, r);
             }
-            ldap_cache_unlock(st, r);
         }
 
         if (LDAP_COMPARE_TRUE == result) {
@@ -1517,6 +1541,7 @@ static int uldap_cache_check_subgroups(request_rec *r,
     util_compare_node_t the_compare_node;
     util_compare_subgroup_t *tmp_local_sgl = NULL;
     int sgl_cached_empty = 0, sgindex = 0, base_sgcIndex = 0;
+    int locked;
     struct mod_auth_ldap_groupattr_entry_t *sgc_ents =
             (struct mod_auth_ldap_groupattr_entry_t *) subgroupclasses->elts;
     util_ldap_state_t *st = (util_ldap_state_t *)
@@ -1558,9 +1583,15 @@ static int uldap_cache_check_subgroups(request_rec *r,
      * 2. Find previously created cache entry and check if there is already a
      *    subgrouplist.
      */
-    ldap_cache_lock(st, r);
     curnode.url = url;
-    curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+    curl = NULL;
+    if (ldap_cache_lock(st, r) == APR_SUCCESS) {
+        curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
+        locked = 1;
+    }
+    else {
+        locked = 0;
+    }
 
     if (curl && curl->compare_cache) {
         /* make a comparison to the cache */
@@ -1606,7 +1637,9 @@ static int uldap_cache_check_subgroups(request_rec *r,
             }
         }
     }
-    ldap_cache_unlock(st, r);
+    if (locked) {
+        ldap_cache_unlock(st, r);
+    }
 
     if (!tmp_local_sgl && !sgl_cached_empty) {
         /* No Cached SGL, retrieve from LDAP */
@@ -1620,11 +1653,10 @@ static int uldap_cache_check_subgroups(request_rec *r,
                           dn);
         }
 
-      {
+      if (ldap_cache_lock(st, r) == APR_SUCCESS) {
         /*
          * Find the generic group cache entry and add the sgl we just retrieved.
          */
-        ldap_cache_lock(st, r);
         curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
         if (curl && curl->compare_cache) {
             the_compare_node.dn = (char *)dn;
@@ -1763,18 +1795,22 @@ static int uldap_cache_checkuserid(request_rec *r, util_ldap_connection_t *ldc,
     util_search_node_t *search_nodep;   /* Cached search node */
     util_search_node_t the_search_node;
     apr_time_t curtime;
+    int locked;
 
     util_ldap_state_t *st =
         (util_ldap_state_t *)ap_get_module_config(r->server->module_config,
         &ldap_module);
 
     /* Get the cache node for this url */
-    ldap_cache_lock(st, r);
     curnode.url = url;
-    curl = (util_url_node_t *)util_ald_cache_fetch(st->util_ldap_cache,
-                                                   &curnode);
-    if (curl == NULL) {
-        curl = util_ald_create_caches(st, url);
+    curl = NULL;
+    locked = (ldap_cache_lock(st, r) == APR_SUCCESS);
+    if (locked) {
+        curl = (util_url_node_t *)util_ald_cache_fetch(st->util_ldap_cache,
+                                                       &curnode);
+        if (curl == NULL) {
+            curl = util_ald_create_caches(st, url);
+        }
     }
 
     if (curl) {
@@ -1816,7 +1852,9 @@ static int uldap_cache_checkuserid(request_rec *r, util_ldap_connection_t *ldc,
         }
     }
     /* unlock this read lock */
-    ldap_cache_unlock(st, r);
+    if (locked) {
+        ldap_cache_unlock(st, r);
+    }
 
     /*
      * At this point, there is no valid cached search, so lets do the search.
@@ -1973,8 +2011,7 @@ start_over:
     /*
      * Add the new username to the search cache.
      */
-    {
-        ldap_cache_lock(st, r);
+    if (ldap_cache_lock(st, r) == APR_SUCCESS) {
         curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
         if (curl) {
             the_search_node.username = filter;
@@ -2040,18 +2077,22 @@ static int uldap_cache_getuserdn(request_rec *r, util_ldap_connection_t *ldc,
     util_search_node_t *search_nodep;   /* Cached search node */
     util_search_node_t the_search_node;
     apr_time_t curtime;
+    int locked;
 
     util_ldap_state_t *st =
         (util_ldap_state_t *)ap_get_module_config(r->server->module_config,
         &ldap_module);
 
     /* Get the cache node for this url */
-    ldap_cache_lock(st, r);
     curnode.url = url;
-    curl = (util_url_node_t *)util_ald_cache_fetch(st->util_ldap_cache,
-                                                   &curnode);
-    if (curl == NULL) {
-        curl = util_ald_create_caches(st, url);
+    curl = NULL;
+    locked = (ldap_cache_lock(st, r) == APR_SUCCESS);
+    if (locked) {
+        curl = (util_url_node_t *)util_ald_cache_fetch(st->util_ldap_cache,
+                                                       &curnode);
+        if (curl == NULL) {
+            curl = util_ald_create_caches(st, url);
+        }
     }
 
     if (curl) {
@@ -2087,7 +2128,9 @@ static int uldap_cache_getuserdn(request_rec *r, util_ldap_connection_t *ldc,
         }
     }
     /* unlock this read lock */
-    ldap_cache_unlock(st, r);
+    if (locked) {
+        ldap_cache_unlock(st, r);
+    }
 
     /*
      * At this point, there is no valid cached search, so lets do the search.
@@ -2183,8 +2226,7 @@ start_over:
     /*
      * Add the new username to the search cache.
      */
-    {
-        ldap_cache_lock(st, r);
+    if (ldap_cache_lock(st, r) == APR_SUCCESS) {
         curl = util_ald_cache_fetch(st->util_ldap_cache, &curnode);
         if (curl) {
             the_search_node.username = filter;
@@ -3028,10 +3070,12 @@ static apr_status_t util_ldap_cache_module_kill_locked(void *data)
 {
     apr_status_t result;
     util_ldap_state_t *st = data;
+    int locked = (ldap_cache_lock(st, NULL) == APR_SUCCESS);
 
-    ldap_cache_lock(st, NULL);
     result = util_ldap_cache_module_kill(data);
-    ldap_cache_unlock(st, NULL);
+    if (locked) {
+        ldap_cache_unlock(st, NULL);
+    }
 
     return result;
 }

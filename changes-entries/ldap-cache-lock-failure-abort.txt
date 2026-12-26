@@ -1,0 +1,4 @@
+  *) mod_ldap: Avoid aborting the whole process when a request cannot
+     acquire the shared LDAP cache lock, which could happen to a request
+     still in flight during a graceful restart. That one request now
+     resolves without the cache instead of taking down the worker. PR 63305
