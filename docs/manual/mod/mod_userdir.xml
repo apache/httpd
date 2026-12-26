@@ -168,8 +168,11 @@ UserDir enabled user1 user2 user3
     directive was present.</p>
 
     <note><title>Merging details</title>
-    <p> Lists of specific enabled and disabled users are replaced, not merged,
-    from global to virtual host scope</p></note>
+    <p> A list of specific enabled or disabled users set in a virtual host
+    replaces the corresponding list from global scope.  If the virtual host
+    does not set a list, that list is inherited from global scope, so a
+    virtual host which only sets the <directive>UserDir</directive> path
+    keeps the global enabled and disabled users.</p></note>
 
 </usage>
 

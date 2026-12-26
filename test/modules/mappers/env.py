@@ -13,6 +13,7 @@ class MappersTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(MappersTestSetup)))
         self.add_modules(["rewrite", "proxy", "proxy_http", "speling"])
+        self.add_optional_modules(["userdir"])
 
 
 class MappersTestEnv(HttpdTestEnv):

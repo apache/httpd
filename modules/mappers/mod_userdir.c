@@ -124,9 +124,16 @@ static void *merge_userdir_config(apr_pool_t *p, void *basev, void *overridesv)
     cfg->userdir = (overrides->userdir != DEFAULT_USER_DIR) ?
                    overrides->userdir : base->userdir;
 
-    /* not merged */
-    cfg->enabled_users = overrides->enabled_users;
-    cfg->disabled_users = overrides->disabled_users;
+    /* Inherit each enabled/disabled user list from the main server
+     * only when the virtual host does not set that list itself, so
+     * that a virtual host which only repeats the UserDir path does
+     * not lose the main server's lists.  A list set in the virtual
+     * host replaces the main server's list, as documented.
+     */
+    cfg->enabled_users = apr_is_empty_table(overrides->enabled_users) ?
+                         base->enabled_users : overrides->enabled_users;
+    cfg->disabled_users = apr_is_empty_table(overrides->disabled_users) ?
+                          base->disabled_users : overrides->disabled_users;
 
     return cfg;
 }
