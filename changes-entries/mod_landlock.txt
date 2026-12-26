@@ -1,0 +1,3 @@
+  *) mod_landlock: New module to restrict which files the child processes
+     and CGI scripts can access, using Landlock on Linux.
+     [Robson Pereira]
