@@ -333,14 +333,15 @@ static const char *add_setenvif_core(cmd_parms *cmd, void *mconfig,
     }
 
     /* if the last entry has an identical headername and regex then
-     * merge with it
+     * merge with it, unless it changes the variable it tests
      */
     i = sconf->conditionals->nelts - 1;
     icase = cmd->info == ICASE_MAGIC;
     if (i < 0
         || entries[i].name != fname
         || entries[i].icase != icase
-        || strcmp(entries[i].regex, regex)) {
+        || strcmp(entries[i].regex, regex)
+        || apr_table_get(entries[i].features, fname)) {
 
         /* no match, create a new entry */
         new = apr_array_push(sconf->conditionals);
@@ -639,6 +640,10 @@ static int match_headers(request_rec *r)
             elts = (const apr_table_entry_t *) arr->elts;
 
             for (j = 0; j < arr->nelts; ++j) {
+                if (b->name && !strcasecmp(elts[j].key, b->name)) {
+                    /* the next rule must not reuse the value tested here */
+                    last_name = NULL;
+                }
                 if (*(elts[j].val) == '!') {
                     apr_table_unset(r->subprocess_env, elts[j].key);
                 }
