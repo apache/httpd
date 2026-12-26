@@ -1410,12 +1410,21 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                 origin->keepalives++;
             }
 
-        } else {
+        } else if (apr_table_get(r->subprocess_env,
+                                 "allow-proxy-response-0.9")) {
             /* an http/0.9 response */
             backasswards = 1;
             r->status = proxy_status = HTTP_OK;
             r->status_line = ap_get_status_line(r->status);
             backend->close = 1;
+        } else {
+            /* No status line: an http/0.9 response, but it can also be the
+             * rest of a previous response or what a server of another
+             * protocol sent.
+             */
+            return ap_proxyerror(r, HTTP_BAD_GATEWAY,
+                                 "Rejected HTTP/0.9 response "
+                                 "(no status line)");
         }
 
         if (ap_is_HTTP_INFO(proxy_status)) {

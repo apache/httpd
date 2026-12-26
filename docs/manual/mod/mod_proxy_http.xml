@@ -33,7 +33,9 @@
     <p>This module <em>requires</em> the service of <module
     >mod_proxy</module>. It provides the features used for
     proxying HTTP and HTTPS requests. <module>mod_proxy_http</module>
-    supports HTTP/0.9, HTTP/1.0 and HTTP/1.1. It does <em>not</em>
+    supports HTTP/1.0 and HTTP/1.1, and accepts HTTP/0.9 responses if the
+    <code>allow-proxy-response-0.9</code> <a href="#env">environment
+    variable</a> is set. It does <em>not</em>
     provide any caching abilities. If you want to set up a caching
     proxy, you might want to use the additional service of the
     <module>mod_cache</module> module.</p>
@@ -65,6 +67,14 @@
         <dt>force-proxy-request-1.0</dt>
         <dd>Forces the proxy to send requests to the backend as HTTP/1.0
         and disables HTTP/1.1 features.</dd>
+        <dt>allow-proxy-response-0.9</dt>
+        <dd>Accepts a backend response without a status line as an HTTP/0.9
+        response: all of it is the body of a <code>200</code> response.
+        By default, the client gets a <code>502</code> (Bad Gateway)
+        response instead, because what the backend sent can also be part of
+        another response, or come from a server of another protocol.
+        Available in version 2.5.1 and later. Earlier versions accept these
+        responses without the variable.</dd>
         <dt>proxy-nokeepalive</dt>
         <dd>Forces the proxy to close the backend connection after
         each request.</dd>
