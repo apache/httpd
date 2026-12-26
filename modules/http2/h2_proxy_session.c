@@ -852,6 +852,8 @@ static apr_status_t open_stream(h2_proxy_session *session, const char *url,
     status = apr_uri_parse(stream->pool, url, &puri);
     if (status != APR_SUCCESS)
         return status;
+    if (!puri.scheme || !puri.hostname)
+        return APR_EINVAL;
     
     scheme = (strcmp(puri.scheme, "h2")? "http" : "https");
     orig_host = apr_table_get(r->headers_in, "Host");
