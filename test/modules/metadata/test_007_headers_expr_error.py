@@ -22,6 +22,9 @@ class TestHeadersExprError:
         })
         conf.add_vhost_test1()
         conf.install()
+        # The failing expression logs AH03299 (evaluation) and
+        # AH01501 (mod_headers) on purpose; declare them expected.
+        env.httpd_error_log.add_ignored_lognos(["AH01501", "AH03299"])
         assert env.apache_restart() == 0
 
     @not_backported("gh-1371", "mod_headers expr error fallthrough")
