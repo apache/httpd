@@ -1485,8 +1485,8 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
             pstr = ftpmessage;
             pstr = apr_strtok(pstr, " ", &tok_cntx);    /* separate result code */
             if (pstr != NULL) {
-                if (*(pstr + strlen(pstr) + 1) == '=') {
-                    pstr += strlen(pstr) + 2;
+                if (*tok_cntx == '=') {
+                    pstr = tok_cntx + 1;
                 }
                 else {
                     pstr = apr_strtok(NULL, "(", &tok_cntx);    /* separate address &
