@@ -102,6 +102,19 @@ page</a>.
         <dt><code>x</code></dt>
         <dd>Swap the contents of the hold buffer and the current line.</dd>
     </dl>
+    <p>
+    The <code>a</code>, <code>c</code> and <code>i</code> commands require
+    their text on a following line, introduced by a backslash immediately
+    followed by a newline. That form cannot be written in
+    <code>httpd.conf</code>: the configuration file parser treats a
+    backslash immediately followed by a newline as a line continuation and
+    joins the two lines into one before <module>mod_sed</module> ever
+    parses the command, regardless of quoting. As a result <code>a</code>,
+    <code>c</code> and <code>i</code> cannot be used from
+    <directive module="mod_sed">OutputSed</directive> or
+    <directive module="mod_sed">InputSed</directive>; use the
+    <code>s</code> command instead.
+    </p>
 </section>
 
 <directivesynopsis>
