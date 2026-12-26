@@ -69,10 +69,11 @@
         and disables HTTP/1.1 features.</dd>
         <dt>allow-proxy-response-0.9</dt>
         <dd>Accepts a backend response without a status line as an HTTP/0.9
-        response: all of it is the body of a <code>200</code> response.
-        By default, the client gets a <code>502</code> (Bad Gateway)
-        response instead, because what the backend sent can also be part of
-        another response, or come from a server of another protocol.
+        response: what the backend sent is the body of a <code>200</code>
+        response, without the end of its first line. By default, the client
+        gets a <code>502</code> (Bad Gateway) response instead, because what
+        the backend sent can also be part of another response, or come from a
+        server of another protocol.
         Available in version 2.5.1 and later. Earlier versions accept these
         responses without the variable.</dd>
         <dt>proxy-nokeepalive</dt>
