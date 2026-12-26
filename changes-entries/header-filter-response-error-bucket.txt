@@ -1,0 +1,3 @@
+  *) core: When a module passes its own response headers and the response
+     then breaks off before anything was sent, send a proper error
+     response instead of an empty reply.

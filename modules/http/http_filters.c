@@ -1245,6 +1245,31 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                     resp = respb->data;
                     if (!ctx->final_status
                         && (resp->status >= HTTP_OK || resp->status == HTTP_SWITCHING_PROTOCOLS)) {
+                        apr_bucket *scan;
+
+                        /* The RESPONSE may be followed by an ERROR in
+                         * the same brigade, e.g. when a filter held it
+                         * back until then. Nothing has been passed on
+                         * yet, so ap_die() below can still send a proper
+                         * error response in place of all this. Do not
+                         * take this as the final response then: it would
+                         * get discarded, and the error response would
+                         * not get a RESPONSE of its own. This is the same
+                         * case as for a RESPONSE generated below.
+                         */
+                        for (scan = APR_BUCKET_NEXT(e);
+                             scan != APR_BRIGADE_SENTINEL(b)
+                                 && !AP_BUCKET_IS_EOC(scan);
+                             scan = APR_BUCKET_NEXT(scan))
+                        {
+                            if (AP_BUCKET_IS_ERROR(scan)) {
+                                break;
+                            }
+                        }
+                        if (scan != APR_BRIGADE_SENTINEL(b)
+                            && AP_BUCKET_IS_ERROR(scan)) {
+                            break;
+                        }
                         ctx->final_status = resp->status;
                         ctx->final_header_only = AP_STATUS_IS_HEADER_ONLY(resp->status);
                         bcontent = APR_BUCKET_NEXT(e);
