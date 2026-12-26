@@ -8,6 +8,8 @@ import http.client
 
 import pytest
 
+from pyhttpd.backport import not_backported
+
 from .env import H1Conf
 
 
@@ -46,6 +48,7 @@ class TestResponseError:
         assert b"PARTIAL" in body
         assert status2 == 200
 
+    @not_backported("gh-1376", "RESPONSE bucket followed by ERROR")
     @pytest.mark.parametrize("path, method", [
         ("/h1test/response?error=502", "GET"),
         ("/h1test/response?error=502", "HEAD"),
