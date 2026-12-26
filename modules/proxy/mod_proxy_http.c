@@ -363,6 +363,32 @@ static void proxy_http_async_cancel_cb(void *baton)
     proxy_http_async_finish(req);
 }
 
+static void proxy_http_async_cb(void *baton);
+
+/* Let the MPM call us back when data is ready on either end. Another thread
+ * may do that right away, so the caller can't use req afterwards.
+ */
+static void proxy_http_async_wait(proxy_http_req_t *req)
+{
+    ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, req->r,
+                  "proxy %s: suspended, going async",
+                  req->proto);
+
+    if (!req->async_pool) {
+        /* Create the subpool used by the MPM to alloc its own
+         * temporary data, which we want to clear on the next
+         * round (proxy_http_async_cb) to avoid leaks.
+         */
+        apr_pool_create(&req->async_pool, req->p);
+    }
+
+    ap_mpm_register_poll_callback_timeout(req->async_pool,
+                                          req->tunnel->pfds,
+                                          proxy_http_async_cb,
+                                          proxy_http_async_cancel_cb,
+                                          req, req->idle_timeout);
+}
+
 /* Invoked by the event loop when data is ready on either end. 
  * We don't need the invoke_mtx, since we never put multiple callback events
  * in the queue.
@@ -395,23 +421,7 @@ static void proxy_http_async_cb(void *baton)
     }
 
     if (status == SUSPENDED) {
-        ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, req->r,
-                      "proxy %s: suspended, going async",
-                      req->proto);
-
-        if (!req->async_pool) {
-            /* Create the subpool used by the MPM to alloc its own
-             * temporary data, which we want to clear on the next
-             * round (above) to avoid leaks.
-             */
-            apr_pool_create(&req->async_pool, req->p);
-        }
-
-        ap_mpm_register_poll_callback_timeout(req->async_pool,
-                                              req->tunnel->pfds,
-                                              proxy_http_async_cb, 
-                                              proxy_http_async_cancel_cb, 
-                                              req, req->idle_timeout);
+        proxy_http_async_wait(req);
     }
     else if (ap_is_HTTP_ERROR(status)) {
         proxy_http_async_cancel_cb(req);
@@ -1559,17 +1569,21 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
             r->status = HTTP_SWITCHING_PROTOCOLS;
             req->proto = upgrade;
 
-            if (req->can_go_async) {
-                /* Let the MPM schedule the work when idle */
+            /* We'll be done with both connections */
+            r->connection->keepalive = AP_CONN_CLOSE;
+            backend->close = 1;
+
+            /* Let proxy tunnel forward everything within this thread, or until
+             * it is idle if the MPM can schedule the work from there.
+             */
+            req->tunnel->timeout = req->can_go_async ? dconf->async_delay
+                                                     : req->idle_timeout;
+            status = ap_proxy_tunnel_run(req->tunnel);
+            if (status == HTTP_GATEWAY_TIME_OUT && req->can_go_async) {
                 req->state = PROXY_HTTP_TUNNELING;
-                req->tunnel->timeout = dconf->async_delay;
-                proxy_http_async_cb(req);
+                proxy_http_async_wait(req);
                 return SUSPENDED;
             }
-
-            /* Let proxy tunnel forward everything within this thread */
-            req->tunnel->timeout = req->idle_timeout;
-            status = ap_proxy_tunnel_run(req->tunnel);
 
             /* Report bytes exchanged by the backend */
             backend->worker->s->read +=
@@ -1577,9 +1591,6 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
             backend->worker->s->transferred +=
                 ap_proxy_tunnel_conn_bytes_out(req->tunnel->origin);
 
-            /* We are done with both connections */
-            r->connection->keepalive = AP_CONN_CLOSE;
-            backend->close = 1;
             return DONE;
         }
 
@@ -1977,7 +1988,8 @@ static int proxy_http_handler(request_rec *r, proxy_worker *worker,
     req->backend = backend;
     req->proto = scheme;
     req->bucket_alloc = c->bucket_alloc;
-    req->can_go_async = (mpm_can_poll &&
+    /* A secondary connection is over when the handler returns. */
+    req->can_go_async = (mpm_can_poll && !c->master &&
                          dconf->async_delay_set &&
                          dconf->async_delay >= 0);
     req->state = PROXY_HTTP_REQ_HAVE_HEADER;
