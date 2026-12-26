@@ -5,6 +5,8 @@ ProxyErrorOverride handles.
 One server configuration serves every scenario: each has its location (or
 virtual host) and its fakers (see backend_fakers).
 """
+import os
+import shutil
 from types import SimpleNamespace
 
 import pytest
@@ -180,6 +182,23 @@ def backends(env):
                 "<Location /ajp/>",
                 "  ProxyErrorOverride On",
                 "</Location>",
+            ])
+            # A cacheable 200 without Content-Length, cut off after part
+            # of the body: the partial response must not be cached.
+            b.ajp_cut = AjpBackend(
+                "127.0.0.1", 200, "OK",
+                [("Content-Type", "text/plain"),
+                 ("Cache-Control", "max-age=3600")],
+                body=b"PARTIAL-MARKER", end=False)
+            fakers.append(b.ajp_cut)
+            cache_dir = os.path.join(env.gen_dir, "ajp-cut-cache")
+            shutil.rmtree(cache_dir, ignore_errors=True)
+            os.makedirs(cache_dir)
+            conf.add([
+                f'CacheRoot "{cache_dir}"',
+                "CacheEnable disk /ajp-cut/",
+                "CacheHeader on",
+                f"ProxyPass /ajp-cut/ ajp://127.0.0.1:{b.ajp_cut.port}/",
             ])
         conf.end_vhost()
         if env.has_shared_module("proxy_fcgi"):
@@ -412,3 +431,30 @@ class TestFinalErrorAjp:
             lognos=["AH00893", "AH00992", "AH01030"])
         assert r.status == 503
         assert "www-authenticate" not in r.headers
+
+
+class TestCutOffAjpCache:
+    """An AJP backend that closes the connection after part of a cacheable
+    response (no Content-Length): the partial response is not stored, so
+    the next request reaches the backend again instead of being served
+    the truncated body from the cache."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_ajp"),
+                    "mod_proxy_ajp not available", dep="mod_proxy_ajp",
+                    detected=f"no mod_proxy_ajp.so in {env.libexec_dir}")
+        env.require(env.has_shared_module("cache_disk"),
+                    "mod_cache_disk not available", dep="mod_cache_disk",
+                    detected=f"no mod_cache_disk.so in {env.libexec_dir}")
+
+    def test_proxy_17_14_cut_off_not_cached(self, env, backends):
+        for _ in range(2):
+            r = http_request(env.http_port, f"test1.{env.http_tld}",
+                             "/ajp-cut/x")
+            env.httpd_error_log.ignore_recent(
+                lognos=["AH00893", "AH00992", "AH01030"])
+            assert r.status == 200
+            assert r.body == b"PARTIAL-MARKER"
+            assert not r.headers.get("x-cache", [""])[0].startswith("HIT")
+        assert backends.ajp_cut.requests == 2
