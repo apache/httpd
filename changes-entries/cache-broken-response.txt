@@ -1,0 +1,2 @@
+  *) mod_cache: Do not store a response that broke off as if it were complete,
+     for example when an AJP backend closes the connection.  [Eric Covener]
