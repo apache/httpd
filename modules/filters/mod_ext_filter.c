@@ -67,10 +67,21 @@ typedef struct ef_ctx_t {
     ef_dir_t *dc;
     ef_filter_t *filter;
     int noop, hit_eos;
+    apr_bucket_brigade *obuf;   /* output filters: buffered, unflushed output */
+    apr_off_t obuf_len;
+    int flushing;               /* output filters: obuf_len passed the flush threshold */
 #if APR_FILES_AS_SOCKETS
     apr_pollset_t *pollset;
 #endif
 } ef_ctx_t;
+
+/* An output filter's result is buffered, and the filter process's exit
+ * status checked, before anything is sent downstream, as long as it stays
+ * under this size; this keeps the historical behaviour (a clean 500 if the
+ * filter process fails) for ordinary responses. Past it, output streams to
+ * the next filter as it is produced, bounding memory on large responses.
+ */
+#define EXT_FILTER_FLUSH_THRESHOLD (64 * 1024)
 
 module AP_MODULE_DECLARE_DATA ext_filter_module;
 static const server_rec *main_server;
@@ -760,10 +771,51 @@ static apr_status_t check_filter_process_on_eos(ef_ctx_t *ctx, request_rec *r)
     return APR_SUCCESS;
 }
 
+/* ef_send_output:
+ *
+ * an output filter's produced data (chunk) is buffered in ctx->obuf until
+ * EXT_FILTER_FLUSH_THRESHOLD is exceeded, then streamed to f->next from
+ * then on; force (an error bucket: it can't wait for more bytes) flushes
+ * right away regardless of size. chunk is always left empty.
+ */
+static apr_status_t ef_send_output(ap_filter_t *f, apr_bucket_brigade *chunk, int force)
+{
+    ef_ctx_t *ctx = f->ctx;
+    apr_status_t rv;
+    apr_off_t chunk_len;
+
+    if (ctx->flushing) {
+        rv = ap_pass_brigade(f->next, chunk);
+        apr_brigade_cleanup(chunk);
+        return rv;
+    }
+
+    if (!ctx->obuf) {
+        ctx->obuf = apr_brigade_create(ctx->p, f->c->bucket_alloc);
+    }
+    /* chunk only ever holds buckets of known length, no read needed here */
+    if (apr_brigade_length(chunk, 0, &chunk_len) == APR_SUCCESS && chunk_len > 0) {
+        ctx->obuf_len += chunk_len;
+    }
+    APR_BRIGADE_CONCAT(ctx->obuf, chunk);
+
+    if (!force && ctx->obuf_len <= EXT_FILTER_FLUSH_THRESHOLD) {
+        return APR_SUCCESS;
+    }
+
+    ctx->flushing = 1;
+    rv = ap_pass_brigade(f->next, ctx->obuf);
+    apr_brigade_cleanup(ctx->obuf);
+    return rv;
+}
+
 /* ef_unified_filter:
  *
- * runs the bucket brigade bb through the filter and puts the result into
- * bb, dropping the previous content of bb (the input)
+ * runs the bucket brigade bb through the filter. An input filter's result
+ * replaces bb's previous content, as it always did. An output filter's
+ * result is buffered (see ef_send_output); once buffered output exceeds
+ * EXT_FILTER_FLUSH_THRESHOLD, it streams straight to f->next instead, and
+ * bb is left holding just the EOS bucket for the caller to pass on.
  */
 
 static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
@@ -776,17 +828,18 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
     const char *data;
     apr_status_t rv;
     char buf[4096];
-    apr_bucket *eos = NULL;
+    int eos = 0, had_error = 0;
+    int is_output = (ctx->filter->mode == OUTPUT_FILTER);
     apr_bucket_brigade *bb_tmp;
 
     bb_tmp = apr_brigade_create(r->pool, c->bucket_alloc);
 
-    for (b = APR_BRIGADE_FIRST(bb);
-         b != APR_BRIGADE_SENTINEL(bb);
-         b = APR_BUCKET_NEXT(b))
-    {
+    while (!APR_BRIGADE_EMPTY(bb)) {
+        b = APR_BRIGADE_FIRST(bb);
+
         if (APR_BUCKET_IS_EOS(b)) {
-            eos = b;
+            eos = 1;
+            apr_bucket_delete(b);
             break;
         }
 
@@ -794,26 +847,48 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
             apr_bucket *cpy;
             apr_bucket_copy(b, &cpy);
             APR_BRIGADE_INSERT_TAIL(bb_tmp, cpy);
+            apr_bucket_delete(b);
+            had_error = 1;
             break;
         }
 
         rv = apr_bucket_read(b, &data, &len, APR_BLOCK_READ);
         if (rv != APR_SUCCESS) {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01463) "apr_bucket_read()");
-            return rv;
+            goto done;
         }
 
         /* Good cast, we just tested len isn't negative */
         if (len > 0 &&
             (rv = pass_data_to_filter(f, data, (apr_size_t)len, bb_tmp))
                 != APR_SUCCESS) {
-            return rv;
+            goto done;
+        }
+
+        /* release each bucket as it's consumed, instead of piling up in bb */
+        apr_bucket_delete(b);
+
+        if (is_output && !APR_BRIGADE_EMPTY(bb_tmp)) {
+            rv = ef_send_output(f, bb_tmp, 0);
+            if (rv != APR_SUCCESS) {
+                goto done;
+            }
         }
     }
 
     apr_brigade_cleanup(bb);
-    APR_BRIGADE_CONCAT(bb, bb_tmp);
-    apr_brigade_destroy(bb_tmp);
+    if (is_output) {
+        /* flush a copied error bucket left behind by the loop above */
+        if (!APR_BRIGADE_EMPTY(bb_tmp)) {
+            rv = ef_send_output(f, bb_tmp, had_error);
+            if (rv != APR_SUCCESS) {
+                goto done;
+            }
+        }
+    }
+    else {
+        APR_BRIGADE_CONCAT(bb, bb_tmp);
+    }
 
     if (eos) {
         /* close the child's stdin to signal that no more data is coming;
@@ -822,7 +897,7 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         if ((rv = apr_file_close(ctx->proc->in)) != APR_SUCCESS) {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01464)
                           "apr_file_close(child input)");
-            return rv;
+            goto done;
         }
         /* since we've seen eos and closed the child's stdin, set the proper pipe
          * timeout; we don't care if we don't return from apr_file_read() for a while...
@@ -832,7 +907,7 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         if (rv) {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01465)
                           "apr_file_pipe_timeout_set(child output)");
-            return rv;
+            goto done;
         }
     }
 
@@ -849,26 +924,44 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
                 /* should not occur, because we have an APR timeout in place */
                 AP_DEBUG_ASSERT(1 != 1);
             }
-            return APR_SUCCESS;
+            rv = APR_SUCCESS;
+            goto done;
         }
 
         if (rv == APR_SUCCESS) {
             b = apr_bucket_heap_create(buf, len, NULL, c->bucket_alloc);
-            APR_BRIGADE_INSERT_TAIL(bb, b);
+            if (is_output) {
+                APR_BRIGADE_INSERT_TAIL(bb_tmp, b);
+                rv = ef_send_output(f, bb_tmp, 0);
+                if (rv != APR_SUCCESS) {
+                    goto done;
+                }
+            }
+            else {
+                APR_BRIGADE_INSERT_TAIL(bb, b);
+            }
         }
     } while (rv == APR_SUCCESS);
 
     if (!APR_STATUS_IS_EOF(rv)) {
-        return rv;
+        goto done;
     }
 
     if (eos) {
+        /* under the threshold: hand it all back unflushed for the caller to check first */
+        if (is_output && !ctx->flushing && ctx->obuf) {
+            APR_BRIGADE_CONCAT(bb, ctx->obuf);
+        }
         b = apr_bucket_eos_create(c->bucket_alloc);
         APR_BRIGADE_INSERT_TAIL(bb, b);
         ctx->hit_eos = 1;
     }
 
-    return APR_SUCCESS;
+    rv = APR_SUCCESS;
+
+done:
+    apr_brigade_destroy(bb_tmp);
+    return rv;
 }
 
 static apr_status_t ef_output_filter(ap_filter_t *f, apr_bucket_brigade *bb)
@@ -912,13 +1005,29 @@ static apr_status_t ef_output_filter(ap_filter_t *f, apr_bucket_brigade *bb)
 
     rv = ef_unified_filter(f, bb);
     if (rv != APR_SUCCESS) {
-        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01468)
-                      "ef_unified_filter() failed");
-        return rv;
+        ap_log_rerror(APLOG_MARK, f->c->aborted ? APLOG_DEBUG : APLOG_ERR, rv, r,
+                      APLOGNO(01468) "ef_unified_filter() failed");
+    }
+    else {
+        rv = check_filter_process_on_eos(ctx, r);
     }
 
-    if ((rv = check_filter_process_on_eos(ctx, r)) != APR_SUCCESS) {
-        return rv;
+    if (rv != APR_SUCCESS) {
+        if (!ctx->flushing || f->c->aborted) {
+            return rv;
+        }
+        /* output already reached the client; abort rather than a clean error page */
+        {
+            apr_bucket *e = ap_bucket_error_create(HTTP_INTERNAL_SERVER_ERROR,
+                                                   NULL, r->pool,
+                                                   f->c->bucket_alloc);
+            apr_brigade_cleanup(bb);
+            APR_BRIGADE_INSERT_TAIL(bb, e);
+            e = apr_bucket_eos_create(f->c->bucket_alloc);
+            APR_BRIGADE_INSERT_TAIL(bb, e);
+        }
+        ap_pass_brigade(f->next, bb);
+        return AP_FILTER_ERROR;
     }
 
     if ((rv = ap_pass_brigade(f->next, bb)) != APR_SUCCESS) {
