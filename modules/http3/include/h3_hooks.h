@@ -73,6 +73,21 @@ const char* h3_hook_ssl_var_lookup(apr_pool_t* p, server_rec* s, conn_rec* c, re
 int h3_hook_post_read_request(request_rec* r);
 
 /**
+ * ap_hook_optional_fn_retrieve. Looks up the function of mod_ssl that
+ * h3_hook_check_vhost() needs.
+ */
+void h3_hook_optional_fn_retrieve(void);
+
+/**
+ * ap_hook_post_read_request. Refuses a request for a virtual host whose TLS
+ * setup is not compatible with the one of the handshake, as mod_ssl does
+ * for its own connections (SSLVHostSNIPolicy).
+ * @param r The request.
+ * @return HTTP_MISDIRECTED_REQUEST, or DECLINED to go on.
+ */
+int h3_hook_check_vhost(request_rec* r);
+
+/**
  * ap_hook_pre_read_request. No-op for H3 — the request is already
  * fully parsed by nghttp3 before the dispatcher runs.
  * @param r The request (unused).

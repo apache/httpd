@@ -89,6 +89,13 @@ APR_DECLARE_OPTIONAL_FN(apr_status_t, ssl_get_tls_cb,
                         (apr_pool_t *p, conn_rec *c, const char *type,
                          unsigned char **buf, apr_size_t *size));
 
+/** An optional function for modules which terminate TLS themselves.
+ * Returns non-zero if SSLVHostSNIPolicy allows a request for virtual
+ * host s on a connection whose TLS handshake was for virtual host
+ * handshake, else zero. */
+APR_DECLARE_OPTIONAL_FN(int, ssl_vhost_compatible,
+                        (server_rec *handshake, server_rec *s));
+
 /** The ssl_proxy_enable() and ssl_engine_{set,disable}() optional
  * functions are used by mod_proxy to enable use of SSL for outgoing
  * connections. */

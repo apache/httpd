@@ -38,6 +38,8 @@ struct h3_server_conf
 
     /** QUIC TLS context, built from mod_ssl's certificate when the host lists h3 in Protocols. */
     struct ssl_ctx_st* ssl_ctx;
+    /** Names of all HTTP/3 hosts; set for the host that owns the listener. */
+    const apr_array_header_t* sni_hosts;
 
     apr_port_t h3_port;
     /** Address the QUIC socket binds, chosen in post_config; NULL when HTTP/3 is not started. */
@@ -66,6 +68,14 @@ struct h3_server_conf
     apr_uint32_t h3_max_workers;
     apr_uint32_t h3_max_worker_idle_seconds;
 };
+
+/**
+ * The virtual host whose certificate the TLS handshake used.
+ * @param s   The host that owns the QUIC listener.
+ * @param sni Host name sent by the client, or NULL.
+ * @return The HTTP/3 host with that name, or @p s if there is none.
+ */
+server_rec* h3_handshake_server(server_rec* s, const char* sni);
 
 /**
  * Look up the TCP Listen port of a vhost by scanning its `Port` and

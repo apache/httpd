@@ -24,6 +24,7 @@
 #include <http_request.h>
 #include <http_ssl.h>
 #include <http_vhost.h>
+#include <mod_ssl.h>
 
 #include <apr_atomic.h>
 #include <apr_pools.h>
@@ -173,6 +174,30 @@ int h3_hook_post_read_request(request_rec* r)
     r->protocol = "HTTP/3.0";
     r->proto_num = HTTP_VERSION(3, 0);
     return OK;
+}
+
+static APR_OPTIONAL_FN_TYPE(ssl_vhost_compatible)* vhost_compatible = NULL;
+
+void h3_hook_optional_fn_retrieve(void)
+{
+    vhost_compatible = APR_RETRIEVE_OPTIONAL_FN(ssl_vhost_compatible);
+}
+
+int h3_hook_check_vhost(request_rec* r)
+{
+    /* As in mod_ssl: not again for the ErrorDocument of a refused request. */
+    if (!IS_H3_REQUEST(r) || r->proxyreq == PROXYREQ_PROXY || !ap_is_initial_req(r))
+    {
+        return DECLINED;
+    }
+    const h3_conn_ctx_t* ctx = ap_get_module_config(r->request_config, &http3_module);
+    const h3_session* session = ctx && ctx->stream ? ctx->stream->session : NULL;
+    if (!session || !vhost_compatible || vhost_compatible(session->handshake_server, r->server))
+    {
+        return DECLINED;
+    }
+    ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO() "host %s of the HTTP/3 request has no TLS setup compatible with host %s of the connection (SSLVHostSNIPolicy)", r->hostname ? r->hostname : "(none)", session->handshake_server->server_hostname);
+    return HTTP_MISDIRECTED_REQUEST;
 }
 
 void h3_hook_pre_read_request(request_rec* r H3_UNUSED, conn_rec* c H3_UNUSED)

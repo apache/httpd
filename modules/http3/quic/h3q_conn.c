@@ -471,6 +471,7 @@ int h3q_conn_tls_info(h3q_conn* conn, h3q_tls_info* out)
     out->cipher_alg_bits = alg_bits;
     out->cipher = SSL_CIPHER_get_name(cipher);
     out->protocol = SSL_get_version(conn->ssl);
+    out->sni = SSL_get_servername(conn->ssl, TLSEXT_NAMETYPE_host_name);
     out->resumed = SSL_session_reused(conn->ssl) ? 1u : 0u;
     return 1;
 }

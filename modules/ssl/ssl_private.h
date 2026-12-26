@@ -1303,6 +1303,9 @@ const char  *ssl_var_lookup(apr_pool_t *p, server_rec *s, conn_rec *c, request_r
     AP_FN_ATTR_NONNULL((1, 2, 5)) AP_FN_ATTR_WARN_UNUSED_RESULT;
 apr_array_header_t *ssl_ext_list(apr_pool_t *p, conn_rec *c, int peer, const char *extension);
 
+/* Matches optional function of the same name in the public API. */
+int ssl_vhost_compatible(server_rec *handshake, server_rec *s);
+
 /* Extract SSL_*_DN_* variables into table 't' from SSL object 'ssl',
  * allocating from 'p': */
 void modssl_var_extract_dns(apr_table_t *t, SSL *ssl, apr_pool_t *p);
