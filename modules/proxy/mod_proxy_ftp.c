@@ -18,15 +18,11 @@
 
 #define APR_WANT_BYTEFUNC
 #include "mod_proxy.h"
-#if APR_HAVE_TIME_H
-#include <time.h>
-#endif
 #include "apr_version.h"
 
 #define AUTODETECT_PWD
-/* Automatic timestamping (Last-Modified header) based on MDTM is used if:
- * 1) the FTP server supports the MDTM command and
- * 2) HAVE_TIMEGM (preferred) or HAVE_GMTOFF is available at compile time
+/* Automatic timestamping (Last-Modified header) based on MDTM is used if
+ * the FTP server supports the MDTM command.
  */
 #define USE_MDTM
 
@@ -130,7 +126,7 @@ static int decodeenc(char *x)
 }
 
 /*
- * Escape the globbing characters in a path used as argument to
+ * Escape backslashes and globbing characters in a path used as argument to
  * the FTP commands (SIZE, CWD, RETR, MDTM, ...).
  * ftpd assumes '\\' as a quoting character to escape special characters.
  * Just returns the original string if ProxyFtpEscapeWildcards has been
@@ -149,7 +145,7 @@ static const char *ftp_escape_globbingchars(apr_pool_t *p, const char *path, pro
 
     ret = apr_palloc(p, 2*strlen(path)+sizeof(""));
     for (d = ret; *path; ++path) {
-        if (strchr(FTP_GLOBBING_CHARS, *path) != NULL)
+        if (*path == '\\' || strchr(FTP_GLOBBING_CHARS, *path) != NULL)
             *d++ = '\\';
         *d++ = *path;
     }
@@ -166,10 +162,15 @@ static const char *ftp_escape_globbingchars(apr_pool_t *p, const char *path, pro
 static int ftp_check_globbingchars(const char *path)
 {
     for ( ; *path; ++path) {
-        if (*path == '\\')
-            ++path;
-        if (*path != '\0' && strchr(FTP_GLOBBING_CHARS, *path) != NULL)
+        if (*path == '\\') {
+            if (*++path == '\0') {
+                break;
+            }
+            continue;
+        }
+        if (strchr(FTP_GLOBBING_CHARS, *path) != NULL) {
             return TRUE;
+        }
     }
     return FALSE;
 }
@@ -223,6 +224,9 @@ static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
     apr_size_t len;
 
     /* start with an empty string */
+    if (bufflen == 0) {
+        return APR_EINVAL;
+    }
     buff[0] = 0;
     *eos = 0;
     *outlen = 0;
@@ -246,7 +250,7 @@ static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
             if (APR_BUCKET_IS_EOS(e)) {
                 *eos = 1;
             }
-            else {
+            else if (!APR_BUCKET_IS_METADATA(e)) {
                 if (APR_SUCCESS != (rv = apr_bucket_read(e,
                                                          (const char **)&response,
                                                          &len,
@@ -259,7 +263,7 @@ static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
                  * if the last character in the 'response' buffer is an ASCII_LF.
                  * See ap_rgetline() for an example.
                  */
-                if (memchr(response, APR_ASCII_LF, len)) {
+                if (len > 0 && memchr(response, APR_ASCII_LF, len)) {
                     found = 1;
                 }
                 /* concat strings until buff is full - then throw the data away */
@@ -512,7 +516,7 @@ static apr_status_t proxy_send_dir_filter(ap_filter_t *f,
 
         (void)decodeenc(path);
 
-        while (path[1] == '/') /* collapse multiple leading slashes to one */
+        while (path[0] == '/' && path[1] == '/') /* collapse multiple leading slashes to one */
             ++path;
 
         reldir = strrchr(path, '/');
@@ -622,8 +626,16 @@ static apr_status_t proxy_send_dir_filter(ap_filter_t *f,
                 eos = 1;
                 break;
             }
+            if (APR_BUCKET_IS_METADATA(e)) {
+                apr_bucket_delete(e);
+                continue;
+            }
             if (APR_SUCCESS != (rv = apr_bucket_read(e, (const char **)&response, &len, APR_BLOCK_READ))) {
                 return rv;
+            }
+            if (len == 0) {
+                apr_bucket_delete(e);
+                continue;
             }
             pos = memchr(response, APR_ASCII_LF, len);
             if (pos != NULL) {
@@ -638,8 +650,10 @@ static apr_status_t proxy_send_dir_filter(ap_filter_t *f,
                 len = max;
             }
 
-            /* len+1 to leave space for the trailing nil char */
-            apr_cpystrn(ctx->buffer+strlen(ctx->buffer), response, len+1);
+            if (len > 0) {
+                /* len+1 to leave space for the trailing nil char */
+                apr_cpystrn(ctx->buffer+strlen(ctx->buffer), response, len+1);
+            }
 
             apr_bucket_delete(e);
         }
@@ -999,7 +1013,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
     char *size = NULL;
     char xfer_type = 'A'; /* after ftp login, the default is ASCII */
     int  dirlisting = 0;
-#if defined(USE_MDTM) && (defined(HAVE_TIMEGM) || defined(HAVE_GMTOFF))
+#ifdef USE_MDTM
     apr_time_t mtime = 0L;
 #endif
     proxy_ftp_dir_conf *fdconf = ap_get_module_config(r->per_dir_config,
@@ -1209,7 +1223,6 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
          * = "Retry-After" ":" ( HTTP-date | delta-seconds )
          */
         char *secs_str = ftpmessage;
-        time_t secs;
 
         /* Look for a number, preceded by whitespace */
         while (*secs_str) {
@@ -1219,9 +1232,17 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
             secs_str++;
         }
         if (*secs_str != '\0') {
-            secs = atol(secs_str);
-            apr_table_addn(r->headers_out, "Retry-After",
-                           apr_psprintf(p, "%lu", (unsigned long)(60 * secs)));
+            char *endp;
+            apr_int64_t mins;
+
+            errno = 0;
+            mins = apr_strtoi64(secs_str, &endp, 10);
+            if (errno == 0 && endp != secs_str && mins >= 0
+                && mins <= APR_INT64_MAX / 60) {
+                apr_table_addn(r->err_headers_out, "Retry-After",
+                               apr_psprintf(p, "%" APR_INT64_T_FMT, 60 * mins));
+                apr_table_setn(r->notes, "proxy-keep-err-headers", "1");
+            }
         }
         return ftp_proxyerror(r, backend, HTTP_SERVICE_UNAVAILABLE, ftpmessage);
     }
@@ -1572,16 +1593,16 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
         apr_port_t local_port;
         unsigned int h0, h1, h2, h3, p0, p1;
 
-        if ((rv = apr_socket_create(&local_sock, backend->addr->family,
-                                    SOCK_STREAM, 0, r->pool)) != APR_SUCCESS) {
+        if ((rv = apr_socket_addr_get(&local_addr, APR_LOCAL, sock)) != APR_SUCCESS
+            || (rv = apr_sockaddr_ip_get(&local_ip, local_addr)) != APR_SUCCESS
+            || (rv = apr_socket_create(&local_sock, backend->addr->family,
+                                       SOCK_STREAM, 0, r->pool)) != APR_SUCCESS) {
             ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01049)
                           "error creating local socket");
             proxy_ftp_cleanup(r, backend);
             return HTTP_INTERNAL_SERVER_ERROR;
         }
-        apr_socket_addr_get(&local_addr, APR_LOCAL, sock);
         local_port = local_addr->port;
-        apr_sockaddr_ip_get(&local_ip, local_addr);
 
         if ((rv = apr_socket_opt_set(local_sock, APR_SO_REUSEADDR, one))
                 != APR_SUCCESS) {
@@ -1618,11 +1639,11 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
 /* FIXME: Sent PORT here */
 
         if (local_ip && (sscanf(local_ip,
-                                "%d.%d.%d.%d", &h3, &h2, &h1, &h0) == 4)) {
+                                "%u.%u.%u.%u", &h3, &h2, &h1, &h0) == 4)) {
             p1 = (local_port >> 8);
             p0 = (local_port & 0xFF);
 
-            rc = proxy_ftp_command(apr_psprintf(p, "PORT %d,%d,%d,%d,%d,%d" CRLF, h3, h2, h1, h0, p1, p0),
+            rc = proxy_ftp_command(apr_psprintf(p, "PORT %u,%u,%u,%u,%u,%u" CRLF, h3, h2, h1, h0, p1, p0),
                            r, origin, bb, &ftpmessage);
             /* possible results: 200, 421, 500, 501, 502, 530 */
             /* 200 Command okay. */
@@ -1702,10 +1723,12 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
         }
         else if (rc == 213) {/* Size command ok */
             int j;
+            apr_off_t parsed_size;
             for (j = 0; apr_isdigit(ftpmessage[j]); j++)
                 ;
             ftpmessage[j] = '\0';
-            if (ftpmessage[0] != '\0')
+            if (ftpmessage[0] != '\0'
+                && ap_parse_strict_length(&parsed_size, ftpmessage))
                  size = ftpmessage; /* already pstrdup'ed: no copy necessary */
         }
         else if (rc == 550) {    /* Not a regular file */
@@ -1763,7 +1786,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
     else {
         /* switch to binary if the user did not specify ";type=a" */
         ftp_set_TYPE(xfer_type, r, origin, bb, &ftpmessage);
-#if defined(USE_MDTM) && (defined(HAVE_TIMEGM) || defined(HAVE_GMTOFF))
+#ifdef USE_MDTM
         /* from draft-ietf-ftpext-mlst-14.txt:
          *   The FTP command, MODIFICATION TIME (MDTM), can be used to determine
          *   when a file in the server NVFS was last modified.     <..>
@@ -1788,27 +1811,38 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
             } time_val;
             if (6 == sscanf(ftpmessage, "%4[0-9]%2[0-9]%2[0-9]%2[0-9]%2[0-9]%2[0-9]",
                 time_val.YYYY, time_val.MM, time_val.DD, time_val.hh, time_val.mm, time_val.ss)) {
-                struct tm tms;
-                memset (&tms, '\0', sizeof tms);
-                tms.tm_year = atoi(time_val.YYYY) - 1900;
-                tms.tm_mon  = atoi(time_val.MM)   - 1;
-                tms.tm_mday = atoi(time_val.DD);
-                tms.tm_hour = atoi(time_val.hh);
-                tms.tm_min  = atoi(time_val.mm);
-                tms.tm_sec  = atoi(time_val.ss);
-#ifdef HAVE_TIMEGM /* Does system have timegm()? */
-                mtime = timegm(&tms);
-                mtime *= APR_USEC_PER_SEC;
-#elif HAVE_GMTOFF /* does struct tm have a member tm_gmtoff? */
-                /* mktime will subtract the local timezone, which is not what we want.
-                 * Add it again because the MDTM string is GMT
-                 */
-                mtime = mktime(&tms);
-                mtime += tms.tm_gmtoff;
-                mtime *= APR_USEC_PER_SEC;
-#else
-                mtime = 0L;
-#endif
+                int year = atoi(time_val.YYYY);
+                int mon  = atoi(time_val.MM);
+                int mday = atoi(time_val.DD);
+                int hour = atoi(time_val.hh);
+                int min  = atoi(time_val.mm);
+                int sec  = atoi(time_val.ss);
+
+                if (year >= 1970 && year <= 9999 && mon >= 1 && mon <= 12
+                    && mday >= 1 && mday <= 31 && hour <= 23
+                    && min <= 59 && sec <= 59) {
+                    apr_time_exp_t xt, rt;
+                    apr_time_t candidate;
+
+                    memset(&xt, 0, sizeof(xt));
+                    xt.tm_year = year - 1900;
+                    xt.tm_mon  = mon - 1;
+                    xt.tm_mday = mday;
+                    xt.tm_hour = hour;
+                    xt.tm_min  = min;
+                    xt.tm_sec  = sec;
+                    if (apr_time_exp_gmt_get(&candidate, &xt) == APR_SUCCESS
+                        && candidate > 0
+                        && apr_time_exp_gmt(&rt, candidate) == APR_SUCCESS
+                        && rt.tm_year == year - 1900
+                        && rt.tm_mon == mon - 1
+                        && rt.tm_mday == mday
+                        && rt.tm_hour == hour
+                        && rt.tm_min == min
+                        && rt.tm_sec == sec) {
+                        mtime = candidate;
+                    }
+                }
             }
         }
 #endif /* USE_MDTM */
@@ -1919,7 +1953,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
                       "Content-Type set to %s", r->content_type);
     }
 
-#if defined(USE_MDTM) && (defined(HAVE_TIMEGM) || defined(HAVE_GMTOFF))
+#ifdef USE_MDTM
     if (mtime != 0L) {
         char datestr[APR_RFC822_DATE_LEN];
         apr_rfc822_date(datestr, mtime);

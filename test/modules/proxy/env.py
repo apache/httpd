@@ -117,7 +117,7 @@ class ProxyTestSetup(HttpdTestSetup):
         # Modules only some tests use: a build without one skips those
         # tests (env.require()) instead of failing setup for the package.
         self.add_optional_modules(["proxy_hcheck", "proxy_beacon",
-                                   "proxy_scgi", "proxy_ajp",
+                                   "proxy_scgi", "proxy_ajp", "proxy_ftp",
                                    "proxy_uwsgi", "proxy_fcgi", "info",
                                    "proxy_express", "include",
                                    "authnz_fcgi", "lbmethod_bybusyness"])
