@@ -134,6 +134,35 @@ typedef struct {
 AP_DECLARE(ap_unixd_mpm_retained_data *) ap_unixd_mpm_get_retained_data(void);
 AP_DECLARE(void) ap_unixd_mpm_set_signals(apr_pool_t *pconf, int once_process);
 
+/**
+ * Arm the safety guard that keeps an MPM's atexit(ap_terminate) handler
+ * from running if one_process (-X) mode's exit() was reached through a
+ * path other than its own normal shutdown sequence. Only mpm_event calls
+ * this; mpm_prefork is not exposed, and mpm_worker has the same exposure
+ * through a separate, unrelated bug of its own.
+ * @since 2.5.1
+ */
+AP_DECLARE(void) ap_unixd_mpm_arm_one_process_exit_guard(void);
+
+/**
+ * Record that one_process (-X) mode has finished the normal shutdown
+ * sequence (listener and worker threads joined) before calling exit().
+ * Lets the guard armed by ap_unixd_mpm_arm_one_process_exit_guard() tell
+ * that apart from exit() being reached some other way, with those
+ * threads possibly still running.
+ * @since 2.5.1
+ */
+AP_DECLARE(void) ap_unixd_mpm_note_one_process_shutdown_clean(void);
+
+/**
+ * Record the exit code clean_child_exit() is about to call exit() with,
+ * so the guard armed by ap_unixd_mpm_arm_one_process_exit_guard() can
+ * still report it accurately if it has to bail out via _exit() instead
+ * of letting that exit() run its course.
+ * @since 2.5.1
+ */
+AP_DECLARE(void) ap_unixd_mpm_note_one_process_exit_code(int code);
+
 #ifdef __cplusplus
 }
 #endif

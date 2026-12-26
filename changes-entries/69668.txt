@@ -1,0 +1,4 @@
+  *) mpm_event: Fix a use-after-free race on exit in one-process (-X)
+     debugging mode, when something makes the process exit directly
+     instead of through the normal shutdown sequence. PR 69668.
+     [Arturo Bernal]

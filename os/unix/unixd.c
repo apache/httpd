@@ -28,6 +28,7 @@
 #include "apr_signal.h"
 #include "apr_strings.h"
 #include "apr_portable.h"
+#include "apr_atomic.h"
 #ifdef HAVE_PWD_H
 #include <pwd.h>
 #endif
@@ -521,6 +522,67 @@ static void ap_terminate(void)
     ap_main_state = AP_SQ_MS_EXITING;
     apr_pool_destroy(ap_pglobal);
     apr_terminate();
+}
+
+/* Set once one_process (-X) mode's shutdown has joined the listener and
+ * worker threads (or never started one), so one_process_exit_guard() can
+ * tell that apart from exit() reached some other way, with threads
+ * possibly still touching the pool ap_terminate() is about to destroy.
+ */
+static volatile apr_uint32_t one_process_shutdown_clean = 0;
+
+AP_DECLARE(void) ap_unixd_mpm_note_one_process_shutdown_clean(void)
+{
+    apr_atomic_set32(&one_process_shutdown_clean, 1);
+}
+
+/* The code clean_child_exit() last recorded before calling exit(), so
+ * one_process_exit_guard() can still report it via _exit() if it bails
+ * out instead of letting that exit() run its course. Unset when exit()
+ * is reached some other way, e.g. mod_lua's os.exit().
+ */
+static volatile apr_uint32_t one_process_exit_code_set = 0;
+static volatile apr_uint32_t one_process_exit_code = 0;
+
+AP_DECLARE(void) ap_unixd_mpm_note_one_process_exit_code(int code)
+{
+    apr_atomic_set32(&one_process_exit_code, (apr_uint32_t)code);
+    apr_atomic_set32(&one_process_exit_code_set, 1);
+}
+
+/* Used by one_process_exit_guard() when exit() came from outside our own
+ * code (e.g. os.exit()) with no way to recover its intended status.
+ * Deliberately not an APEXIT_* code, so this looks visibly abnormal.
+ */
+#define AP_ONE_PROCESS_EXIT_GUARD_CODE 70
+
+/* Registered right after atexit(ap_terminate), so it runs first (LIFO).
+ * If the shutdown was never marked clean, bail out via _exit(), which
+ * skips every remaining atexit() handler including ap_terminate(),
+ * instead of risking it running while other threads are still live.
+ */
+static void one_process_exit_guard(void)
+{
+    if (apr_atomic_read32(&one_process_shutdown_clean)) {
+        return;
+    }
+    if (apr_atomic_read32(&one_process_exit_code_set)) {
+        _exit((int)apr_atomic_read32(&one_process_exit_code));
+    }
+    _exit(AP_ONE_PROCESS_EXIT_GUARD_CODE);
+}
+
+/* Arms one_process_exit_guard(). Only mpm_event calls this: mpm_prefork
+ * is single-threaded and not exposed; mpm_worker is, but through a
+ * separate, pre-existing bug of its own, not fixed here, and it does
+ * not call this, so its own behavior stays unchanged.
+ */
+AP_DECLARE(void) ap_unixd_mpm_arm_one_process_exit_guard(void)
+{
+    if (!ap_retained_data_get("ap_unixd_mpm_one_process_exit_guard")) {
+        ap_retained_data_create("ap_unixd_mpm_one_process_exit_guard", 1);
+        atexit(one_process_exit_guard);
+    }
 }
 
 AP_DECLARE(void) ap_unixd_mpm_set_signals(apr_pool_t *pconf, int one_process)
