@@ -1,4 +1,4 @@
-"""Failures of the backends of mod_proxy (HTTP, uWSGI, FastCGI, AJP): what
+"""Failures of the backends of mod_proxy (HTTP, uWSGI, FastCGI, AJP, SCGI): what
 the client gets of the response of a backend that fails, or whose error
 ProxyErrorOverride handles.
 
@@ -9,10 +9,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 from .backend_fakers import (AjpBackend, FcgiAnswer, FcgiBackend, HttpBackend,
-                             MODE_ANSWER, MODE_EARLY, MODE_CLOSE, http_request,
-                             script_output)
+                             MODE_ANSWER, MODE_EARLY, MODE_CLOSE, ScgiBackend,
+                             http_request, script_output)
 
 # The response headers of a FastCGI backend that fails after sending them:
 # none of them may reach the client.
@@ -140,6 +141,23 @@ def backends(env):
             conf.add([
                 f"ProxyPass /fcgi-error/ fcgi://127.0.0.1:{b.fcgi_error.port}/",
                 "<Location /fcgi-error/>",
+                "  ProxyErrorOverride On",
+                "  ErrorDocument 404 \"errdoc-404\"",
+                "</Location>",
+            ])
+        if env.has_shared_module("proxy_scgi"):
+            def _scgi_answer(uri):
+                if uri.endswith("/401"):
+                    return script_output("401 Unauthorized",
+                                         _ERROR_HEADERS + _CHALLENGES,
+                                         b"backend-body")
+                return script_output("404 Not Found", _ERROR_HEADERS,
+                                     b"backend-body")
+            b.scgi_error = ScgiBackend("127.0.0.1", _scgi_answer)
+            fakers.append(b.scgi_error)
+            conf.add([
+                f"ProxyPass /scgi-error/ scgi://127.0.0.1:{b.scgi_error.port}/",
+                "<Location /scgi-error/>",
                 "  ProxyErrorOverride On",
                 "  ErrorDocument 404 \"errdoc-404\"",
                 "</Location>",
@@ -412,3 +430,35 @@ class TestFinalErrorAjp:
             lognos=["AH00893", "AH00992", "AH01030"])
         assert r.status == 503
         assert "www-authenticate" not in r.headers
+
+
+class TestScgiErrorOverride:
+    """ProxyErrorOverride handles the error status of an SCGI backend: the
+    ErrorDocument is served, the error response carries none of the
+    backend's headers, but the challenges of a 401."""
+
+    @pytest.fixture(autouse=True)
+    def _modules(self, env):
+        env.require(env.has_shared_module("proxy_scgi"),
+                    "mod_proxy_scgi not available", dep="proxy_scgi",
+                    detected=f"no mod_proxy_scgi.so in {env.libexec_dir}")
+
+    @not_backported("gh-1310",
+                    "mod_proxy_scgi honoring ProxyErrorOverride")
+    def test_proxy_17_14_errordocument_no_backend_headers(self, env, backends):
+        r = env.curl_get(env.mkurl("http", "test1", "/scgi-error/404"))
+        assert r.response["status"] == 404
+        assert r.response["body"] == b"errdoc-404"
+        assert "set-cookie" not in r.response["header"]
+        assert "x-first" not in r.response["header"]
+
+    @not_backported("gh-1310",
+                    "mod_proxy_scgi honoring ProxyErrorOverride")
+    def test_proxy_17_15_canned_challenge_only(self, env, backends):
+        r = env.curl_get(env.mkurl("http", "test1", "/scgi-error/401"))
+        assert r.response["status"] == 401
+        assert b"backend-body" not in r.response["body"]
+        assert "set-cookie" not in r.response["header"]
+        assert "x-first" not in r.response["header"]
+        assert r.response["header"]["www-authenticate"] \
+            == 'Basic realm="a", Digest realm="b"'

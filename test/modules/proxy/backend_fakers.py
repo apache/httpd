@@ -11,6 +11,8 @@ start() and counts the requests it served ("requests"):
   body is read), with optional keep-alive connections.
 - AjpBackend: an AJP13 backend answering a fixed response, with or without its
   end.
+- ScgiBackend: an SCGI backend answering the script output for the request
+  URI, like FcgiBackend in MODE_ANSWER.
 
 RawClient and http_request() send raw HTTP/1.1 requests (a chunked body that
 is malformed, parts of the body sent in between callbacks...) and return the
@@ -184,6 +186,44 @@ class FcgiBackend(Backend):
                             c.shutdown(socket.SHUT_WR)
                             return
                     # MODE_EARLY: read until the client closes
+
+
+class ScgiBackend(Backend):
+    """An SCGI backend: behavior is the script output for every request, or
+    a function of the REQUEST_URI returning it. One request per connection,
+    which is closed after the response."""
+
+    def __init__(self, host, behavior):
+        super().__init__(host)
+        self.behavior = behavior
+        self.uris = []
+
+    def _handle_connection(self, c, read_buffer):
+        data = b""
+        while b":" not in data:
+            chunk = c.recv(read_buffer)
+            if not chunk:
+                return
+            data += chunk
+        length, _, rest = data.partition(b":")
+        length = int(length)
+        while len(rest) < length + 1:
+            chunk = c.recv(read_buffer)
+            if not chunk:
+                return
+            rest += chunk
+        fields = rest[:length].split(b"\0")
+        params = dict(zip(fields[0::2], fields[1::2]))
+        uri = params.get(b"REQUEST_URI", b"").decode()
+        self.requests += 1
+        self.uris.append(uri)
+        output = self.behavior(uri) if callable(self.behavior) \
+            else self.behavior
+        c.sendall(output)
+        try:
+            c.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
 
 
 def _ajp_string(value):
