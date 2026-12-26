@@ -328,6 +328,8 @@ typedef struct h1_in_ctx_t
     unsigned int at_trailers:1;
     unsigned int at_eos:1;
     unsigned int seen_data:1;
+    apr_off_t limit;            /* LimitRequestBody, 0 for none */
+    apr_off_t limit_used;
 } h1_in_ctx_t;
 
 /* This is the HTTP_INPUT filter for HTTP requests and responses from
@@ -346,6 +348,14 @@ apr_status_t ap_http_filter(ap_filter_t *f, apr_bucket_brigade *b,
 
     if (!ctx) {
         f->ctx = ctx = apr_pcalloc(f->r->pool, sizeof(*ctx));
+        /* ap_h1_body_in_filter() applies LimitRequestBody to HTTP/1.x,
+         * where trailer lines are read through this filter as well and
+         * must not count.  Other protocols do not use that filter.
+         * The limit does not apply to proxied responses. */
+        if (r->proto_num >= HTTP_VERSION(2,0)
+            && r->proxyreq != PROXYREQ_RESPONSE) {
+            ctx->limit = ap_get_limit_req_body(r);
+        }
     }
 
     /* Since we're about to read data, send 100-Continue if needed.
@@ -417,6 +427,20 @@ apr_status_t ap_http_filter(ap_filter_t *f, apr_bucket_brigade *b,
                     /* DATA after trailers? Someone smuggling something? */
                     rv = AP_FILTER_ERROR;
                     goto cleanup;
+                }
+                if (ctx->limit && mode != AP_MODE_SPECULATIVE
+                    && e->length != (apr_size_t)-1) {
+                    ctx->limit_used += e->length;
+                    if (ctx->limit < ctx->limit_used) {
+                        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO()
+                                      "Read content length of "
+                                      "%" APR_OFF_T_FMT " is larger than the "
+                                      "configured limit of %" APR_OFF_T_FMT,
+                                      ctx->limit_used, ctx->limit);
+                        apr_brigade_cleanup(b);
+                        rv = APR_ENOSPC;
+                        goto cleanup;
+                    }
                 }
                 continue;
             }

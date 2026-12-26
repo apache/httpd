@@ -106,6 +106,14 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
         return APR_SUCCESS;
     }
 
+    /* The whole body has been received, so its length is known up front. */
+    apr_off_t limit = ap_get_limit_req_body(f->r);
+    if (limit > 0 && h3s->request_body_len > (apr_size_t)limit)
+    {
+        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO() "Request body of %" APR_SIZE_T_FMT " bytes is larger than the configured limit of %" APR_OFF_T_FMT, h3s->request_body_len, limit);
+        return APR_ENOSPC;
+    }
+
     apr_size_t avail = h3s->request_body_len - h3s->request_body_offset;
     if (avail == 0)
     {
