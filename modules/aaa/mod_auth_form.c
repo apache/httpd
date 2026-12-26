@@ -575,6 +575,26 @@ static apr_status_t get_session_auth(request_rec * r,
 
 }
 
+/*
+ * The location, method and mimetype fields of the login form are written
+ * out again as an HTTP header value, or as the method of the redirected
+ * request. Refuse the characters httpd itself refuses in a request header
+ * value (see ap_get_mime_headers_core()), which would otherwise split the
+ * message the field ends up in.
+ */
+static int invalid_form_field(request_rec *r, const char *name,
+                              const char *value)
+{
+    if (strpbrk(value, "\n\v\f\r")) {
+        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO()
+                      "form parsed, but field '%s' holds an end of line "
+                      "character, bad request", name);
+        return 1;
+    }
+
+    return 0;
+}
+
 /**
  * Isolate the username and password in a POSTed form with the
  * username in the "username" field, and the password in the
@@ -644,6 +664,9 @@ static int get_form_auth(request_rec * r,
             buffer = apr_palloc(r->pool, size + 1);
             apr_brigade_flatten(pair->value, buffer, &size);
             buffer[len] = 0;
+            if (invalid_form_field(r, pair->name, buffer)) {
+                return HTTP_BAD_REQUEST;
+            }
             *sent_loc = buffer;
         }
         else if (method && !strcmp(pair->name, method) && sent_method) {
@@ -652,6 +675,9 @@ static int get_form_auth(request_rec * r,
             buffer = apr_palloc(r->pool, size + 1);
             apr_brigade_flatten(pair->value, buffer, &size);
             buffer[len] = 0;
+            if (invalid_form_field(r, pair->name, buffer)) {
+                return HTTP_BAD_REQUEST;
+            }
             *sent_method = buffer;
         }
         else if (mimetype && !strcmp(pair->name, mimetype) && sent_mimetype) {
@@ -660,6 +686,9 @@ static int get_form_auth(request_rec * r,
             buffer = apr_palloc(r->pool, size + 1);
             apr_brigade_flatten(pair->value, buffer, &size);
             buffer[len] = 0;
+            if (invalid_form_field(r, pair->name, buffer)) {
+                return HTTP_BAD_REQUEST;
+            }
             *sent_mimetype = buffer;
         }
         else if (body && !strcmp(pair->name, body) && sent_body) {
