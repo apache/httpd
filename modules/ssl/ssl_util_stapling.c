@@ -523,14 +523,15 @@ static BOOL stapling_renew_response(server_rec *s, modssl_ctx_t *mctx, SSL *ssl,
     apr_pool_create(&vpool, conn->pool);
     apr_pool_tag(vpool, "modssl_stapling_renew");
 
-    if (apr_uri_parse(vpool, ocspuri, &uri) != APR_SUCCESS) {
+    if (apr_uri_parse(vpool, ocspuri, &uri) != APR_SUCCESS
+        || !uri.scheme || !uri.hostname || !uri.hostname[0]) {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(01939)
                      "stapling_renew_response: Error parsing uri %s",
                       ocspuri);
         apr_pool_destroy(vpool);
         goto err;
     }
-    else if (strcmp(uri.scheme, "http")) {
+    else if (ap_cstr_casecmp(uri.scheme, "http")) {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(01940)
                      "stapling_renew_response: Unsupported uri %s", ocspuri);
         apr_pool_destroy(vpool);
