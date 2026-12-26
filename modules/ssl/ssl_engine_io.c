@@ -1420,7 +1420,7 @@ static apr_status_t ssl_io_filter_handshake(ssl_filter_ctx_t *filter_ctx)
                 int i, found = 0;
                 for (i = 0; !found && i < alpn_proposed->nelts; ++i) {
                     proto = APR_ARRAY_IDX(alpn_proposed, i, const char *);
-                    found = !strncmp(selected, proto, slen);
+                    found = (strlen(proto) == slen && !memcmp(selected, proto, slen));
                 }
                 if (!found) {
                     /* From a conforming peer, this should never happen,
