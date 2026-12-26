@@ -1,0 +1,3 @@
+  *) core: An .htaccess "Options" value outside an AllowOverride
+     "Options=" restriction is now ignored with Nonfatal=Override,
+     instead of failing the request. PR 69835 [Arturo Bernal]
