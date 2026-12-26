@@ -1,0 +1,3 @@
+  *) core: Do not send a second error page after an ErrorDocument with a local
+     URL-path when a response failed before anything of it was sent.
+     [Eric Covener]
