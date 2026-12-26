@@ -84,6 +84,7 @@ typedef struct {
 typedef struct {
     apr_socket_t *sock;
     apr_off_t *counter;
+    apr_status_t read_err;
 } socket_ex_data;
 
 static apr_bucket *bucket_socket_ex_create(socket_ex_data *data,
@@ -116,6 +117,9 @@ static apr_status_t bucket_socket_ex_read(apr_bucket *a, const char **str,
     }
 
     if (rv != APR_SUCCESS && rv != APR_EOF) {
+        if (!APR_STATUS_IS_EAGAIN(rv)) {
+            data->read_err = rv;
+        }
         apr_bucket_free(buf);
         return rv;
     }
@@ -282,19 +286,37 @@ static int send_headers(request_rec *r, proxy_conn_rec *conn)
     env_table = apr_table_elts(r->subprocess_env);
     env = (apr_table_entry_t *)env_table->elts;
     for (j = 0; j < env_table->nelts; ++j) {
-        if (   (!strcmp(env[j].key, GATEWAY_INTERFACE))
+        const char *val;
+        apr_size_t keylen, vallen;
+
+        if (   !env[j].key
+            || (!strcmp(env[j].key, GATEWAY_INTERFACE))
             || (!strcmp(env[j].key, CONTENT_LENGTH))
             || (!strcmp(env[j].key, SCGI_MAGIC))) {
             continue;
         }
-        headerlen += strlen(env[j].key) + strlen(env[j].val) + 2;
+        val = env[j].val ? env[j].val : "";
+        keylen = strlen(env[j].key);
+        vallen = strlen(val);
+        if (keylen > APR_SIZE_MAX - 2
+            || vallen > APR_SIZE_MAX - 2 - keylen
+            || keylen + vallen + 2 > APR_SIZE_MAX - headerlen) {
+            goto size_overflow;
+        }
+        headerlen += keylen + vallen + 2;
     }
     bodylen = apr_psprintf(r->pool, "%" APR_OFF_T_FMT, r->remaining);
     bodylen_size = strlen(bodylen) + 1;
+    if (bodylen_size > APR_SIZE_MAX - headerlen) {
+        goto size_overflow;
+    }
     headerlen += bodylen_size;
 
     ns_len = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":", headerlen);
     len = strlen(ns_len);
+    if (len > APR_SIZE_MAX - 1 || len + 1 > APR_SIZE_MAX - headerlen) {
+        goto size_overflow;
+    }
     headerlen += len + 1; /* 1 == , */
     cp = buf = apr_palloc(r->pool, headerlen);
     memcpy(cp, ns_len, len);
@@ -310,21 +332,30 @@ static int send_headers(request_rec *r, proxy_conn_rec *conn)
     cp += sizeof(SCGI_PROTOCOL_VERSION);
 
     for (j = 0; j < env_table->nelts; ++j) {
-        if (   (!strcmp(env[j].key, GATEWAY_INTERFACE))
+        const char *val;
+
+        if (   !env[j].key
+            || (!strcmp(env[j].key, GATEWAY_INTERFACE))
             || (!strcmp(env[j].key, CONTENT_LENGTH))
             || (!strcmp(env[j].key, SCGI_MAGIC))) {
             continue;
         }
+        val = env[j].val ? env[j].val : "";
         len = strlen(env[j].key) + 1;
         memcpy(cp, env[j].key, len);
         cp += len;
-        len = strlen(env[j].val) + 1;
-        memcpy(cp, env[j].val, len);
+        len = strlen(val) + 1;
+        memcpy(cp, val, len);
         cp += len;
     }
     *cp++ = ',';
 
     return sendall(conn, buf, headerlen, r);
+
+size_overflow:
+    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                  "SCGI request header size overflow");
+    return HTTP_INTERNAL_SERVER_ERROR;
 }
 
 
@@ -368,11 +399,13 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     scgi_config *conf;
     socket_ex_data *sock_data;
     ap_scan_script_params_t params = { 0 };
+    apr_status_t rv;
     int status;
 
     sock_data = apr_palloc(r->pool, sizeof(*sock_data));
     sock_data->sock = conn->sock;
     sock_data->counter = &conn->worker->s->read;
+    sock_data->read_err = APR_SUCCESS;
 
     bb = apr_brigade_create(r->pool, r->connection->bucket_alloc);
     b = bucket_socket_ex_create(sock_data, r->connection->bucket_alloc);
@@ -391,6 +424,17 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         r->status_line = NULL;
         apr_brigade_destroy(bb);
         return status;
+    }
+
+    if (!ap_is_HTTP_VALID_RESPONSE(r->status) || ap_is_HTTP_INFO(r->status)) {
+        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                      "invalid response status %d from %s:%u",
+                      r->status, conn->hostname, conn->port);
+        r->status = HTTP_OK;
+        r->status_line = NULL;
+        apr_table_clear(r->headers_out);
+        apr_brigade_destroy(bb);
+        return HTTP_BAD_GATEWAY;
     }
 
     conf = ap_get_module_config(r->per_dir_config, &proxy_scgi_module);
@@ -472,7 +516,37 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         return status;
     }
 
-    if (ap_pass_brigade(r->output_filters, bb)) {
+    sock_data->read_err = APR_SUCCESS;
+    rv = ap_pass_brigade(r->output_filters, bb);
+    if (rv != APR_SUCCESS) {
+        if (sock_data->read_err != APR_SUCCESS && !r->connection->aborted) {
+            int err_status = APR_STATUS_IS_TIMEUP(sock_data->read_err)
+                             ? HTTP_GATEWAY_TIME_OUT
+                             : HTTP_BAD_GATEWAY;
+
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, sock_data->read_err, r,
+                          APLOGNO()
+                          "error reading response body from %s:%u",
+                          conn->hostname, conn->port);
+            if (!r->sent_bodyct) {
+                r->status = HTTP_OK;
+                r->status_line = NULL;
+                r->bytes_sent = 0;
+                apr_table_clear(r->headers_out);
+                apr_brigade_destroy(bb);
+                return err_status;
+            }
+            apr_brigade_cleanup(bb);
+            b = apr_bucket_eos_create(r->connection->bucket_alloc);
+            APR_BRIGADE_INSERT_TAIL(bb, b);
+            ap_proxy_fill_error_brigade(r, err_status, bb, 1);
+            ap_pass_brigade(r->output_filters, bb);
+            r->no_cache = 1;
+            if (r->main) {
+                r->main->no_cache = 1;
+            }
+        }
+        apr_brigade_destroy(bb);
         return AP_FILTER_ERROR;
     }
 
@@ -514,6 +588,7 @@ static int scgi_request_status(int *status, request_rec *r)
                 rr = ap_sub_req_lookup_file(req_conf->location, r,
                                             r->output_filters);
                 if (rr->status == HTTP_OK && rr->finfo.filetype != APR_NOFILE) {
+                    int rv;
                     /*
                      * The backend's Content-Length was removed since the
                      * file sent is not its body, and the file's length is
@@ -521,7 +596,23 @@ static int scgi_request_status(int *status, request_rec *r)
                      * core determines the length (or the chunking) from
                      * what is sent.
                      */
-                    ap_run_sub_req(rr);
+                    rv = ap_run_sub_req(rr);
+                    if (rv != OK) {
+                        if (!r->connection->aborted) {
+                            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                          "Subrequest to file '%s' failed (%d).",
+                                          req_conf->location, rv);
+                            if (!r->sent_bodyct) {
+                                r->status = HTTP_OK;
+                                r->status_line = NULL;
+                                *status = HTTP_INTERNAL_SERVER_ERROR;
+                                return *status;
+                            }
+                            r->connection->aborted = 1;
+                        }
+                        *status = AP_FILTER_ERROR;
+                        return *status;
+                    }
                 }
                 else {
                     ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(00864)
@@ -529,6 +620,9 @@ static int scgi_request_status(int *status, request_rec *r)
                                   "(rr->status=%d, rr->finfo.filetype=%d)",
                                   req_conf->location, rr->status,
                                   rr->finfo.filetype);
+                    ap_destroy_sub_req(rr);
+                    r->status = HTTP_OK;
+                    r->status_line = NULL;
                     *status = HTTP_INTERNAL_SERVER_ERROR;
                     return *status;
                 }
