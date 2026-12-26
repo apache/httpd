@@ -1,0 +1,3 @@
+  *) mod_headers: Don't apply a Header or RequestHeader rule when
+     its expr= condition fails to evaluate.  [Adrian Martinez
+     <adrimg3196 gmail.com>]
