@@ -54,6 +54,7 @@
   <modulefile>mod_example_hooks.xml.es</modulefile>
   <modulefile>mod_expires.xml.es</modulefile>
   <modulefile>mod_ext_filter.xml.es</modulefile>
+  <modulefile>mod_fcgid.xml</modulefile>
   <modulefile>mod_file_cache.xml.es</modulefile>
   <modulefile>mod_filter.xml.es</modulefile>
   <modulefile>mod_firehose.xml.es</modulefile>
