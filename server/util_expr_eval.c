@@ -775,11 +775,15 @@ static ap_expr_t *ap_expr_info_make(int type, const char *name,
     return info;
 }
 
+static int check_string_func_args(const ap_expr_t *info, const char *name,
+                                  const ap_expr_t *arg,
+                                  ap_expr_parse_ctx_t *ctx);
+
 ap_expr_t *ap_expr_str_func_make(const char *name, const ap_expr_t *arg,
                                ap_expr_parse_ctx_t *ctx)
 {
     ap_expr_t *info = ap_expr_info_make(AP_EXPR_FUNC_STRING, name, ctx, arg);
-    if (!info)
+    if (!info || !check_string_func_args(info, name, arg, ctx))
         return NULL;
 
     info->node_op = op_StringFuncInfo;
@@ -1449,16 +1453,12 @@ static const char *escapehtml_func(ap_expr_eval_ctx_t *ctx, const void *data,
 
 static int replace_func_parse_arg(ap_expr_lookup_parms *parms)
 {
-    const char *original = parms->arg;
-    const apr_strmatch_pattern *pattern;
+    /* The first literal argument, which is most likely the string to be
+     * replaced. replace_func() makes sure of it.
+     */
+    const char *original = parms->arg ? parms->arg : "";
 
-    if (!parms->arg) {
-        *parms->err = apr_psprintf(parms->ptemp, "replace() function needs an argument");
-        return !OK;
-    }
-
-    pattern = apr_strmatch_precompile(parms->pool, original, 0);
-    *parms->data = pattern;
+    *parms->data = apr_strmatch_precompile(parms->pool, original, 0);
     return OK;
 }
 
@@ -1472,17 +1472,19 @@ static const char *replace_func(ap_expr_eval_ctx_t *ctx, const void *data,
     apr_size_t bytes;
     apr_size_t len;
     const apr_strmatch_pattern *pattern = data;
-    if (args->nelts != 3) {
-        *ctx->err = apr_psprintf(ctx->p, "replace() function needs "
-                                 "exactly 3 arguments, got %d", args->nelts);
-        return "";
-    }
 
     buff = APR_ARRAY_IDX(args, 0, char *);
     original = APR_ARRAY_IDX(args, 1, char *);
     replacement = APR_ARRAY_IDX(args, 2, char *);
     repl_len = strlen(replacement);
     orig_len = strlen(original);
+    if (!orig_len) {
+        return buff;
+    }
+    if (pattern->length != orig_len
+        || memcmp(pattern->pattern, original, orig_len) != 0) {
+        pattern = apr_strmatch_precompile(ctx->p, original, 1);
+    }
     bytes = strlen(buff);
 
     ap_varbuf_init(ctx->p, &vb, 0);
@@ -2150,6 +2152,39 @@ static const struct expr_provider_single string_func_providers[] = {
     { escapehtml_func,      "escapehtml",     NULL, 0 },
     { NULL, NULL, NULL}
 };
+
+/* A list of arguments is only for functions of the type
+ * ap_expr_string_list_func_t, and one argument for all others.
+ */
+static int check_string_func_args(const ap_expr_t *info, const char *name,
+                                  const ap_expr_t *arg,
+                                  ap_expr_parse_ctx_t *ctx)
+{
+    const struct expr_provider_single *prov;
+    int nargs = 1, expected;
+
+    if (arg->node_op == op_ListElement) {
+        for (arg = arg->node_arg2; arg; arg = arg->node_arg2) {
+            nargs++;
+        }
+    }
+
+    for (prov = string_func_providers; prov->func; prov++) {
+        if (prov->func == info->node_arg1) {
+            expected = !strcmp(prov->name, "replace") ? 3 : 1;
+            if (nargs != expected) {
+                ctx->error2 = apr_psprintf(ctx->ptemp, "%s() function needs "
+                                           "exactly %d argument%s, got %d",
+                                           name, expected,
+                                           expected == 1 ? "" : "s", nargs);
+                return 0;
+            }
+            break;
+        }
+    }
+
+    return 1;
+}
 
 static const struct expr_provider_single unary_op_providers[] = {
     { op_nz,        "n", NULL,             0 },
