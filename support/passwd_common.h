@@ -41,8 +41,11 @@
 #define ALG_BCRYPT 4
 #define ALG_CRYPT_SHA256 5
 #define ALG_CRYPT_SHA512 6
+#define ALG_DEFAULT 7 /* none requested */
 
 #define BCRYPT_DEFAULT_COST 5
+/* bcrypt ignores the rest of the password */
+#define BCRYPT_MAX_PASSWD_LEN 72
 
 #define ERR_FILEPERM 1
 #define ERR_SYNTAX 2
@@ -77,6 +80,13 @@
 #define BCRYPT_ALGO_SUPPORTED 0
 #endif
 
+/* What mkhash() uses for ALG_DEFAULT, for the usage messages. */
+#if BCRYPT_ALGO_SUPPORTED
+#define ALG_DEFAULT_NAME "bcrypt"
+#else
+#define ALG_DEFAULT_NAME "MD5"
+#endif
+
 /*
  * Must be initialized with apr_file_open_stderr() before using any of the
  * below functions.
@@ -91,6 +101,7 @@ struct passwd_ctx {
     char            *passwd;
     int             alg;
     int             cost; /* cost for bcrypt, rounds for SHA-2 */
+    int             cost_is_rounds; /* cost was given with -r */
     enum {
         PW_PROMPT = 0,
         PW_ARG,
