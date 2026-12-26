@@ -318,14 +318,17 @@ static apr_status_t get_data_full(proxy_conn_rec *conn,
     apr_size_t cumulative_len = 0;
     apr_status_t rv;
 
-    do {
+    while (cumulative_len < buflen) {
         readlen = buflen - cumulative_len;
         rv = get_data(conn, buffer + cumulative_len, &readlen);
         if (rv != APR_SUCCESS) {
             return rv;
         }
+        if (readlen == 0) {
+            return APR_EOF;
+        }
         cumulative_len += readlen;
-    } while (cumulative_len < buflen);
+    }
 
     return APR_SUCCESS;
 }
@@ -537,6 +540,18 @@ static apr_status_t send_environment(proxy_conn_rec *conn, request_rec *r,
     return send_data(conn, vec, 1, &len);
 }
 
+#define FCGI_END_REQUEST_BODY_LEN       8
+#define FCGI_ERB_PROTOCOL_STATUS_OFFSET 4
+#define FCGI_REQUEST_COMPLETE           0
+
+/* Cap total bytes buffered while waiting for the end of script headers.
+ * Individual header lines are additionally capped at MAX_STRING_LEN - 1,
+ * matching ap_scan_script_header_err_core_ex().
+ */
+#ifndef FCGI_MAX_HEADER_BYTES
+#define FCGI_MAX_HEADER_BYTES           (256 * 1024)
+#endif
+
 enum {
   HDR_STATE_READING_HEADERS,
   HDR_STATE_GOT_CR,
@@ -548,19 +563,28 @@ enum {
 
 /* Try to find the end of the script headers in the response from the back
  * end fastcgi server. STATE holds the current header parsing state for this
- * request.
+ * request, LINE_LEN tracks the length of the current header line, and
+ * TOTAL_LEN tracks the total header bytes buffered so far.
  *
- * Returns 0 if it can't find the end of the headers, and 1 if it found the
- * end of the headers. */
+ * Returns 0 if it can't find the end of the headers yet, 1 if it found the
+ * end of the headers, or -1 if the header line or total header size limit
+ * was exceeded. */
 static int handle_headers(request_rec *r, int *state,
+                          apr_size_t *line_len, apr_size_t *total_len,
                           const char *readbuf, apr_size_t readlen)
 {
     const char *itr = readbuf;
 
     while (readlen--) {
+        if (*total_len >= FCGI_MAX_HEADER_BYTES) {
+            return -1;
+        }
+        (*total_len)++;
+
         if (*itr == '\r') {
             switch (*state) {
                 case HDR_STATE_GOT_CRLF:
+                case HDR_STATE_GOT_LF:
                     *state = HDR_STATE_GOT_CRLFCR;
                     break;
 
@@ -572,6 +596,8 @@ static int handle_headers(request_rec *r, int *state,
         else if (*itr == '\n') {
             switch (*state) {
                  case HDR_STATE_GOT_LF:
+                 case HDR_STATE_GOT_CRLF:
+                 case HDR_STATE_GOT_CRLFCR:
                      *state = HDR_STATE_DONE_WITH_HEADERS;
                      break;
 
@@ -579,17 +605,18 @@ static int handle_headers(request_rec *r, int *state,
                      *state = HDR_STATE_GOT_CRLF;
                      break;
 
-                 case HDR_STATE_GOT_CRLFCR:
-                     *state = HDR_STATE_DONE_WITH_HEADERS;
-                     break;
-
                  default:
                      *state = HDR_STATE_GOT_LF;
                      break;
             }
+            *line_len = 0;
         }
         else {
             *state = HDR_STATE_READING_HEADERS;
+            if (*line_len >= MAX_STRING_LEN - 1) {
+                return -1;
+            }
+            (*line_len)++;
         }
 
         if (*state == HDR_STATE_DONE_WITH_HEADERS)
@@ -625,6 +652,7 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
     apr_pollfd_t *flushpoll = NULL;
     apr_int32_t flushpoll_fd;
     int header_state = HDR_STATE_READING_HEADERS;
+    apr_size_t header_line_len = 0, header_bytes = 0;
     char stack_iobuf[AP_IOBUFSIZE];
     apr_size_t iobuf_size = AP_IOBUFSIZE;
     char *iobuf = stack_iobuf;
@@ -703,7 +731,8 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
                 break;
             }
 
-            if (APR_BUCKET_IS_EOS(APR_BRIGADE_LAST(ib))) {
+            if (!APR_BRIGADE_EMPTY(ib)
+                && APR_BUCKET_IS_EOS(APR_BRIGADE_LAST(ib))) {
                 last_stdin = 1;
             }
 
@@ -809,6 +838,57 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
                 break;
             }
 
+            if (type == AP_FCGI_END_REQUEST) {
+                unsigned char end_body[FCGI_END_REQUEST_BODY_LEN];
+
+                if (clen != FCGI_END_REQUEST_BODY_LEN) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                  "Got bogus end request content length %u, "
+                                  "expected %u",
+                                  (unsigned int)clen,
+                                  (unsigned int)FCGI_END_REQUEST_BODY_LEN);
+                    rv = APR_EINVAL;
+                    break;
+                }
+
+                rv = get_data_full(conn, (char *)end_body,
+                                   FCGI_END_REQUEST_BODY_LEN);
+                if (rv != APR_SUCCESS) {
+                    *err = "reading end request body";
+                    break;
+                }
+
+                if (end_body[FCGI_ERB_PROTOCOL_STATUS_OFFSET]
+                        != FCGI_REQUEST_COMPLETE) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                  "FastCGI backend returned non-zero protocol "
+                                  "status %u",
+                                  (unsigned int)end_body[FCGI_ERB_PROTOCOL_STATUS_OFFSET]);
+                    rv = APR_EINVAL;
+                    break;
+                }
+
+                if (!seen_end_of_headers) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                  "FastCGI request ended before end of script "
+                                  "headers");
+                    apr_brigade_cleanup(ob);
+                    apr_pool_clear(setaside_pool);
+                    rv = APR_EINVAL;
+                    break;
+                }
+
+                done = 1;
+                goto read_padding;
+            }
+
+            if (type != AP_FCGI_STDOUT && type != AP_FCGI_STDERR) {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01072)
+                              "Got bogus record %d", type);
+                rv = APR_EINVAL;
+                break;
+            }
+
 recv_again:
             if (clen > iobuf_size) {
                 readbuflen = iobuf_size;
@@ -825,6 +905,11 @@ recv_again:
                     *err = "reading response body";
                     break;
                 }
+                if (readbuflen == 0) {
+                    rv = APR_EOF;
+                    *err = "reading response body";
+                    break;
+                }
             }
 
             switch (type) {
@@ -838,7 +923,20 @@ recv_again:
 
                     if (! seen_end_of_headers) {
                         int st = handle_headers(r, &header_state,
+                                                &header_line_len,
+                                                &header_bytes,
                                                 iobuf, readbuflen);
+
+                        if (st < 0) {
+                            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
+                                          APLOGNO()
+                                          "FastCGI response headers exceed "
+                                          "maximum size");
+                            apr_brigade_cleanup(ob);
+                            apr_pool_clear(setaside_pool);
+                            rv = APR_EINVAL;
+                            break;
+                        }
 
                         if (st == 1) {
                             ap_scan_script_params_t params = { 0 };
@@ -991,21 +1089,28 @@ recv_again:
                         goto recv_again;
                     }
                 } else {
-                    /* XXX what if we haven't seen end of the headers yet? */
+                    if (!seen_end_of_headers) {
+                        ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                      "Premature end of script headers on "
+                                      "FastCGI stdout");
+                        apr_brigade_cleanup(ob);
+                        apr_pool_clear(setaside_pool);
+                        rv = APR_EINVAL;
+                        break;
+                    }
 
-                    if (script_error_status == HTTP_OK) {
+                    if (script_error_status == HTTP_OK && !ignore_body) {
                         b = apr_bucket_eos_create(c->bucket_alloc);
                         APR_BRIGADE_INSERT_TAIL(ob, b);
 
                         *has_responded = 1;
                         rv = ap_pass_brigade(r->output_filters, ob);
+                        apr_brigade_cleanup(ob);
                         if (rv != APR_SUCCESS) {
                             *err = "passing brigade to output filters";
                             break;
                         }
                     }
-
-                    /* XXX Why don't we cleanup here?  (logic from AJP) */
                 }
                 break;
 
@@ -1021,21 +1126,13 @@ recv_again:
                     goto recv_again;
                 }
                 break;
-
-            case AP_FCGI_END_REQUEST:
-                done = 1;
-                break;
-
-            default:
-                ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01072)
-                              "Got bogus record %d", type);
-                break;
             }
             /* Leave on above switch's inner error. */
             if (rv != APR_SUCCESS) {
                 break;
             }
 
+read_padding:
             if (plen) {
                 rv = get_data_full(conn, iobuf, plen);
                 if (rv != APR_SUCCESS) {
