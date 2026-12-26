@@ -367,8 +367,8 @@ static int authenticate_basic_user(request_rec *r)
             auth_result = provider->get_realm_hash(r, sent_user, realm,
                                                    &password);
             if (auth_result == AUTH_USER_FOUND) {
-                auth_result = strcmp(digest, password) ? AUTH_DENIED
-                                                       : AUTH_GRANTED;
+                auth_result = ap_streq_timingsafe(password, digest)
+                                  ? AUTH_GRANTED : AUTH_DENIED;
             }
         }
         else {
