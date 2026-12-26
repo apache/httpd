@@ -819,6 +819,7 @@ static int do_headers_fixup(request_rec *r, apr_table_t *headers,
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(01501)
                               "Failed to evaluate expression (%s) - ignoring",
                               err);
+                continue;
             }
             else if (!eval) {
                 continue;
