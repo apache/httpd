@@ -330,12 +330,16 @@ When several tests cover the same change, name the mark once near the top of
 the file and reuse it, so that the pull request, and later `backported_in`,
 are written in one place:
 
-    MERGE = not_backported("gh-1291", "merging of the DeflateInflate* directives")
+    NOT_BACKPORTED = not_backported("gh-1291",
+                                    "merging of the DeflateInflate* directives")
 
-    @MERGE
+    @NOT_BACKPORTED
     def test_filters_014_01(self, env): ...
 
-    @pytest.mark.parametrize("path", ["/plain", pytest.param("/nested", marks=MERGE)])
+    @pytest.mark.parametrize("path", [
+        "/plain",
+        pytest.param("/nested", marks=NOT_BACKPORTED),
+    ])
     def test_filters_014_02(self, env, path): ...
 
 If every test in the file fails without the change, use
