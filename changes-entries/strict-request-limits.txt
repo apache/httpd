@@ -1,0 +1,3 @@
+  *) core: LimitRequestLine and LimitRequestFieldSize take size suffixes. They,
+     LimitRequestFields, MaxRanges, MaxRangeOverlaps, MaxRangeReversals and
+     LimitInternalRecursion reject invalid or out-of-range values. [Jasper Chen]
