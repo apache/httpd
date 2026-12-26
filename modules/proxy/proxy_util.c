@@ -153,9 +153,8 @@ PROXY_DECLARE(apr_status_t) ap_proxy_strncpy(char *dst, const char *src,
 /* already called in the knowledge that the characters are hex digits */
 PROXY_DECLARE(int) ap_proxy_hex2c(const char *x)
 {
-    int i;
-
 #if !APR_CHARSET_EBCDIC
+    int i;
     int ch = x[0];
 
     if (apr_isdigit(ch)) {
@@ -194,15 +193,28 @@ PROXY_DECLARE(int) ap_proxy_hex2c(const char *x)
      * 0x40
      */
     char buf[1];
+    char hex[3];
+    char *endp;
+    unsigned long val;
 
-    if (1 == sscanf(x, "%2x", &i)) {
-        buf[0] = i & 0xFF;
+    if (!apr_isxdigit((unsigned char)x[0])) {
+        return 0;
+    }
+    hex[0] = x[0];
+    if (apr_isxdigit((unsigned char)x[1])) {
+        hex[1] = x[1];
+        hex[2] = '\0';
+    }
+    else {
+        hex[1] = '\0';
+    }
+    val = strtoul(hex, &endp, 16);
+    if (endp != hex) {
+        buf[0] = (char)(val & 0xFF);
         ap_xlate_proto_from_ascii(buf, 1);
         return buf[0];
     }
-    else {
-        return 0;
-    }
+    return 0;
 #endif /*APR_CHARSET_EBCDIC*/
 }
 
@@ -629,10 +641,43 @@ PROXY_DECLARE(int) ap_proxy_is_ipaddr(struct dirconn_entry *This, apr_pool_t *p)
     }
 }
 
+static int parse_ipv4_octets(const char *s, apr_uint32_t octets[4])
+{
+    const char *p = s;
+    int i;
+
+    if (!p) {
+        return 0;
+    }
+    for (i = 0; i < 4; ++i) {
+        char *endp;
+        apr_int64_t val;
+
+        if (!apr_isdigit((unsigned char)*p)) {
+            return 0;
+        }
+        errno = 0;
+        val = apr_strtoi64(p, &endp, 10);
+        if (errno != 0 || endp == p || val < 0 || val > 255) {
+            return 0;
+        }
+        octets[i] = (apr_uint32_t)val;
+        p = endp;
+        if (i < 3) {
+            if (*p != '.') {
+                return 0;
+            }
+            ++p;
+        }
+    }
+    return (*p == '\0');
+}
+
 /* Return TRUE if addr represents an IP address (or an IP network address) */
 static int proxy_match_ipaddr(struct dirconn_entry *This, request_rec *r)
 {
-    int i, ip_addr[4];
+    int i;
+    apr_uint32_t ip_addr[4];
     struct in_addr addr, *ip;
     const char *host = proxy_get_host_of_request(r);
 
@@ -643,11 +688,8 @@ static int proxy_match_ipaddr(struct dirconn_entry *This, request_rec *r)
     memset(&addr, '\0', sizeof addr);
     memset(ip_addr, '\0', sizeof ip_addr);
 
-    if (4 == sscanf(host, "%d.%d.%d.%d", &ip_addr[0], &ip_addr[1], &ip_addr[2], &ip_addr[3])) {
+    if (parse_ipv4_octets(host, ip_addr)) {
         for (addr.s_addr = 0, i = 0; i < 4; ++i) {
-            /* ap_proxy_is_ipaddr() already confirmed that we have
-             * a valid octet in ip_addr[i]
-             */
             addr.s_addr |= htonl(ip_addr[i] << (24 - 8 * i));
         }
 
@@ -3729,26 +3771,60 @@ static apr_status_t send_http_connect(proxy_conn_rec *backend,
 
     /* Check for HTTP_OK response status */
     if (status == APR_SUCCESS) {
-        unsigned int major, minor;
-        /* Only scan for three character status code */
+        const char *p = buffer;
+        const char *maj_start, *min_start;
         char code_str[4];
+        int parsed = 0;
 
         ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, s, APLOGNO(00949)
                      "send_http_connect: response from the remote proxy: %s",
                      buffer);
 
-        /* Extract the returned code */
-        if (sscanf(buffer, "HTTP/%u.%u %3s", &major, &minor, code_str) == 3) {
-            status = atoi(code_str);
-            if (status == HTTP_OK) {
-                status = APR_SUCCESS;
+        /* Extract the returned code: "HTTP/<digits>.<digits><SP|HTAB><3-digits>" */
+        if (strncmp(p, "HTTP/", 5) == 0) {
+            p += 5;
+            maj_start = p;
+            while (apr_isdigit((unsigned char)*p)) {
+                ++p;
             }
-            else {
-                ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(00950)
-                             "send_http_connect: the remote proxy returned code is '%s'",
-                             code_str);
-                status = APR_INCOMPLETE;
+            if (p > maj_start && *p == '.') {
+                ++p;
+                min_start = p;
+                while (apr_isdigit((unsigned char)*p)) {
+                    ++p;
+                }
+                if (p > min_start && (*p == ' ' || *p == '\t')) {
+                    while (*p == ' ' || *p == '\t') {
+                        ++p;
+                    }
+                    if (apr_isdigit((unsigned char)p[0])
+                        && apr_isdigit((unsigned char)p[1])
+                        && apr_isdigit((unsigned char)p[2])
+                        && (p[3] == '\0' || p[3] == ' ' || p[3] == '\t'
+                            || p[3] == '\r' || p[3] == '\n')) {
+                        code_str[0] = p[0];
+                        code_str[1] = p[1];
+                        code_str[2] = p[2];
+                        code_str[3] = '\0';
+                        parsed = 1;
+                    }
+                }
             }
+        }
+
+        if (parsed) {
+            status = (code_str[0] - '0') * 100
+                   + (code_str[1] - '0') * 10
+                   + (code_str[2] - '0');
+        }
+        if (parsed && status == HTTP_OK) {
+            status = APR_SUCCESS;
+        }
+        else {
+            ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO(00950)
+                         "send_http_connect: the remote proxy returned code is '%s'",
+                         parsed ? code_str : "malformed");
+            status = APR_INCOMPLETE;
         }
     }
 

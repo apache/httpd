@@ -2062,12 +2062,20 @@ static const char *add_proxy(cmd_parms *cmd, void *dummy, const char *f1,
     }
     q = strchr(p + 3, ':');
     if (q != NULL) {
-        if (sscanf(q + 1, "%u", &port) != 1 || port > 65535) {
+        char *endp;
+        apr_int64_t pval;
+
+        errno = 0;
+        if (!apr_isdigit((unsigned char)q[1])
+            || (pval = apr_strtoi64(q + 1, &endp, 10), errno != 0)
+            || (*endp != '\0' && (*endp != '/' || endp[1] != '\0'))
+            || pval < 0 || pval > 65535) {
             if (regex)
                 return "ProxyRemoteMatch: Bad syntax for a remote proxy server (bad port number)";
             else
                 return "ProxyRemote: Bad syntax for a remote proxy server (bad port number)";
         }
+        port = (int)pval;
         *q = '\0';
     }
     else

@@ -251,8 +251,19 @@ static int scan_meta_file(request_rec *r, apr_file_t *f)
             ap_set_content_type(r, tmp);
         }
         else if (!ap_cstr_casecmp(w, "Status")) {
-            sscanf(l, "%d", &r->status);
-            r->status_line = apr_pstrdup(r->pool, l);
+            char *endp;
+            apr_int64_t status_val;
+
+            errno = 0;
+            if (apr_isdigit((unsigned char)*l)) {
+                status_val = apr_strtoi64(l, &endp, 10);
+                if (errno == 0 && endp != l
+                    && (*endp == '\0' || apr_isspace((unsigned char)*endp))
+                    && status_val >= 100 && status_val <= 999) {
+                    r->status = (int)status_val;
+                    r->status_line = apr_pstrdup(r->pool, l);
+                }
+            }
         }
         else if (!ap_cstr_casecmp(w, "Transfer-Encoding")
                  || !ap_cstr_casecmp(w, "Content-Length")
