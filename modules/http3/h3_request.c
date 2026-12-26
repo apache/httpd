@@ -263,6 +263,55 @@ apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx)
     return submit_response_nva(h3s, nva, nvlen);
 }
 
+/* RFC 9114 section 4.2.1 requires split Cookie fields to be joined with
+ * "; " before the request leaves HTTP/3. APR_OVERLAP_TABLES_SET would
+ * otherwise retain only the last value. */
+static int copy_request_headers(request_rec* r, const apr_table_t* headers,
+                                int field_limit)
+{
+    const apr_array_header_t* fields = apr_table_elts(headers);
+    const apr_table_entry_t* entries = (const apr_table_entry_t*)fields->elts;
+    const char* first_cookie = NULL;
+    apr_size_t field_size = sizeof("Cookie: ") - 1;
+    apr_array_header_t* parts = NULL;
+
+    for (int i = 0; i < fields->nelts; ++i)
+    {
+        if (!entries[i].key || !entries[i].val[0] ||
+            ap_cstr_casecmp(entries[i].key, "cookie"))
+        {
+            continue;
+        }
+        apr_size_t len = strlen(entries[i].val);
+        field_size += len + (first_cookie ? 2 : 0);
+        if (field_limit > 0 && field_size > (apr_size_t)field_limit)
+        {
+            return 0;
+        }
+        if (!first_cookie)
+        {
+            first_cookie = entries[i].val;
+            continue;
+        }
+        if (!parts)
+        {
+            parts = apr_array_make(r->pool, 3, sizeof(struct iovec));
+            APR_ARRAY_PUSH(parts, struct iovec) = (struct iovec){(void*)first_cookie, strlen(first_cookie)};
+        }
+        APR_ARRAY_PUSH(parts, struct iovec) = (struct iovec){(void*)"; ", 2};
+        APR_ARRAY_PUSH(parts, struct iovec) = (struct iovec){entries[i].val, len};
+    }
+
+    apr_table_overlap(r->headers_in, headers, APR_OVERLAP_TABLES_SET);
+    if (first_cookie)
+    {
+        apr_table_setn(r->headers_in, "Cookie",
+                       parts ? apr_pstrcatv(r->pool, (const struct iovec*)parts->elts,
+                                           parts->nelts, NULL) : first_cookie);
+    }
+    return 1;
+}
+
 typedef struct h3_stream_task
 {
     h3_session* session;
@@ -329,9 +378,9 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     {
         apr_table_setn(r->headers_in, "Scheme", apr_pstrdup(r->pool, h3s->scheme));
     }
-    if (h3s->headers)
+    if (h3s->headers && !copy_request_headers(r, h3s->headers, s->limit_req_fieldsize))
     {
-        apr_table_overlap(r->headers_in, h3s->headers, APR_OVERLAP_TABLES_SET);
+        h3s->headers_too_large = 1;
     }
     if (h3s->request_body_len > 0)
     {

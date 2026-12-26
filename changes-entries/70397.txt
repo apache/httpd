@@ -1,0 +1,3 @@
+  *) mod_http3: Preserve all cookies when an HTTP/3 request splits them
+     across multiple Cookie fields, and apply LimitRequestFieldSize to the
+     combined field. PR 70397. [Boris Pisarcik]
