@@ -587,6 +587,20 @@ static void *create_sed_dir_config(apr_pool_t *p, char *s)
     return cfg;
 }
 
+static void *merge_sed_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    sed_config *cfg = apr_pcalloc(p, sizeof(sed_config));
+    sed_config *base = basev, *add = addv;
+
+    /* A section which sets only one of InputSed/OutputSed keeps the
+     * other from the enclosing section, instead of dropping it.
+     */
+    cfg->output = add->output.sed_cmds ? add->output : base->output;
+    cfg->input = add->input.sed_cmds ? add->input : base->input;
+
+    return cfg;
+}
+
 static const command_rec sed_filter_cmds[] = {
     AP_INIT_TAKE1("OutputSed", sed_add_expr,
                   (void *) APR_OFFSETOF(sed_config, output),
@@ -610,7 +624,7 @@ static void register_hooks(apr_pool_t *p)
 AP_DECLARE_MODULE(sed) = {
     STANDARD20_MODULE_STUFF,
     create_sed_dir_config,      /* dir config creater */
-    NULL,                       /* dir merger --- default is to override */
+    merge_sed_dir_config,       /* dir merger */
     NULL,                       /* server config */
     NULL,                       /* merge server config */
     sed_filter_cmds,            /* command table */
