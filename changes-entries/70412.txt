@@ -1,0 +1,4 @@
+  *) mod_http3: Spool request bodies larger than H3RequestBodySpoolSize
+     (default 256KiB) to a temporary file instead of an ever-growing
+     in-memory buffer, so many concurrent large uploads no longer cost
+     one H3MaxRequestBodySize worth of memory each. PR 70412 [Arturo Bernal]
