@@ -1684,7 +1684,21 @@ static apr_status_t ssl_io_filter_input(ap_filter_t *f,
         if (readbytes < len) {
             len = (apr_size_t)readbytes;
         }
-        status = ssl_io_input_read(inctx, inctx->buffer, &len);
+        /* Satisfy speculative reads directly from cbuf without copying into
+         * inctx->buffer and rolling back, which would overwrite overlapping
+         * unread bytes when cbuf.b->data lies at inctx->buffer + offset
+         * with 0 < offset < bytes. */
+        if (inctx->mode == AP_MODE_SPECULATIVE
+            && inctx->cbuf.b && inctx->cbuf.b->length) {
+            start = inctx->cbuf.b->data;
+            if (inctx->cbuf.b->length < len) {
+                len = inctx->cbuf.b->length;
+            }
+            status = APR_SUCCESS;
+        }
+        else {
+            status = ssl_io_input_read(inctx, inctx->buffer, &len);
+        }
     }
     else if (inctx->mode == AP_MODE_GETLINE) {
         const char *pos;
