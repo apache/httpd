@@ -1,0 +1,3 @@
+  *) core: When a backend breaks off a response of which nothing has been sent
+     yet, e.g. as mod_deflate or mod_buffer held it back, send a proper error
+     response instead of an empty reply.  [Eric Covener]
