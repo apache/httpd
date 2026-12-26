@@ -33,6 +33,9 @@ class TestDirAccess:
             "<Location /authz>",
             "  Require ssl-verify-client",
             "</Location>",
+            "<Location /verify>",
+            "  SSLVerifyClient require",
+            "</Location>",
             "<Location /requiressl>",
             "  SSLRequireSSL",
             "</Location>",
@@ -43,7 +46,7 @@ class TestDirAccess:
         assert tcp_status(env, "/sslrequire/") == 403
         r = env.h3_client().get("/sslrequire/")
         env.httpd_error_log.ignore_recent(lognos=["AH02229"])
-        known_bug(r.status != 403, f"SSLRequire is skipped, got {r.status}")
+        assert r.status == 403, f"{r}"
 
     def test_h3_106_02_require_verify_client(self, env, client_cert):
         assert tcp_status(env, "/authz/") == 403
@@ -62,8 +65,14 @@ class TestDirAccess:
         assert tcp_status(env, "/requiressl/") == 404
         r = env.h3_client().get("/requiressl/")
         env.httpd_error_log.ignore_recent(lognos=["AH02219"])
-        known_bug(r.status == 403, "SSLRequireSSL refuses HTTP/3 requests")
         assert r.status == 404, f"{r}"
+
+    def test_h3_106_05_dir_verify_client(self, env):
+        # 421 lets the client retry over TCP, where it can be asked for one
+        r = env.h3_client().get("/verify/")
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*client certificate required, but not available.*"])
+        assert r.status == 421, f"{r}"
 
 
 class TestServerVerifyClient:
@@ -82,5 +91,6 @@ class TestServerVerifyClient:
         assert tcp_status(env, "/") is None
         env.httpd_error_log.ignore_recent(lognos=["AH10373"])
         r = env.h3_client().get("/")
-        known_bug(r.status == 200, "SSLVerifyClient require does not apply "
-                  "to HTTP/3")
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*client certificate required, but not available.*"])
+        assert r.status == 421, f"{r}"
