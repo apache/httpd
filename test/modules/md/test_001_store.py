@@ -217,7 +217,7 @@ class TestStore:
         assert env.a2md(["store", "update", dns1, "domains"]).exit_code == 1
 
     # test case: no store key without a working random generator
-    @skip_not_backported("gh-NNNN", "mod_md hangs without a random generator")
+    @skip_not_backported("gh-1384", "mod_md hangs without a random generator")
     def test_md_001_500(self, env: MDTestEnv):
         conf = os.path.join(env.gen_dir, "openssl-no-drbg.cnf")
         with open(conf, "w", newline="") as fd:
