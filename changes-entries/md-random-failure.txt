@@ -1,0 +1,3 @@
+  *) mod_md: Report an error when the TLS library cannot supply random
+     bytes, instead of hanging at startup or creating the key of the
+     MDStoreDir from zeros.  [Finesssee]

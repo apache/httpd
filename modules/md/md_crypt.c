@@ -153,9 +153,15 @@ apr_status_t md_crypt_init(apr_pool_t *pool)
         OpenSSL_add_all_algorithms();
         
         md_log_perror(MD_LOG_MARK, MD_LOG_TRACE2, 0, pool, "initializing RAND"); 
-        while (!RAND_status()) {
+        if (!RAND_status()) {
             seed_RAND(pid);
-	}
+            if (!RAND_status()) {
+                md_log_perror(MD_LOG_MARK, MD_LOG_ERR, APR_EGENERAL, pool,
+                              APLOGNO()
+                              "the TLS library has no working random generator");
+                return APR_EGENERAL;
+            }
+        }
 
         initialized = 1;
     }
@@ -178,8 +184,12 @@ apr_status_t md_rand_bytes(unsigned char *buf, apr_size_t len, apr_pool_t *p)
     if (len > INT_MAX) {
         return APR_ENOTIMPL;
     }
-    if (APR_SUCCESS == (rv = md_crypt_init(p))) {
-        RAND_bytes((unsigned char*)buf, (int)len);
+    if (APR_SUCCESS == (rv = md_crypt_init(p))
+        && 1 != RAND_bytes((unsigned char*)buf, (int)len)) {
+        rv = APR_EGENERAL;
+        md_log_perror(MD_LOG_MARK, MD_LOG_ERR, rv, p, APLOGNO()
+                      "RAND_bytes failed: %s",
+                      ERR_error_string(ERR_get_error(), NULL));
     }
     return rv;
 }
