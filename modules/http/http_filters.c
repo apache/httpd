@@ -1195,6 +1195,19 @@ typedef struct header_filter_ctx {
     int dying;
 } header_filter_ctx;
 
+/* Is there an ERROR bucket at or after e, before any EOC? */
+static int error_before_eoc(apr_bucket_brigade *b, apr_bucket *e)
+{
+    for (; e != APR_BRIGADE_SENTINEL(b) && !AP_BUCKET_IS_EOC(e);
+         e = APR_BUCKET_NEXT(e))
+    {
+        if (AP_BUCKET_IS_ERROR(e)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                                                            apr_bucket_brigade *b)
 {
@@ -1245,8 +1258,6 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                     resp = respb->data;
                     if (!ctx->final_status
                         && (resp->status >= HTTP_OK || resp->status == HTTP_SWITCHING_PROTOCOLS)) {
-                        apr_bucket *scan;
-
                         /* The RESPONSE may be followed by an ERROR in
                          * the same brigade, e.g. when a filter held it
                          * back until then. Nothing has been passed on
@@ -1257,17 +1268,7 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                          * not get a RESPONSE of its own. This is the same
                          * case as for a RESPONSE generated below.
                          */
-                        for (scan = APR_BUCKET_NEXT(e);
-                             scan != APR_BRIGADE_SENTINEL(b)
-                                 && !AP_BUCKET_IS_EOC(scan);
-                             scan = APR_BUCKET_NEXT(scan))
-                        {
-                            if (AP_BUCKET_IS_ERROR(scan)) {
-                                break;
-                            }
-                        }
-                        if (scan != APR_BRIGADE_SENTINEL(b)
-                            && AP_BUCKET_IS_ERROR(scan)) {
+                        if (error_before_eoc(b, APR_BUCKET_NEXT(e))) {
                             break;
                         }
                         ctx->final_status = resp->status;
@@ -1308,14 +1309,8 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
              * then: it would get discarded, and the error response would
              * not get one of its own.
              */
-            for (e = bcontent;
-                 e != APR_BRIGADE_SENTINEL(b) && !AP_BUCKET_IS_EOC(e);
-                 e = APR_BUCKET_NEXT(e))
-            {
-                if (AP_BUCKET_IS_ERROR(e)) {
-                    bcontent = NULL;
-                    break;
-                }
+            if (error_before_eoc(b, bcontent)) {
+                bcontent = NULL;
             }
         }
 
