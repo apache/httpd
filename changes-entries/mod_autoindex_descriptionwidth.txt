@@ -1,0 +1,6 @@
+ *) mod_autoindex: Treat IndexOptions DescriptionWidth=0 as disabled
+    (equivalent to not setting DescriptionWidth) instead of passing
+    a zero width through to terminate_description(), which could
+    read/write one byte before the start of the description buffer
+    and crash a worker process.
+    [Vatan Singh, Breachlock]

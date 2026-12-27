@@ -486,11 +486,17 @@ static const char *add_opts(cmd_parms *cmd, void *d, int argc, char *const argv[
             else {
                 int width = atoi(&w[17]);
 
-                if (width && (width < 12)) {
+                if (width == 0) {
+                    d_cfg->desc_width = DEFAULT_DESC_WIDTH;
+                    d_cfg->desc_adjust = K_NOADJUST;
+                }
+                else if (width < 12) {
                     return "DescriptionWidth value must be greater than 12";
                 }
-                d_cfg->desc_width = width;
-                d_cfg->desc_adjust = K_NOADJUST;
+                else {
+                    d_cfg->desc_width = width;
+                    d_cfg->desc_adjust = K_NOADJUST;
+                }
             }
         }
         else if (!strncasecmp(w, "Type=", 5)) {
