@@ -652,7 +652,7 @@ indexing</description>
       <var>n</var> bytes wide.
       <code><a href="#indexoptions.suppressdescription"
       >SuppressDescription</a></code> should be used instead of <code>DescriptionWidth=0</code>,
-      but this value was not historically teated as an error. 2.4.73 and later treats them the same.
+      but this value was not historically treated as an error. 2.4.73 and later treats them the same.
       </dd>
      
       <dd><code>DescriptionWidth=*</code> grows the column to the
