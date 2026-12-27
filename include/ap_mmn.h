@@ -757,6 +757,9 @@
  *                         ap_parse_chunk_size(), ap_chunk_parser_t,
  *                         ap_chunk_state_e (with AP_CHUNK_STATE_USER) and
  *                         AP_CHUNK_PARSER_STRICT to http_protocol.h
+ * 20211221.40 (2.5.1-dev) Add ap_mpm_set_child_pid(), ap_mpm_clear_child_pid(),
+ *                         ap_mpm_get_child_pid() and ap_mpm_find_child_slot()
+ *                         to mpm_common.h
  */
 
 #define MODULE_MAGIC_COOKIE 0x41503235UL /* "AP25" */
@@ -764,7 +767,7 @@
 #ifndef MODULE_MAGIC_NUMBER_MAJOR
 #define MODULE_MAGIC_NUMBER_MAJOR 20211221
 #endif
-#define MODULE_MAGIC_NUMBER_MINOR 39             /* 0...n */
+#define MODULE_MAGIC_NUMBER_MINOR 40             /* 0...n */
 
 /**
  * Determine if the server's current MODULE_MAGIC_NUMBER is at least a

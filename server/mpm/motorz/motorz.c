@@ -1664,6 +1664,7 @@ static void motorz_note_child_killed(int childnum, pid_t pid,
                         ap_scoreboard_image->parent[childnum].generation,
                         childnum, MPM_CHILD_EXITED);
     ap_scoreboard_image->parent[childnum].pid = 0;
+    ap_mpm_clear_child_pid(childnum);
     ap_scoreboard_image->parent[childnum].quiescing = 0;
     /* Whatever the child's worker slots last said is stale now. */
     for (i = 0; i < thread_limit; i++) {
@@ -1677,6 +1678,7 @@ static void motorz_note_child_started(motorz_core_t *mz, int slot, pid_t pid)
     ap_scoreboard_image->parent[slot].pid = pid;
     ap_scoreboard_image->parent[slot].generation = gen;
     ap_scoreboard_image->parent[slot].quiescing = 0;
+    ap_mpm_set_child_pid(slot, pid, gen);
     ap_run_child_status(ap_server_conf, pid, gen, slot, MPM_CHILD_STARTED);
 }
 
@@ -2715,6 +2717,7 @@ static int motorz_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
 
     while (!mz->mpm->restart_pending && !mz->mpm->shutdown_pending) {
         int child_slot;
+        ap_generation_t child_gen = 0;
         apr_exit_why_e exitwhy;
         int status, processed_status;
         /* this is a memory leak, but I'll fix it later. */
@@ -2728,7 +2731,7 @@ static int motorz_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
          */
         if (pid.pid != -1) {
             processed_status = ap_process_child_status(&pid, exitwhy, status);
-            child_slot = ap_find_child_by_pid(&pid);
+            child_slot = ap_mpm_find_child_slot(pid.pid, &child_gen);
             if (processed_status == APEXIT_CHILDFATAL) {
                 /* fix race condition found in PR 39311
                  * A child created at the same time as a graceful happens
@@ -2736,8 +2739,7 @@ static int motorz_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
                  * It is not fatal for the last generation to be in this state.
                  */
                 if (child_slot < 0
-                    || ap_get_scoreboard_process(child_slot)->generation
-                       == mz->mpm->my_generation) {
+                    || child_gen == mz->mpm->my_generation) {
                     mz->mpm->mpm_state = AP_MPMQ_STOPPING;
                     return !OK;
                 }
