@@ -18,7 +18,8 @@ from pyhttpd.conf import HttpdConf
 
 from .env import AAATestEnv
 
-pytestmark = not_backported("gh-982", "AUTHENTICATE_* kept on a cached login")
+pytestmark = not_backported("gh-982", "AUTHENTICATE_* kept on a cached login",
+                            backported_in="2.4.72")
 
 
 class TestAuthnDbdSocacheCache:

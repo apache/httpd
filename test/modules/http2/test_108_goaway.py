@@ -87,7 +87,8 @@ class TestGoaway:
     # gracefully. The GOAWAY must carry NO_ERROR and not the APR status
     # of the timeout. (Without the change only the worker MPM and mpm_winnt
     # send that.)
-    @(not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+    @(not_backported("r1939156", "HTTP/2 error codes in GOAWAY",
+                     backported_in="2.4.72")
       if os.environ.get("MPM") == "worker" or sys.platform == "win32"
       else (lambda f: f))
     def test_h2_108_01_idle_timeout(self, env):
@@ -96,7 +97,8 @@ class TestGoaway:
 
     # A TLS connection that is not acceptable for HTTP/2 is refused with
     # INADEQUATE_SECURITY (RFC 9113, section 9.2.1).
-    @not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+    @not_backported("r1939156", "HTTP/2 error codes in GOAWAY",
+                    backported_in="2.4.72")
     def test_h2_108_02_inadequate_security(self, env):
         try:
             ctx = self._tls_context(ciphers='AES128-SHA256', tls12_only=True)

@@ -52,7 +52,8 @@ FRAMING_HEADERS = {"content-length", "transfer-encoding"}
 PARAMS = [
     pytest.param(name, id=name,
                  marks=skip_not_backported(
-                     "gh-783", "mod_proxy_html meta scan bounds")
+                     "gh-783", "mod_proxy_html meta scan bounds",
+                     backported_in="2.4.73")
                  if name == "empty_name" else ())
     for name in END_TAGS
 ]

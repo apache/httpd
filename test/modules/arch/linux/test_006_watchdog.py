@@ -24,7 +24,8 @@ def watchdog_env(usec: int, pid: str = '$$') -> dict:
     return env
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdWatchdog:
     """The keep-alive ping of the systemd watchdog protocol.
 
