@@ -11,7 +11,8 @@ from pyhttpd.conf import HttpdConf
 
 # These requests hang without the change.
 NESTED_LISTING = skip_not_backported(
-    "gh-1381", "HTML HeaderName/ReadmeName in a listing run as a subrequest")
+    "gh-1381", "HTML HeaderName/ReadmeName in a listing run as a subrequest",
+    backported_in="2.4.73")
 
 
 class TestAutoindexSubreq:
