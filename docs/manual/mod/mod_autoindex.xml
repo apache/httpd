@@ -651,6 +651,10 @@ indexing</description>
       <dd><code>DescriptionWidth=<var>n</var></code> fixes the column width to
       <var>n</var> bytes wide.</dd>
 
+      <dd><code>DescriptionWidth=0</code> omits the column, like
+      <code><a href="#indexoptions.suppressdescription"
+      >SuppressDescription</a></code>.</dd>
+
       <dd><code>DescriptionWidth=*</code> grows the column to the
       width necessary to accommodate the longest description
       string.

@@ -486,17 +486,11 @@ static const char *add_opts(cmd_parms *cmd, void *d, int argc, char *const argv[
             else {
                 int width = atoi(&w[17]);
 
-                if (width == 0) {
-                    d_cfg->desc_width = DEFAULT_DESC_WIDTH;
-                    d_cfg->desc_adjust = K_NOADJUST;
-                }
-                else if (width < 12) {
+                if (width && (width < 12)) {
                     return "DescriptionWidth value must be greater than 12";
                 }
-                else {
-                    d_cfg->desc_width = width;
-                    d_cfg->desc_adjust = K_NOADJUST;
-                }
+                d_cfg->desc_width = width;
+                d_cfg->desc_adjust = K_NOADJUST;
             }
         }
         else if (!strncasecmp(w, "Type=", 5)) {
@@ -2088,6 +2082,16 @@ static int index_directory(request_rec *r,
     if (r->header_only) {
         apr_dir_close(thedir);
         return 0;
+    }
+
+    /*
+     * DescriptionWidth=0 leaves no room for a description, so treat it like
+     * SuppressDescription.  This is not done when the directive is parsed
+     * because the width is merged separately from the other options.
+     */
+    if (autoindex_conf->desc_adjust != K_ADJUST
+        && autoindex_conf->desc_width == 0) {
+        autoindex_opts |= SUPPRESS_DESC;
     }
 
     /*

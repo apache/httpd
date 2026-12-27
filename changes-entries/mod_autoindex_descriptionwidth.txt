@@ -1,4 +1,2 @@
- *) mod_autoindex: Treat IndexOptions DescriptionWidth=0 as disabled
-    (equivalent to not setting DescriptionWidth) instead of passing
-    a zero width through to terminate_description().
-    [Vatan Singh, Breachlock]
+  *) mod_autoindex: IndexOptions DescriptionWidth=0 now omits the description
+     column, like SuppressDescription.  [Vatan Singh, Breachlock, Eric Covener]
