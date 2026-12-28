@@ -126,7 +126,8 @@ HCHECK_MEMBERS = 20    # past the 16 buckets a hash starts with: it grows
                   reason="mod_proxy_hcheck not available")
 class TestHcheckPools:
 
-    @not_backported("9faada15d6", "mod_proxy_hcheck allocating from pconf at run time")
+    @not_backported("9faada15d6", "mod_proxy_hcheck allocating from pconf at run time",
+                    backported_in="2.4.73")
     def test_proxy_14_01_hcheck(self, env):
         lines = ['LogLevel proxy_hcheck:debug', '<Proxy "balancer://hcpool">']
         lines += [f'    BalancerMember "http://127.0.0.1:{env.http_port}/m{i:02d}/" '
@@ -220,7 +221,8 @@ class TestHcheckPools:
                   reason="mod_proxy_beacon not available")
 class TestBeaconPools:
 
-    @not_backported("6e5c70b9d8", "mod_proxy_beacon allocating from the process pool")
+    @not_backported("6e5c70b9d8", "mod_proxy_beacon allocating from the process pool",
+                    backported_in="2.4.73")
     def test_proxy_14_02_beacon_inherited_listen(self, env):
         # No address: it is taken from the server's listener.
         lines = [
