@@ -282,7 +282,11 @@ static apr_status_t ctx_run(h2_proxy_ctx *ctx) {
     session->user_data = ctx;
     
     ctx->r_done = 0;
-    add_request(session, ctx->r);
+    status = add_request(session, ctx->r);
+    if (status != APR_SUCCESS) {
+        request_done(ctx, ctx->r, status, 0, 0);
+        goto out;
+    }
     
     while (!ctx->cfront->aborted && !ctx->r_done) {
     
