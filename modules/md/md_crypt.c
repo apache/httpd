@@ -999,16 +999,40 @@ leave:
 apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *spec)
 {
     md_pkey_type_t ptype = spec? spec->type : MD_PKEY_TYPE_DEFAULT;
+    unsigned int bits = MD_PKEY_RSA_BITS_DEF;
+    const char *name;
+    apr_time_t start;
+    apr_status_t rv;
+
     switch (ptype) {
         case MD_PKEY_TYPE_DEFAULT:
-            return gen_rsa(ppkey, p, MD_PKEY_RSA_BITS_DEF);
+            name = apr_psprintf(p, "RSA %u", bits);
+            break;
         case MD_PKEY_TYPE_RSA:
-            return gen_rsa(ppkey, p, spec->params.rsa.bits);
+            bits = spec->params.rsa.bits;
+            name = apr_psprintf(p, "RSA %u", bits);
+            break;
         case MD_PKEY_TYPE_EC:
-            return gen_ec(ppkey, p, spec->params.ec.curve);
+            name = apr_psprintf(p, "EC %s", spec->params.ec.curve);
+            break;
         default:
             return APR_ENOTIMPL;
     }
+
+    /* This can take seconds and is not interrupted by a shutdown. Log the
+     * start as well, to see it when the process is killed meanwhile. */
+    md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, 0, p, "generating %s key", name);
+    start = apr_time_now();
+    if (MD_PKEY_TYPE_EC == ptype) {
+        rv = gen_ec(ppkey, p, spec->params.ec.curve);
+    }
+    else {
+        rv = gen_rsa(ppkey, p, bits);
+    }
+    md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, rv, p,
+                  "generating %s key took %" APR_TIME_T_FMT " ms",
+                  name, apr_time_as_msec(apr_time_now() - start));
+    return rv;
 }
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000L \
