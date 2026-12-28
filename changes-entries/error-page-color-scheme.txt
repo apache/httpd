@@ -1,0 +1,3 @@
+  *) core: The default error pages now follow the light or dark color
+     scheme preferred by the user.
+     [Stanislaw <56738034+anvme users.noreply.github.com>]
