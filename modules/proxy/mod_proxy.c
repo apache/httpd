@@ -2273,7 +2273,7 @@ static const char *
                      *dollar && dollar != path; dollar++) {
                     if (*dollar == '$' && apr_isdigit(dollar[1])) {
                         ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
-                                     cmd->server, APLOGNO(10766)
+                                     cmd->server, APLOGNO()
                                      "ProxyPassMatch target '%s' places a "
                                      "substitution directly after the "
                                      "authority; request data may change "
@@ -2290,7 +2290,7 @@ static const char *
                 int real_slash = (path && path[strlen(path) - 1] == '/');
                 if (fake_slash != real_slash) {
                     ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
-                                 cmd->server, APLOGNO(10767)
+                                 cmd->server, APLOGNO()
                                  "ProxyPass '%s' '%s' nocanon has "
                                  "mismatched trailing slashes; request "
                                  "data may be appended directly after "

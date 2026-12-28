@@ -9,11 +9,18 @@ the shared package server alone.
 
 import pytest
 
+from pyhttpd.backport import not_backported
+
+WARN = not_backported("gh-1398", "mod_proxy startup warnings")
+MATCH_WARNING = "substitution directly after the authority"
+SLASH_WARNING = "mismatched trailing slashes"
+
 
 class TestProxyConfigWarnings:
 
     # a substitution directly after the authority: the capture is not
     # required to start with '/', so it can start with '@otherhost'
+    @WARN
     @pytest.mark.parametrize("directive", [
         'ProxyPassMatch "^/app(.*)$" "http://127.0.0.1:18081$1"',
         'ProxyPass ~ "^/app(.*)$" "http://127.0.0.1:18081$1"',
@@ -22,7 +29,7 @@ class TestProxyConfigWarnings:
                                                              directive):
         r = env.configtest([directive])
         assert r.exit_code == 0, r.stderr
-        assert "AH10766" in r.stderr
+        assert MATCH_WARNING in r.stderr
 
     # requiring '/' before the substitution keeps the authority fixed
     def test_proxy_20_002_match_substitution_after_slash(self, env):
@@ -30,11 +37,12 @@ class TestProxyConfigWarnings:
             'ProxyPassMatch "^/app/(.*)$" "http://127.0.0.1:18081/$1"',
         ])
         assert r.exit_code == 0, r.stderr
-        assert "AH10766" not in r.stderr
-        assert "AH10767" not in r.stderr
+        assert MATCH_WARNING not in r.stderr
+        assert SLASH_WARNING not in r.stderr
 
     # nocanon with mismatched trailing slashes appends the request
     # suffix directly after the authority
+    @WARN
     @pytest.mark.parametrize("directive", [
         'ProxyPass "/legacy/" "http://127.0.0.1:18081" nocanon',
         'ProxyPass "/legacy" "http://127.0.0.1:18081/" nocanon',
@@ -42,7 +50,7 @@ class TestProxyConfigWarnings:
     def test_proxy_20_003_nocanon_mismatched_slashes(self, env, directive):
         r = env.configtest([directive])
         assert r.exit_code == 0, r.stderr
-        assert "AH10767" in r.stderr
+        assert SLASH_WARNING in r.stderr
 
     # matched slashes (or no nocanon) do not warn
     @pytest.mark.parametrize("directive", [
@@ -53,5 +61,5 @@ class TestProxyConfigWarnings:
     def test_proxy_20_004_no_warning(self, env, directive):
         r = env.configtest([directive])
         assert r.exit_code == 0, r.stderr
-        assert "AH10766" not in r.stderr
-        assert "AH10767" not in r.stderr
+        assert MATCH_WARNING not in r.stderr
+        assert SLASH_WARNING not in r.stderr
