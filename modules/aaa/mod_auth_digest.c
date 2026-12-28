@@ -106,6 +106,8 @@ typedef struct digest_config_struct {
     int          check_nc;
     const char  *algorithm; /* currently a constant (MD5). */
     char        *uri_list;
+    unsigned int nonce_lifetime_set:1,
+                 check_nc_set:1;
 } digest_config_rec;
 
 /* Whether state is tracked per client under conf: a one-time nonce is
@@ -440,6 +442,25 @@ static void *create_digest_dir_config(apr_pool_t *p, char *dir)
     return conf;
 }
 
+static void *merge_digest_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    digest_config_rec *new = apr_pcalloc(p, sizeof *new);
+    digest_config_rec *base = basev;
+    digest_config_rec *add = addv;
+
+    new->providers = add->providers ? add->providers : base->providers;
+    new->nonce_lifetime = add->nonce_lifetime_set ? add->nonce_lifetime
+                                                  : base->nonce_lifetime;
+    new->nonce_lifetime_set = add->nonce_lifetime_set
+                              || base->nonce_lifetime_set;
+    new->check_nc = add->check_nc_set ? add->check_nc : base->check_nc;
+    new->check_nc_set = add->check_nc_set || base->check_nc_set;
+    new->algorithm = add->algorithm;
+    new->uri_list = add->uri_list ? add->uri_list : base->uri_list;
+
+    return new;
+}
+
 static const char *add_authn_provider(cmd_parms *cmd, void *config,
                                       const char *arg)
 {
@@ -508,12 +529,14 @@ static const char *set_nonce_lifetime(cmd_parms *cmd, void *config,
     }
 
     ((digest_config_rec *) config)->nonce_lifetime = apr_time_from_sec(lifetime);
+    ((digest_config_rec *) config)->nonce_lifetime_set = 1;
     return NULL;
 }
 
 static const char *set_nc_check(cmd_parms *cmd, void *config, int flag)
 {
     ((digest_config_rec *) config)->check_nc = flag;
+    ((digest_config_rec *) config)->check_nc_set = 1;
     return NULL;
 }
 
@@ -1898,7 +1921,7 @@ AP_DECLARE_MODULE(auth_digest) =
 {
     STANDARD20_MODULE_STUFF,
     create_digest_dir_config,   /* dir config creater */
-    NULL,                       /* dir merger --- default is to override */
+    merge_digest_dir_config,    /* dir merger */
     NULL,                       /* server config */
     NULL,                       /* merge server config */
     digest_cmds,                /* command table */

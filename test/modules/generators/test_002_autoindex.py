@@ -2,6 +2,7 @@ import textwrap
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 
@@ -24,6 +25,9 @@ class TestAutoindex:
                 </If>
                 <ElseIf "%{{QUERY_STRING}} == 'nocharset'">
                     IndexOptions Charset=
+                </ElseIf>
+                <ElseIf "%{{QUERY_STRING}} =~ /descwidth0/">
+                    IndexOptions DescriptionWidth=0
                 </ElseIf>
                 <Else>
                     IndexOptions Charset=ISO-8859-2
@@ -70,3 +74,18 @@ class TestAutoindex:
                                    "/listing/?nocharset"))
         assert r.response["status"] == 200
         assert "http-equiv" not in r.response["body"].decode()
+
+    @skip_not_backported("gh-1382", "IndexOptions DescriptionWidth=0",
+                         backported_in="2.4.73")
+    @pytest.mark.parametrize("fmt", ["F=1", "F=2"], ids=["fancy", "table"])
+    def test_generators_002_05_zero_description_width(self, env, fmt):
+        """IndexOptions DescriptionWidth=0 omits the description column, like
+        SuppressDescription."""
+        r = env.curl_get(env.mkurl("http", "autoindex",
+                                   f"/listing/?{fmt};descwidth0"))
+        assert r.response["status"] == 200
+        body = r.response["body"].decode()
+        assert ("<table>" in body) == (fmt == "F=2"), body
+        assert "att.html" in body, body
+        assert "AT&T" not in body, body
+        assert "Description" not in body, body

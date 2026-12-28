@@ -124,6 +124,18 @@ listed in `add_modules()` that the build lacks stops setup with "Unable
 to find modules", which fails every test in the package. See
 `test/README.pytest` ("If your test needs a module").
 
+The tests also run on Windows, where Python's text mode writes `"\n"` as
+`"\r\n"`. That breaks any test comparing an exact body, length, range or
+digest, and it passes everywhere else. So in test code:
+
+- Write files the server will serve or read with
+  `open(path, "w", newline="")`, or in binary mode. This includes
+  fixtures.
+- In a Python CGI script, call `sys.stdout.reconfigure(newline="\n")`
+  before printing, or write bytes to `sys.stdout.buffer`.
+
+Fix the writer; do not loosen the assertion to accept both endings.
+
 `test/` is kept identical on trunk and 2.4.x (`test/check-test-sync.sh`),
 so a new test reaches 2.4.x before the fix it tests. Any test that fails
 without the trunk change must carry a `not_backported` mark from

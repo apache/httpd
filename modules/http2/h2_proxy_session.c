@@ -1407,12 +1407,7 @@ static void ev_stream_done(h2_proxy_session *session, int stream_id,
                * retry this request on a new one. In that case, keep the
                * output virgin so that a new attempt can be made. */
               if (stream->data_received) {
-                int http_status = ap_map_http_request_error(status, HTTP_BAD_REQUEST);
-                b = ap_bucket_error_create(http_status, NULL, stream->r->pool,
-                                           stream->cfront->bucket_alloc);
-                APR_BRIGADE_INSERT_TAIL(stream->output, b);
-                b = apr_bucket_eos_create(stream->cfront->bucket_alloc);
-                APR_BRIGADE_INSERT_TAIL(stream->output, b);
+                ap_proxy_backend_broke(stream->r, stream->output);
                 ap_pass_brigade(stream->r->output_filters, stream->output);
               }
             }

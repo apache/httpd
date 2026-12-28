@@ -1,0 +1,3 @@
+  *) mod_authz_core: Fix parsing time growing quadratically with the number of
+     Require directives in a section, which made each request slow with long
+     lists in .htaccess.  [Tom Sommer]

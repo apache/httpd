@@ -241,7 +241,8 @@ class TestBeaconPools:
                   reason="mod_info not available")
 class TestWatchdogChildInit:
 
-    @not_backported("039706610c", "mod_watchdog's child_init running before mod_proxy_balancer's")
+    @not_backported("039706610c", "mod_watchdog's child_init running before mod_proxy_balancer's",
+                    backported_in="2.4.72")
     def test_proxy_14_04_balancers_before_watchdogs(self, env):
         # mod_watchdog's child_init starts the watchdog threads, whose
         # callbacks (mod_proxy_hcheck's, mod_proxy_beacon's) walk the

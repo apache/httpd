@@ -893,7 +893,9 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
                 }
 
                 if (signature->sig.len == rec->d.sign.slen &&
-                		!memcmp(signature->sig.data, rec->d.sign.s, rec->d.sign.slen)) {
+                    ap_memeq_timingsafe(signature->sig.data,
+                                        rec->d.sign.s,
+                                        rec->d.sign.slen)) {
                     return APR_SUCCESS;
                 }
 

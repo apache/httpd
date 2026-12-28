@@ -1,0 +1,3 @@
+  *) core: When a request fails after a part of the response has been sent,
+     close the connection instead of leaving a HTTP/1.1 client waiting for
+     the rest.  [Eric Covener]

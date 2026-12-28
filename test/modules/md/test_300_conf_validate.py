@@ -2,7 +2,6 @@
 import os
 
 import re
-import time
 from datetime import datetime, timedelta
 
 import pytest
@@ -205,7 +204,9 @@ class TestConf:
     # test case: MDomain, misses one ServerAlias
     def test_md_300_011a(self, env):
         env.apache_stop()
+        # No renewal needed: this only checks for a warning at startup.
         conf = MDConf(env, text="""
+            MDRenewMode manual
             MDomain not-forbidden.org manual www.not-forbidden.org mail.not-forbidden.org test3.not-forbidden.org
         """)
         conf.add_vhost(port=env.https_port, domains=[
@@ -350,7 +351,9 @@ class TestConf:
     # test case: alt-names incomplete detection, github isse #68
     def test_md_300_021(self, env):
         env.apache_stop()
+        # No renewal needed: this only checks that the server starts.
         conf = MDConf(env, text="""
+            MDRenewMode manual
             MDMembers manual
             MDomain secret.com
             """)
@@ -537,7 +540,9 @@ class TestConf:
         domain = f"t300-029.{env.http_tld}"
         subdomain = f"sub.{domain}"
         conf.add_vhost(port=env.http_port, domains=[domain, subdomain], with_ssl=False)
+        # No renewal needed: this only checks if overlapping domains are accepted.
         conf.add(f"""
+            MDRenewMode manual
             MDMembers manual
             MDomain {domain} *.{domain} 
             MDomain {subdomain}
@@ -568,12 +573,6 @@ class TestConf:
         conf.add("MDMatchNames servernames")
         conf.install()
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
-        time.sleep(2)
-        assert env.apache_stop() == 0
-        # we need dns-01 challenge for the wildcard, which is not configured
-        env.httpd_error_log.ignore_recent(matches=[
-            r'.*None of offered challenge types.*are supported.*'
-        ])
 
     # test case: corrupted md/httpd.json, see #369
     def test_md_300_030(self, env):

@@ -1,0 +1,2 @@
+  *) mod_autoindex: IndexOptions DescriptionWidth=0 now omits the description
+     column, like SuppressDescription.  [Vatan Singh, Breachlock, Eric Covener]

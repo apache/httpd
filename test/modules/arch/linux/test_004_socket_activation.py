@@ -5,7 +5,8 @@ from pyhttpd.backport import not_backported
 from .env import ActivatedServer
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdSocketActivation:
     """Listening sockets passed in by the service manager.
 

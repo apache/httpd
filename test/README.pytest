@@ -325,6 +325,26 @@ check) stays an error. Mark only the tests, or the parameters (with
 `pytest.param(..., marks=not_backported(...))`), that fail without the
 change; on 2.4.x a mark on a test that passes there would turn a regression
 into an expected failure.
+
+When several tests cover the same change, name the mark once near the top of
+the file and reuse it, so that the pull request, and later `backported_in`,
+are written in one place:
+
+    NOT_BACKPORTED = not_backported("gh-1291",
+                                    "merging of the DeflateInflate* directives")
+
+    @NOT_BACKPORTED
+    def test_filters_014_01(self, env): ...
+
+    @pytest.mark.parametrize("path", [
+        "/plain",
+        pytest.param("/nested", marks=NOT_BACKPORTED),
+    ])
+    def test_filters_014_02(self, env, path): ...
+
+If every test in the file fails without the change, use
+`pytestmark = not_backported(...)` instead.
+
 Both marks are applied when the tests are collected, by `pyhttpd/gating.py`,
 against the httpd that `pyhttpd/build.py` found (`--apxs`, `--httpd`, or the
 build's `config.ini`); the `need_*` markers of `pytest_suite/` are evaluated

@@ -310,6 +310,8 @@ class TestMessage:
         conf = MDConf(env)
         mcmd = os.path.join(env.test_dir, "../modules/md/msg_fail_on.py")
         conf.add(f"MDMessageCmd {mcmd} {self.mlog} challenge-setup")
+        # no retry, and with it no further messages, during the checks below
+        conf.add("MDRetryDelay 30s")
         conf.add_drive_mode("auto")
         conf.add_md(domains)
         conf.add_vhost(domains)
