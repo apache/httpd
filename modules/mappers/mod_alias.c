@@ -469,9 +469,13 @@ static char *try_alias(request_rec *r)
         /* XXX This is as SLOW as can be, next step, we optimize
          * and merge to whatever part of the found path was already
          * canonicalized.  After I finish eliminating os canonical.
-         * Better fail test for ap_server_root_relative needed here.
          */
         found = ap_server_root_relative(r->pool, found);
+        if (!found) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                          "Cannot map %s to file", r->the_request);
+            return MERGE_ERROR;
+        }
         return found;
 
     }
@@ -623,14 +627,16 @@ static char *try_alias_list(request_rec *r, apr_array_header_t *aliases,
             /* XXX This is as SLOW as can be, next step, we optimize
              * and merge to whatever part of the found path was already
              * canonicalized.  After I finish eliminating os canonical.
-             * Better fail test for ap_server_root_relative needed here.
              */
             if (!is_redir && canon) {
                 found = ap_server_root_relative(r->pool, found);
+                if (!found) {
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO()
+                                  "Cannot map %s to file", r->the_request);
+                    return MERGE_ERROR;
+                }
             }
-            if (found) {
-                *status = alias->redir_status;
-            }
+            *status = alias->redir_status;
             return found;
         }
 
@@ -690,6 +696,10 @@ static int translate_alias_redir(request_rec *r)
     if ((ret = try_alias(r)) != NULL
             || (ret = try_alias_list(r, serverconf->aliases, 0, &status))
                     != NULL) {
+        if (ret == MERGE_ERROR)
+            return HTTP_FORBIDDEN;
+        if (ret == PREGSUB_ERROR)
+            return HTTP_INTERNAL_SERVER_ERROR;
         r->filename = ret;
         return OK;
     }
