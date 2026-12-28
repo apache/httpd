@@ -2077,6 +2077,16 @@ static int index_directory(request_rec *r,
     }
 
     /*
+     * DescriptionWidth=0 leaves no room for a description, so treat it like
+     * SuppressDescription.  This is not done when the directive is parsed
+     * because the width is merged separately from the other options.
+     */
+    if (autoindex_conf->desc_adjust != K_ADJUST
+        && autoindex_conf->desc_width == 0) {
+        autoindex_opts |= SUPPRESS_DESC;
+    }
+
+    /*
      * If there is no specific ordering defined for this directory,
      * default to ascending by filename.
      */
