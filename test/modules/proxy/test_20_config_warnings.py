@@ -1,0 +1,57 @@
+"""Startup warnings for ProxyPassMatch/ProxyPass constructions that let
+request data end up directly after the authority of the target URL,
+where a capture or suffix starting with '@' would turn the configured
+backend into userinfo and change the effective backend host. The
+configurations are accepted (warning only, for compatibility), so
+these check `httpd -t` output against a throwaway config and leave
+the shared package server alone.
+"""
+
+import pytest
+
+
+class TestProxyConfigWarnings:
+
+    # a substitution directly after the authority: the capture is not
+    # required to start with '/', so it can start with '@otherhost'
+    @pytest.mark.parametrize("directive", [
+        'ProxyPassMatch "^/app(.*)$" "http://127.0.0.1:18081$1"',
+        'ProxyPass ~ "^/app(.*)$" "http://127.0.0.1:18081$1"',
+    ])
+    def test_proxy_20_001_match_substitution_after_authority(self, env,
+                                                             directive):
+        r = env.configtest([directive])
+        assert r.exit_code == 0, r.stderr
+        assert "AH10766" in r.stderr
+
+    # requiring '/' before the substitution keeps the authority fixed
+    def test_proxy_20_002_match_substitution_after_slash(self, env):
+        r = env.configtest([
+            'ProxyPassMatch "^/app/(.*)$" "http://127.0.0.1:18081/$1"',
+        ])
+        assert r.exit_code == 0, r.stderr
+        assert "AH10766" not in r.stderr
+        assert "AH10767" not in r.stderr
+
+    # nocanon with mismatched trailing slashes appends the request
+    # suffix directly after the authority
+    @pytest.mark.parametrize("directive", [
+        'ProxyPass "/legacy/" "http://127.0.0.1:18081" nocanon',
+        'ProxyPass "/legacy" "http://127.0.0.1:18081/" nocanon',
+    ])
+    def test_proxy_20_003_nocanon_mismatched_slashes(self, env, directive):
+        r = env.configtest([directive])
+        assert r.exit_code == 0, r.stderr
+        assert "AH10767" in r.stderr
+
+    # matched slashes (or no nocanon) do not warn
+    @pytest.mark.parametrize("directive", [
+        'ProxyPass "/legacy/" "http://127.0.0.1:18081/" nocanon',
+        'ProxyPass "/legacy" "http://127.0.0.1:18081" nocanon',
+        'ProxyPass "/legacy/" "http://127.0.0.1:18081"',
+    ])
+    def test_proxy_20_004_no_warning(self, env, directive):
+        r = env.configtest([directive])
+        assert r.exit_code == 0, r.stderr
+        assert "AH10766" not in r.stderr
+        assert "AH10767" not in r.stderr
