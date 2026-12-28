@@ -118,8 +118,8 @@ class ProxyTestSetup(HttpdTestSetup):
         # tests (env.require()) instead of failing setup for the package.
         self.add_optional_modules(["proxy_hcheck", "proxy_beacon",
                                    "proxy_scgi", "proxy_ajp",
-                                   "proxy_uwsgi", "proxy_fcgi", "info",
-                                   "proxy_express", "include",
+                                   "proxy_uwsgi", "proxy_fcgi", "proxy_ftp",
+                                   "info", "proxy_express", "include",
                                    "authnz_fcgi", "lbmethod_bybusyness",
                                    "buffer"])
 

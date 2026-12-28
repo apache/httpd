@@ -175,12 +175,13 @@ static int ftp_check_globbingchars(const char *path)
 }
 
 /*
- * checks an encoded ftp string for bad characters, namely, CR, LF or
+ * checks an encoded ftp string for bad characters, namely, NUL, CR, LF or
  * non-ascii character
  */
 static int ftp_check_string(const char *x)
 {
-    int i, ch = 0;
+    apr_size_t i;
+    int ch = 0;
 #if APR_CHARSET_EBCDIC
     char buf[1];
 #endif
@@ -192,9 +193,9 @@ static int ftp_check_string(const char *x)
             i += 2;
         }
 #if !APR_CHARSET_EBCDIC
-        if (ch == '\015' || ch == '\012' || (ch & 0x80))
+        if (ch == '\0' || ch == '\015' || ch == '\012' || (ch & 0x80))
 #else                           /* APR_CHARSET_EBCDIC */
-        if (ch == '\r' || ch == '\n')
+        if (ch == '\0' || ch == '\r' || ch == '\n')
             return 0;
         buf[0] = ch;
         ap_xlate_proto_to_ascii(buf, 1);
@@ -323,7 +324,7 @@ static int proxy_ftp_canon(request_rec *r, char *url)
         *(strp++) = '\0';
         parms = ap_proxy_canonenc(p, strp, strlen(strp), enc_parm, 0,
                                   r->proxyreq);
-        if (parms == NULL)
+        if (parms == NULL || !ftp_check_string(parms))
             return HTTP_BAD_REQUEST;
     }
     else
@@ -331,21 +332,19 @@ static int proxy_ftp_canon(request_rec *r, char *url)
 
     path = ap_proxy_canonenc_ex(p, url, strlen(url), enc_path, flags,
                                 r->proxyreq);
-    if (path == NULL)
-        return HTTP_BAD_REQUEST;
-    if (!ftp_check_string(path))
+    if (path == NULL || !ftp_check_string(path))
         return HTTP_BAD_REQUEST;
 
     if (r->proxyreq && r->args != NULL) {
         if (strp != NULL) {
             strp = ap_proxy_canonenc(p, r->args, strlen(r->args), enc_parm, 1, r->proxyreq);
-            if (strp == NULL)
+            if (strp == NULL || !ftp_check_string(strp))
                 return HTTP_BAD_REQUEST;
             parms = apr_pstrcat(p, parms, "?", strp, NULL);
         }
         else {
             strp = ap_proxy_canonenc(p, r->args, strlen(r->args), enc_fpath, 1, r->proxyreq);
-            if (strp == NULL)
+            if (strp == NULL || !ftp_check_string(strp))
                 return HTTP_BAD_REQUEST;
             path = apr_pstrcat(p, path, "?", strp, NULL);
         }

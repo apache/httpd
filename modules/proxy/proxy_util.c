@@ -303,7 +303,7 @@ PROXY_DECLARE(char *)ap_proxy_canonenc_ex(apr_pool_t *p, const char *x, int len,
     for (i = 0, j = 0; i < len; i++, j++) {
 /* always handle '/' first */
         ch = x[i];
-        if (strchr(reserved, ch)) {
+        if (ch != '\0' && strchr(reserved, ch)) {
             y[j] = ch;
             continue;
         }
@@ -346,7 +346,7 @@ PROXY_DECLARE(char *)ap_proxy_canonenc_ex(apr_pool_t *p, const char *x, int len,
             }
         }
 /* recode it, if necessary */
-        if (!apr_isalnum(ch) && !strchr(allowed, ch)) {
+        if (ch == '\0' || (!apr_isalnum(ch) && !strchr(allowed, ch))) {
             ap_proxy_c2hex(ch, &y[j]);
             j += 2;
         }

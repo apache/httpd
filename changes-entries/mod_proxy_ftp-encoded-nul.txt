@@ -1,0 +1,3 @@
+  *) mod_proxy, mod_proxy_ftp: Reject percent-encoded NUL (%00) bytes
+     in FTP proxy URLs with 400 Bad Request instead of truncating them
+     during URL canonicalization.  [Abhinav Nayar]
