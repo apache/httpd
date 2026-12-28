@@ -1,6 +1,12 @@
                                                          -*- coding: utf-8 -*-
 Changes with Apache 2.5.1
 
+  *) mod_proxy: Warn at startup when a ProxyPassMatch substitution is
+     placed directly after the authority of the target URL, or when a
+     nocanon ProxyPass has mismatched trailing slashes, as request data
+     may then change the effective backend host.
+     [Abdul Gofur]
+
   *) mod_auth_form: Do not redirect to the httpd_location form field
      when login fails. The trailing redirect block in
      authenticate_form_authn() only ever fired on failure, overwriting

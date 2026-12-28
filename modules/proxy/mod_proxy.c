@@ -2254,6 +2254,53 @@ static const char *
         return "ProxyPass|ProxyPassMatch uses an invalid \"unix:\" URL";
     }
 
+    /*
+     * Warn about configurations where request data can end up directly
+     * after the authority of the target URL, letting the client change
+     * the effective backend host (e.g. a capture starting with
+     * "@otherhost" turns the configured host into userinfo).  The
+     * documentation already warns against these constructions; make
+     * them visible at startup.  Warning only, for compatibility.
+     */
+    {
+        const char *scheme_end = strstr(real, "://");
+        if (scheme_end && !(real[0] == '!' && real[1] == '\0')) {
+            const char *authority = scheme_end + 3;
+            const char *path = strchr(authority, '/');
+            if (worker_type & AP_PROXY_WORKER_IS_MATCH) {
+                const char *dollar;
+                for (dollar = authority;
+                     *dollar && dollar != path; dollar++) {
+                    if (*dollar == '$' && apr_isdigit(dollar[1])) {
+                        ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                                     cmd->server, APLOGNO(10766)
+                                     "ProxyPassMatch target '%s' places a "
+                                     "substitution directly after the "
+                                     "authority; request data may change "
+                                     "the effective backend host. Ensure "
+                                     "the capture cannot start with '@' "
+                                     "or similar, e.g. by requiring '/' "
+                                     "before the substitution", real);
+                        break;
+                    }
+                }
+            }
+            else if ((flags & PROXYPASS_NOCANON) && f && *f) {
+                int fake_slash = (f[strlen(f) - 1] == '/');
+                int real_slash = (path && path[strlen(path) - 1] == '/');
+                if (fake_slash != real_slash) {
+                    ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                                 cmd->server, APLOGNO(10767)
+                                 "ProxyPass '%s' '%s' nocanon has "
+                                 "mismatched trailing slashes; request "
+                                 "data may be appended directly after "
+                                 "the authority and change the effective "
+                                 "backend host", f, real);
+                }
+            }
+        }
+    }
+
 
     /* if per directory, save away the single alias */
     if (cmd->path) {
