@@ -2325,7 +2325,7 @@ static const char *
                         && !proxy_capture_starts_with_slash(f,
                                                            dollar[1] - '0')) {
                         ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
-                                     cmd->server, APLOGNO()
+                                     cmd->server, APLOGNO(10761)
                                      "ProxyPassMatch target '%s' places a "
                                      "substitution directly after the "
                                      "authority; request data may change "
@@ -2339,7 +2339,7 @@ static const char *
             }
             else if (f && *f && f[strlen(f) - 1] == '/' && !path) {
                 ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
-                             cmd->server, APLOGNO()
+                             cmd->server, APLOGNO(10762)
                              "ProxyPass '%s' '%s' has a trailing slash "
                              "but the target has no path; request "
                              "data may be appended directly after "
