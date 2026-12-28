@@ -25,6 +25,7 @@
 #include "httpd.h"
 #include "util_ldap.h"
 #include "util_ldap_cache.h"
+#include <apr_lib.h>
 #include <apr_strings.h>
 
 APLOG_USE_MODULE(ldap);
@@ -689,7 +690,6 @@ char *util_ald_cache_display(request_rec *r, util_ldap_state_t *st)
     char *buf, *t1, *t2, *t3;
     char *id1, *id2, *id3;
     char *argfmt = "cache=%s&id=%d&off=%d";
-    char *scanfmt = "cache=%4s&id=%u&off=%u%1s";
     apr_pool_t *pool = r->pool;
     util_cache_node_t *p = NULL;
     util_url_node_t *n = NULL;
@@ -703,12 +703,49 @@ char *util_ald_cache_display(request_rec *r, util_ldap_state_t *st)
     }
 
     if (r->args && *r->args) {
-        char cachetype[5], lint[2];
-        unsigned int id, off;
+        char cachetype[5];
+        unsigned int id = 0;
         char date_str[APR_CTIME_LEN];
+        int parsed_ok = 0;
 
-        if ((3 == sscanf(r->args, scanfmt, cachetype, &id, &off, lint)) &&
-            (id < util_ldap_cache->size)) {
+        if (strncmp(r->args, "cache=", 6) == 0) {
+            const char *arg = r->args + 6;
+            apr_size_t clen = 0;
+
+            while (clen < 4 && arg[clen] != '\0' && arg[clen] != '&'
+                   && !apr_isspace((unsigned char)arg[clen])) {
+                cachetype[clen] = arg[clen];
+                ++clen;
+            }
+            cachetype[clen] = '\0';
+            arg += clen;
+            if (clen > 0 && strncmp(arg, "&id=", 4) == 0) {
+                char *endp;
+                apr_int64_t id_val, off_val;
+
+                arg += 4;
+                if (apr_isdigit((unsigned char)*arg)) {
+                    errno = 0;
+                    id_val = apr_strtoi64(arg, &endp, 10);
+                    if (errno == 0 && endp != arg && id_val >= 0
+                        && id_val <= UINT_MAX
+                        && strncmp(endp, "&off=", 5) == 0) {
+                        arg = endp + 5;
+                        if (apr_isdigit((unsigned char)*arg)) {
+                            errno = 0;
+                            off_val = apr_strtoi64(arg, &endp, 10);
+                            if (errno == 0 && endp != arg && off_val >= 0
+                                && off_val <= UINT_MAX && *endp == '\0') {
+                                id = (unsigned int)id_val;
+                                parsed_ok = 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (parsed_ok && (id < util_ldap_cache->size)) {
 
             if ((p = util_ldap_cache->nodes[id]) != NULL) {
                 n = (util_url_node_t *)p->payload;

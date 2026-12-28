@@ -784,6 +784,47 @@ static apr_status_t proxy_send_dir_filter(ap_filter_t *f,
     return APR_SUCCESS;
 }
 
+/* Parse count decimal byte values (0..255) separated by sep. */
+static int parse_ftp_byte_tuple(const char *s, char sep,
+                                unsigned int *out, int count,
+                                int require_eos)
+{
+    const char *p = s;
+    int i;
+
+    if (!p) {
+        return 0;
+    }
+    for (i = 0; i < count; ++i) {
+        char *endp;
+        apr_int64_t val;
+
+        while (!require_eos && apr_isspace((unsigned char)*p)) {
+            ++p;
+        }
+        if (!apr_isdigit((unsigned char)*p)) {
+            return 0;
+        }
+        errno = 0;
+        val = apr_strtoi64(p, &endp, 10);
+        if (errno != 0 || endp == p || val < 0 || val > 255) {
+            return 0;
+        }
+        out[i] = (unsigned int)val;
+        p = endp;
+        if (i < count - 1) {
+            if (*p != sep) {
+                return 0;
+            }
+            ++p;
+        }
+    }
+    if (require_eos) {
+        return (*p == '\0');
+    }
+    return (*p == '\0' || *p == ')' || apr_isspace((unsigned char)*p));
+}
+
 /* Parse EPSV reply and return port, or zero on error. */
 static apr_port_t parse_epsv_reply(const char *reply)
 {
@@ -1477,6 +1518,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
         }
         else if (rc == 227) {
             unsigned int h0, h1, h2, h3, p0, p1;
+            unsigned int pasv_vals[6];
             char *pstr;
             char *tok_cntx;
 
@@ -1498,21 +1540,28 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
 
 /* FIXME: Only supports IPV4 - fix in RFC2428 */
 
-            if (pstr != NULL && (sscanf(pstr,
-                 "%d,%d,%d,%d,%d,%d", &h3, &h2, &h1, &h0, &p1, &p0) == 6)) {
+            if (parse_ftp_byte_tuple(pstr, ',', pasv_vals, 6, 0)) {
 
                 apr_sockaddr_t *pasv_addr;
                 apr_sockaddr_t *ctrl_addr;
                 char *ctrl_ip;
                 const char *pasv_host;
-                apr_port_t pasvport = (p1 << 8) + p0;
+                apr_port_t pasvport;
+
+                h3 = pasv_vals[0];
+                h2 = pasv_vals[1];
+                h1 = pasv_vals[2];
+                h0 = pasv_vals[3];
+                p1 = pasv_vals[4];
+                p0 = pasv_vals[5];
+                pasvport = (apr_port_t)((p1 << 8) | p0);
                 ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01044)
-                              "PASV contacting host %d.%d.%d.%d:%d",
+                              "PASV contacting host %u.%u.%u.%u:%u",
                               h3, h2, h1, h0, pasvport);
 
                 /* Reject PASV redirects to a different host than the
                  * control connection peer, preventing FTP bounce attacks. */
-                pasv_host = apr_psprintf(p, "%d.%d.%d.%d", h3, h2, h1, h0);
+                pasv_host = apr_psprintf(p, "%u.%u.%u.%u", h3, h2, h1, h0);
                 if (apr_socket_addr_get(&ctrl_addr, APR_REMOTE, sock) != APR_SUCCESS
                     || apr_sockaddr_ip_get(&ctrl_ip, ctrl_addr) != APR_SUCCESS
                     || strcmp(pasv_host, ctrl_ip) != 0) {
@@ -1571,6 +1620,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
         char *local_ip;
         apr_port_t local_port;
         unsigned int h0, h1, h2, h3, p0, p1;
+        unsigned int port_vals[4];
 
         if ((rv = apr_socket_create(&local_sock, backend->addr->family,
                                     SOCK_STREAM, 0, r->pool)) != APR_SUCCESS) {
@@ -1617,12 +1667,15 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
 
 /* FIXME: Sent PORT here */
 
-        if (local_ip && (sscanf(local_ip,
-                                "%d.%d.%d.%d", &h3, &h2, &h1, &h0) == 4)) {
+        if (parse_ftp_byte_tuple(local_ip, '.', port_vals, 4, 1)) {
+            h3 = port_vals[0];
+            h2 = port_vals[1];
+            h1 = port_vals[2];
+            h0 = port_vals[3];
             p1 = (local_port >> 8);
             p0 = (local_port & 0xFF);
 
-            rc = proxy_ftp_command(apr_psprintf(p, "PORT %d,%d,%d,%d,%d,%d" CRLF, h3, h2, h1, h0, p1, p0),
+            rc = proxy_ftp_command(apr_psprintf(p, "PORT %u,%u,%u,%u,%u,%u" CRLF, h3, h2, h1, h0, p1, p0),
                            r, origin, bb, &ftpmessage);
             /* possible results: 200, 421, 500, 501, 502, 530 */
             /* 200 Command okay. */
@@ -1777,25 +1830,31 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
         rc = proxy_ftp_command(apr_pstrcat(p, "MDTM ", ftp_escape_globbingchars(p, path, fdconf), CRLF, NULL),
                                r, origin, bb, &ftpmessage);
         /* then extract the Last-Modified time from it (YYYYMMDDhhmmss or YYYYMMDDhhmmss.xxx GMT). */
-        if (rc == 213) {
-            struct {
-                char YYYY[4+1];
-                char MM[2+1];
-                char DD[2+1];
-                char hh[2+1];
-                char mm[2+1];
-                char ss[2+1];
-            } time_val;
-            if (6 == sscanf(ftpmessage, "%4[0-9]%2[0-9]%2[0-9]%2[0-9]%2[0-9]%2[0-9]",
-                time_val.YYYY, time_val.MM, time_val.DD, time_val.hh, time_val.mm, time_val.ss)) {
+        if (rc == 213 && ftpmessage != NULL) {
+            int di;
+
+            for (di = 0; di < 14; ++di) {
+                if (!apr_isdigit((unsigned char)ftpmessage[di])) {
+                    break;
+                }
+            }
+            if (di == 14) {
                 struct tm tms;
-                memset (&tms, '\0', sizeof tms);
-                tms.tm_year = atoi(time_val.YYYY) - 1900;
-                tms.tm_mon  = atoi(time_val.MM)   - 1;
-                tms.tm_mday = atoi(time_val.DD);
-                tms.tm_hour = atoi(time_val.hh);
-                tms.tm_min  = atoi(time_val.mm);
-                tms.tm_sec  = atoi(time_val.ss);
+                memset(&tms, '\0', sizeof tms);
+                tms.tm_year = ((ftpmessage[0] - '0') * 1000
+                             + (ftpmessage[1] - '0') * 100
+                             + (ftpmessage[2] - '0') * 10
+                             + (ftpmessage[3] - '0')) - 1900;
+                tms.tm_mon  = ((ftpmessage[4] - '0') * 10
+                             + (ftpmessage[5] - '0')) - 1;
+                tms.tm_mday = (ftpmessage[6] - '0') * 10
+                            + (ftpmessage[7] - '0');
+                tms.tm_hour = (ftpmessage[8] - '0') * 10
+                            + (ftpmessage[9] - '0');
+                tms.tm_min  = (ftpmessage[10] - '0') * 10
+                            + (ftpmessage[11] - '0');
+                tms.tm_sec  = (ftpmessage[12] - '0') * 10
+                            + (ftpmessage[13] - '0');
 #ifdef HAVE_TIMEGM /* Does system have timegm()? */
                 mtime = timegm(&tms);
                 mtime *= APR_USEC_PER_SEC;

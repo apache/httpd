@@ -38,6 +38,7 @@
 /* Rewritten by David Robinson */
 
 #include "apr.h"
+#include "apr_lib.h"
 #include "apr_network_io.h"
 #include "apr_strings.h"
 #include "apr_optional.h"
@@ -155,6 +156,94 @@ static apr_status_t rfc1413_connect(apr_socket_t **newsock, conn_rec *conn,
     return APR_SUCCESS;
 }
 
+static int parse_rfc1413_port(const char **pp, apr_port_t *port)
+{
+    const char *p = *pp;
+    char *endp;
+    apr_int64_t val;
+
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    if (!apr_isdigit((unsigned char)*p)) {
+        return 0;
+    }
+    errno = 0;
+    val = apr_strtoi64(p, &endp, 10);
+    if (errno != 0 || endp == p || val < 0 || val > 65535) {
+        return 0;
+    }
+    *port = (apr_port_t)val;
+    *pp = endp;
+    return 1;
+}
+
+static int parse_rfc1413_reply(const char *buffer, apr_port_t *rmt_port,
+                               apr_port_t *our_port, char *user,
+                               apr_size_t user_size)
+{
+    const char *p = buffer;
+    apr_size_t ulen = 0;
+
+    if (!parse_rfc1413_port(&p, rmt_port)) {
+        return 0;
+    }
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    if (*p != ',') {
+        return 0;
+    }
+    ++p;
+    if (!parse_rfc1413_port(&p, our_port)) {
+        return 0;
+    }
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    if (*p != ':') {
+        return 0;
+    }
+    ++p;
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    if (strncmp(p, "USERID", 6) != 0) {
+        return 0;
+    }
+    p += 6;
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    if (*p != ':') {
+        return 0;
+    }
+    ++p;
+    /* Skip OS field (at least one non-':' character, matching %*[^:]) */
+    if (*p == '\0' || *p == ':') {
+        return 0;
+    }
+    while (*p != '\0' && *p != ':') {
+        ++p;
+    }
+    if (*p != ':') {
+        return 0;
+    }
+    ++p;
+    while (apr_isspace((unsigned char)*p)) {
+        ++p;
+    }
+    while (*p != '\0' && !apr_isspace((unsigned char)*p)
+           && ulen + 1 < user_size) {
+        user[ulen++] = *p++;
+    }
+    if (ulen == 0) {
+        return 0;
+    }
+    user[ulen] = '\0';
+    return 1;
+}
+
 static apr_status_t rfc1413_query(apr_socket_t *sock, conn_rec *conn,
                                   server_rec *srv)
 {
@@ -222,9 +311,8 @@ static apr_status_t rfc1413_query(apr_socket_t *sock, conn_rec *conn,
 
 /* RFC1413_USERLEN = 512 */
     ap_xlate_proto_from_ascii(buffer, i);
-    if (sscanf(buffer, "%hu , %hu : USERID :%*[^:]:%512s", &rmt_port, &our_port,
-               user) != 3 || sav_rmt_port != rmt_port
-        || sav_our_port != our_port)
+    if (!parse_rfc1413_reply(buffer, &rmt_port, &our_port, user, sizeof(user))
+        || sav_rmt_port != rmt_port || sav_our_port != our_port)
         return APR_EINVAL;
 
     /*

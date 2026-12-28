@@ -894,11 +894,20 @@ static remoteip_parse_status_t remoteip_process_v1_header(conn_rec *c,
 
     /* parse client-port */
     GET_NEXT_WORD("client-port")
-    if (sscanf(word, "%hu", &port) != 1) {
-        ap_log_cerror(APLOG_MARK, APLOG_ERR, 0, c, APLOGNO(03501)
-                      "RemoteIPProxyProtocol: error parsing port '%s' in header '%s'",
-                      word, hdr->v1.line);
-        return HDR_ERROR;
+    {
+        char *endp;
+        apr_int64_t pval;
+
+        errno = 0;
+        if (!apr_isdigit((unsigned char)*word)
+            || (pval = apr_strtoi64(word, &endp, 10), errno != 0)
+            || *endp != '\0' || pval < 0 || pval > 65535) {
+            ap_log_cerror(APLOG_MARK, APLOG_ERR, 0, c, APLOGNO(03501)
+                          "RemoteIPProxyProtocol: error parsing port '%s' in header '%s'",
+                          word, hdr->v1.line);
+            return HDR_ERROR;
+        }
+        port = (apr_port_t)pval;
     }
 
     /* parse dest-port */

@@ -1170,18 +1170,16 @@ case 6:
 YY_RULE_SETUP
 #line 266 "util_expr_scan.l"
 {
-    int result;
-    (void)sscanf(yytext+1, "%o", &result);
-    STR_APPEND_NOCHECK(result);
+    unsigned int result = (unsigned int)strtoul(yytext + 1, NULL, 8);
+    STR_APPEND_NOCHECK((char)result);
 }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 271 "util_expr_scan.l"
+#line 270 "util_expr_scan.l"
 {
-    int result;
-    (void)sscanf(yytext+1, "%x", &result);
-    STR_APPEND_NOCHECK(result);
+    unsigned int result = (unsigned int)strtoul(yytext + 2, NULL, 16);
+    STR_APPEND_NOCHECK((char)result);
 }
 	YY_BREAK
 case 8:

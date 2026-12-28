@@ -264,14 +264,12 @@ BACKREF      (\$[0-9])
     PERROR("Bad character escape sequence");
 }
 <str,vararg,regsub>\\[0-7]{1,3} {
-    int result;
-    (void)sscanf(yytext+1, "%o", &result);
-    STR_APPEND_NOCHECK(result);
+    unsigned int result = (unsigned int)strtoul(yytext + 1, NULL, 8);
+    STR_APPEND_NOCHECK((char)result);
 }
 <str,vararg,regsub>\\x[0-9A-Fa-f]{1,2} {
-    int result;
-    (void)sscanf(yytext+1, "%x", &result);
-    STR_APPEND_NOCHECK(result);
+    unsigned int result = (unsigned int)strtoul(yytext + 2, NULL, 16);
+    STR_APPEND_NOCHECK((char)result);
 }
 <str,vararg,regsub>\\n  { STR_APPEND_NOCHECK('\n'); }
 <str,vararg,regsub>\\r  { STR_APPEND_NOCHECK('\r'); }

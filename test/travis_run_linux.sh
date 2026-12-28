@@ -12,6 +12,43 @@ case "${CONFIG:-}" in
         ;;
 esac
 
+# Reject scanf-family calls (scanf/sscanf/fscanf/wscanf/swscanf/fwscanf and
+# v* variants) across server/, modules/, support/, os/, and include/ after
+# stripping C comments and string/character literals.
+if test -v TEST_UNSAFE_SCANF; then
+    python3 - <<'PYEOF'
+import pathlib, re, sys
+
+BANNED = re.compile(r'\b(v?[sf]?w?scanf)\s*\(')
+TOKEN = re.compile(
+    r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
+    re.DOTALL,
+)
+
+def strip_comments_and_literals(src: str) -> str:
+    return TOKEN.sub(lambda m: "\n" * m.group(0).count("\n"), src)
+
+violations = []
+for root in ("server", "modules", "support", "os", "include"):
+    for ext in ("*.c", "*.h", "*.l", "*.y"):
+        for path in sorted(pathlib.Path(root).rglob(ext)):
+            cleaned = strip_comments_and_literals(
+                path.read_text(encoding="utf-8", errors="replace")
+            )
+            for lineno, line in enumerate(cleaned.splitlines(), 1):
+                m = BANNED.search(line)
+                if m:
+                    violations.append(f"{path}:{lineno}: banned {m.group(1)}() call")
+
+if violations:
+    for v in violations:
+        print(v, file=sys.stderr)
+    sys.exit(1)
+print("PASSED: no unsafe scanf-family calls found")
+PYEOF
+    exit 0
+fi
+
 # Test for APLOGNO() macro errors (duplicates, empty args) etc.  For
 # trunk, run the updater script to see if it fails.  If it succeeds
 # and changes any files (because there was a missing argument), the

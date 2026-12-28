@@ -54,7 +54,6 @@
 #include "apr_strings.h"
 #include "apr_lib.h"
 
-#define APR_WANT_STDIO          /* for sscanf() */
 #define APR_WANT_STRFUNC
 #include "apr_want.h"
 
@@ -723,28 +722,33 @@ static int imap_handler_internal(request_rec *r)
         }
 
         vertex = 0;
-        while (vertex < MAXVERTS &&
-               sscanf(string_pos, "%lf%*[, ]%lf",
-                      &pointarray[vertex][X], &pointarray[vertex][Y]) == 2) {
-            /* Now skip what we just read... we can't use ANSIism %n */
-            while (apr_isspace(*string_pos)) {      /* past whitespace */
-                string_pos++;
+        while (vertex < MAXVERTS) {
+            char *end1, *end2;
+            const char *sep;
+            double vx, vy;
+
+            errno = 0;
+            vx = strtod(string_pos, &end1);
+            if (end1 == string_pos || errno == ERANGE) {
+                break;
             }
-            while (apr_isdigit(*string_pos)) {      /* and the 1st number */
-                string_pos++;
+            sep = end1;
+            while (*sep == ',' || *sep == ' ') {
+                ++sep;
             }
-            string_pos++;       /* skip the ',' */
-            while (apr_isspace(*string_pos)) {      /* past any more whitespace */
-                string_pos++;
+            if (sep == end1) {
+                break;
             }
-            while (apr_isdigit(*string_pos)) {      /* 2nd number */
-                string_pos++;
+            errno = 0;
+            vy = strtod(sep, &end2);
+            if (end2 == sep || errno == ERANGE) {
+                break;
             }
+            pointarray[vertex][X] = vx;
+            pointarray[vertex][Y] = vy;
+            string_pos = end2;
             vertex++;
-        }                       /* so long as there are more vertices to
-                                   read, and we have room, read them in.
-                                   We start where we left off of the last
-                                   sscanf, not at the beginning. */
+        }
 
         pointarray[vertex][X] = -1;     /* signals the end of vertices */
 

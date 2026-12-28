@@ -434,7 +434,40 @@ static int req_parsebody(lua_State *L)
     contentType = apr_table_get(r->headers_in, "Content-Type");
     lua_newtable(L);
     lua_newtable(L);            /* [table, table] */    
-    if (contentType != NULL && (sscanf(contentType, "multipart/form-data; boundary=%250c", multipart) == 1)) {
+    if (contentType != NULL
+        && strncmp(contentType, "multipart/form-data;", 20) == 0) {
+        const char *bstart = contentType + 20;
+
+        while (apr_isspace((unsigned char)*bstart)) {
+            ++bstart;
+        }
+        if (strncmp(bstart, "boundary=", 9) == 0) {
+            size_t blen = 0;
+
+            bstart += 9;
+            if (*bstart == '"') {
+                ++bstart;
+                while (bstart[blen] != '\0' && bstart[blen] != '"'
+                       && blen < 250) {
+                    multipart[blen] = bstart[blen];
+                    ++blen;
+                }
+                if (bstart[blen] != '"') {
+                    blen = 0;
+                }
+            }
+            else {
+                while (bstart[blen] != '\0' && bstart[blen] != ';'
+                       && !apr_isspace((unsigned char)bstart[blen])
+                       && blen < 250) {
+                    multipart[blen] = bstart[blen];
+                    ++blen;
+                }
+            }
+            multipart[blen] = '\0';
+        }
+    }
+    if (multipart[0] != '\0') {
         char        *buffer, *key, *filename;
         char        *start = 0, *end = 0, *crlf = 0;
         const char  *data;
@@ -466,9 +499,63 @@ static int req_parsebody(lua_State *L)
             vlen = end - crlf - 8;
             buffer = (char *) apr_pcalloc(r->pool, vlen+1);
             memcpy(buffer, crlf + 4, vlen);
-            sscanf(start + len + 2,
-                "Content-Disposition: form-data; name=\"%255[^\"]\"; filename=\"%255[^\"]\"",
-                key, filename);
+            if (crlf > start && (size_t)(crlf - start) > len + 2) {
+                const char *p = start + len + 2;
+                const char *hdr_end = crlf;
+
+                if ((size_t)(hdr_end - p) >= 20
+                    && memcmp(p, "Content-Disposition:", 20) == 0) {
+                    p += 20;
+                    while (p < hdr_end && (*p == ' ' || *p == '\t')) {
+                        ++p;
+                    }
+                    if ((size_t)(hdr_end - p) >= 10
+                        && memcmp(p, "form-data;", 10) == 0) {
+                        p += 10;
+                        while (p < hdr_end && (*p == ' ' || *p == '\t')) {
+                            ++p;
+                        }
+                        if ((size_t)(hdr_end - p) >= 6
+                            && memcmp(p, "name=\"", 6) == 0) {
+                            const char *q;
+
+                            p += 6;
+                            q = memchr(p, '"', (size_t)(hdr_end - p));
+                            if (q != NULL && q > p) {
+                                size_t klen = (size_t)(q - p);
+                                if (klen > 255) {
+                                    klen = 255;
+                                }
+                                memcpy(key, p, klen);
+                                key[klen] = '\0';
+
+                                p = q + 1;
+                                if (p < hdr_end && *p == ';') {
+                                    ++p;
+                                    while (p < hdr_end
+                                           && (*p == ' ' || *p == '\t')) {
+                                        ++p;
+                                    }
+                                    if ((size_t)(hdr_end - p) >= 10
+                                        && memcmp(p, "filename=\"", 10) == 0) {
+                                        p += 10;
+                                        q = memchr(p, '"',
+                                                   (size_t)(hdr_end - p));
+                                        if (q != NULL && q > p) {
+                                            size_t flen = (size_t)(q - p);
+                                            if (flen > 255) {
+                                                flen = 255;
+                                            }
+                                            memcpy(filename, p, flen);
+                                            filename[flen] = '\0';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (*key) {
                 req_aprtable2luatable_cb_len(L, key, buffer, vlen);
             }
