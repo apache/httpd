@@ -891,7 +891,7 @@ static int balancer_post_config(apr_pool_t *pconf, apr_pool_t *plog,
      * each balancer's workers
      */
     for (idx = 0; s; ++idx) {
-        int i,j;
+        int i,j,k;
         const char *id;
         proxy_balancer *balancer;
         ap_slotmem_type_t type;
@@ -1014,6 +1014,17 @@ static int balancer_post_config(apr_pool_t *pconf, apr_pool_t *plog,
                     if ((rv = storage->fgrab(balancer->wslot, index)) != APR_SUCCESS) {
                         ap_log_error(APLOG_MARK, APLOG_EMERG, rv, s, APLOGNO(02409) "worker slotmem_fgrab failed");
                         return !OK;
+                    }
+                    /* Slots are found by URL: a restored one may have an old
+                     * socket path, but not one that an earlier member uses. */
+                    for (k = 0; k < j; k++) {
+                        if (((proxy_worker **)balancer->workers->elts)[k]->s == shm) {
+                            break;
+                        }
+                    }
+                    if (k == j && strcmp(shm->uds_path, worker->s->uds_path)) {
+                        PROXY_STRNCPY(shm->uds_path, worker->s->uds_path);
+                        shm->status &= ~PROXY_WORKER_IN_ERROR;
                     }
                 }
                 else {
