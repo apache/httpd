@@ -2153,6 +2153,56 @@ PROXY_DECLARE(const char *) ap_proxy_de_socketfy(apr_pool_t *p, const char *url)
     return url;
 }
 
+/*
+ * Does capture group n of the ProxyPassMatch pattern always start
+ * with '/'?  Such a capture (e.g. "^(/.*\\.gif)$" substituted into
+ * "http://host$1") cannot change the authority, so it needs no
+ * warning.  Only the literal first character of the group is
+ * examined; anything more complex is treated as unsafe.
+ */
+static int proxy_capture_starts_with_slash(const char *pattern, int n)
+{
+    const char *p;
+    int group = 0;
+
+    if (!pattern || n < 1) {
+        return 0;
+    }
+    for (p = pattern; *p; p++) {
+        if (*p == '\\' && p[1]) {
+            p++;
+        }
+        else if (*p == '[') {
+            /* skip a character class */
+            p++;
+            if (*p == '^') {
+                p++;
+            }
+            if (*p == ']') {
+                p++;
+            }
+            for (; *p && *p != ']'; p++) {
+                if (*p == '\\' && p[1]) {
+                    p++;
+                }
+            }
+            if (!*p) {
+                break;
+            }
+        }
+        else if (*p == '(') {
+            if (p[1] == '?') {
+                /* non-capturing group, lookahead, etc. */
+                continue;
+            }
+            if (++group == n) {
+                return p[1] == '/' || (p[1] == '\\' && p[2] == '/');
+            }
+        }
+    }
+    return 0;
+}
+
 static const char *
     add_pass(cmd_parms *cmd, void *dummy, const char *arg, int is_regex)
 {
@@ -2271,7 +2321,9 @@ static const char *
                 const char *dollar;
                 for (dollar = authority;
                      *dollar && dollar != path; dollar++) {
-                    if (*dollar == '$' && apr_isdigit(dollar[1])) {
+                    if (*dollar == '$' && apr_isdigit(dollar[1])
+                        && !proxy_capture_starts_with_slash(f,
+                                                           dollar[1] - '0')) {
                         ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
                                      cmd->server, APLOGNO()
                                      "ProxyPassMatch target '%s' places a "
@@ -2285,18 +2337,14 @@ static const char *
                     }
                 }
             }
-            else if ((flags & PROXYPASS_NOCANON) && f && *f) {
-                int fake_slash = (f[strlen(f) - 1] == '/');
-                int real_slash = (path && path[strlen(path) - 1] == '/');
-                if (fake_slash != real_slash) {
-                    ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
-                                 cmd->server, APLOGNO()
-                                 "ProxyPass '%s' '%s' nocanon has "
-                                 "mismatched trailing slashes; request "
-                                 "data may be appended directly after "
-                                 "the authority and change the effective "
-                                 "backend host", f, real);
-                }
+            else if (f && *f && f[strlen(f) - 1] == '/' && !path) {
+                ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                             cmd->server, APLOGNO()
+                             "ProxyPass '%s' '%s' has a trailing slash "
+                             "but the target has no path; request "
+                             "data may be appended directly after "
+                             "the authority and change the effective "
+                             "backend host", f, real);
             }
         }
     }

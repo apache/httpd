@@ -1,5 +1,6 @@
   *) mod_proxy: Warn at startup when a ProxyPassMatch substitution is
-     placed directly after the authority of the target URL, or when a
-     nocanon ProxyPass has mismatched trailing slashes, as request data
-     may then change the effective backend host.
+     placed directly after the authority of the target URL and the
+     capture does not always start with '/', or when a ProxyPass local
+     path has a trailing slash but the target has no path, as request
+     data may then change the effective backend host.
      [Abdul Gofur]
