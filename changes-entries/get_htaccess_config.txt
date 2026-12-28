@@ -1,0 +1,3 @@
+  *) core: Add get_htaccess_config hook. Allows modules to supply a parsed
+     htaccess configuration (e.g., from a cache).
+     [Adam Saponara <as php.net>]

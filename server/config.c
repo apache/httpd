@@ -80,6 +80,7 @@ APR_HOOK_STRUCT(
            APR_HOOK_LINK(optional_fn_retrieve)
            APR_HOOK_LINK(test_config)
            APR_HOOK_LINK(open_htaccess)
+           APR_HOOK_LINK(get_htaccess_config)
 )
 
 AP_IMPLEMENT_HOOK_RUN_ALL(int, header_parser,
@@ -176,6 +177,13 @@ AP_IMPLEMENT_HOOK_RUN_FIRST(apr_status_t, open_htaccess,
                             (request_rec *r, const char *dir_name, const char *access_name,
                              ap_configfile_t **conffile, const char **full_name),
                             (r, dir_name, access_name, conffile, full_name),
+                            AP_DECLINED)
+
+AP_IMPLEMENT_HOOK_RUN_FIRST(apr_status_t, get_htaccess_config,
+                            (request_rec *r, cmd_parms *parms,
+                             const char *access_name, ap_conf_vector_t **conf,
+                             const char **full_name, const char **errmsg),
+                            (r, parms, access_name, conf, full_name, errmsg),
                             AP_DECLINED)
 
 /* hooks with no args are implemented last, after disabling APR hook probes */
@@ -1997,14 +2005,42 @@ apr_status_t ap_open_htaccess(request_rec *r, const char *dir_name,
     return ap_pcfg_openfile(conffile, r->pool, *full_name);
 }
 
+apr_status_t ap_get_htaccess_config(request_rec *r, cmd_parms *parms,
+                                    const char *access_name,
+                                    ap_conf_vector_t **conf,
+                                    const char **full_name,
+                                    const char **errmsg)
+{
+    ap_configfile_t *f = NULL;
+    ap_directive_t *temptree = NULL;
+    apr_status_t status;
+
+    status = ap_run_open_htaccess(r, parms->path, access_name, &f, full_name);
+    if (status != APR_SUCCESS) {
+        return status;
+    }
+
+    *conf = ap_create_per_dir_config(r->pool);
+
+    parms->config_file = f;
+    *errmsg = ap_build_config(parms, r->pool, r->pool, &temptree);
+    if (*errmsg == NULL)
+        *errmsg = ap_walk_config(temptree, parms, *conf);
+
+    ap_cfg_closefile(f);
+
+    return *errmsg ? APR_EGENERAL : APR_SUCCESS;
+}
+
 AP_CORE_DECLARE(int) ap_parse_htaccess(ap_conf_vector_t **result,
                                        request_rec *r, int override,
                                        int override_opts, apr_table_t *override_list,
                                        const char *d, const char *access_names)
 {
-    ap_configfile_t *f = NULL;
     cmd_parms parms;
     const char *filename;
+    const char *errmsg;
+    int was_htaccess_read;
     const struct htaccess_result *cache;
     struct htaccess_result *new;
     ap_conf_vector_t *dc = NULL;
@@ -2032,21 +2068,14 @@ AP_CORE_DECLARE(int) ap_parse_htaccess(ap_conf_vector_t **result,
         const char *access_name = ap_getword_conf(r->pool, &access_names);
 
         filename = NULL;
-        status = ap_run_open_htaccess(r, d, access_name, &f, &filename);
-        if (status == APR_SUCCESS) {
-            const char *errmsg;
-            ap_directive_t *temptree = NULL;
+        errmsg = NULL;
+        status = ap_run_get_htaccess_config(r, &parms, access_name, &dc,
+                                            &filename, &errmsg);
 
+        was_htaccess_read = status == APR_SUCCESS || errmsg;
+        if (was_htaccess_read) {
             /* Mark the request as tainted by .htaccess */
             r->taint |= AP_TAINT_HTACCESS;
-            dc = ap_create_per_dir_config(r->pool);
-
-            parms.config_file = f;
-            errmsg = ap_build_config(&parms, r->pool, r->pool, &temptree);
-            if (errmsg == NULL)
-                errmsg = ap_walk_config(temptree, &parms, dc);
-
-            ap_cfg_closefile(f);
 
             if (errmsg) {
                 ap_log_rerror(APLOG_MARK, APLOG_ALERT, 0, r,
