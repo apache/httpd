@@ -19,7 +19,7 @@ class TestRatelimit:
                     "mod_ratelimit not available", dep="mod_ratelimit",
                     detected=f"no mod_ratelimit.so in {env.libexec_dir}")
         path = os.path.join(env.server_dir, "htdocs", "test1", "ratelimit.txt")
-        with open(path, "w") as fd:
+        with open(path, "w", newline="") as fd:
             fd.write("x" * SIZE)
 
     def get(self, env, rate, burst=None):
