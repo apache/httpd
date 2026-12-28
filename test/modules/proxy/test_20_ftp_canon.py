@@ -13,7 +13,7 @@ from pyhttpd.conf import HttpdConf
 from .backend_fakers import Backend, http_request
 
 NOT_BACKPORTED = not_backported(
-    "trunk", "rejecting percent-encoded NUL in mod_proxy_ftp URLs"
+    "gh-1389", "rejecting percent-encoded NUL in mod_proxy_ftp URLs"
 )
 
 
@@ -243,7 +243,7 @@ class TestProxyFtpCanon:
         assert r.status == 200, r.status
         assert b"Directory of" in r.body
         _, cmds = ftp.snapshot_stats()
-        assert "LIST" in cmds, cmds
+        assert "LIST -lag" in cmds, cmds
 
         ftp.reset_stats()
         r = http_request(env.http_port, env.d_forward,
