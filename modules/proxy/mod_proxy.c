@@ -2263,10 +2263,10 @@ static const char *
      * them visible at startup.  Warning only, for compatibility.
      */
     {
-        const char *scheme_end = strstr(real, "://");
+        const char *scheme_end = ap_strstr_c(real, "://");
         if (scheme_end && !(real[0] == '!' && real[1] == '\0')) {
             const char *authority = scheme_end + 3;
-            const char *path = strchr(authority, '/');
+            const char *path = ap_strchr_c(authority, '/');
             if (worker_type & AP_PROXY_WORKER_IS_MATCH) {
                 const char *dollar;
                 for (dollar = authority;
