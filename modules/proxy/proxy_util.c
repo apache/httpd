@@ -4650,6 +4650,11 @@ PROXY_DECLARE(apr_status_t) ap_proxy_sync_balancer(proxy_balancer *b, server_rec
             proxy_mutex_lock();
             runtime = apr_array_push(b->workers);
             *runtime = apr_pcalloc(conf->pool, sizeof(proxy_worker));
+            if (*shm->uds_path) {
+                (*runtime)->uds_name = apr_pstrcat(conf->pool, "unix:",
+                                                   shm->uds_path, "|",
+                                                   shm->name, NULL);
+            }
             proxy_mutex_unlock();
             (*runtime)->hash = shm->hash;
             (*runtime)->balancer = b;

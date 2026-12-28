@@ -583,8 +583,9 @@ class TestBalancerPersist:
         with open(cls._conf_path(env), "w") as fd:
             fd.write("\n".join(lines) + "\n")
 
-    def _fresh_start_with_added(self, env):
+    def _fresh_start_with_added(self, env, added=None):
         """Start with app0 and a growth of 1, add the worker "added"."""
+        added = added or _member_url(env, "added")
         assert env.apache_stop() == 0
         for f in glob.glob(os.path.join(env.server_dir, "logs", "slotmem-shm-*.persist")):
             os.remove(f)
@@ -592,9 +593,9 @@ class TestBalancerPersist:
         assert env.apache_restart() == 0
         c = Client(env, 0, "persist")
         try:
-            assert c.add_worker(_member_url(env, "added")) == 200
+            assert c.add_worker(added) == 200
             assert sorted(c.page_workers()) == sorted([_member_url(env, "app0"),
-                                                       _member_url(env, "added")])
+                                                       added])
         finally:
             c.close()
 
@@ -633,6 +634,19 @@ class TestBalancerPersist:
         try:
             assert sorted(c.page_workers()) == added
             assert sorted(c.status_workers()) == added
+        finally:
+            c.close()
+
+    def test_proxy_12_11_persist_uds_name(self, env):
+        # The worker that comes back from the file keeps its "unix:" name.
+        sock = os.path.normpath(os.path.join(env.server_dir, "logs", "uds.sock"))
+        sock = sock.replace("\\", "/")
+        uds = f"unix:{sock}|http://uds"
+        self._fresh_start_with_added(env, uds)
+        assert env.apache_restart() == 0
+        c = Client(env, 0, "persist")
+        try:
+            assert sorted(c.page_workers()) == sorted([_member_url(env, "app0"), uds])
         finally:
             c.close()
 
