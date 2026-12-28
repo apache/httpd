@@ -6,7 +6,7 @@ import pytest
 from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
-NOT_BACKPORTED = skip_not_backported("gh-NNNN", "failed alias is an error")
+NOT_BACKPORTED = skip_not_backported("gh-1395", "failed alias is an error")
 
 
 class TestAliasMapping:
