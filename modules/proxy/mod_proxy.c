@@ -2153,6 +2153,56 @@ PROXY_DECLARE(const char *) ap_proxy_de_socketfy(apr_pool_t *p, const char *url)
     return url;
 }
 
+/*
+ * Does capture group n of the ProxyPassMatch pattern always start
+ * with '/'?  Such a capture (e.g. "^(/.*\\.gif)$" substituted into
+ * "http://host$1") cannot change the authority, so it needs no
+ * warning.  Only the literal first character of the group is
+ * examined; anything more complex is treated as unsafe.
+ */
+static int proxy_capture_starts_with_slash(const char *pattern, int n)
+{
+    const char *p;
+    int group = 0;
+
+    if (!pattern || n < 1) {
+        return 0;
+    }
+    for (p = pattern; *p; p++) {
+        if (*p == '\\' && p[1]) {
+            p++;
+        }
+        else if (*p == '[') {
+            /* skip a character class */
+            p++;
+            if (*p == '^') {
+                p++;
+            }
+            if (*p == ']') {
+                p++;
+            }
+            for (; *p && *p != ']'; p++) {
+                if (*p == '\\' && p[1]) {
+                    p++;
+                }
+            }
+            if (!*p) {
+                break;
+            }
+        }
+        else if (*p == '(') {
+            if (p[1] == '?') {
+                /* non-capturing group, lookahead, etc. */
+                continue;
+            }
+            if (++group == n) {
+                return p[1] == '/' || (p[1] == '\\' && p[2] == '/');
+            }
+        }
+    }
+    return 0;
+}
+
 static const char *
     add_pass(cmd_parms *cmd, void *dummy, const char *arg, int is_regex)
 {
@@ -2252,6 +2302,51 @@ static const char *
     }
     if (!(real = ap_proxy_de_socketfy(cmd->temp_pool, r))) {
         return "ProxyPass|ProxyPassMatch uses an invalid \"unix:\" URL";
+    }
+
+    /*
+     * Warn about configurations where request data can end up directly
+     * after the authority of the target URL, letting the client change
+     * the effective backend host (e.g. a capture starting with
+     * "@otherhost" turns the configured host into userinfo).  The
+     * documentation already warns against these constructions; make
+     * them visible at startup.  Warning only, for compatibility.
+     */
+    {
+        const char *scheme_end = ap_strstr_c(real, "://");
+        if (scheme_end && !(real[0] == '!' && real[1] == '\0')) {
+            const char *authority = scheme_end + 3;
+            const char *path = ap_strchr_c(authority, '/');
+            if (worker_type & AP_PROXY_WORKER_IS_MATCH) {
+                const char *dollar;
+                for (dollar = authority;
+                     *dollar && dollar != path; dollar++) {
+                    if (*dollar == '$' && apr_isdigit(dollar[1])
+                        && !proxy_capture_starts_with_slash(f,
+                                                           dollar[1] - '0')) {
+                        ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                                     cmd->server, APLOGNO(10761)
+                                     "ProxyPassMatch target '%s' places a "
+                                     "substitution directly after the "
+                                     "authority; request data may change "
+                                     "the effective backend host. Ensure "
+                                     "the capture cannot start with '@' "
+                                     "or similar, e.g. by requiring '/' "
+                                     "before the substitution", real);
+                        break;
+                    }
+                }
+            }
+            else if (f && *f && f[strlen(f) - 1] == '/' && !path) {
+                ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                             cmd->server, APLOGNO(10762)
+                             "ProxyPass '%s' '%s' has a trailing slash "
+                             "but the target has no path; request "
+                             "data may be appended directly after "
+                             "the authority and change the effective "
+                             "backend host", f, real);
+            }
+        }
     }
 
 
