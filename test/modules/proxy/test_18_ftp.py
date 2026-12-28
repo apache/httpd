@@ -291,7 +291,8 @@ class TestProxyFtp:
 
     # Basic file retrieval over reverse proxy (portable MDTM Last-Modified
     # requires gh-1289 on win32 where HAVE_TIMEGM/HAVE_GMTOFF are absent).
-    @not_backported("gh-1289", "mod_proxy_ftp portable MDTM", platform="win32")
+    @not_backported("gh-1289", "mod_proxy_ftp portable MDTM", platform="win32",
+                    backported_in="2.4.73")
     def test_proxy_18_01_basic(self, env, ftp_env):
         ftp_env.reset()
         r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/hello.txt")
@@ -304,7 +305,8 @@ class TestProxyFtp:
     # Directory listing over reverse proxy; split from basic file GET because
     # unpatched 2.4.x passes NULL to memchr() on FLUSH metadata buckets and
     # aborts under UBSan.
-    @skip_not_backported("gh-1289", "mod_proxy_ftp directory listing metadata buckets")
+    @skip_not_backported("gh-1289", "mod_proxy_ftp directory listing metadata buckets",
+                         backported_in="2.4.73")
     def test_proxy_18_01_dir_listing(self, env, ftp_env):
         ftp_env.reset()
         r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/")
@@ -316,7 +318,8 @@ class TestProxyFtp:
     # Forward-proxy request for "ftp://host:port" with no path component.
     # apr_uri_unparse(..., OMITSITEPART | OMITQUERY) returns "", so
     # proxy_send_dir_filter must not read path[1] past the empty string.
-    @skip_not_backported("gh-1289", "mod_proxy_ftp empty path and metadata buckets")
+    @skip_not_backported("gh-1289", "mod_proxy_ftp empty path and metadata buckets",
+                         backported_in="2.4.73")
     def test_proxy_18_02_forward_empty_path(self, env, ftp_env):
         ftp_env.reset()
         req = (
@@ -332,7 +335,8 @@ class TestProxyFtp:
     # Trailing backslash in URI must not cause ftp_check_globbingchars() to
     # read past the terminating NUL, and an escaped wildcard must not be
     # misclassified as an unescaped glob pattern.
-    @skip_not_backported("gh-1289", "mod_proxy_ftp escaped globbing and trailing backslash")
+    @skip_not_backported("gh-1289", "mod_proxy_ftp escaped globbing and trailing backslash",
+                         backported_in="2.4.73")
     def test_proxy_18_03_trailing_backslash_and_escaped_glob(self, env, ftp_env):
         ftp_env.reset()
         req = (
@@ -385,7 +389,8 @@ class TestProxyFtp:
 
     # FTP 120 Retry-After calculation must not overflow signed integer arithmetic
     # and must emit Retry-After via err_headers_out on 503 responses.
-    @skip_not_backported("gh-1289", "mod_proxy_ftp 120 Retry-After handling")
+    @skip_not_backported("gh-1289", "mod_proxy_ftp 120 Retry-After handling",
+                         backported_in="2.4.73")
     def test_proxy_18_04_retry_after_overflow(self, env, ftp_env):
         try:
             ftp_env.reset()
@@ -407,7 +412,7 @@ class TestProxyFtp:
     # Balancer failover after FTP 120 must still retry the next member and
     # must not leak the first member's Retry-After header into either a
     # successful retry or a different final error.
-    @skip_not_backported("gh-1289", "mod_proxy_ftp 120 Retry-After balancer failover")
+    @skip_not_backported("gh-1252", "mod_proxy response state restored before a retry")
     def test_proxy_18_04_retry_after_balancer_failover(self, env, ftp_env):
         env.require(env.has_shared_module("proxy_balancer"),
                     "mod_proxy_balancer not available",
@@ -438,7 +443,7 @@ class TestProxyFtp:
 
     # Invalid MDTM timestamps and overflowing SIZE responses must be ignored
     # rather than emitting invalid Last-Modified or Content-Length headers.
-    @not_backported("gh-1289", "mod_proxy_ftp MDTM and SIZE validation")
+    @not_backported("gh-1289", "mod_proxy_ftp MDTM and SIZE validation", backported_in="2.4.73")
     def test_proxy_18_05_mdtm_and_size_validation(self, env, ftp_env):
         for bad_mdtm in (
             b"213 00000000000000\r\n",
