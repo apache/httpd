@@ -456,7 +456,7 @@ class TestProxyScgiHardening:
 
     @pytest.mark.skipif(sys.platform == "win32",
                         reason="/bin/cat is not available on Windows")
-    @skip_not_backported("trunk", "mod_proxy_scgi NULL subprocess_env value")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi NULL subprocess_env value")
     def test_proxy_21_02_null_subprocess_env_value(self, env, scgi_env):
         env.require(
             scgi_env["has_ext_filter"],
@@ -479,7 +479,7 @@ class TestProxyScgiHardening:
         assert b"DOCUMENT_PATH_INFO\x00\x00" in raw_scgi
         assert hdrs["DOCUMENT_PATH_INFO"] == ""
 
-    @skip_not_backported("trunk", "mod_proxy_scgi invalid or 1xx Status rejection")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi invalid or 1xx Status rejection")
     @pytest.mark.parametrize("path", [
         "/scgi/status_0",
         "/scgi/status_99",
@@ -515,7 +515,7 @@ class TestProxyScgiHardening:
         )
         assert found
 
-    @skip_not_backported("trunk", "mod_proxy_scgi pre-response body read error handling")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi pre-response body read error handling")
     @pytest.mark.parametrize("path,expected_status", [
         ("/scgi/early_strict_rst", 502),
         ("/scgi/early_strict_rst_prebody", 502),
@@ -543,7 +543,7 @@ class TestProxyScgiHardening:
         )
         assert found
 
-    @skip_not_backported("trunk", "mod_proxy_scgi pre-response GET body error handling")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi pre-response GET body error handling")
     @pytest.mark.parametrize("path,expected_status", [
         ("/scgi/early_rst", 502),
         ("/scgi/early_rst_prebody", 502),
@@ -577,7 +577,7 @@ class TestProxyScgiHardening:
         )
         assert found
 
-    @skip_not_backported("trunk", "mod_proxy_scgi mid-body read error handling")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi mid-body read error handling")
     @pytest.mark.parametrize("path,expect_chunked", [
         ("/scgi/mid_rst_chunked", True),
         ("/scgi/mid_timeout_chunked", True),
@@ -638,7 +638,7 @@ class TestProxyScgiHardening:
         assert "500 Internal Server Error" in status_line
         env.httpd_error_log.ignore_recent(lognos=["AH00864"])
 
-    @skip_not_backported("trunk", "mod_proxy_scgi ProxySCGISendfile subrequest error propagation")
+    @skip_not_backported("gh-1314", "mod_proxy_scgi ProxySCGISendfile subrequest error propagation")
     def test_proxy_21_06b_sendfile_unreadable_error(self, env, scgi_env):
         host = scgi_env["host"]
         # Unreadable file (chmod 0000): stat() succeeds, ap_run_sub_req() fails
