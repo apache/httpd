@@ -6,7 +6,8 @@ from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 EXPR_ERROR = not_backported("gh-1326",
-                            "mod_headers expression error skips the action")
+                            "mod_headers expression error skips the action",
+                            backported_in="2.4.73")
 
 
 class TestHeadersExprError:
@@ -52,6 +53,9 @@ class TestHeadersExprError:
     @EXPR_ERROR
     def test_metadata_007_01_set_skipped_on_expr_error(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH01501", "AH03299"])
+        # 2.4.x logs the evaluation error without a log number
+        env.httpd_error_log.add_ignored_matches([
+            r".*Evaluation of expression from .* failed: .*"])
         self._configure(env, [
             f'Header set X-Test yes "expr=%{{file:{self.missing}}} == \'x\'"',
         ])
@@ -63,6 +67,9 @@ class TestHeadersExprError:
     @EXPR_ERROR
     def test_metadata_007_02_unset_skipped_on_expr_error(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH01501", "AH03299"])
+        # 2.4.x logs the evaluation error without a log number
+        env.httpd_error_log.add_ignored_matches([
+            r".*Evaluation of expression from .* failed: .*"])
         self._configure(env, [
             "Header set X-Keep present",
             f'Header unset X-Keep "expr=%{{file:{self.missing}}} == \'x\'"',
