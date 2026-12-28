@@ -143,6 +143,12 @@ apr_status_t h2_mplx_c1_stream_cleanup(h2_mplx *m, struct h2_stream *stream,
 int h2_mplx_c1_stream_is_running(h2_mplx *m, struct h2_stream *stream);
 
 /**
+ * Number of streams whose c2 is still finishing up after c1 already
+ * cleaned up the stream itself (see h2_mplx_c1_stream_cleanup()).
+ */
+unsigned int h2_mplx_c1_shold_count(h2_mplx *m);
+
+/**
  * Process a stream request.
  * 
  * @param m the multiplexer

@@ -67,6 +67,7 @@ static void s_mplx_be_happy(h2_mplx *m, conn_rec *c, h2_conn_ctx_t *conn_ctx);
 static void m_be_annoyed(h2_mplx *m);
 
 static apr_status_t mplx_pollset_create(h2_mplx *m);
+static void add_stream_poll_event(h2_mplx *m, int stream_id, h2_iqueue *q);
 static apr_status_t mplx_pollset_poll(h2_mplx *m, apr_interval_time_t timeout,
                             stream_ev_callback *on_stream_input,
                             stream_ev_callback *on_stream_output,
@@ -141,9 +142,12 @@ static int add_for_purge(h2_mplx *m, h2_stream *stream)
 static void c1c2_stream_joined(h2_mplx *m, h2_stream *stream)
 {
     ap_assert(!stream_is_running(stream));
-    
+
     h2_ihash_remove(m->shold, stream->id);
     add_for_purge(m, stream);
+    /* Wake c1 if it is waiting in mplx_pollset_poll() for this stream to
+     * drain; a bare apr_pollset_wakeup() alone would not do it there. */
+    add_stream_poll_event(m, stream->id, m->streams_output_written);
 }
 
 static void m_stream_cleanup(h2_mplx *m, h2_stream *stream)
@@ -607,13 +611,23 @@ apr_status_t h2_mplx_c1_stream_cleanup(h2_mplx *m, h2_stream *stream,
                                        unsigned int *pstream_count)
 {
     H2_MPLX_ENTER(m);
-    
+
     ap_log_cerror(APLOG_MARK, APLOG_TRACE2, 0, m->c1,
                   H2_STRM_MSG(stream, "cleanup"));
     m_stream_cleanup(m, stream);
     *pstream_count = h2_ihash_count(m->streams);
     H2_MPLX_LEAVE(m);
     return APR_SUCCESS;
+}
+
+unsigned int h2_mplx_c1_shold_count(h2_mplx *m)
+{
+    unsigned int n;
+
+    H2_MPLX_ENTER_ALWAYS(m);
+    n = h2_ihash_count(m->shold);
+    H2_MPLX_LEAVE(m);
+    return n;
 }
 
 const h2_stream *h2_mplx_c2_stream_get(h2_mplx *m, int stream_id)
