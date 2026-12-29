@@ -587,47 +587,75 @@ const struct h2_priority *h2_cconfig_get_priority(conn_rec *c, const char *conte
     return NULL;
 }
 
+/* Parse a directive argument which has to be a whole decimal number from
+ * min to max.  ap_size_parameter_parse() accepts a size suffix as well,
+ * which these directives do not, so the value has to end in a digit. */
+static const char *h2_conf_parse_number(cmd_parms *cmd, const char *value,
+                                        apr_int64_t min, apr_int64_t max,
+                                        apr_int64_t *pval)
+{
+    apr_off_t n;
+
+    if (!*value || !apr_isdigit(value[strlen(value) - 1])
+        || ap_size_parameter_parse(value, &n) != APR_SUCCESS
+        || n < min || n > max) {
+        return apr_psprintf(cmd->pool, "%s: '%s' is not a whole number from %"
+                            APR_INT64_T_FMT " to %" APR_INT64_T_FMT,
+                            cmd->cmd->name, value, min, max);
+    }
+    *pval = n;
+    return NULL;
+}
+
 static const char *h2_conf_set_max_streams(cmd_parms *cmd,
                                            void *dirconf, const char *value)
 {
-    apr_int64_t ival = (int)apr_atoi64(value);
-    if (ival < 1) {
-        return "value must be > 0";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 1, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET64(cmd, dirconf, H2_CONF_MAX_STREAMS, ival);
+    CONFIG_CMD_SET64(cmd, dirconf, H2_CONF_MAX_STREAMS, val);
     return NULL;
 }
 
 static const char *h2_conf_set_window_size(cmd_parms *cmd,
                                            void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 1024) {
-        return "value must be >= 1024";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 1024, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_WIN_SIZE, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_WIN_SIZE, (int)val);
     return NULL;
 }
 
 static const char *h2_conf_set_min_workers(cmd_parms *cmd,
                                            void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 1) {
-        return "value must be > 0";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 1, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MIN_WORKERS, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MIN_WORKERS, (int)val);
     return NULL;
 }
 
 static const char *h2_conf_set_max_workers(cmd_parms *cmd,
                                            void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 1) {
-        return "value must be > 0";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 1, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_WORKERS, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_WORKERS, (int)val);
     return NULL;
 }
 
@@ -649,44 +677,52 @@ static const char *h2_conf_set_max_worker_idle_limit(cmd_parms *cmd,
 static const char *h2_conf_set_stream_max_mem_size(cmd_parms *cmd,
                                                    void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 1024) {
-        return "value must be >= 1024";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 1024, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_STREAM_MAX_MEM, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_STREAM_MAX_MEM, (int)val);
     return NULL;
 }
 
 static const char *h2_conf_set_max_data_frame_len(cmd_parms *cmd,
                                                   void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 0) {
-        return "value must be 0 or larger";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_DATA_FRAME_LEN, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_DATA_FRAME_LEN, (int)val);
     return NULL;
 }
 
 static const char *h2_conf_set_max_hd_block_len(cmd_parms *cmd,
                                                 void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 0) {
-        return "value must be 0 or larger";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_HEADER_BLOCK_LEN, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_HEADER_BLOCK_LEN, (int)val);
     return NULL;
 }
 
 static const char *h2_conf_set_max_stream_errors(cmd_parms *cmd,
                                                void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 0) {
-        return "value must be 0 or larger";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
     }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_STREAM_ERRORS, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_MAX_STREAM_ERRORS, (int)val);
     return NULL;
 }
 
@@ -767,7 +803,8 @@ static const char *h2_conf_add_push_priority(cmd_parms *cmd, void *_cfg,
     const char *sdefweight = "16";         /* default AFTER weight */
     h2_dependency dependency;
     h2_priority *priority;
-    int weight;
+    apr_int64_t weight;
+    const char *err;
  
     (void)_cfg;
     if (!*ctype) {
@@ -799,15 +836,15 @@ static const char *h2_conf_add_push_priority(cmd_parms *cmd, void *_cfg,
         return "dependency must be one of 'After', 'Before' or 'Interleaved'";
     }
     
-    weight = (int)apr_atoi64(sweight? sweight : sdefweight);
-    if (weight < NGHTTP2_MIN_WEIGHT) {
-        return apr_psprintf(cmd->pool, "weight must be a number >= %d",
-                            NGHTTP2_MIN_WEIGHT);
+    err = h2_conf_parse_number(cmd, sweight? sweight : sdefweight,
+                               NGHTTP2_MIN_WEIGHT, APR_INT32_MAX, &weight);
+    if (err) {
+        return err;
     }
     
     priority = apr_pcalloc(cmd->pool, sizeof(*priority));
     priority->dependency = dependency;
-    priority->weight = weight;
+    priority->weight = (int)weight;
     
     if (!cfg->priorities) {
         cfg->priorities = apr_hash_make(cmd->pool);
@@ -847,7 +884,12 @@ static const char *h2_conf_set_upgrade(cmd_parms *cmd,
 static const char *h2_conf_set_tls_warmup_size(cmd_parms *cmd,
                                                void *dirconf, const char *value)
 {
-    apr_int64_t val = apr_atoi64(value);
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, APR_INT64_MAX,
+                                           &val);
+    if (err) {
+        return err;
+    }
     CONFIG_CMD_SET64(cmd, dirconf, H2_CONF_TLS_WARMUP_SIZE, val);
     return NULL;
 }
@@ -855,7 +897,12 @@ static const char *h2_conf_set_tls_warmup_size(cmd_parms *cmd,
 static const char *h2_conf_set_tls_cooldown_secs(cmd_parms *cmd,
                                                  void *dirconf, const char *value)
 {
-    apr_int64_t val = (int)apr_atoi64(value);
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, APR_INT32_MAX,
+                                           &val);
+    if (err) {
+        return err;
+    }
     CONFIG_CMD_SET64(cmd, dirconf, H2_CONF_TLS_COOLDOWN_SECS, val);
     return NULL;
 }
@@ -863,17 +910,15 @@ static const char *h2_conf_set_tls_cooldown_secs(cmd_parms *cmd,
 static const char *h2_conf_set_push_diary_size(cmd_parms *cmd,
                                                void *dirconf, const char *value)
 {
-    int val = (int)apr_atoi64(value);
-    if (val < 0) {
-        return "value must be >= 0";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, 1 << 15, &val);
+    if (err) {
+        return err;
     }
     if (val > 0 && (val & (val-1))) {
         return "value must a power of 2";
     }
-    if (val > (1 << 15)) {
-        return "value must <= 65536";
-    }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_PUSH_DIARY_SIZE, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_PUSH_DIARY_SIZE, (int)val);
     return NULL;
 }
 
@@ -989,16 +1034,12 @@ static const char *h2_conf_set_early_hints(cmd_parms *cmd,
 
 static const char *h2_conf_set_padding(cmd_parms *cmd, void *dirconf, const char *value)
 {
-    int val;
-    
-    val = (int)apr_atoi64(value);
-    if (val < 0) {
-        return "number of bits must be >= 0";
+    apr_int64_t val;
+    const char *err = h2_conf_parse_number(cmd, value, 0, 8, &val);
+    if (err) {
+        return err;
     }
-    if (val > 8) {
-        return "number of bits must be <= 8";
-    }
-    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_PADDING_BITS, val);
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_PADDING_BITS, (int)val);
     return NULL;
 }
 
