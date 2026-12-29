@@ -185,7 +185,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                                 conn_rec *origin,
                                 proxy_dir_conf *conf,
                                 apr_uri_t *uri,
-                                char *url, char *server_portstr)
+                                char *url)
 {
     apr_status_t status;
     int result;
@@ -874,8 +874,8 @@ static int proxy_ajp_handler(request_rec *r, proxy_worker *worker,
             }
         }
         /* Step Three: Process the Request */
-        status = ap_proxy_ajp_request(p, r, backend, origin, dconf, uri, locurl,
-                                      server_portstr);
+        status = ap_proxy_ajp_request(p, r, backend, origin, dconf, uri,
+                                      locurl);
         break;
     }
 
