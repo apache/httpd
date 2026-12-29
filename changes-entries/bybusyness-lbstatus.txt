@@ -1,0 +1,3 @@
+  *) mod_lbmethod_bybusyness: Fix the load factors being ignored after a busy
+     period, all the requests going to the same worker once the workers are
+     idle.  [Yann Ylavic]

@@ -15,6 +15,7 @@
  */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "scoreboard.h"
 #include "ap_mpm.h"
 #include "apr_version.h"
@@ -25,18 +26,24 @@ module AP_MODULE_DECLARE_DATA lbmethod_bybusyness_module;
 static APR_OPTIONAL_FN_TYPE(proxy_balancer_get_best_worker)
                             *ap_proxy_balancer_get_best_worker_fn = NULL;
 
+
 static int is_best_bybusyness(proxy_worker *current, proxy_worker *prev_best, void *baton)
 {
     int *total_factor = (int *)baton;
+    apr_size_t current_busy = ap_proxy_get_busy_count(current);
+    apr_size_t prev_best_busy = 0;
 
     current->s->lbstatus += current->s->lbfactor;
     *total_factor += current->s->lbfactor;
+    if (prev_best)
+        prev_best_busy = ap_proxy_get_busy_count(prev_best);
+     
 
     return (
         !prev_best
-        || (current->s->busy < prev_best->s->busy)
+        || (current_busy < prev_best_busy)
         || (
-            (current->s->busy == prev_best->s->busy)
+            (current_busy == prev_best_busy)
             && (current->s->lbstatus > prev_best->s->lbstatus)
         )
     );
@@ -51,7 +58,23 @@ static proxy_worker *find_best_bybusyness(proxy_balancer *balancer,
                                           &total_factor);
 
     if (worker) {
+        int i;
+
         worker->s->lbstatus -= total_factor;
+
+        /* The busy counts choose first, so lbstatus could drift without bound:
+         * keep only what's needed to break the ties according to lbfactor.
+         */
+        for (i = 0; i < balancer->workers->nelts; i++) {
+            proxy_worker *w = APR_ARRAY_IDX(balancer->workers, i, proxy_worker *);
+
+            if (w->s->lbstatus > total_factor) {
+                w->s->lbstatus = total_factor;
+            }
+            else if (w->s->lbstatus < -total_factor) {
+                w->s->lbstatus = -total_factor;
+            }
+        }
     }
 
     return worker;
@@ -65,7 +88,7 @@ static apr_status_t reset(proxy_balancer *balancer, server_rec *s)
     worker = (proxy_worker **)balancer->workers->elts;
     for (i = 0; i < balancer->workers->nelts; i++, worker++) {
         (*worker)->s->lbstatus = 0;
-        (*worker)->s->busy = 0;
+        ap_proxy_set_busy_count(*worker, 0); 
     }
     return APR_SUCCESS;
 }
