@@ -13,7 +13,7 @@ from pyhttpd.conf import HttpdConf
 
 from .env import TCPFaker
 
-STRICT = not_backported("gh-PRNUM", "strict parsing of mod_proxy numbers")
+STRICT = not_backported("gh-1412", "strict parsing of mod_proxy numbers")
 
 INT32_MAX = 2 ** 31 - 1
 INT32_MIN = -2 ** 31
@@ -225,7 +225,7 @@ class TestProxyConfigTimes:
         return f"http://127.0.0.1:{env.http_port}{path}"
 
     # skipped without the change: the timeout would be in the error log
-    @skip_not_backported("gh-PRNUM", "units in ProxyTimeout")
+    @skip_not_backported("gh-1412", "units in ProxyTimeout")
     def test_proxy_21_006_proxy_timeout_unit(self, env):
         r = env.curl_get(self.url(env, "/ttl/sleep"),
                          options=['--max-time', '20'])
