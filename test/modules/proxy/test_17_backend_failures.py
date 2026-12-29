@@ -5,6 +5,7 @@ ProxyErrorOverride handles.
 One server configuration serves every scenario: each has its location (or
 virtual host) and its fakers (see backend_fakers).
 """
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -193,6 +194,18 @@ def backends(env):
                 "ErrorDocument 503 /errdoc/503",
             ])
             conf.end_vhost()
+            # A short Timeout for a request body which stops coming, and a
+            # faker of its own so that wait_stdin() counts this body only.
+            b.fcgi_stall = FcgiBackend("127.0.0.1",
+                                       FcgiAnswer(_FIRST_HEADERS, MODE_EARLY))
+            fakers.append(b.fcgi_stall)
+            conf.start_vhost(domains=[f"test3.{env.http_tld}"],
+                             port=env.http_port)
+            conf.add([
+                "Timeout 2",
+                f"ProxyPass /fcgi/ fcgi://127.0.0.1:{b.fcgi_stall.port}/",
+            ])
+            conf.end_vhost()
         conf.install()
         for faker in fakers:
             faker.start()
@@ -292,9 +305,9 @@ class TestFcgiErrorOverride:
 
 
 class TestFcgiFailedHeaders:
-    """A request that fails (here, a malformed chunked body) after the FastCGI
-    backend sent its response headers: the error response carries none of
-    them."""
+    """A request that fails (here, a malformed chunked body, or one which
+    stops coming) after the FastCGI backend sent its response headers: the
+    error response carries none of them."""
 
     @pytest.fixture(autouse=True)
     def _modules(self, env):
@@ -321,6 +334,28 @@ class TestFcgiFailedHeaders:
                                 b"zz\r\n"])
         env.httpd_error_log.ignore_recent(lognos=["AH01075"])
         assert r.status == 400
+        assert "x-first" not in r.headers
+        assert "set-cookie" not in r.headers
+
+    def test_proxy_17_14_body_timeout_after_headers(self, env, backends):
+        # As above, but the rest of the body is never sent: the read of it
+        # times out after the headers.
+        stall = backends.fcgi_stall
+        r = http_request(env.http_port, f"test3.{env.http_tld}", "/fcgi/x",
+                         method="POST",
+                         headers={"Content-Length": "20"},
+                         parts=[b"hello",
+                                lambda: _wait(stall.headers_sent),
+                                b"world",
+                                lambda: _ok(stall.wait_stdin(10)),
+                                b"world",
+                                lambda: _ok(stall.wait_stdin(15))])
+        # the error names the backend
+        backend = rf"127\.0\.0\.1:{stall.port}"
+        assert env.httpd_error_log.scan_recent(re.compile(
+            rf".*AH01075: Error dispatching request to {backend} \({backend}\):"))
+        env.httpd_error_log.ignore_recent(lognos=["AH01075"])
+        assert r.status == 408
         assert "x-first" not in r.headers
         assert "set-cookie" not in r.headers
 
