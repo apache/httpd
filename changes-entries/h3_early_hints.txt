@@ -1,4 +1,2 @@
-  *) mod_http3: Relay interim (1xx) responses instead of sending the first
-     header block as the final response. 103 Early Hints from a backend now
-     reach the client with their Link headers, and Expect: 100-continue gets
-     a 100 Continue, each followed by the final response.
+  *) mod_http3: Send 103 Early Hints from a backend as an interim response.
+     They were taken for the final response, and the real one was lost.

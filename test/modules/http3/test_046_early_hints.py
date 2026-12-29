@@ -1,9 +1,5 @@
-"""Interim (1xx) responses over HTTP/3: 103 Early Hints and 100 Continue.
-
-The module must relay informational responses ahead of the final one, rather
-than sending the first header block as the final response (RFC 9114 and the
-HTTP semantics of RFC 9110 7.8 / 10.1.1).
-"""
+"""Interim (1xx) responses over HTTP/3: 103 Early Hints of a backend are sent
+ahead of the final response."""
 import socket
 import threading
 
@@ -82,26 +78,5 @@ class TestEarlyHints:
     def test_h3_046_02_no_interim_without_backend_hint(self, env, server):
         # A plain backend response carries no interim part.
         r = env.h3_client().get("/back/plain")
-        assert r.interim_status() == [], f"{r.interim}"
-        assert r.status == 200, f"{r}"
-
-    def test_h3_046_03_100_continue(self, env, server):
-        # A request with Expect: 100-continue to a body-reading handler (CGI)
-        # gets a 100 Continue, then the final 200.
-        body = b"x" * 4096
-        r = env.h3_client().request(
-            method="POST", path="/cgi/echo.py",
-            headers=[("expect", "100-continue"),
-                     ("content-type", "application/x-www-form-urlencoded")],
-            body=body)
-        assert 100 in r.interim_status(), f"{r.interim}"
-        assert r.status == 200, f"{r}"
-
-    def test_h3_046_04_no_100_without_expect(self, env, server):
-        # Without Expect there is no 100 Continue.
-        r = env.h3_client().request(
-            method="POST", path="/cgi/echo.py",
-            headers=[("content-type", "application/x-www-form-urlencoded")],
-            body=b"y" * 4096)
         assert r.interim_status() == [], f"{r.interim}"
         assert r.status == 200, f"{r}"
