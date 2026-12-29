@@ -6,7 +6,7 @@ from pyhttpd.backport import not_backported
 
 from .env import H2Conf
 
-STRICT = not_backported("gh-PRNUM", "strict parsing of numeric mod_http2 directives")
+STRICT = not_backported("gh-1411", "strict parsing of numeric mod_http2 directives")
 
 INT32_MAX = 2 ** 31 - 1
 INT64_MAX = 2 ** 63 - 1
