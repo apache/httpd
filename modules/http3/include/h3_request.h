@@ -51,4 +51,14 @@ void h3_process_request(h3_session* session, h3_stream* h3s);
  */
 apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx);
 
+/**
+ * Submit an interim (1xx) response (100 Continue, 103 Early Hints). May be
+ * called several times before the final response; does not end the response.
+ * @param h3ctx The request context.
+ * @param status The 1xx status code.
+ * @param headers Interim headers (e.g. Link for 103), or NULL.
+ * @return APR_SUCCESS, or an error if submission fails.
+ */
+apr_status_t h3_response_info(h3_conn_ctx_t* h3ctx, int status, apr_table_t* headers);
+
 #endif /* H3_REQUEST_H */

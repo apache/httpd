@@ -378,6 +378,21 @@ apr_status_t h3_filter_out_proto(ap_filter_t* f, apr_bucket_brigade* bb)
         if (AP_BUCKET_IS_RESPONSE(b))
         {
             ap_bucket_response* resp = b->data;
+            if (ap_is_HTTP_INFO(resp->status))
+            {
+                /* 100 Continue, 103 Early Hints: submit as an informational
+                 * response and keep going; the final response follows. */
+                apr_status_t rv = h3_response_info(ctx, resp->status, resp->headers);
+                APR_BUCKET_REMOVE(b);
+                apr_bucket_destroy(b);
+                if (rv != APR_SUCCESS)
+                {
+                    apr_brigade_cleanup(bb);
+                    return rv;
+                }
+                b = next;
+                continue;
+            }
             ctx->resp_status = resp->status;
             if (resp->headers)
             {
