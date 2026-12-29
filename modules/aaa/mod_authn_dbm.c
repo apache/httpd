@@ -48,16 +48,40 @@ static APR_OPTIONAL_FN_TYPE(ap_authn_cache_store) *authn_cache_store = NULL;
 typedef struct {
     const char *pwfile;
     const char *dbmtype;
+    int dbmtype_set;
 } authn_dbm_config_rec;
 
 static void *create_authn_dbm_dir_config(apr_pool_t *p, char *d)
 {
-    authn_dbm_config_rec *conf = apr_palloc(p, sizeof(*conf));
+    authn_dbm_config_rec *conf = apr_pcalloc(p, sizeof(*conf));
 
-    conf->pwfile = NULL;
     conf->dbmtype = "default";
 
     return conf;
+}
+
+static void *merge_authn_dbm_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    authn_dbm_config_rec *base = (authn_dbm_config_rec *)basev;
+    authn_dbm_config_rec *add = (authn_dbm_config_rec *)addv;
+    authn_dbm_config_rec *conf = apr_pcalloc(p, sizeof(*conf));
+
+    conf->pwfile = add->pwfile ? add->pwfile : base->pwfile;
+    conf->dbmtype = add->dbmtype_set ? add->dbmtype : base->dbmtype;
+    conf->dbmtype_set = add->dbmtype_set || base->dbmtype_set;
+
+    return conf;
+}
+
+static const char *set_authn_dbm_type(cmd_parms *cmd, void *config,
+                                      const char *arg)
+{
+    authn_dbm_config_rec *conf = (authn_dbm_config_rec *)config;
+
+    conf->dbmtype = arg;
+    conf->dbmtype_set = 1;
+
+    return NULL;
 }
 
 static const command_rec authn_dbm_cmds[] =
@@ -65,8 +89,7 @@ static const command_rec authn_dbm_cmds[] =
     AP_INIT_TAKE1("AuthDBMUserFile", ap_set_file_slot,
      (void *)APR_OFFSETOF(authn_dbm_config_rec, pwfile),
      OR_AUTHCFG, "dbm database file containing user IDs and passwords"),
-    AP_INIT_TAKE1("AuthDBMType", ap_set_string_slot,
-     (void *)APR_OFFSETOF(authn_dbm_config_rec, dbmtype),
+    AP_INIT_TAKE1("AuthDBMType", set_authn_dbm_type, NULL,
      OR_AUTHCFG, "what type of DBM file the user file is"),
     {NULL}
 };
@@ -219,7 +242,7 @@ AP_DECLARE_MODULE(authn_dbm) =
 {
     STANDARD20_MODULE_STUFF,
     create_authn_dbm_dir_config, /* dir config creater */
-    NULL,                        /* dir merger --- default is to override */
+    merge_authn_dbm_dir_config,  /* dir merger --- default is to override */
     NULL,                        /* server config */
     NULL,                        /* merge server config */
     authn_dbm_cmds,              /* command apr_table_t */

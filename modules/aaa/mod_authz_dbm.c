@@ -36,6 +36,7 @@
 typedef struct {
     const char *grpfile;
     const char *dbmtype;
+    int dbmtype_set;
 } authz_dbm_config_rec;
 
 
@@ -62,12 +63,35 @@ static char *get_dbm_entry_as_str(apr_pool_t *pool, apr_dbm_t *f, char *key)
 
 static void *create_authz_dbm_dir_config(apr_pool_t *p, char *d)
 {
-    authz_dbm_config_rec *conf = apr_palloc(p, sizeof(*conf));
+    authz_dbm_config_rec *conf = apr_pcalloc(p, sizeof(*conf));
 
-    conf->grpfile = NULL;
     conf->dbmtype = "default";
 
     return conf;
+}
+
+static void *merge_authz_dbm_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    authz_dbm_config_rec *base = (authz_dbm_config_rec *)basev;
+    authz_dbm_config_rec *add = (authz_dbm_config_rec *)addv;
+    authz_dbm_config_rec *conf = apr_pcalloc(p, sizeof(*conf));
+
+    conf->grpfile = add->grpfile ? add->grpfile : base->grpfile;
+    conf->dbmtype = add->dbmtype_set ? add->dbmtype : base->dbmtype;
+    conf->dbmtype_set = add->dbmtype_set || base->dbmtype_set;
+
+    return conf;
+}
+
+static const char *set_authz_dbm_type(cmd_parms *cmd, void *config,
+                                      const char *arg)
+{
+    authz_dbm_config_rec *conf = (authz_dbm_config_rec *)config;
+
+    conf->dbmtype = arg;
+    conf->dbmtype_set = 1;
+
+    return NULL;
 }
 
 static const command_rec authz_dbm_cmds[] =
@@ -75,8 +99,7 @@ static const command_rec authz_dbm_cmds[] =
     AP_INIT_TAKE1("AuthDBMGroupFile", ap_set_file_slot,
      (void *)APR_OFFSETOF(authz_dbm_config_rec, grpfile),
      OR_AUTHCFG, "database file containing group names and member user IDs"),
-    AP_INIT_TAKE1("AuthzDBMType", ap_set_string_slot,
-     (void *)APR_OFFSETOF(authz_dbm_config_rec, dbmtype),
+    AP_INIT_TAKE1("AuthzDBMType", set_authz_dbm_type, NULL,
      OR_AUTHCFG, "what type of DBM file the group file is"),
     {NULL}
 };
@@ -345,7 +368,7 @@ AP_DECLARE_MODULE(authz_dbm) =
 {
     STANDARD20_MODULE_STUFF,
     create_authz_dbm_dir_config, /* dir config creater */
-    NULL,                        /* dir merger --- default is to override */
+    merge_authz_dbm_dir_config,  /* dir merger --- default is to override */
     NULL,                        /* server config */
     NULL,                        /* merge server config */
     authz_dbm_cmds,              /* command apr_table_t */
