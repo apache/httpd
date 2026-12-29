@@ -18,6 +18,7 @@
 
 #define APR_WANT_BYTEFUNC
 #include "mod_proxy.h"
+#include "util_script.h"
 #include "apr_version.h"
 
 #define AUTODETECT_PWD
@@ -1929,7 +1930,7 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
     r->status_line = ap_get_status_line(r->status);
 
     apr_rfc822_date(dates, r->request_time);
-    apr_table_setn(r->headers_out, "Date", dates);
+    apr_table_set(r->headers_out, "Date", dates);
     apr_table_setn(r->headers_out, "Server", ap_get_server_banner());
 
     /* set content-type */
@@ -1941,10 +1942,16 @@ static int proxy_ftp_handler(request_rec *r, proxy_worker *worker,
     }
     else {
         if (xfer_type != 'A' && size != NULL) {
-            /* We "trust" the ftp server to really serve (size) bytes... */
+            /* The size of the file is handled like the Content-Length of
+             * CGI-like responses: enforced, or removed as configured.
+             */
             apr_table_setn(r->headers_out, "Content-Length", size);
             ap_log_rerror(APLOG_MARK, APLOG_TRACE3, 0, r,
                           "Content-Length set to %s", size);
+            rc = ap_cgilike_setup_content_length(r);
+            if (rc != OK) {
+                return ftp_proxyerror(r, backend, rc, "Invalid file size");
+            }
         }
     }
     if (r->content_type) {
