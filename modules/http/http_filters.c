@@ -1495,6 +1495,10 @@ AP_DECLARE(int) ap_map_http_request_error(apr_status_t rv, int status)
         return HTTP_REQUEST_TIME_OUT;
 
     default:
+        if (APR_STATUS_IS_TIMEUP(rv)) {
+            /* e.g. WSAETIMEDOUT on Windows */
+            return HTTP_REQUEST_TIME_OUT;
+        }
         return status;
     }
 }
