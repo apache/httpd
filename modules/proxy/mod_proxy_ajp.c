@@ -729,6 +729,14 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
          * upwards in the chain.
          */
         if (data_sent) {
+            /* The response is incomplete: keep mod_cache from storing
+             * what was sent as if it were the whole response, like
+             * ap_proxy_backend_broke() does for the other proxy modules.
+             */
+            r->no_cache = 1;
+            if (r->main) {
+                r->main->no_cache = 1;
+            }
             ap_proxy_fill_error_brigade(r, HTTP_BAD_GATEWAY, output_brigade, -1);
         } else if (!send_body && (is_idempotent(r) == METHOD_IDEMPOTENT)) {
             /*
