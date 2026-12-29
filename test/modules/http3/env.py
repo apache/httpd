@@ -42,6 +42,7 @@ class H3TestSetup(HttpdTestSetup):
         self.add_source_dir(os.path.dirname(inspect.getfile(H3TestSetup)))
         self.add_modules(["http3", "ssl", "unique_id", "remoteip", "include",
                           "setenvif", "headers"])
+        self.add_optional_modules(["proxy", "proxy_http", "rewrite"])
         self.add_cgi_module()
 
     def make(self):
@@ -179,15 +180,15 @@ class H3TestEnv(HttpdTestEnv):
             fd.write(conf.replace(old, new))
 
     def alt_svc(self, domain: str = None, port: int = None,
-                scheme: str = "https"):
+                scheme: str = "https", path: str = "/", status: int = 200):
         """The Alt-Svc header of a TCP request to the vhost, or None."""
         if domain is None:
             domain = self.h3_domain
         if port is None:
             port = self.https_port if scheme == "https" else self.http_port
-        r = self.curl_get(f"{scheme}://{domain}:{port}/")
+        r = self.curl_get(f"{scheme}://{domain}:{port}{path}")
         assert r.exit_code == 0, f"{r}"
-        assert r.response["status"] == 200, f"{r.response}"
+        assert r.response["status"] == status, f"{r.response}"
         return r.response["header"].get("alt-svc")
 
 

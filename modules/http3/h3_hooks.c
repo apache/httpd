@@ -140,27 +140,42 @@ int h3_hook_fixups(request_rec* r)
         }
     }
 
-    h3_server_conf* conf = ap_get_module_config(r->server->module_config, &http3_module);
+    return DECLINED;
+}
 
-    if (!conf || !conf->ssl_ctx || conf->h3_port == 0 || !conf->quic_addr)
+static ap_filter_rec_t* h3_alt_svc_filter_handle;
+
+/* Runs before the filter of mod_headers, so that "Header" directives see the
+ * header. Set any earlier, in the fixups, it is lost: mod_proxy_http replaces
+ * headers_out, and an internal redirect starts with an empty one. */
+static apr_status_t h3_filter_alt_svc(ap_filter_t* f, apr_bucket_brigade* bb)
+{
+    request_rec* r = f->r;
+    const h3_server_conf* conf = ap_get_module_config(r->server->module_config, &http3_module);
+
+    if (!apr_table_get(r->headers_out, "Alt-Svc") && !apr_table_get(r->err_headers_out, "Alt-Svc"))
     {
-        return DECLINED;
+        apr_table_setn(r->headers_out, "Alt-Svc", apr_psprintf(r->pool, "h3=\":%d\"; ma=%u; persist=1", (int)conf->h3_port, (unsigned)conf->h3_alt_svc_max_age));
     }
 
-    if (conf->h3_alt_svc == H3_FLAG_OFF)
+    ap_remove_output_filter(f);
+    return ap_pass_brigade(f->next, bb);
+}
+
+void h3_hook_insert_filter(request_rec* r)
+{
+    const h3_server_conf* conf = ap_get_module_config(r->server->module_config, &http3_module);
+
+    if (r->main || !conf || !conf->ssl_ctx || conf->h3_port == 0 || !conf->quic_addr || conf->h3_alt_svc == H3_FLAG_OFF)
     {
-        return DECLINED;
+        return;
     }
+    ap_add_output_filter_handle(h3_alt_svc_filter_handle, NULL, r, r->connection);
+}
 
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, r->server, "h3_hook_fixups called");
-
-    if (apr_table_get(r->headers_out, "Alt-Svc"))
-    {
-        return DECLINED;
-    }
-
-    apr_table_setn(r->headers_out, "Alt-Svc", apr_psprintf(r->pool, "h3=\":%d\"; ma=%u; persist=1", (int)conf->h3_port, (unsigned)conf->h3_alt_svc_max_age));
-    return OK;
+void h3_register_alt_svc_filter(void)
+{
+    h3_alt_svc_filter_handle = ap_register_output_filter("H3_ALT_SVC", h3_filter_alt_svc, NULL, AP_FTYPE_CONTENT_SET - 1);
 }
 
 int h3_hook_post_read_request(request_rec* r)

@@ -1,0 +1,3 @@
+  *) mod_http3: Send the Alt-Svc header also on proxied responses and after an
+     internal redirect, so that clients switch to HTTP/3 on proxied hosts.
+     PR 70427.
