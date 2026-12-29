@@ -41,6 +41,8 @@ typedef struct h3_conn_ctx_t
     int response_too_large;
     struct h3_stream* stream;
     int streaming;
+    int eos;    /* the response reached its end */
+    int broken; /* it broke off after it had started, see h3_response_break() */
 } h3_conn_ctx_t;
 
 extern ap_filter_rec_t* h3_net_out_filter_handle;

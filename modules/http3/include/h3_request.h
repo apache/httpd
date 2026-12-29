@@ -51,4 +51,10 @@ void h3_process_request(h3_session* session, h3_stream* h3s);
  */
 apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx);
 
+/**
+ * Reset the stream of a response that broke off after it had started, so that
+ * the client does not take what it got for all of it.
+ */
+void h3_response_break(h3_conn_ctx_t* h3ctx);
+
 #endif /* H3_REQUEST_H */
