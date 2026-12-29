@@ -1,0 +1,5 @@
+  *) mod_ldap: Merge the LDAPReferrals, LDAPReferralHopLimit and
+     LDAPTrustedClientCert directives of nested sections instead of
+     resetting the ones a section does not set, and reject invalid
+     LDAPReferralHopLimit values at config time.
+     [Anish Aggarwal]
