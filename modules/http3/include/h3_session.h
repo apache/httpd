@@ -136,9 +136,10 @@ struct h3_stream
     h3_response_chunk* response_tail;
     h3_response_chunk* response_submit_chunk;
     size_t response_submit_offset;
-    size_t response_buffered;
+    size_t response_buffered; /* unsent, or sent and not acknowledged yet */
+    size_t response_unsent;   /* the part that nghttp3 has not taken yet */
     size_t response_len;
-    size_t response_buffer_limit;
+    size_t response_buffer_limit; /* of response_unsent */
     int response_submitted;
     int response_complete;
     int response_cancelled;
@@ -195,6 +196,9 @@ void h3_session_queue_free(h3_session* session, h3q_stream* st);
  *         empty but the response is not finished, or an nghttp3 error code.
  */
 nghttp3_ssize h3_session_read_data(nghttp3_conn* conn, int64_t stream_id, nghttp3_vec* vec, size_t veccnt, uint32_t* pflags, void* user_data, void* stream_user_data);
+
+/** Whether a response producer has to wait. The session mutex must be held. */
+int h3_stream_response_full(const h3_stream* stream);
 
 /**
  * Copy response bytes into the stream's bounded producer/consumer queue.

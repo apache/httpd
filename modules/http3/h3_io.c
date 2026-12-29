@@ -419,7 +419,7 @@ static int response_stalled(h3_session* session, h3_stream* h3s, apr_interval_ti
     {
         return 0;
     }
-    if (h3s->response_buffered < h3s->response_buffer_limit || now - h3s->response_progress_at < stall_timeout)
+    if (!h3_stream_response_full(h3s) || now - h3s->response_progress_at < stall_timeout)
     {
         return 0;
     }
