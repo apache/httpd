@@ -1,0 +1,2 @@
+  *) http: Respond with "408 Request Timeout" on Windows too when a timeout
+     occurs while reading the request body.  [Yann Ylavic]
