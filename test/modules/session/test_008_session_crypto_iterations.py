@@ -13,7 +13,7 @@ from .env import SessionTestEnv
 from .test_007_session_crypto_mac_kdf import _siphash24
 
 
-@skip_not_backported("gh-XXXX", "SessionCryptoIterations")
+@skip_not_backported("gh-1413", "SessionCryptoIterations")
 @needs_dependency("mod_session_crypto",
                   SessionTestEnv.has_shared_module("session_crypto"),
                   reason="mod_session_crypto not available")
