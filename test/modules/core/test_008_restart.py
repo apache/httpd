@@ -1,4 +1,6 @@
+import http.client
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -374,3 +376,94 @@ class TestUngracefulExit:
                 env, args, lambda: port_open(env.http_port), busy)
         assert elapsed < EXIT_BOUND, \
             f"-X draining: took {elapsed:.1f}s (bound {EXIT_BOUND}s)"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="signals and process groups")
+class TestGracefulBusy:
+    """The parent does not lose track of a child still busy with a request
+    after a graceful stop or restart."""
+
+    BIG = 16 * 1024 * 1024
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        # With a single slot, the next generation of mpm_worker has to take
+        # over the one of the busy child.
+        conf = HttpdConf(env, extras={'base': """
+        <IfModule mpm_worker_module>
+            StartServers            1
+            ServerLimit             1
+            ThreadLimit             4
+            ThreadsPerChild         4
+            MinSpareThreads         1
+            MaxSpareThreads         100
+            MaxRequestWorkers       4
+            LogLevel mpm_worker:debug
+        </IfModule>
+        """,
+            # the template's header=10 could cut the partial request on a
+            # slow machine
+            f"test1.{env.http_tld}": "RequestReadTimeout header=60 body=60",
+        })
+        conf.add_vhost_test1()
+        conf.install()
+        env.httpd_error_log.add_ignored_lognos(['AH01239', 'AH01243'])
+        # a large file the server cannot write at once; sparse
+        big = os.path.join(env.server_docs_dir, 'test1', 'big.bin')
+        with open(big, 'wb') as fd:
+            fd.truncate(cls.BIG)
+        yield
+        os.unlink(big)
+
+    @pytest.fixture(autouse=True)
+    def _serving(self, env):
+        assert env.apache_restart() == 0
+
+    def test_core_008_08_graceful_stop(self, env):
+        proc = env.instance.proc
+        with _Sockets(env) as c:
+            # not a partial_request(): mpm_prefork gives up on reading it
+            s = c.connect(rcvbuf=4096)
+            s.sendall(f"GET /big.bin HTTP/1.1\r\nHost: {c.host}\r\n\r\n".encode())
+            r = http.client.HTTPResponse(s, method="GET")
+            r.begin()
+            assert r.status == 200
+            assert r.length == self.BIG
+            proc.send_signal(signal.SIGWINCH)
+            time.sleep(3)       # the parent looks once per second
+            assert proc.poll() is None, "the parent did not wait"
+            # raises IncompleteRead if the response was cut
+            assert len(r.read()) == self.BIG
+        assert proc.wait(timeout=20) == 0
+
+    def test_core_008_09_worker_slot_takeover(self, env):
+        if env.mpm_module != 'mpm_worker':
+            pytest.skip("only mpm_worker reuses the slot of a live child")
+        taken = re.compile(r'.*AH00263: pid (\d+) taking over scoreboard slot '
+                           r'from (\d+)')
+        pos = env.httpd_error_log.current_pos()
+        with _Sockets(env) as c:
+            s = c.partial_request()
+            time.sleep(1)       # for the server to be on it
+            assert env.apache_reload() == 0
+            assert env.httpd_error_log.wait_for(taken, pos, timeout=10)
+            old = int(taken.search(_log_since(env, pos)).group(2))
+            # the new child serves while the old one is still there
+            r = env.curl_get(env.mkurl("http", "test1", "/"),
+                             options=['--max-time', '5'])
+            assert r.exit_code == 0 and r.response['status'] == 200
+            os.kill(old, 0)
+            s.sendall(b"Connection: close\r\n\r\n")
+            first = s.recv(1024)
+            assert first.startswith(b"HTTP/1.1 200"), f"bad response: {first!r}"
+        deadline = time.monotonic() + 10
+        with pytest.raises(ProcessLookupError):
+            while time.monotonic() < deadline:
+                os.kill(old, 0)
+                time.sleep(0.1)
+        r = env.curl_get(env.mkurl("http", "test1", "/"),
+                         options=['--max-time', '10'])
+        assert r.exit_code == 0 and r.response['status'] == 200
+        # "long lost child came home": reaped without having been known
+        assert 'AH00291' not in _log_since(env, pos)
