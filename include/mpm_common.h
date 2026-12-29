@@ -114,9 +114,10 @@ typedef void ap_reclaim_callback_fn_t(int childnum, pid_t pid,
  *        on its own before signalling it.
  * @param mpm_callback Callback invoked for each dead child process
  *
- * @note The MPM child processes which are reclaimed are those listed
- * in the scoreboard as well as those currently registered via
- * ap_register_extra_mpm_process().
+ * @note The MPM child processes which are reclaimed are those recorded
+ * with ap_mpm_set_child_pid() as well as those currently registered via
+ * ap_register_extra_mpm_process().  The former are all forgotten after
+ * that, so a caller which goes on has to clear its scoreboard as well.
  */
 AP_DECLARE(void) ap_reclaim_child_processes(int terminate,
                                             ap_reclaim_callback_fn_t *mpm_callback);
@@ -127,8 +128,8 @@ AP_DECLARE(void) ap_reclaim_child_processes(int terminate,
  *
  * @param mpm_callback Callback invoked for each dead child process
 
- * @note The MPM child processes which are relieved are those listed
- * in the scoreboard as well as those currently registered via
+ * @note The MPM child processes which are relieved are those recorded
+ * with ap_mpm_set_child_pid() as well as those currently registered via
  * ap_register_extra_mpm_process().
  */
 AP_DECLARE(void) ap_relieve_child_processes(ap_reclaim_callback_fn_t *mpm_callback);

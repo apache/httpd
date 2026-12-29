@@ -102,7 +102,7 @@
 #define MAX_THREAD_LIMIT 100000
 #endif
 
-#define MPM_CHILD_PID(i) (ap_scoreboard_image->parent[i].pid)
+#define MPM_CHILD_PID(i) ap_mpm_get_child_pid(i, NULL)
 
 /**
  * typedefs

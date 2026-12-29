@@ -1659,10 +1659,8 @@ static void motorz_note_child_killed(int childnum, pid_t pid,
     int i;
 
     AP_DEBUG_ASSERT(childnum != -1); /* no scoreboard squatting with this MPM */
-    ap_run_child_status(ap_server_conf,
-                        ap_scoreboard_image->parent[childnum].pid,
-                        ap_scoreboard_image->parent[childnum].generation,
-                        childnum, MPM_CHILD_EXITED);
+    pid = ap_mpm_get_child_pid(childnum, &gen);
+    ap_run_child_status(ap_server_conf, pid, gen, childnum, MPM_CHILD_EXITED);
     ap_scoreboard_image->parent[childnum].pid = 0;
     ap_mpm_clear_child_pid(childnum);
     ap_scoreboard_image->parent[childnum].quiescing = 0;
@@ -2579,7 +2577,7 @@ static int startup_children(motorz_core_t *mz, int number_to_start)
     int started = 0;
 
     for (i = 0; started < number_to_start && i < server_limit; ++i) {
-        if (ap_scoreboard_image->parent[i].pid != 0) {
+        if (MPM_CHILD_PID(i) != 0) {
             continue;
         }
         if (make_child(mz, ap_server_conf, i) < 0) {
@@ -2605,13 +2603,14 @@ static void perform_idle_server_maintenance(motorz_core_t *mz, apr_pool_t *p)
 
     for (i = 0; i < server_limit; ++i) {
         process_score *ps = &ap_scoreboard_image->parent[i];
+        ap_generation_t gen;
 
-        if (ps->pid == 0) {
+        if (ap_mpm_get_child_pid(i, &gen) == 0) {
             if (free_slot < 0) {
                 free_slot = i;
             }
         }
-        else if (ps->generation == mz->mpm->my_generation && !ps->quiescing) {
+        else if (gen == mz->mpm->my_generation && !ps->quiescing) {
             active++;
         }
         else {
@@ -2925,12 +2924,12 @@ static int motorz_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
                 ap_scoreboard_image->servers[index][0].status = SERVER_GRACEFUL;
                 /* Ask each child to start draining.
                  *
-                 * NOTE: we use the scoreboard, because if we send SIGUSR1
+                 * NOTE: we signal each child, because if we send SIGUSR1
                  * to every process in the group, this may include CGI's,
                  * piped loggers, etc. They almost certainly won't handle
                  * it gracefully.
                  */
-                ap_mpm_safe_kill(ap_scoreboard_image->parent[index].pid, AP_SIG_GRACEFUL);
+                ap_mpm_safe_kill(MPM_CHILD_PID(index), AP_SIG_GRACEFUL);
             }
         }
     }

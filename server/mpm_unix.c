@@ -294,6 +294,8 @@ AP_DECLARE(void) ap_reclaim_child_processes(int terminate,
     extra_process_t *cur_extra;
     int not_dead_yet;
     int max_daemons;
+    int nslots = 0;
+    child_pid_t *tbl;
     apr_time_t starttime = apr_time_now();
     /* this table of actions and elapsed times tells what action is taken
      * at which elapsed time from starting the reclaim
@@ -387,6 +389,15 @@ AP_DECLARE(void) ap_reclaim_child_processes(int terminate,
 
     } while (not_dead_yet > 0 &&
              action_table[cur_action].action != GIVEUP);
+
+    /* Forget any child we gave up on.  An ungraceful restart clears the
+     * whole scoreboard next, and the two have to agree on which slots are
+     * free.
+     */
+    tbl = child_pid_table(0, &nslots);
+    if (tbl) {
+        memset(tbl, 0, sizeof(child_pid_t) * nslots);
+    }
 }
 
 AP_DECLARE(void) ap_relieve_child_processes(ap_reclaim_callback_fn_t *mpm_callback)

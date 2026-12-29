@@ -184,7 +184,7 @@ static worker_retained_data *retained;
 #endif
 static int max_spawn_rate_per_bucket = MAX_SPAWN_RATE / 1;
 
-#define MPM_CHILD_PID(i) (ap_scoreboard_image->parent[i].pid)
+#define MPM_CHILD_PID(i) ap_mpm_get_child_pid(i, NULL)
 
 /* The structure used to pass unique initialization info to each thread */
 typedef struct {
@@ -458,10 +458,9 @@ static int worker_query(int query_code, int *result, apr_status_t *rv)
 static void worker_note_child_killed(int childnum, pid_t pid, ap_generation_t gen)
 {
     if (childnum != -1) { /* child had a scoreboard slot? */
-        ap_run_child_status(ap_server_conf,
-                            ap_scoreboard_image->parent[childnum].pid,
-                            ap_scoreboard_image->parent[childnum].generation,
-                            childnum, MPM_CHILD_EXITED);
+        pid = ap_mpm_get_child_pid(childnum, &gen);
+        ap_run_child_status(ap_server_conf, pid, gen, childnum,
+                            MPM_CHILD_EXITED);
         ap_scoreboard_image->parent[childnum].pid = 0;
         ap_mpm_clear_child_pid(childnum);
     }
@@ -481,23 +480,21 @@ static void worker_note_child_started(int slot, pid_t pid)
 
 static void worker_note_child_lost_slot(int slot, pid_t newpid)
 {
+    ap_generation_t gen;
+    pid_t pid = ap_mpm_get_child_pid(slot, &gen);
+
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, APLOGNO(00263)
                  "pid %" APR_PID_T_FMT " taking over scoreboard slot from "
                  "%" APR_PID_T_FMT "%s",
-                 newpid,
-                 ap_scoreboard_image->parent[slot].pid,
+                 newpid, pid,
                  ap_scoreboard_image->parent[slot].quiescing ?
                  " (quiescing)" : "");
-    ap_run_child_status(ap_server_conf,
-                        ap_scoreboard_image->parent[slot].pid,
-                        ap_scoreboard_image->parent[slot].generation,
-                        slot, MPM_CHILD_LOST_SLOT);
+    ap_run_child_status(ap_server_conf, pid, gen, slot, MPM_CHILD_LOST_SLOT);
     /* Don't forget about this exiting child process, or we
      * won't be able to kill it if it doesn't exit by the
      * time the server is shut down.
      */
-    ap_register_extra_mpm_process(ap_scoreboard_image->parent[slot].pid,
-                                  ap_scoreboard_image->parent[slot].generation);
+    ap_register_extra_mpm_process(pid, gen);
 }
 
 static const char *worker_get_name(void)
@@ -1498,7 +1495,7 @@ static int make_child(server_rec *s, int slot, int bucket)
         return -1;
     }
 
-    if (ap_scoreboard_image->parent[slot].pid != 0) {
+    if (MPM_CHILD_PID(slot) != 0) {
         /* This new child process is squatting on the scoreboard
          * entry owned by an exiting child process, which cannot
          * exit until all active requests complete.
@@ -1516,7 +1513,7 @@ static void startup_children(int number_to_start)
     int i;
 
     for (i = 0; number_to_start && i < ap_daemons_limit; ++i) {
-        if (ap_scoreboard_image->parent[i].pid != 0) {
+        if (MPM_CHILD_PID(i) != 0) {
             continue;
         }
         if (make_child(ap_server_conf, i, i % retained->mpm->num_buckets) < 0) {
@@ -1553,6 +1550,8 @@ static void perform_idle_server_maintenance(int child_bucket)
         int any_dead_threads = 0;
         int all_dead_threads = 1;
         int child_threads_active = 0;
+        ap_generation_t gen;
+        pid_t pid;
 
         if (num_buckets > 1 && (i % num_buckets) != child_bucket) {
             /* We only care about child_bucket in this call */
@@ -1566,6 +1565,7 @@ static void perform_idle_server_maintenance(int child_bucket)
             break;
         }
         ps = &ap_scoreboard_image->parent[i];
+        pid = ap_mpm_get_child_pid(i, &gen);
         for (j = 0; j < threads_per_child; j++) {
             int status = ap_scoreboard_image->servers[i][j].status;
 
@@ -1583,11 +1583,11 @@ static void perform_idle_server_maintenance(int child_bucket)
              * So we hopefully won't need to fork more if we count it.
              * This depends on the ordering of SERVER_READY and SERVER_STARTING.
              */
-            if (ps->pid != 0) { /* XXX just set all_dead_threads in outer for
-                                   loop if no pid?  not much else matters */
+            if (pid != 0) { /* XXX just set all_dead_threads in outer for
+                               loop if no pid?  not much else matters */
                 if (status <= SERVER_READY &&
                         !ps->quiescing &&
-                        ps->generation == retained->mpm->my_generation) {
+                        gen == retained->mpm->my_generation) {
                     ++idle_thread_count;
                 }
                 if (status >= SERVER_READY && status < SERVER_GRACEFUL) {
@@ -1599,7 +1599,7 @@ static void perform_idle_server_maintenance(int child_bucket)
         if (any_dead_threads
                 && totally_free_length < retained->idle_spawn_rate[child_bucket]
                 && free_length < max_spawn_rate_per_bucket
-                && (!ps->pid               /* no process in the slot */
+                && (!pid                   /* no process in the slot */
                     || ps->quiescing)) {   /* or at least one is going away */
             if (all_dead_threads) {
                 /* great! we prefer these, because the new process can
@@ -1626,7 +1626,7 @@ static void perform_idle_server_maintenance(int child_bucket)
         if (!any_dying_threads) {
             ++total_non_dead;
         }
-        if (ps->pid != 0) {
+        if (pid != 0) {
             last_non_dead = i;
         }
     }
