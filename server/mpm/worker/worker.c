@@ -821,8 +821,11 @@ static void * APR_THREAD_FUNC listener_thread(apr_thread_t *thd, void * dummy)
 
     ap_close_listeners_ex(my_bucket->listeners);
     ap_queue_info_free_idle_pools(worker_queue_info);
-    ap_queue_term(worker_queue);
+    /* Before the idle workers wake up: their slots have to be SERVER_DEAD for
+     * the parent to start a new child over this one.
+     */
     dying = 1;
+    ap_queue_term(worker_queue);
     ap_scoreboard_image->parent[process_slot].quiescing = 1;
 
     /* wake up the main thread */
