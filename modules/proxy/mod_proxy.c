@@ -93,6 +93,17 @@ static const char * const proxy_id = "proxy";
 /* -------------------------------------------------------------- */
 /* Translate the URL into a 'filename' */
 
+/* Parse a configuration value which has to be a whole decimal number from
+ * min to max.  ap_size_parameter_parse() accepts a size suffix as well,
+ * which these settings do not, so the value has to end in a digit. */
+static int parse_number(const char *value, apr_off_t min, apr_off_t max,
+                        apr_off_t *num)
+{
+    return *value && apr_isdigit(value[strlen(value) - 1])
+           && ap_size_parameter_parse(value, num) == APR_SUCCESS
+           && *num >= min && *num <= max;
+}
+
 static const char *set_worker_param(apr_pool_t *p,
                                     server_rec *s,
                                     proxy_worker *worker,
@@ -101,13 +112,19 @@ static const char *set_worker_param(apr_pool_t *p,
 {
 
     int ival;
+    apr_off_t num;
     apr_interval_time_t timeout;
 
     if (!strcasecmp(key, "loadfactor")) {
         /* Normalized load factor. Used with BalancerMember,
          * it is a number between 1 and 100.
          */
-        double fval = atof(val);
+        char *end;
+        double fval = strtod(val, &end);
+        /* The range test also keeps NaN and huge numbers, which have no
+         * int value, away from the conversion below. */
+        if (end == val || *end || !(fval >= 0.0 && fval <= 1000.0))
+            return "LoadFactor must be a number between 1..100";
         ival = fval * 100.0;
         if (ival < 100 || ival > 10000)
             return "LoadFactor must be a number between 1..100";
@@ -126,40 +143,37 @@ static const char *set_worker_param(apr_pool_t *p,
         worker->s->retry_set = 1;
     }
     else if (!strcasecmp(key, "ttl")) {
-        /* XXX Second granularity is OK */
-        /* Time in seconds that will destroy all the connections
-         * that exceed the smax
+        /* Time in given unit (default is seconds) that will destroy all the
+         * connections that exceed the smax
          */
-        ival = atoi(val);
-        if (ival < 1)
+        if (ap_timeout_parameter_parse(val, &timeout, "s") != APR_SUCCESS)
+            return "TTL value has wrong format";
+        if (timeout < apr_time_from_sec(1))
             return "TTL must be at least one second";
-        worker->s->ttl = apr_time_from_sec(ival);
+        worker->s->ttl = timeout;
     }
     else if (!strcasecmp(key, "min")) {
         /* Initial number of connections to remote
          */
-        ival = atoi(val);
-        if (ival < 0)
+        if (!parse_number(val, 0, APR_INT32_MAX, &num))
             return "Min must be a positive number";
-        worker->s->min = ival;
+        worker->s->min = (int)num;
     }
     else if (!strcasecmp(key, "max")) {
         /* Maximum number of connections to remote
          */
-        ival = atoi(val);
-        if (ival < 0)
+        if (!parse_number(val, 0, APR_INT32_MAX, &num))
             return "Max must be a positive number";
-        worker->s->hmax = ival;
+        worker->s->hmax = (int)num;
     }
     /* XXX: More intelligent naming needed */
     else if (!strcasecmp(key, "smax")) {
         /* Maximum number of connections to remote that
          * will not be destroyed
          */
-        ival = atoi(val);
-        if (ival < 0)
+        if (!parse_number(val, 0, APR_INT32_MAX, &num))
             return "Smax must be a positive number";
-        worker->s->smax = ival;
+        worker->s->smax = (int)num;
     }
     else if (!strcasecmp(key, "acquire")) {
         /* Acquire timeout in given unit (default is milliseconds).
@@ -185,19 +199,19 @@ static const char *set_worker_param(apr_pool_t *p,
         worker->s->timeout_set = 1;
     }
     else if (!strcasecmp(key, "iobuffersize")) {
-        long s = atol(val);
-        if (s < 512 && s) {
+        if (!parse_number(val, 0, APR_INT32_MAX, &num)
+            || (num < 512 && num)) {
             return "IOBufferSize must be >= 512 bytes, or 0 for system default.";
         }
-        worker->s->io_buffer_size = (s ? s : AP_IOBUFSIZE);
+        worker->s->io_buffer_size = (num ? (apr_size_t)num : AP_IOBUFSIZE);
         worker->s->io_buffer_size_set = 1;
     }
     else if (!strcasecmp(key, "receivebuffersize")) {
-        ival = atoi(val);
-        if (ival < 512 && ival != 0) {
+        if (!parse_number(val, 0, APR_INT32_MAX, &num)
+            || (num < 512 && num)) {
             return "ReceiveBufferSize must be >= 512 bytes, or 0 for system default.";
         }
-        worker->s->recv_buffer_size = ival;
+        worker->s->recv_buffer_size = (apr_size_t)num;
         worker->s->recv_buffer_size_set = 1;
     }
     else if (!strcasecmp(key, "keepalive")) {
@@ -313,10 +327,9 @@ static const char *set_worker_param(apr_pool_t *p,
         worker->s->ping_timeout_set = 1;
     }
     else if (!strcasecmp(key, "lbset")) {
-        ival = atoi(val);
-        if (ival < 0 || ival > 99)
+        if (!parse_number(val, 0, 99, &num))
             return "lbset must be between 0 and 99";
-        worker->s->lbset = ival;
+        worker->s->lbset = (int)num;
     }
     else if (!strcasecmp(key, "connectiontimeout")) {
         /* Request timeout in given unit (default is second).
@@ -349,11 +362,11 @@ static const char *set_worker_param(apr_pool_t *p,
         }
     }
     else if (!strcasecmp(key, "responsefieldsize")) {
-        long s = atol(val);
-        if (s < 0) {
+        if (!parse_number(val, 0, APR_INT32_MAX, &num)) {
             return "ResponseFieldSize must be greater than 0 bytes, or 0 for system default.";
         }
-        worker->s->response_field_size = (s ? s : HUGE_STRING_LEN);
+        worker->s->response_field_size = (num ? (apr_size_t)num
+                                              : HUGE_STRING_LEN);
         worker->s->response_field_size_set = 1;
     }
     else if (!strcasecmp(key, "multipathtcp")) {
@@ -386,6 +399,7 @@ static const char *set_balancer_param(proxy_server_conf *conf,
 {
 
     int ival;
+    apr_off_t num;
     apr_interval_time_t timeout;
     if (!strcasecmp(key, "stickysession")) {
         char *path;
@@ -447,10 +461,9 @@ static const char *set_balancer_param(proxy_server_conf *conf,
         /* Maximum number of failover attempts before
          * giving up.
          */
-        ival = atoi(val);
-        if (ival < 0)
+        if (!parse_number(val, 0, APR_INT32_MAX, &num))
             return "maximum number of attempts must be a positive number";
-        balancer->s->max_attempts = ival;
+        balancer->s->max_attempts = (int)num;
         balancer->s->max_attempts_set = 1;
     }
     else if (!strcasecmp(key, "lbmethod")) {
@@ -494,7 +507,7 @@ static const char *set_balancer_param(proxy_server_conf *conf,
 
         status = apr_strtok(val_split, ", ", &tok_state);
         while (status != NULL) {
-            ival = atoi(status);
+            ival = parse_number(status, 0, APR_INT32_MAX, &num) ? (int)num : 0;
             if (ap_is_HTTP_VALID_RESPONSE(ival)) {
                 *(int *)apr_array_push(balancer->errstatuses) = ival;
             }
@@ -526,10 +539,9 @@ static const char *set_balancer_param(proxy_server_conf *conf,
         balancer->s->nonce_set = 1;
     }
     else if (!strcasecmp(key, "growth")) {
-        ival = atoi(val);
-        if (ival < 1 || ival > 100)   /* arbitrary limit here */
+        if (!parse_number(val, 1, 100, &num))   /* arbitrary limit here */
             return "growth must be between 1 and 100";
-        balancer->growth = ival;
+        balancer->growth = (int)num;
         balancer->growth_set = 1;
     }
     else if (!strcasecmp(key, "forcerecovery")) {
@@ -2661,12 +2673,13 @@ static const char *
     else if (conf->error_override_set == 1) {
         int *newcode;
         int argcode, i;
+        apr_off_t num;
         if (!apr_isdigit(arg[0]))
             return "ProxyErrorOverride: status codes to intercept must be numeric";
         if (!conf->error_override) 
             return "ProxyErrorOverride: status codes must follow a value of 'on'";
 
-        argcode = strtol(arg, NULL, 10);
+        argcode = parse_number(arg, 0, APR_INT32_MAX, &num) ? (int)num : 0;
         if (!ap_is_HTTP_ERROR(argcode))
             return "ProxyErrorOverride: status codes to intercept must be valid HTTP Status Codes >=400 && <600";
 
@@ -2748,12 +2761,12 @@ static const char *
 {
     proxy_server_conf *psf =
     ap_get_module_config(parms->server->module_config, &proxy_module);
-    int s = atoi(arg);
-    if (s < 512 && s != 0) {
+    apr_off_t s;
+    if (!parse_number(arg, 0, APR_INT32_MAX, &s) || (s < 512 && s != 0)) {
         return "ProxyReceiveBufferSize must be >= 512 bytes, or 0 for system default.";
     }
 
-    psf->recv_buffer_size = s;
+    psf->recv_buffer_size = (apr_size_t)s;
     psf->recv_buffer_size_set = 1;
     return NULL;
 }
@@ -2763,11 +2776,11 @@ static const char *
 {
     proxy_server_conf *psf =
     ap_get_module_config(parms->server->module_config, &proxy_module);
-    long s = atol(arg);
-    if (s < 512 && s) {
+    apr_off_t s;
+    if (!parse_number(arg, 0, APR_INT32_MAX, &s) || (s < 512 && s)) {
         return "ProxyIOBufferSize must be >= 512 bytes, or 0 for system default.";
     }
-    psf->io_buffer_size = (s ? s : AP_IOBUFSIZE);
+    psf->io_buffer_size = (s ? (apr_size_t)s : AP_IOBUFSIZE);
     psf->io_buffer_size_set = 1;
     return NULL;
 }
@@ -2777,9 +2790,13 @@ static const char *
 {
     proxy_server_conf *psf =
     ap_get_module_config(parms->server->module_config, &proxy_module);
-    long s = atol(arg);
+    apr_off_t s;
 
-    psf->maxfwd = s;
+    /* any negative number disables the Max-Forwards header */
+    if (!parse_number(arg, APR_INT32_MIN, APR_INT32_MAX, &s)) {
+        return "ProxyMaxForwards must be a whole number";
+    }
+    psf->maxfwd = (long)s;
     psf->maxfwd_set = 1;
     return NULL;
 }
@@ -2788,14 +2805,16 @@ static const char*
 {
     proxy_server_conf *psf =
     ap_get_module_config(parms->server->module_config, &proxy_module);
-    int timeout;
+    apr_interval_time_t timeout;
 
-    timeout = atoi(arg);
-    if (timeout<1) {
+    if (ap_timeout_parameter_parse(arg, &timeout, "s") != APR_SUCCESS) {
+        return "Proxy Timeout has wrong format.";
+    }
+    if (timeout < apr_time_from_sec(1)) {
         return "Proxy Timeout must be at least 1 second.";
     }
     psf->timeout_set = 1;
-    psf->timeout = apr_time_from_sec(timeout);
+    psf->timeout = timeout;
 
     return NULL;
 }
@@ -2870,11 +2889,11 @@ static const char *set_bgrowth(cmd_parms *parms, void *dummy, const char *arg)
     proxy_server_conf *psf =
     ap_get_module_config(parms->server->module_config, &proxy_module);
 
-    int growth = atoi(arg);
-    if (growth < 0 || growth > 1000) {
+    apr_off_t growth;
+    if (!parse_number(arg, 0, 1000, &growth)) {
         return "BalancerGrowth must be between 0 and 1000";
     }
-    psf->bgrowth = growth;
+    psf->bgrowth = (int)growth;
     psf->bgrowth_set = 1;
 
     return NULL;
