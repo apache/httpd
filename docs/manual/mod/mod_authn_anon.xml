@@ -47,6 +47,14 @@
     <p>When using <module>mod_auth_basic</module>, this module is invoked
     via the <directive module="mod_auth_basic">AuthBasicProvider</directive>
     directive with the <code>anon</code> value.</p>
+
+    <p>A nested section inherits each of these directives it does not set
+    itself from the enclosing section. In particular, a section which sets
+    only one of the <code>Anonymous_*</code> flags keeps the enclosing
+    <directive module="mod_authn_anon">Anonymous</directive> user list,
+    while an <directive module="mod_authn_anon">Anonymous</directive>
+    directive in a nested section replaces that list rather than adding
+    to it.</p>
 </summary>
 
 <section id="example"><title>Example</title>

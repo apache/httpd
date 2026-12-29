@@ -1,0 +1,4 @@
+  *) mod_authn_anon: Setting one Anonymous* directive in a nested section
+     no longer resets the others: a flag-only section keeps the enclosing
+     Anonymous user list, which a nested Anonymous replaces, not extends.
+     [Anish Aggarwal]

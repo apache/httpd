@@ -21,7 +21,7 @@ class AAATestSetup(HttpdTestSetup):
         self.add_modules(["auth_digest", "authn_file", "authn_core",
                           "authz_core", "authz_user", "proxy", "proxy_http",
                           "authn_socache", "socache_shmcb"])
-        self.add_optional_modules(["dbd", "authn_dbd"])
+        self.add_optional_modules(["dbd", "authn_dbd", "authn_anon"])
         self.add_cgi_module()
 
 
