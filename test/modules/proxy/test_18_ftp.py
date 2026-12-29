@@ -1,5 +1,6 @@
 import socket
 import threading
+from email.utils import parsedate_to_datetime
 
 import pytest
 
@@ -477,3 +478,85 @@ class TestProxyFtp:
         assert r.response["body"] == FtpFaker.DEFAULT_FILE
         cl = r.response["header"].get("content-length")
         assert cl is None or cl == str(len(FtpFaker.DEFAULT_FILE))
+
+    # The headers of a HEAD response.
+    @skip_not_backported("gh-1408", "mod_proxy_ftp HEAD response", backported_in="2.4.73")
+    def test_proxy_18_06_head(self, env, ftp_env):
+        ftp_env.reset()
+        for _ in range(5):
+            status, headers, body = _raw_http_request(
+                "127.0.0.1", env.http_port,
+                (f"HEAD /ftp/hello.txt HTTP/1.1\r\n"
+                 f"Host: {env.d_reverse}:{env.http_port}\r\n"
+                 f"Connection: close\r\n\r\n").encode("ascii"))
+            assert status == 200
+            assert body == b""
+            assert parsedate_to_datetime(headers["date"]).year >= 2026
+
+    def _get_then_next(self, env, path, method="GET"):
+        """Send a request followed by one for next.txt on the same connection,
+        return the status and headers of the first response, and the rest."""
+        return _raw_http_request(
+            "127.0.0.1", env.http_port,
+            (f"{method} {path} HTTP/1.1\r\n"
+             f"Host: {env.d_reverse}:{env.http_port}\r\n\r\n"
+             f"GET /next.txt HTTP/1.1\r\n"
+             f"Host: {env.d_reverse}:{env.http_port}\r\n"
+             f"Connection: close\r\n\r\n").encode("ascii"))
+
+    # The body sent matches the Content-Length, whether the FTP server sends a
+    # file of the size it gave, a longer or a shorter one.
+    @skip_not_backported("gh-1408", "mod_proxy_ftp Content-Length", backported_in="2.4.73")
+    @pytest.mark.parametrize("size, sent", [
+        (5, 5), (100000, 100000), (0, 0),
+        (5, 40), (50000, 100000), (0, 5),
+        (40, 5), (100000, 50000),
+    ])
+    def test_proxy_18_07_length(self, env, ftp_env, size, sent):
+        ftp_env.reset()
+        ftp_env.file_data = (b"hello" * (sent // 5 + 1))[:sent]
+        ftp_env.size_reply = f"213 {size}\r\n".encode("ascii")
+        status, headers, rest = self._get_then_next(env, "/ftp/hello.txt")
+        assert status == 200
+        assert headers["content-length"] == str(size)
+        if sent >= size:
+            assert rest[:size] == ftp_env.file_data[:size]
+            assert rest[size:].startswith(b"HTTP/1.1 404 ")
+            if sent > size:
+                env.httpd_error_log.ignore_recent(lognos=["AH10737"])
+        else:
+            assert rest == ftp_env.file_data
+            env.httpd_error_log.ignore_recent(lognos=["AH10736"])
+
+    # Nothing sent at all while the size is not zero: an error response.
+    @skip_not_backported("gh-1408", "mod_proxy_ftp Content-Length", backported_in="2.4.73")
+    def test_proxy_18_08_length_no_body(self, env, ftp_env):
+        ftp_env.reset()
+        ftp_env.file_data = b""
+        ftp_env.size_reply = b"213 40\r\n"
+        status, headers, _ = self._get_then_next(env, "/ftp/hello.txt")
+        assert status == 502
+        assert headers.get("content-length") != "40"
+        env.httpd_error_log.ignore_recent(lognos=["AH10736"])
+
+    # Without a usable size, the response has no Content-Length.
+    @skip_not_backported("gh-1408", "mod_proxy_ftp Content-Length", backported_in="2.4.73")
+    @pytest.mark.parametrize("reply", [b"500 Unknown command", b"213 x", b"213 " + b"9" * 40])
+    def test_proxy_18_09_no_length(self, env, ftp_env, reply):
+        ftp_env.reset()
+        ftp_env.size_reply = reply + b"\r\n"
+        status, headers, rest = self._get_then_next(env, "/ftp/hello.txt")
+        assert status == 200
+        assert "content-length" not in headers
+        assert headers["transfer-encoding"] == "chunked"
+        assert rest.startswith(b"c\r\nhello world\n\r\n0\r\n\r\nHTTP/1.1 404 ")
+
+    # A HEAD response has the size of the file.
+    @skip_not_backported("gh-1408", "mod_proxy_ftp Content-Length", backported_in="2.4.73")
+    def test_proxy_18_10_length_head(self, env, ftp_env):
+        ftp_env.reset()
+        ftp_env.size_reply = b"213 40\r\n"
+        status, headers, rest = self._get_then_next(env, "/ftp/hello.txt", method="HEAD")
+        assert status == 200
+        assert headers["content-length"] == "40"
+        assert rest.startswith(b"HTTP/1.1 404 ")
