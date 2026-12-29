@@ -773,14 +773,16 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
     	/* which signature type do we have? */
     	switch (srec->jws_alg) {
     	case JWS_ALG_TYPE_NONE: {
-        	if (!strncmp(alg->v->value.string.p, "none",
-                        alg->v->value.string.len)) {
+        	if (alg->v->value.string.len == (sizeof("none") - 1)
+        		&& !strncmp("none", alg->v->value.string.p,
+        			alg->v->value.string.len)) {
         		alg_supported = 1;
         	}
         	break;
     	}
     	case JWS_ALG_TYPE_HS256: {
-        	if (!strncmp(alg->v->value.string.p, "HS256",
+        	if (alg->v->value.string.len == (sizeof("HS256") - 1)
+        		&& !strncmp("HS256", alg->v->value.string.p,
         			alg->v->value.string.len)) {
         		alg_supported = 1;
         	}
@@ -808,14 +810,16 @@ static apr_status_t verify_cb(apr_bucket_brigade *bb,
     	/* which signature type do we have? */
     	switch (srec->jws_alg) {
     	case JWS_ALG_TYPE_NONE: {
-        	if (!strncmp(alg->v->value.string.p, "none",
-                        alg->v->value.string.len)) {
+        	if (alg->v->value.string.len == (sizeof("none") - 1)
+        		&& !strncmp("none", alg->v->value.string.p,
+        			alg->v->value.string.len)) {
         		return APR_SUCCESS;
         	}
         	break;
     	}
     	case JWS_ALG_TYPE_HS256: {
-        	if (!strncmp(alg->v->value.string.p, "HS256",
+        	if (alg->v->value.string.len == (sizeof("HS256") - 1)
+        		&& !strncmp("HS256", alg->v->value.string.p,
         			alg->v->value.string.len)) {
 
                 apr_bucket *e;

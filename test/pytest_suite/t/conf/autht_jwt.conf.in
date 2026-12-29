@@ -25,6 +25,14 @@
           AuthtJwtVerify hs256 file "@SERVERROOT@/autht_jwt.secret"
           Require valid-user
         </Location>
+
+        <Location /autht-jwt-none-test>
+          AuthType bearer
+          AuthName autht-jwt-none-test
+          AuthBearerProvider jwt
+          AuthtJwtVerify none
+          Require valid-user
+        </Location>
       </IfDirective>
     </IfModule>
   </IfModule>

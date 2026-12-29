@@ -82,6 +82,9 @@ PER_FILE = {
         r".*\[include:error\].* unable to include \""]),
     "test_ldap.py": (["AH01617", "AH01631"], []),
     "test_mod_autht_jwt.py": (["AH10428"], []),
+    # Rejected tokens (expected 401s): AH10425 is the AUTHT_DENIED error
+    # logged for every token whose alg fails verification.
+    "test_mod_autht_jwt_alg.py": (["AH10425"], []),
     "test_mergeslashes.py": (["AH01630"], []),
     "test_negotiation.py": (["AH00690"], []),
     "test_ocsp.py": (["AH03239", "AH10373"], []),
