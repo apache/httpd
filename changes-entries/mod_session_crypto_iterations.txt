@@ -1,0 +1,3 @@
+  *) mod_session_crypto: Add the SessionCryptoIterations directive to raise the
+     cost of guessing SessionCryptoPassphrase from a captured session cookie.
+     [Felipe Cabrera Bisio]

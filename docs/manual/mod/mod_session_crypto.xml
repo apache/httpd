@@ -226,6 +226,43 @@ SessionCryptoPassphrase "exec:/path/to/otherProgram argument1"
 </directivesynopsis>
 
 <directivesynopsis>
+<name>SessionCryptoIterations</name>
+<description>Number of PBKDF2 iterations used to derive keys from the passphrase</description>
+<syntax>SessionCryptoIterations <var>number</var></syntax>
+<default>SessionCryptoIterations 4096</default>
+<contextlist><context>server config</context>
+<context>virtual host</context>
+<context>directory</context>
+</contextlist>
+<compatibility>Available in version 2.5.1 and later</compatibility>
+
+<usage>
+    <p>The <directive>SessionCryptoIterations</directive> directive sets the number
+    of PBKDF2 iterations used to derive the encryption and authentication keys from
+    <directive module="mod_session_crypto">SessionCryptoPassphrase</directive>. A
+    higher number makes each guess more expensive for someone who has captured a
+    session cookie and is trying to recover the passphrase. The minimum is 4096.
+    It does not replace a long, random passphrase.</p>
+
+    <note type="warning"><title>Performance</title>
+      <p>The keys are derived again every time a session is encrypted or decrypted,
+      which includes requests that send an invalid session cookie, and once for
+      each passphrase tried. A high number therefore costs significant CPU time
+      per request and makes it easier for clients to overload the server.</p>
+    </note>
+
+    <p>The number is not stored in the session. Changing it invalidates all existing
+    sessions, and servers which share sessions need to use the same value.</p>
+
+    <example>
+    <highlight language="config">
+SessionCryptoIterations 20000
+    </highlight>
+    </example>
+</usage>
+</directivesynopsis>
+
+<directivesynopsis>
 <name>SessionCryptoCipher</name>
 <description>The crypto cipher to be used to encrypt the session</description>
 <syntax>SessionCryptoCipher <var>name</var></syntax>
