@@ -20,7 +20,7 @@ GROUP = "editors"
 # Without the merge, the nested requests log AH10285/AH01799 (dbm file
 # opened with the wrong type) or AH01798 (no group file), which the
 # error log check would fail on even as an expected failure.
-MERGE = skip_not_backported("gh-XXXX", "mod_authn_dbm/mod_authz_dbm config merging")
+MERGE = skip_not_backported("gh-1403", "mod_authn_dbm/mod_authz_dbm config merging")
 
 
 def _htdbm(env, *args):
