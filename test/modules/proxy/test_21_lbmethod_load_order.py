@@ -15,7 +15,7 @@ class TestLbmethodLoadOrder:
         "byrequests",
         "bytraffic",
         pytest.param("bybusyness", marks=not_backported(
-            "gh-XXXX", "mod_lbmethod_bybusyness loaded before mod_proxy")),
+            "gh-1414", "mod_lbmethod_bybusyness loaded before mod_proxy")),
         "heartbeat",
     ])
     def test_proxy_21_01_before_mod_proxy(self, env, lbmethod):
