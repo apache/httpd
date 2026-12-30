@@ -1330,11 +1330,6 @@ if (qv) {
 <!-- ==================================================================== -->
 <xsl:template name="letter-bar">
 <xsl:param name="letters" />
-<xsl:param name="first" />
-
-<xsl:if test="not($first)">
-    <xsl:text> | </xsl:text>
-</xsl:if>
 
 <a href="#{substring($letters,1,1)}">
     &nbsp;
@@ -1343,9 +1338,9 @@ if (qv) {
 </a>
 
 <xsl:if test="string-length($letters) &gt; 1">
+    <xsl:text> | </xsl:text>
     <xsl:call-template name="letter-bar">
         <xsl:with-param name="letters" select="substring($letters, 2)" />
-        <xsl:with-param name="first" select="false()" />
     </xsl:call-template>
 </xsl:if>
 </xsl:template>
