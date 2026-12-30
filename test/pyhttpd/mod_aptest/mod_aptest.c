@@ -74,6 +74,53 @@ static int aptest_allow_methods(request_rec *r)
     return DECLINED;
 }
 
+#if AP_MODULE_MAGIC_AT_LEAST(20211221, 40)
+/*
+ * Hook get_htaccess_config. Depending on the value of the "AP-Test-Htaccess"
+ * header, return:
+ *
+ *   (not set): AP_DECLINED
+ *     "empty": APR_SUCCESS + an empty conf
+ *     "valid": APR_SUCCESS + a conf with `Header set X-Via-Hook on`
+ *   "invalid": APR_EGENERAL + errmsg set
+ *      (else): APR_EACCES
+ */
+static apr_status_t aptest_get_htaccess_config(request_rec *r,
+                                               cmd_parms *parms,
+                                               const char *access_name,
+                                               ap_conf_vector_t **conf,
+                                               const char **full_name,
+                                               const char **errmsg)
+{
+    const char *result = apr_table_get(r->headers_in, "AP-Test-Htaccess");
+    ap_directive_t *directive;
+
+    if (result == NULL) {
+        return AP_DECLINED;
+    }
+
+    *full_name = "aptest-htaccess";
+    if (!strcmp(result, "empty")) {
+        *conf = ap_create_per_dir_config(r->pool);
+        return APR_SUCCESS;
+    }
+    if (!strcmp(result, "valid")) {
+        directive = apr_pcalloc(r->pool, sizeof(*directive));
+        directive->directive = "Header";
+        directive->args = "set X-Via-Hook on";
+        directive->filename = *full_name;
+        *conf = ap_create_per_dir_config(r->pool);
+        *errmsg = ap_walk_config(directive, parms, *conf);
+        return *errmsg ? APR_EGENERAL : APR_SUCCESS;
+    }
+    if (!strcmp(result, "invalid")) {
+        *errmsg = "aptest error";
+        return APR_EGENERAL;
+    }
+    return APR_EACCES;
+}
+#endif
+
 /*
  * Handler "aptest-getline-echo": echo the request body back, reading it
  * with AP_MODE_GETLINE rather than AP_MODE_READBYTES.  The Content-Length
@@ -239,6 +286,10 @@ static void aptest_hooks(apr_pool_t *pool)
                               NULL, APR_HOOK_MIDDLE);
     ap_hook_fixups(aptest_allow_methods, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_handler(aptest_getline_echo, NULL, NULL, APR_HOOK_MIDDLE);
+#if AP_MODULE_MAGIC_AT_LEAST(20211221, 40)
+    ap_hook_get_htaccess_config(aptest_get_htaccess_config, NULL, NULL,
+                                APR_HOOK_MIDDLE);
+#endif
 #if !APR_POOL_DEBUG
     ap_hook_child_init(aptest_child_init_process, NULL, before_watchdog,
                        APR_HOOK_REALLY_LAST);

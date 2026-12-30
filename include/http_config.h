@@ -1447,6 +1447,40 @@ apr_status_t ap_open_htaccess(request_rec *r, const char *dir_name,
         const char **full_name);
 
 /**
+ * Allow modules to supply a parsed htaccess configuration (e.g., from a
+ * cache).
+ * @param r The current request
+ * @param parms The cmd_parms to parse with. These fields are set: path,
+ *        server, pool, temp_pool, override, override_opts, override_list.
+ * @param access_name The filename for which the htaccess file should be opened
+ * @param conf Where the parsed configuration must be stored on success. It
+ *        must live at least as long as r->pool.
+ * @param full_name Where the full file name of the htaccess file must be
+ *        stored.
+ * @param errmsg Where an error message, allocated from r->pool, must be
+ *        stored if the contents of the file are invalid. NULL otherwise.
+ * @return APR_SUCCESS on success,
+ *         APR_EGENERAL, with errmsg set, if the contents are invalid,
+ *         APR_ENOENT or APR_ENOTDIR if no htaccess file exists,
+ *         AP_DECLINED to let later modules do the loading,
+ *         any other error code on error.
+ * @ingroup hooks
+ */
+AP_DECLARE_HOOK(apr_status_t, get_htaccess_config,
+                (request_rec *r, cmd_parms *parms, const char *access_name,
+                 ap_conf_vector_t **conf, const char **full_name,
+                 const char **errmsg))
+
+/**
+ * Core internal function, use ap_run_get_htaccess_config() instead.
+ */
+apr_status_t ap_get_htaccess_config(request_rec *r, cmd_parms *parms,
+                                    const char *access_name,
+                                    ap_conf_vector_t **conf,
+                                    const char **full_name,
+                                    const char **errmsg);
+
+/**
  * A generic pool cleanup that will reset a pointer to NULL. For use with
  * apr_pool_cleanup_register.
  * @param data The address of the pointer
