@@ -83,6 +83,7 @@ struct h3_session
     apr_time_t next_sweep;            /* serve an idle session at least this often, for its timeouts */
     apr_time_t response_progress_at;  /* last ACK of response data on any stream */
 
+    apr_uint32_t running; /* requests queued or in a worker, their streams open or not; under lock */
     volatile apr_uint32_t active_tasks;
     volatile apr_uint32_t wake; /* set by a worker that has output for the event thread */
 

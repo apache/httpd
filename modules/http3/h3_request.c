@@ -270,10 +270,11 @@ typedef struct h3_stream_task
     conn_rec* c;
 } h3_stream_task;
 
-static void set_stream_dispatched(h3_session* session, h3_stream* h3s, int dispatched)
+static void undo_dispatch(h3_session* session, h3_stream* h3s)
 {
     apr_thread_mutex_lock(session->lock);
-    h3s->dispatched = dispatched;
+    h3s->dispatched = 0;
+    session->running--;
     apr_thread_mutex_unlock(session->lock);
 }
 
@@ -293,7 +294,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     if (!r)
     {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "stream_worker: ap_create_request returned NULL");
-        set_stream_dispatched(session, h3s, 0);
+        undo_dispatch(session, h3s);
         apr_atomic_dec32(&session->active_tasks);
         apr_pool_destroy(c->pool);
         return NULL;
@@ -346,7 +347,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     if (apr_pool_create(&c3reqpool, r->pool) != APR_SUCCESS)
     {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "apr_pool_create for h3ctx failed");
-        set_stream_dispatched(session, h3s, 0);
+        undo_dispatch(session, h3s);
         apr_atomic_dec32(&session->active_tasks);
         apr_pool_destroy(c->pool);
         return NULL;
@@ -451,6 +452,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     apr_pool_destroy(c->pool);
     apr_thread_mutex_lock(session->lock);
     h3s->worker_done = 1;
+    session->running--;
     apr_thread_mutex_unlock(session->lock);
     h3_session_wake(session); /* the event thread reclaims the stream */
     apr_atomic_dec32(&session->active_tasks); /* last: at zero the event thread can free the session */
@@ -462,15 +464,19 @@ void h3_process_request(h3_session* session, h3_stream* h3s)
     CHECK(session);
     CHECK(h3s);
     server_rec* s = session->s;
+    h3_server_conf* conf = ap_get_module_config(s->module_config, &http3_module);
 
     /* Reserve before queuing: the event loop can revisit the session before the worker starts. */
     apr_thread_mutex_lock(session->lock);
-    if (h3s->dispatched)
+    /* A cancelled stream gives its credit back while its worker still runs, so the
+     * stream limit alone does not bound the work. One over it waits for a later pass. */
+    if (h3s->dispatched || session->running >= conf->h3_max_concurrent_streams)
     {
         apr_thread_mutex_unlock(session->lock);
         return;
     }
     h3s->dispatched = 1;
+    session->running++;
     apr_thread_mutex_unlock(session->lock);
 
     apr_allocator_t* c_alloc = NULL;
@@ -482,7 +488,7 @@ void h3_process_request(h3_session* session, h3_stream* h3s)
         {
             apr_allocator_destroy(c_alloc);
         }
-        set_stream_dispatched(session, h3s, 0);
+        undo_dispatch(session, h3s);
         return;
     }
     apr_allocator_owner_set(c_alloc, cpool);
@@ -515,7 +521,7 @@ void h3_process_request(h3_session* session, h3_stream* h3s)
     apr_status_t rv = apr_thread_pool_push(child_h3_io->h3_worker_pool, stream_worker, task, 0, NULL);
     if (rv != APR_SUCCESS)
     {
-        set_stream_dispatched(session, h3s, 0);
+        undo_dispatch(session, h3s);
         apr_atomic_dec32(&session->active_tasks);
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "apr_thread_pool_push failed");
         apr_pool_destroy(cpool);
