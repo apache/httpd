@@ -281,3 +281,52 @@ class TestModExtFilters:
             f"connection should abort immediately, took {elapsed:.1f}s " \
             "(a hang until KeepAliveTimeout means it wasn't aborted)"
         env.httpd_error_log.ignore_recent(lognos=["AH01461", "AH01468"])
+
+    @pytest.mark.skipif(sys.platform == "win32",
+                        reason="/usr/bin/tr is not available on Windows")
+    @pytest.mark.skipif(not FiltersTestEnv.has_shared_module("proxy_http"),
+                        reason="mod_proxy_http not available")
+    def test_mod_ext_filter_005_07_buffered_across_brigades(self, env):
+        """Output under the flush threshold is held over several filter
+        invocations; all of it must still come out intact at EOS."""
+        parts = [bytes([ord('a') + i]) * 2000 for i in range(4)]
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        backend_port = srv.getsockname()[1]
+
+        def serve_once():
+            conn, _ = srv.accept()
+            try:
+                conn.recv(65536)
+                conn.sendall(b"HTTP/1.1 200 OK\r\n"
+                             b"Transfer-Encoding: chunked\r\n"
+                             b"Content-Type: text/plain\r\n\r\n")
+                for part in parts:
+                    conn.sendall(b"%x\r\n" % len(part) + part + b"\r\n")
+                    time.sleep(0.2)
+                conn.sendall(b"0\r\n\r\n")
+            finally:
+                conn.close()
+                srv.close()
+
+        threading.Thread(target=serve_once, daemon=True).start()
+
+        conf = HttpdConf(env, extras={
+            f"test1.{env.http_tld}": f"""
+            ExtFilterDefine upper cmd="/usr/bin/tr a-z A-Z"
+            ProxyPass /pieces http://127.0.0.1:{backend_port}/
+            <Location "/pieces">
+                SetOutputFilter upper
+            </Location>
+            """,
+        })
+        conf.add_vhost_test1()
+        conf.install()
+        assert env.apache_restart() == 0
+
+        r = env.curl_get(env.mkurl("http", "test1", "/pieces"))
+        assert r.response["status"] == 200, f"unexpected: {r.response}"
+        assert r.response["body"] == b"".join(parts).upper(), \
+            "buffered output was lost or corrupted"
