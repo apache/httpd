@@ -1,0 +1,3 @@
+  *) mod_proxy, mod_lbmethod_bybusyness: Fix a load-order dependency where
+     httpd failed to start if mod_lbmethod_bybusyness was loaded before
+     mod_proxy. [Arturo Bernal]
