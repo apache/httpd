@@ -13,8 +13,7 @@ from pyhttpd.conf import HttpdConf
 from .backend_fakers import Backend, http_request
 
 NOT_BACKPORTED = not_backported(
-    "gh-1389", "rejecting percent-encoded NUL in mod_proxy_ftp URLs",
-    backported_in="2.4.73"
+    "gh-1389", "rejecting percent-encoded NUL in mod_proxy_ftp URLs"
 )
 
 
