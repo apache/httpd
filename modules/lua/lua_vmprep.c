@@ -330,6 +330,12 @@ static int loadjitmodule(lua_State *L, apr_pool_t *lifecycle_pool)
 
 #endif
 
+/* os.exit() would terminate the whole child process, raise an error instead */
+static int lua_os_exit(lua_State *L)
+{
+    return luaL_error(L, "os.exit() is not available in mod_lua");
+}
+
 static apr_status_t vm_construct(lua_State **vm, void *params, apr_pool_t *lifecycle_pool)
 {
     lua_State* L;
@@ -341,6 +347,10 @@ static apr_status_t vm_construct(lua_State **vm, void *params, apr_pool_t *lifec
     luaopen_jit(L);
 #endif
     luaL_openlibs(L);
+    lua_getglobal(L, "os");
+    lua_pushcfunction(L, lua_os_exit);
+    lua_setfield(L, -2, "exit");
+    lua_pop(L, 1);
     if (spec->package_paths) {
         munge_path(L, 
                    "path", "?.lua", "./?.lua", 

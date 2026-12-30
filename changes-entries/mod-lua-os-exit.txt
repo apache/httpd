@@ -1,0 +1,2 @@
+  *) mod_lua: os.exit() called from a Lua script now raises a Lua error
+     instead of terminating the whole child process. [Arturo Bernal]
