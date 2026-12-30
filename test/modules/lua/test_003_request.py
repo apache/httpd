@@ -104,7 +104,7 @@ class TestRequest:
         assert self.get(env, f"/lua/expr.lua?{name}") == result
 
     # An expression which fails to evaluate is not true.
-    @not_backported("gh-PRNUM", "r:expr() false on evaluation error")
+    @not_backported("gh-1420", "r:expr() false on evaluation error")
     def test_lua_003_13_expr_error(self, env):
         env.httpd_error_log.add_ignored_lognos(["AH03299"])
         assert self.get(env, "/lua/expr.lua?error") == "false|string"
