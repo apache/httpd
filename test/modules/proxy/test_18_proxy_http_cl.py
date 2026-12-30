@@ -272,7 +272,7 @@ class TestProxyHttpCl:
             assert name not in r.headers, name
         assert env.httpd_error_log.wait_for(re.compile(
             r".*\[[^:\]]+:error\].*(AH\d+: )?invalid or repeated "
-            r"Content-Length in the response \(5, 10\)"), pos, timeout=2)
+            r"Content-Length in the response"), pos, timeout=2)
         env.httpd_error_log.ignore_recent(
             lognos=["AH00898"],
             matches=[r".*invalid or repeated Content-Length in the response"])

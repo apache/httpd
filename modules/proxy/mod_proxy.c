@@ -1322,15 +1322,6 @@ static void proxy_restore_on_final_error(request_rec *r, apr_table_t *orig_err_h
         && !apr_table_get(r->notes, "proxy-error-override")
         && !apr_table_get(r->notes, "proxy-keep-err-headers")) {
         ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
-        /* A Content-Length noted before the attempt does not describe
-         * the error response (or the ErrorDocument's) that follows, and
-         * the core merges err_headers_out into it, duplicating the
-         * length it sets itself: do not restore that one header.  A
-         * scheme handler removing it from err_headers_out (as
-         * mod_proxy_http does) is not enough on its own, since this
-         * restore would put it back.
-         */
-        apr_table_unset(r->err_headers_out, "Content-Length");
     }
 }
 
@@ -1493,6 +1484,14 @@ static int proxy_handler(request_rec *r)
                 (direct_connect) ? APLOGNO(03231) "NoProxy for %s" : APLOGNO(03232) "UseProxy for %s",
                 r->uri);
 #endif
+
+    /* A Content-Length in err_headers_out, set before the proxy ran, does
+     * not describe the proxied (or error) response, and the core merges
+     * that table into it, duplicating the backend's length or framing an
+     * error response by it: remove it for every scheme, before noting
+     * the error headers below, so that restoring them cannot put it back.
+     */
+    apr_table_unset(r->err_headers_out, "Content-Length");
 
     /* The error headers are restored before an error is returned
      * (see proxy_restore_on_final_error()), whether or not there is a retry.
