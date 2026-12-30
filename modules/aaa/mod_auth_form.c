@@ -578,9 +578,10 @@ static apr_status_t get_session_auth(request_rec * r,
 /*
  * The location, method and mimetype fields of the login form are written
  * out again as an HTTP header value, or as the method of the redirected
- * request. Refuse the characters httpd itself refuses in a request header
- * value (see ap_get_mime_headers_core()), which would otherwise split the
- * message the field ends up in.
+ * request. Refuse the characters httpd itself refuses in a header value
+ * (see ap_get_mime_headers_core() for a request header, check_header() in
+ * modules/http/http_filters.c for a response one), so that such a field is
+ * answered with a 400 here instead of failing once it is used.
  */
 static int invalid_form_field(request_rec *r, const char *name,
                               const char *value)

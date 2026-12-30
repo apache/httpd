@@ -9,8 +9,9 @@ from pyhttpd.conf import HttpdConf
 
 
 class TestAuthFormFieldCrlf:
-    """A line break in a mod_auth_form login form field must not reach the
-    headers of the redirect the module answers with."""
+    """A line break in a mod_auth_form login form field is refused with a
+    400, instead of being carried as far as the response headers, where the
+    core response header check turns the request into a 500."""
 
     @pytest.fixture(autouse=True, scope='class')
     @classmethod
@@ -66,7 +67,8 @@ class TestAuthFormFieldCrlf:
     @not_backported("gh-1282", "line breaks refused in mod_auth_form fields")
     def test_session_007_03_crlf_location_no_credentials(self, env):
         # the fields are taken from the form before the credentials are
-        # checked, so the redirect is answered without a login
+        # checked, so the 400 comes back in place of the 401 a login
+        # failure would otherwise get
         r = self._login(env, "httpd_location=/index.html"
                              "%0d%0aX-Injected:%20yes")
         assert "x-injected" not in r.response["header"], f"{r.stdout}"
