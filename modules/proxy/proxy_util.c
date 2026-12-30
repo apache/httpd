@@ -5860,7 +5860,7 @@ PROXY_DECLARE(void) ap_proxy_increment_busy_count(proxy_worker *worker)
 #endif
 }
 
-PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
+static apr_size_t proxy_get_busy_count(proxy_worker *worker)
 {
     apr_size_t val;
 #if APR_SIZEOF_VOIDP == 4
@@ -5879,7 +5879,12 @@ PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
     return val;
 }
 
-PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
+PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
+{
+    return proxy_get_busy_count(worker);
+}
+
+static void proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
 {
 #if APR_SIZEOF_VOIDP == 4
     AP_DEBUG_ASSERT(sizeof(apr_size_t) == sizeof(apr_uint32_t));
@@ -5893,6 +5898,11 @@ PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
     AP_DEBUG_ASSERT((apr_uintptr_t)busy_p % sizeof(void*) == 0);
     apr_atomic_xchgptr((void *)busy_p, (void *)(apr_uintptr_t)to);
 #endif
+}
+
+PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
+{
+    proxy_set_busy_count(worker, to);
 }
 
 static void add_pollset(apr_pollset_t *pollset, apr_pollfd_t *pfd,
@@ -6205,6 +6215,8 @@ void proxy_util_register_hooks(apr_pool_t *p)
     APR_REGISTER_OPTIONAL_FN(ap_proxy_retry_worker);
     APR_REGISTER_OPTIONAL_FN(ap_proxy_clear_connection);
     APR_REGISTER_OPTIONAL_FN(proxy_balancer_get_best_worker);
+    APR_REGISTER_OPTIONAL_FN(proxy_get_busy_count);
+    APR_REGISTER_OPTIONAL_FN(proxy_set_busy_count);
 
     {
         apr_time_t *start_time = ap_retained_data_get("proxy_start_time");

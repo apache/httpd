@@ -974,3 +974,25 @@ class TestBalancerByBusyness:
         self._get(env, "/app/", rounds * sum(self.FACTORS))
         idle = self._workers(env, "elected")
         assert rounds - 2 <= idle[0] - loaded[0] <= rounds + 1, f"{loaded} -> {idle}"
+
+
+class TestBalancerLoadOrder:
+    """mod_lbmethod_bybusyness can be loaded before mod_proxy."""
+
+    def test_proxy_12_15_bybusyness_before_proxy(self, env):
+        with open(os.path.join(env.server_conf_dir, "modules.conf")) as fd:
+            lines = fd.read().splitlines()
+        busy = [l for l in lines if l.startswith("LoadModule lbmethod_bybusyness_module ")]
+        proxy = [l for l in lines if l.startswith("LoadModule proxy_module ")]
+        if not busy or not proxy:
+            pytest.skip("mod_proxy and mod_lbmethod_bybusyness not both built as DSOs")
+        lines.remove(busy[0])
+        lines.insert(lines.index(proxy[0]), busy[0])
+        conf_path = os.path.join(env.gen_dir, "proxy-load-order.conf")
+        with open(conf_path, 'w') as fd:
+            fd.write('\n'.join([f'ServerRoot "{env.server_dir}"'] + lines + [
+                f'DocumentRoot "{env.server_docs_dir}"',
+                f'Listen {env.http_port2}',
+            ]) + '\n')
+        r = env.run([os.path.join(env.bin_dir, 'httpd'), '-t', '-f', conf_path])
+        assert r.exit_code == 0, r.stderr
