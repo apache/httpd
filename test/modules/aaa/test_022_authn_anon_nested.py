@@ -1,7 +1,7 @@
 """Nested sections: a section which sets one of the Anonymous*
 directives keeps the others of the enclosing section.  A section which
 sets Anonymous itself replaces the enclosing user list, it does not add
-to it.
+to it, and "Anonymous none" drops that list altogether.
 """
 
 import base64
@@ -12,7 +12,8 @@ import pytest
 from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
-CHANGE = ("gh-1405", "merging of the Anonymous* directives")
+CHANGE = ("gh-1405",
+          "merging of the Anonymous* directives and Anonymous none")
 MERGE = not_backported(*CHANGE)
 
 EMAIL = "guest@example.org"
@@ -58,9 +59,14 @@ class TestAuthnAnonNestedSections:
             *parent("/anon",
                     'Anonymous guest',
                     'Anonymous_VerifyEmail On'),
-            *section("/anon/none", 'SetEnv unrelated 1'),
+            *section("/anon/plain", 'SetEnv unrelated 1'),
             *section("/anon/flagonly", 'Anonymous_LogEmail Off'),
             *section("/anon/ownlist", 'Anonymous bob'),
+            # No anonymous access here, nor in a flag-only section
+            # below it; a section below that may allow it again.
+            *section("/anon/optout", 'Anonymous none'),
+            *section("/anon/optout/flagonly", 'Anonymous_LogEmail Off'),
+            *section("/anon/optout/ownlist", 'Anonymous bob'),
 
             # Any user ID, with email verification.
             *parent("/anonany",
@@ -68,6 +74,7 @@ class TestAuthnAnonNestedSections:
                     'Anonymous_VerifyEmail On'),
             *section("/anonany/flagonly", 'Anonymous_LogEmail Off'),
             *section("/anonany/ownlist", 'Anonymous bob'),
+            *section("/anonany/optout", 'Anonymous NONE'),
 
             # Blank passwords and blank user IDs allowed.
             *parent("/anonflags",
@@ -76,6 +83,18 @@ class TestAuthnAnonNestedSections:
                     'Anonymous_NoUserId On'),
             *section("/anonflags/flagonly", 'Anonymous_VerifyEmail On'),
             *section("/anonflags/ownlist", 'Anonymous bob'),
+            # "Anonymous none" also drops the empty user ID the
+            # enclosing Anonymous_NoUserId would otherwise allow,
+            # whether that flag is inherited or set here as well.
+            *section("/anonflags/optout", 'Anonymous none'),
+            *section("/anonflags/optoutnouserid",
+                     'Anonymous none',
+                     'Anonymous_NoUserId On'),
+
+            # No enclosing list to drop, and no user ID at all.
+            *parent("/anonnone",
+                    'Anonymous None',
+                    'Anonymous_NoUserId On'),
 
             # The entered email is not logged here...
             *parent("/anonlog",
@@ -104,8 +123,8 @@ class TestAuthnAnonNestedSections:
         ("/anon/", "guest", EMAIL, 200),
         ("/anon/", "guest", BAD_EMAIL, 401),
         ("/anon/", "bob", EMAIL, 401),
-        ("/anon/none", "guest", EMAIL, 200),
-        ("/anon/none", "guest", BAD_EMAIL, 401),
+        ("/anon/plain", "guest", EMAIL, 200),
+        ("/anon/plain", "guest", BAD_EMAIL, 401),
         ("/anonany/", "someone", EMAIL, 200),
         ("/anonany/", "someone", BAD_EMAIL, 401),
         ("/anonflags/", "guest", "", 200),
@@ -150,11 +169,68 @@ class TestAuthnAnonNestedSections:
     def test_anon_222_own_user_list(self, env, path, user, password, status):
         assert self.status(env, path, user, password) == status
 
+    # "Anonymous none" drops the enclosing list -- a named one, "*",
+    # and the empty user ID of an inherited Anonymous_NoUserId -- and
+    # is not itself a user ID, in any case.  A flag-only section below
+    # it stays opted out; a section with its own list below it lets
+    # that list in again, with the enclosing flags.
+    @pytest.mark.parametrize("path, user, password, status", [
+        ("/anon/optout", "guest", EMAIL, 401),
+        pytest.param("/anon/optout", "none", EMAIL, 401, marks=MERGE),
+        pytest.param("/anon/optout", "NoNe", EMAIL, 401, marks=MERGE),
+        ("/anon/optout/flagonly", "guest", EMAIL, 401),
+        ("/anon/optout/flagonly", "none", EMAIL, 401),
+        ("/anon/optout/ownlist", "bob", EMAIL, 200),
+        pytest.param("/anon/optout/ownlist", "bob", BAD_EMAIL, 401,
+                     marks=MERGE),
+        ("/anon/optout/ownlist", "guest", EMAIL, 401),
+        ("/anonany/optout", "someone", EMAIL, 401),
+        pytest.param("/anonany/optout", "none", EMAIL, 401, marks=MERGE),
+        ("/anonflags/optout", "guest", EMAIL, 401),
+        ("/anonflags/optout", "", EMAIL, 401),
+        pytest.param("/anonflags/optoutnouserid", "", EMAIL, 401,
+                     marks=MERGE),
+        pytest.param("/anonflags/optoutnouserid", "none", EMAIL, 401,
+                     marks=MERGE),
+        ("/anonnone/", "guest", EMAIL, 401),
+        pytest.param("/anonnone/", "none", EMAIL, 401, marks=MERGE),
+        pytest.param("/anonnone/", "", EMAIL, 401, marks=MERGE),
+    ])
+    def test_anon_223_anonymous_none(self, env, path, user, password,
+                                     status):
+        assert self.status(env, path, user, password) == status
+
+    # "none" must stand on its own: combining it with a user ID or "*",
+    # in one directive or in two in the same section, is a config
+    # error rather than a list which quietly lets someone in.
+    @pytest.mark.parametrize("lines", [
+        pytest.param(['Anonymous none bob'], marks=MERGE),
+        pytest.param(['Anonymous bob none'], marks=MERGE),
+        pytest.param(['Anonymous none *'], marks=MERGE),
+        pytest.param(['Anonymous * none'], marks=MERGE),
+        pytest.param(['Anonymous None bob'], marks=MERGE),
+        pytest.param(['Anonymous none', 'Anonymous bob'], marks=MERGE),
+        pytest.param(['Anonymous bob', 'Anonymous none'], marks=MERGE),
+    ])
+    def test_anon_224_none_combined_rejected(self, env, lines):
+        r = env.configtest(lines)
+        assert r.exit_code != 0
+        assert "cannot be combined" in r.stderr
+
+    @pytest.mark.parametrize("lines", [
+        ['Anonymous none'],
+        ['Anonymous NONE'],
+        ['Anonymous none', 'Anonymous none'],
+    ])
+    def test_anon_225_none_alone_accepted(self, env, lines):
+        r = env.configtest(lines)
+        assert r.exit_code == 0
+
     # Anonymous_LogEmail Off in the enclosing section is kept by a
     # section which sets its own user list: the entered email is not
     # written to the error log.
     @MERGE
-    def test_anon_223_log_email_kept(self, env):
+    def test_anon_226_log_email_kept(self, env):
         marker = "anonlog-marker@example.org"
         control = "anonlog-control@example.org"
         assert self.status(env, "/anonlog/ownlist", "bob", marker) == 200

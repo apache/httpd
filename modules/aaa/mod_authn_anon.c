@@ -21,7 +21,7 @@
  *
  * Just add the following tokes to your <directory> setup:
  *
- * Anonymous                    magic-userid [magic-userid]...
+ * Anonymous                    magic-userid [magic-userid]... | none
  *
  * Anonymous_MustGiveEmail      [ on | off ] default = on
  * Anonymous_LogEmail           [ on | off ] default = on
@@ -69,6 +69,7 @@ typedef struct {
     int mustemail;
     int anyuserid;
     unsigned int users_set:1,
+                 users_none:1,
                  nouserid_set:1,
                  logemail_set:1,
                  verifyemail_set:1,
@@ -95,7 +96,8 @@ static void *create_authn_anon_dir_config(apr_pool_t *p, char *d)
  * itself from the enclosing section.  In particular a section which
  * sets only a flag keeps the enclosing user list, and a section which
  * sets Anonymous replaces that list -- the two are never combined, so
- * a nested section can still narrow who is let in anonymously.
+ * a nested section can still narrow who is let in anonymously, and
+ * "Anonymous none" drops the list altogether.
  */
 static void *merge_authn_anon_dir_config(apr_pool_t *p, void *basev,
                                          void *addv)
@@ -107,10 +109,12 @@ static void *merge_authn_anon_dir_config(apr_pool_t *p, void *basev,
     if (add->users_set) {
         new->users = add->users;
         new->anyuserid = add->anyuserid;
+        new->users_none = add->users_none;
     }
     else {
         new->users = base->users;
         new->anyuserid = base->anyuserid;
+        new->users_none = base->users_none;
     }
     new->users_set = add->users_set || base->users_set;
 
@@ -135,6 +139,28 @@ static const char *anon_set_string_slots(cmd_parms *cmd,
 
     if (!*arg) {
         return "Anonymous string cannot be empty, use Anonymous_NoUserId";
+    }
+
+    /*
+     * "Anonymous none" lets no user ID in, dropping any list inherited
+     * from an enclosing section.  Like the user IDs themselves it is
+     * not case sensitive, so "none" can no longer be a magic user ID.
+     * It must stand on its own in its section: combining it with a
+     * user ID or "*" -- in one directive, or in two Anonymous
+     * directives in the same section, which otherwise add to each
+     * other -- is an error rather than a list which quietly lets
+     * someone in.  Repeating "none" alone is harmless.
+     */
+    if (!ap_cstr_casecmp(arg, "none")) {
+        if (conf->users || conf->anyuserid) {
+            return "Anonymous: \"none\" cannot be combined with user IDs";
+        }
+        conf->users_set = 1;
+        conf->users_none = 1;
+        return NULL;
+    }
+    if (conf->users_none) {
+        return "Anonymous: \"none\" cannot be combined with user IDs";
     }
 
     conf->users_set = 1;
@@ -194,7 +220,7 @@ static const char *set_logemail(cmd_parms *cmd, void *config, int flag)
 static const command_rec authn_anon_cmds[] =
 {
     AP_INIT_ITERATE("Anonymous", anon_set_string_slots, NULL, OR_AUTHCFG,
-     "a space-separated list of user IDs"),
+     "a space-separated list of user IDs, or \"none\""),
     AP_INIT_FLAG("Anonymous_MustGiveEmail", set_mustemail, NULL,
      OR_AUTHCFG, "Limited to 'on' or 'off'"),
     AP_INIT_FLAG("Anonymous_NoUserId", set_nouserid, NULL,
@@ -215,7 +241,11 @@ static authn_status check_anonymous(request_rec *r, const char *user,
                                                       &authn_anon_module);
     authn_status res = AUTH_USER_NOT_FOUND;
 
-    /* Ignore if we are not configured */
+    /*
+     * Ignore if we are not configured, or configured with
+     * "Anonymous none": no user ID is let in, not even an empty one
+     * under Anonymous_NoUserId, and other providers may still try.
+     */
     if (!conf->users && !conf->anyuserid) {
         return AUTH_USER_NOT_FOUND;
     }
