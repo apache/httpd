@@ -329,6 +329,7 @@ struct proxy_conn_pool {
 #define PROXY_WORKER_FREE           0x0200
 #define PROXY_WORKER_HC_FAIL        0x0400
 #define PROXY_WORKER_HOT_SPARE      0x0800
+#define PROXY_WORKER_BEACON         0x1000  /* created and managed by mod_proxy_beacon */
 
 /* worker status flags */
 #define PROXY_WORKER_INITIALIZED_FLAG    'O'
@@ -343,6 +344,7 @@ struct proxy_conn_pool {
 #define PROXY_WORKER_FREE_FLAG           'F'
 #define PROXY_WORKER_HC_FAIL_FLAG        'C'
 #define PROXY_WORKER_HOT_SPARE_FLAG      'R'
+#define PROXY_WORKER_BEACON_FLAG         'B'
 
 #define PROXY_WORKER_NOT_USABLE_BITMAP ( PROXY_WORKER_IN_SHUTDOWN | \
 PROXY_WORKER_DISABLED | PROXY_WORKER_STOPPED | PROXY_WORKER_IN_ERROR | \
@@ -577,6 +579,11 @@ struct proxy_balancer {
     unsigned int failontimeout_set:1;
     unsigned int growth_set:1;
     unsigned int lbmethod_set:1;
+    unsigned int ungrowable:1;    /* no worker can be added at run time (no
+                                   * growth in any copy of the balancer),
+                                   * so the workers array never changes
+                                   * (enforced by ap_proxy_sync_balancer()
+                                   * and balancer_add_worker()) */
     ap_conf_vector_t *section_config; /* <Proxy>-section wherein defined */
 };
 
@@ -590,8 +597,21 @@ struct proxy_balancer_method {
     apr_status_t (*updatelbstatus)(proxy_balancer *balancer, proxy_worker *elected, server_rec *s);
 };
 
+#if APR_HAS_THREADS
 #define PROXY_THREAD_LOCK(x)      ( (x) && (x)->tmutex ? apr_thread_mutex_lock((x)->tmutex) : APR_SUCCESS)
 #define PROXY_THREAD_UNLOCK(x)    ( (x) && (x)->tmutex ? apr_thread_mutex_unlock((x)->tmutex) : APR_SUCCESS)
+#else
+/* Without threads, a function call rather than a constant so that the macros
+ * can be used as statements without "statement with no effect" warnings
+ * (internal to these macros, not API).
+ */
+static APR_INLINE apr_status_t ap_proxy__nolock(void)
+{
+    return APR_SUCCESS;
+}
+#define PROXY_THREAD_LOCK(x)      ((void)(x), ap_proxy__nolock())
+#define PROXY_THREAD_UNLOCK(x)    ((void)(x), ap_proxy__nolock())
+#endif
 
 #define PROXY_GLOBAL_LOCK(x)      ( (x) && (x)->gmutex ? apr_global_mutex_lock((x)->gmutex) : APR_SUCCESS)
 #define PROXY_GLOBAL_UNLOCK(x)    ( (x) && (x)->gmutex ? apr_global_mutex_unlock((x)->gmutex) : APR_SUCCESS)
@@ -785,6 +805,9 @@ PROXY_DECLARE(int) ap_proxy_worker_can_upgrade(apr_pool_t *p,
  * @param url      url to find the worker from
  * @param mask     bitmask of AP_PROXY_WORKER_IS_*
  * @return         proxy_worker or NULL if not found
+ * @note At run time, a caller looking in a balancer holds its thread lock
+ *       (PROXY_THREAD_LOCK()) unless the balancer's ungrowable is set: its
+ *       workers array grows under that lock.
  */
 PROXY_DECLARE(proxy_worker *) ap_proxy_get_worker_ex(apr_pool_t *p,
                                                      proxy_balancer *balancer,
@@ -799,6 +822,7 @@ PROXY_DECLARE(proxy_worker *) ap_proxy_get_worker_ex(apr_pool_t *p,
  * @param conf     current proxy server configuration
  * @param url      url to find the worker from
  * @return         proxy_worker or NULL if not found
+ * @note Same locking as ap_proxy_get_worker_ex().
  */
 PROXY_DECLARE(proxy_worker *) ap_proxy_get_worker(apr_pool_t *p,
                                                   proxy_balancer *balancer,

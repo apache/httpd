@@ -1,0 +1,3 @@
+  *) mod_proxy_hcheck: Don't grow memory each time the health check method
+     of a worker is changed through the balancer-manager.
+     [Yann Ylavic]
