@@ -862,6 +862,18 @@ static apr_status_t ef_unified_filter(ap_filter_t *f, apr_bucket_brigade *bb)
         if (len > 0 &&
             (rv = pass_data_to_filter(f, data, (apr_size_t)len, bb_tmp))
                 != APR_SUCCESS) {
+            /* whatever the filter had already produced and we drained into
+             * bb_tmp while retrying the write must still reach the client;
+             * losing it here could discard output that already cleared
+             * EXT_FILTER_FLUSH_THRESHOLD, turning a clean abort into a
+             * bogus 500 after the response was effectively under way
+             */
+            if (is_output && !APR_BRIGADE_EMPTY(bb_tmp)) {
+                apr_status_t rv2 = ef_send_output(f, bb_tmp, 1);
+                if (rv2 != APR_SUCCESS) {
+                    rv = rv2;
+                }
+            }
             goto done;
         }
 
