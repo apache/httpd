@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 
@@ -93,3 +94,17 @@ class TestRequest:
     # r:base64_encode() takes at most 8MB.
     def test_lua_003_11_base64_max(self, env):
         assert self.get(env, "/lua/info.lua?base64_max") == "true|false"
+
+    @pytest.mark.parametrize("name, result", [
+        ("match", "true|nil"),
+        ("nomatch", "false|nil"),
+        ("invalid", "false|string"),
+    ])
+    def test_lua_003_12_expr(self, env, name, result):
+        assert self.get(env, f"/lua/expr.lua?{name}") == result
+
+    # An expression which fails to evaluate is not true.
+    @not_backported("gh-PRNUM", "r:expr() false on evaluation error")
+    def test_lua_003_13_expr_error(self, env):
+        env.httpd_error_log.add_ignored_lognos(["AH03299"])
+        assert self.get(env, "/lua/expr.lua?error") == "false|string"
