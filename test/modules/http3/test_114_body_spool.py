@@ -97,6 +97,50 @@ class TestBodySpool:
         assert after == before, f"leftover spool files: {after - before}"
 
 
+class TestBodySpoolProxied:
+    """mod_proxy sets the buckets of a request body aside between reads,
+    which must not cost later reads the spool file."""
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def _class_scope(cls, env):
+        H3Conf(env).add_h3_vhost(directives=[
+            f"H3RequestBodySpoolSize {SPOOL_SIZE}",
+            f"H3MaxRequestBodySize {MAX_SIZE}",
+            f"ProxyPass /proxy/ http://127.0.0.1:{env.http_port}/",
+        ]).install()
+        assert env.apache_restart() == 0
+
+    @pytest.mark.parametrize("size", [
+        SPOOL_SIZE, SPOOL_SIZE + 1, SPOOL_SIZE + 5 * 1024 * 1024,
+    ])
+    def test_h3_114_05_proxied_around_threshold(self, env, size):
+        body = data_bytes(size)
+        r = env.h3_client(timeout=30).request("POST", "/proxy/cgi/raw-echo.py", body=body)
+        assert r.status == 200, f"{r}"
+        assert r.body == body
+
+    def test_h3_114_06_proxied_curl_upload(self, env):
+        env.require_curl_http3()
+        url = env.mkurl("https", "test1", "/proxy/cgi/raw-echo.py")
+        srcfile = os.path.join(env.gen_dir, "h3_114_proxied.bin")
+        with open(srcfile, "wb") as fd:
+            fd.write(data_bytes(SPOOL_SIZE + 1024 * 1024))
+        r = env.curl_raw(url, timeout=30, options=[
+            "--http3-only", "-X", "POST", "-T", srcfile, "-o", "/dev/null",
+        ])
+        assert r.exit_code == 0, f"{r}"
+        assert r.response["status"] == 200, f"{r.response}"
+
+    def test_h3_114_07_no_leftover_spool_file_after_proxied(self, env):
+        before = set(_spool_files())
+        body = data_bytes(SPOOL_SIZE + 1024 * 1024)
+        r = env.h3_client(timeout=30).request("POST", "/proxy/cgi/raw-echo.py", body=body)
+        assert r.status == 200, f"{r}"
+        after = set(_spool_files())
+        assert after == before, f"leftover spool files: {after - before}"
+
+
 class TestBodySpoolConcurrency:
     """Memory stays bounded by H3RequestBodySpoolSize * concurrent streams,
     not by body size * concurrent streams, which is the leak BZ 70412

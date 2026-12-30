@@ -1,0 +1,2 @@
+  *) mod_http3: Fix a 502 on request bodies above H3RequestBodySpoolSize when
+     proxied. [Luca]

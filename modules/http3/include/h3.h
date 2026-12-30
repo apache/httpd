@@ -49,6 +49,8 @@
  * file; comparable in spirit to nginx's client_body_buffer_size. */
 #define H3_REQUEST_BODY_SPOOL_SIZE_DEFAULT (256 * 1024)
 #define H3_REQUEST_BODY_SPOOL_SIZE_MAX (64UL * 1024 * 1024)
+/* Most that one read of a spooled request body copies from its file. */
+#define H3_REQUEST_BODY_SPOOL_READ_BYTES (64 * 1024)
 
 /* An explicit H3MaxResponseBodySize switches to bounded whole-response buffering. */
 #define H3_MAX_RESPONSE_BODY_SIZE_DEFAULT ((apr_size_t) - 1)
