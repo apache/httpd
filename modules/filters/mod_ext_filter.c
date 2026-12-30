@@ -784,22 +784,30 @@ static apr_status_t ef_send_output(ap_filter_t *f, apr_bucket_brigade *chunk, in
     apr_status_t rv;
     apr_off_t chunk_len;
 
-    if (!ctx->flushing) {
-        /* chunk only ever holds buckets of known length, no read needed here */
-        if (apr_brigade_length(chunk, 0, &chunk_len) == APR_SUCCESS && chunk_len > 0) {
-            ctx->obuf_len += chunk_len;
-        }
-        if (!force && ctx->obuf_len <= EXT_FILTER_FLUSH_THRESHOLD) {
-            return ap_save_brigade(f, &ctx->obuf, &chunk, ctx->p);
-        }
-        ctx->flushing = 1;
-        if (ctx->obuf) {
-            APR_BRIGADE_PREPEND(chunk, ctx->obuf);
-        }
+    if (ctx->flushing) {
+        rv = ap_pass_brigade(f->next, chunk);
+        apr_brigade_cleanup(chunk);
+        return rv;
     }
 
-    rv = ap_pass_brigade(f->next, chunk);
-    apr_brigade_cleanup(chunk);
+    /* chunk only ever holds buckets of known length, no read needed here */
+    if (apr_brigade_length(chunk, 0, &chunk_len) == APR_SUCCESS && chunk_len > 0) {
+        ctx->obuf_len += chunk_len;
+    }
+    /* setaside: chunk's buckets are allocated from the connection's bucket
+     * allocator and held in ctx->obuf across invocations of this filter */
+    rv = ap_save_brigade(f, &ctx->obuf, &chunk, ctx->p);
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
+
+    if (!force && ctx->obuf_len <= EXT_FILTER_FLUSH_THRESHOLD) {
+        return APR_SUCCESS;
+    }
+
+    ctx->flushing = 1;
+    rv = ap_pass_brigade(f->next, ctx->obuf);
+    apr_brigade_cleanup(ctx->obuf);
     return rv;
 }
 
