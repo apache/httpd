@@ -163,14 +163,16 @@ class ProxyTestEnv(HttpdTestEnv):
     def d_mixed(self):
         return self._d_mixed
 
-    def configtest(self, lines) -> ExecResult:
+    def configtest(self, lines, first=()) -> ExecResult:
         """Run `httpd -t` on a standalone config of the generated
-        modules.conf plus `lines`, leaving the running server alone."""
+        modules.conf plus `lines`, leaving the running server alone.
+        The lines in `first` go before the modules are loaded."""
         conf_path = os.path.join(self.gen_dir, "proxy-configtest.conf")
         modules_conf = os.path.join(self.server_conf_dir, "modules.conf")
         with open(conf_path, 'w') as fd:
             fd.write('\n'.join([
                 f'ServerRoot "{self.server_dir}"',
+                *first,
                 f'Include "{modules_conf}"',
                 f'DocumentRoot "{self.server_docs_dir}"',
                 f'Listen {self.http_port2}',

@@ -6200,11 +6200,26 @@ PROXY_DECLARE (const char *) ap_proxy_show_hcmethod(hcmethod_t method)
     return "???";
 }
 
+/* An optional function can't be an exported one too, so wrap these for the
+ * lb modules.
+ */
+static apr_size_t proxy_get_busy_count(proxy_worker *worker)
+{
+    return ap_proxy_get_busy_count(worker);
+}
+
+static void proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
+{
+    ap_proxy_set_busy_count(worker, to);
+}
+
 void proxy_util_register_hooks(apr_pool_t *p)
 {
     APR_REGISTER_OPTIONAL_FN(ap_proxy_retry_worker);
     APR_REGISTER_OPTIONAL_FN(ap_proxy_clear_connection);
     APR_REGISTER_OPTIONAL_FN(proxy_balancer_get_best_worker);
+    APR_REGISTER_OPTIONAL_FN(proxy_get_busy_count);
+    APR_REGISTER_OPTIONAL_FN(proxy_set_busy_count);
 
     {
         apr_time_t *start_time = ap_retained_data_get("proxy_start_time");
