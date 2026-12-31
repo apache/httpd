@@ -268,7 +268,8 @@ static const command_rec authn_cache_cmds[] =
 };
 
 static const char *construct_key(request_rec *r, const char *context,
-                                 const char *user, const char *realm)
+                                 const char *provider, const char *user,
+                                 const char *realm)
 {
     const char *slash = ap_strrchr_c(r->uri, '/');
     /* handle "special" context values */
@@ -290,17 +291,31 @@ static const char *construct_key(request_rec *r, const char *context,
      * (a form-submitted or Digest username, a realm, or a context)
      * cannot shift a field boundary and collide with a different
      * (user, realm) tuple in another protection space.
+     *
+     * The provider, auth type, realm (AuthName) and server host:port
+     * are part of the key as well, so that a context shared between
+     * protection spaces ("server" or a literal string) does not make
+     * an entry cached for one space answer for another which happens
+     * to use a different provider, auth type or realm, or to live on
+     * a different virtual host.  Sharing within one protection space
+     * is unchanged.  This mirrors the wider key trunk already uses,
+     * with the injective encoding 2.4 already has.
      */
     {
-        const char *fields[3];
-        struct iovec vec[6];
+        const char *fields[6];
+        struct iovec vec[12];
         apr_size_t i, n = 0;
+        const char *auth_type = ap_auth_type(r);
+        const char *auth_name = realm ? realm : ap_auth_name(r);
 
         fields[n++] = context;
+        fields[n++] = provider;
+        fields[n++] = auth_type ? auth_type : "";
+        fields[n++] = auth_name ? auth_name : "";
+        fields[n++] = apr_psprintf(r->pool, "%s:%u",
+                                   r->server->server_hostname,
+                                   (unsigned int)r->server->port);
         fields[n++] = user;
-        if (realm != NULL) {
-            fields[n++] = realm;
-        }
         for (i = 0; i < n; i++) {
             apr_size_t len = strlen(fields[i]);
             char *prefix = apr_psprintf(r->pool, "%" APR_SIZE_T_FMT ":",
@@ -432,7 +447,7 @@ static void ap_authn_cache_store_env(request_rec *r, const char *module,
 
     /* We have the mutex, so go ahead */
     /* first build our key and determine expiry time */
-    key = construct_key(r, dcfg->context, user, realm);
+    key = construct_key(r, dcfg->context, module, user, realm);
     expiry = apr_time_now() + dcfg->timeout;
 
     /* store it */
@@ -513,35 +528,40 @@ static authn_status check_password(request_rec *r, const char *user,
     if (!configured || !dcfg->providers) {
         return AUTH_USER_NOT_FOUND;
     }
-    key = construct_key(r, dcfg->context, user, NULL);
-    rv = authn_cache_retrieve(r, key, val, &vallen);
+    /* The entry was stored under the name of the provider which found
+     * the user; AuthnCacheProvideFor lists the candidates. */
+    {
+        const char **providers = (const char **)dcfg->providers->elts;
+        int i, found = 0;
 
-    if (APR_STATUS_IS_NOTFOUND(rv)) {
-        /* not found - just return */
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01684)
-                      "Authn cache: no credentials found for %s", user);
-        return AUTH_USER_NOT_FOUND;
-    }
-    else if (rv == APR_SUCCESS) {
-        /* OK, we got a value */
-        ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01685)
-                      "Authn cache: found credentials for %s", user);
-        restore_cached_env(r, val, vallen);
-    }
-    else {
-        /* error: give up and pass the buck */
-        /* FIXME: getting this for NOTFOUND - prolly a bug in mod_socache */
-        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01686)
-                      "Error accessing authentication cache");
-        return AUTH_USER_NOT_FOUND;
-    }
-
-    rv = apr_password_validate(password, (char*) val);
-    if (rv != APR_SUCCESS) {
+        for (i = 0; i < dcfg->providers->nelts; i++) {
+            key = construct_key(r, dcfg->context, providers[i], user, NULL);
+            vallen = MAX_VAL_LEN - 1;
+            rv = authn_cache_retrieve(r, key, val, &vallen);
+            if (APR_STATUS_IS_NOTFOUND(rv)) {
+                continue;
+            }
+            else if (rv != APR_SUCCESS) {
+                ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01686)
+                              "Error accessing authentication cache");
+                return AUTH_USER_NOT_FOUND;
+            }
+            found = 1;
+            val[vallen] = '\0';
+            if (apr_password_validate(password, (char *)val) == APR_SUCCESS) {
+                ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01685)
+                              "Authn cache: found credentials for %s", user);
+                restore_cached_env(r, val, vallen);
+                return AUTH_GRANTED;
+            }
+        }
+        if (!found) {
+            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01684)
+                          "Authn cache: no credentials found for %s", user);
+            return AUTH_USER_NOT_FOUND;
+        }
         return AUTH_DENIED;
     }
-
-    return AUTH_GRANTED;
 }
 
 static authn_status get_realm_hash(request_rec *r, const char *user,
@@ -556,8 +576,20 @@ static authn_status get_realm_hash(request_rec *r, const char *user,
     if (!configured || !dcfg->providers) {
         return AUTH_USER_NOT_FOUND;
     }
-    key = construct_key(r, dcfg->context, user, realm);
-    rv = authn_cache_retrieve(r, key, val, &vallen);
+    {
+        const char **providers = (const char **)dcfg->providers->elts;
+        int i;
+
+        rv = APR_NOTFOUND;
+        for (i = 0; i < dcfg->providers->nelts; i++) {
+            key = construct_key(r, dcfg->context, providers[i], user, realm);
+            vallen = MAX_VAL_LEN - 1;
+            rv = authn_cache_retrieve(r, key, val, &vallen);
+            if (!APR_STATUS_IS_NOTFOUND(rv)) {
+                break;
+            }
+        }
+    }
 
     if (APR_STATUS_IS_NOTFOUND(rv)) {
         /* not found - just return */
