@@ -8,6 +8,7 @@ from threading import Thread
 from pyhttpd.certs import CertificateSpec
 
 from pyhttpd.env import HttpdTestEnv, HttpdTestSetup
+from pyhttpd.result import ExecResult
 
 log = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ class ProxyTestSetup(HttpdTestSetup):
                                    "proxy_uwsgi", "proxy_fcgi", "info",
                                    "proxy_express", "include",
                                    "authnz_fcgi", "lbmethod_bybusyness",
-                                   "buffer"])
+                                   "buffer", "proxy_ftp"])
 
 
 class ProxyTestEnv(HttpdTestEnv):
@@ -161,3 +162,18 @@ class ProxyTestEnv(HttpdTestEnv):
     @property
     def d_mixed(self):
         return self._d_mixed
+
+    def configtest(self, lines) -> ExecResult:
+        """Run `httpd -t` on a standalone config of the generated
+        modules.conf plus `lines`, leaving the running server alone."""
+        conf_path = os.path.join(self.gen_dir, "proxy-configtest.conf")
+        modules_conf = os.path.join(self.server_conf_dir, "modules.conf")
+        with open(conf_path, 'w') as fd:
+            fd.write('\n'.join([
+                f'ServerRoot "{self.server_dir}"',
+                f'Include "{modules_conf}"',
+                f'DocumentRoot "{self.server_docs_dir}"',
+                f'Listen {self.http_port2}',
+            ] + lines) + '\n')
+        return self.run([os.path.join(self.bin_dir, 'httpd'), '-t',
+                         '-f', conf_path])

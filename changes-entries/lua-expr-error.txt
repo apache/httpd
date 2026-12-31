@@ -1,0 +1,2 @@
+  *) mod_lua: Return false, not true, from r:expr() when the expression
+     fails to evaluate.  [Het Modi]

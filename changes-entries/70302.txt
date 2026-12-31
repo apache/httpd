@@ -1,0 +1,4 @@
+  *) mod_http2: Fix a race where a request could be logged with a
+     duration close to KeepAliveTimeout, and its memory held that long,
+     even though the response had already been sent. PR 70302.
+     [Arturo Bernal]

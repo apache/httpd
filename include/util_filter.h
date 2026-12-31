@@ -568,9 +568,13 @@ AP_DECLARE(apr_status_t) ap_remove_output_filter_byhandle(ap_filter_t *next,
  * @param f The current filter
  * @param save_to The brigade that was previously set-aside.  Regardless, the
  *             new bucket brigade is returned in this location.
- * @param b The bucket brigade to save aside.  This brigade is always empty
- *          on return
+ * @param b The bucket brigade to save aside.  This brigade is empty on return
+ *          if it was saved (APR_SUCCESS or APR_ENOTIMPL), otherwise its buckets
+ *          are left there
  * @param p Ensure that all data in the brigade lives as long as this pool
+ * @return APR_SUCCESS, APR_ENOTIMPL if the brigade was saved but contains
+ *         bucket(s) which can't be set aside (their data may not live as long
+ *         as p), or any other error if the brigade could not be saved.
  */
 AP_DECLARE(apr_status_t) ap_save_brigade(ap_filter_t *f,
                                          apr_bucket_brigade **save_to,

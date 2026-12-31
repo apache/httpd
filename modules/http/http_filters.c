@@ -1195,6 +1195,19 @@ typedef struct header_filter_ctx {
     int dying;
 } header_filter_ctx;
 
+/* Is there an ERROR bucket at or after e, before any EOC? */
+static int error_before_eoc(apr_bucket_brigade *b, apr_bucket *e)
+{
+    for (; e != APR_BRIGADE_SENTINEL(b) && !AP_BUCKET_IS_EOC(e);
+         e = APR_BUCKET_NEXT(e))
+    {
+        if (AP_BUCKET_IS_ERROR(e)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                                                            apr_bucket_brigade *b)
 {
@@ -1245,6 +1258,19 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
                     resp = respb->data;
                     if (!ctx->final_status
                         && (resp->status >= HTTP_OK || resp->status == HTTP_SWITCHING_PROTOCOLS)) {
+                        /* The RESPONSE may be followed by an ERROR in
+                         * the same brigade, e.g. when a filter held it
+                         * back until then. Nothing has been passed on
+                         * yet, so ap_die() below can still send a proper
+                         * error response in place of all this. Do not
+                         * take this as the final response then: it would
+                         * get discarded, and the error response would
+                         * not get a RESPONSE of its own. This is the same
+                         * case as for a RESPONSE generated below.
+                         */
+                        if (error_before_eoc(b, APR_BUCKET_NEXT(e))) {
+                            break;
+                        }
                         ctx->final_status = resp->status;
                         ctx->final_header_only = AP_STATUS_IS_HEADER_ONLY(resp->status);
                         bcontent = APR_BUCKET_NEXT(e);
@@ -1283,14 +1309,8 @@ AP_CORE_DECLARE_NONSTD(apr_status_t) ap_http_header_filter(ap_filter_t *f,
              * then: it would get discarded, and the error response would
              * not get one of its own.
              */
-            for (e = bcontent;
-                 e != APR_BRIGADE_SENTINEL(b) && !AP_BUCKET_IS_EOC(e);
-                 e = APR_BUCKET_NEXT(e))
-            {
-                if (AP_BUCKET_IS_ERROR(e)) {
-                    bcontent = NULL;
-                    break;
-                }
+            if (error_before_eoc(b, bcontent)) {
+                bcontent = NULL;
             }
         }
 
@@ -1475,6 +1495,10 @@ AP_DECLARE(int) ap_map_http_request_error(apr_status_t rv, int status)
         return HTTP_REQUEST_TIME_OUT;
 
     default:
+        if (APR_STATUS_IS_TIMEUP(rv)) {
+            /* e.g. WSAETIMEDOUT on Windows */
+            return HTTP_REQUEST_TIME_OUT;
+        }
         return status;
     }
 }

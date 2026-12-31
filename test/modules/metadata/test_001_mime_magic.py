@@ -8,7 +8,8 @@ from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 # on the tests that fail without it (the others pass there as well)
-NOT_BACKPORTED = not_backported("r1938070, r1938258-r1938260", "mod_mime_magic fixes")
+NOT_BACKPORTED = not_backported("r1938070, r1938258-r1938260", "mod_mime_magic fixes",
+                                backported_in="2.4.72")
 
 
 class TestMimeMagic:

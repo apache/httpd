@@ -1284,7 +1284,8 @@ static int lua_ap_expr(lua_State *L)
     err = ap_expr_parse(p, p, &res, expr, NULL);
     if (!err) {
         x = ap_expr_exec(r, &res, &err);
-        lua_pushboolean(L, x);
+        /* an evaluation error (x < 0) must not read as true */
+        lua_pushboolean(L, x > 0);
         if (x < 0) {
             lua_pushstring(L, err);
             return 2;

@@ -83,5 +83,8 @@ class H1Conf(HttpdConf):
                 "<Location \"/h1test/echo\">",
                 "    SetHandler h1test-echo",
                 "</Location>",
+                "<Location \"/h1test/response\">",
+                "    SetHandler h1test-response",
+                "</Location>",
             ]
         }))

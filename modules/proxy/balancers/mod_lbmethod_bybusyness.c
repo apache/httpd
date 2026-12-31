@@ -25,18 +25,22 @@ module AP_MODULE_DECLARE_DATA lbmethod_bybusyness_module;
 
 static APR_OPTIONAL_FN_TYPE(proxy_balancer_get_best_worker)
                             *ap_proxy_balancer_get_best_worker_fn = NULL;
+static APR_OPTIONAL_FN_TYPE(proxy_get_busy_count)
+                            *ap_proxy_get_busy_count_fn = NULL;
+static APR_OPTIONAL_FN_TYPE(proxy_set_busy_count)
+                            *ap_proxy_set_busy_count_fn = NULL;
 
 
 static int is_best_bybusyness(proxy_worker *current, proxy_worker *prev_best, void *baton)
 {
     int *total_factor = (int *)baton;
-    apr_size_t current_busy = ap_proxy_get_busy_count(current);
+    apr_size_t current_busy = ap_proxy_get_busy_count_fn(current);
     apr_size_t prev_best_busy = 0;
 
     current->s->lbstatus += current->s->lbfactor;
     *total_factor += current->s->lbfactor;
     if (prev_best)
-        prev_best_busy = ap_proxy_get_busy_count(prev_best);
+        prev_best_busy = ap_proxy_get_busy_count_fn(prev_best);
      
 
     return (
@@ -88,7 +92,7 @@ static apr_status_t reset(proxy_balancer *balancer, server_rec *s)
     worker = (proxy_worker **)balancer->workers->elts;
     for (i = 0; i < balancer->workers->nelts; i++, worker++) {
         (*worker)->s->lbstatus = 0;
-        ap_proxy_set_busy_count(*worker, 0); 
+        ap_proxy_set_busy_count_fn(*worker, 0);
     }
     return APR_SUCCESS;
 }
@@ -121,7 +125,13 @@ static int lbmethod_bybusyness_post_config(apr_pool_t *pconf, apr_pool_t *plog,
 
     ap_proxy_balancer_get_best_worker_fn =
                  APR_RETRIEVE_OPTIONAL_FN(proxy_balancer_get_best_worker);
-    if (!ap_proxy_balancer_get_best_worker_fn) {
+    ap_proxy_get_busy_count_fn =
+                 APR_RETRIEVE_OPTIONAL_FN(proxy_get_busy_count);
+    ap_proxy_set_busy_count_fn =
+                 APR_RETRIEVE_OPTIONAL_FN(proxy_set_busy_count);
+    if (!ap_proxy_balancer_get_best_worker_fn
+        || !ap_proxy_get_busy_count_fn
+        || !ap_proxy_set_busy_count_fn) {
         ap_log_error(APLOG_MARK, APLOG_EMERG, 0, s, APLOGNO(10151)
                      "mod_proxy must be loaded for mod_lbmethod_bybusyness");
         return !OK;

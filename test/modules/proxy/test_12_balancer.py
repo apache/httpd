@@ -7,14 +7,18 @@ Each class says what it covers.
 
 import glob
 import http.client
+import http.server
 import os
 import re
+import socketserver
+import sys
 import threading
 import time
 import urllib.parse
 
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 from .test_15_reuse_timeout import _SlowFaker
 
@@ -583,8 +587,9 @@ class TestBalancerPersist:
         with open(cls._conf_path(env), "w") as fd:
             fd.write("\n".join(lines) + "\n")
 
-    def _fresh_start_with_added(self, env):
+    def _fresh_start_with_added(self, env, added=None):
         """Start with app0 and a growth of 1, add the worker "added"."""
+        added = added or _member_url(env, "added")
         assert env.apache_stop() == 0
         for f in glob.glob(os.path.join(env.server_dir, "logs", "slotmem-shm-*.persist")):
             os.remove(f)
@@ -592,9 +597,9 @@ class TestBalancerPersist:
         assert env.apache_restart() == 0
         c = Client(env, 0, "persist")
         try:
-            assert c.add_worker(_member_url(env, "added")) == 200
+            assert c.add_worker(added) == 200
             assert sorted(c.page_workers()) == sorted([_member_url(env, "app0"),
-                                                       _member_url(env, "added")])
+                                                       added])
         finally:
             c.close()
 
@@ -635,6 +640,145 @@ class TestBalancerPersist:
             assert sorted(c.status_workers()) == added
         finally:
             c.close()
+
+    def test_proxy_12_11_persist_uds_name(self, env):
+        # The worker that comes back from the file keeps its "unix:" name.
+        sock = os.path.normpath(os.path.join(env.server_dir, "logs", "uds.sock"))
+        sock = sock.replace("\\", "/")
+        uds = f"unix:{sock}|http://uds"
+        self._fresh_start_with_added(env, uds)
+        assert env.apache_restart() == 0
+        c = Client(env, 0, "persist")
+        try:
+            assert sorted(c.page_workers()) == sorted([_member_url(env, "app0"), uds])
+        finally:
+            c.close()
+
+
+def _serve(name, path=None):
+    """A backend answering name, on a unix socket or on a free TCP port."""
+    class Handler(http.server.BaseHTTPRequestHandler):
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(name)))
+            self.end_headers()
+            self.wfile.write(name.encode())
+
+        def log_message(self, *args):
+            pass
+
+    if path is None:
+        server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+    else:
+        if os.path.exists(path):
+            os.remove(path)
+        server = socketserver.UnixStreamServer(path, Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="unix sockets")
+class TestBalancerPersistSocket:
+    """balancer://psock with BalancerPersist: a member that keeps its URL but
+    is given another unix socket, or gets or loses one, is contacted where the
+    configuration says after a restart."""
+
+    @pytest.fixture(autouse=True, scope='class')
+    @classmethod
+    def _class_scope(cls, env):
+        servers = [_serve("tcp"), _serve("other")]
+        url, other = [f"http://127.0.0.1:{s.server_address[1]}" for s in servers]
+        cls.members = {"tcp": url, "other": other}
+        for name in ("sock1", "sock2", "dead"):
+            path = os.path.normpath(os.path.join(env.gen_dir, f"proxy_12_{name}"))
+            if name != "dead":
+                servers.append(_serve(name, path))
+            cls.members[name] = f"unix:{path}|{url}"
+            # the same worker name, httpd drops the default port
+            cls.members[f"{name}-short"] = f"unix:{path}|http://psock"
+            cls.members[f"{name}-port"] = f"unix:{path}|http://psock:80"
+        conf = HttpdConf(env)
+        conf.add(["BalancerPersist On", f"Include {cls._conf_path(env)}"])
+        conf.start_vhost(domains=[_fixed_domain(env, 0)], port=env.http_port)
+        # Not inherited: without it here the vhost's own slots are not saved.
+        conf.add(["BalancerPersist On",
+                  "ProxyPass /psock balancer://psock",
+                  "<Location /balancer-manager>",
+                  "    SetHandler balancer-manager",
+                  "    Require all granted",
+                  "</Location>"])
+        conf.end_vhost()
+        cls._install(env, "tcp")
+        conf.install()
+        yield
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+
+    # In a file of its own, for a graceful restart to read it changed.
+    @staticmethod
+    def _conf_path(env):
+        return os.path.join(env.gen_dir, "balancer-psock.conf")
+
+    @classmethod
+    def _install(cls, env, *members):
+        with open(cls._conf_path(env), "w", newline="") as fd:
+            fd.write("\n".join(["<Proxy balancer://psock>"]
+                               + [f"    BalancerMember {cls.members[m]}" for m in members]
+                               + ["</Proxy>", ""]))
+
+    def _fresh_start(self, env, *members):
+        assert env.apache_stop() == 0
+        for f in glob.glob(os.path.join(env.server_dir, "logs", "slotmem-shm-*.persist")):
+            os.remove(f)
+        self._install(env, *members)
+        assert env.apache_restart() == 0
+
+    def _answer(self, env):
+        c = Client(env, 0, "psock")
+        try:
+            status, _, body = c.request("GET", "/psock")
+        finally:
+            c.close()
+        return status, body
+
+    @not_backported("872ff484a3", "the configured socket path with BalancerPersist")
+    @pytest.mark.parametrize("restart", ["full", "graceful"])
+    @pytest.mark.parametrize("before, after", [("sock1", "sock2"), ("tcp", "sock1"),
+                                               ("sock1", "tcp")])
+    def test_proxy_12_12_persist_socket_changed(self, env, before, after, restart):
+        self._fresh_start(env, before)
+        assert self._answer(env) == (200, before)
+        self._install(env, after)
+        if restart == "graceful":
+            assert env.apache_reload() == 0
+        else:
+            assert env.apache_restart() == 0
+        assert self._answer(env) == (200, after)
+
+    @not_backported("872ff484a3", "the configured socket path with BalancerPersist")
+    def test_proxy_12_13_persist_socket_error_cleared(self, env):
+        # The error state was the old socket's.  With another member to use,
+        # a member in error is left alone until its retry time.
+        self._fresh_start(env, "dead", "other")
+        assert {self._answer(env) for _ in range(4)} == {(200, "other")}
+        env.httpd_error_log.ignore_recent(lognos=["AH02454", "AH00959", "AH01114"])
+        c = Client(env, 0, "psock")
+        try:
+            assert "Err" in c.page_statuses()[self.members["dead"]].split()
+        finally:
+            c.close()
+        self._install(env, "sock1", "other")
+        assert env.apache_restart() == 0
+        assert {self._answer(env) for _ in range(4)} == {(200, "sock1"), (200, "other")}
+
+    def test_proxy_12_14_shared_slot_keeps_socket(self, env):
+        # Members with the same worker name share the slot of the first one.
+        self._fresh_start(env, "sock1-short", "sock2-port")
+        assert {self._answer(env) for _ in range(4)} == {(200, "sock1")}
+        assert env.apache_restart() == 0
+        assert {self._answer(env) for _ in range(4)} == {(200, "sock1")}
 
 
 class TestBalancerAddFlags:
@@ -830,3 +974,25 @@ class TestBalancerByBusyness:
         self._get(env, "/app/", rounds * sum(self.FACTORS))
         idle = self._workers(env, "elected")
         assert rounds - 2 <= idle[0] - loaded[0] <= rounds + 1, f"{loaded} -> {idle}"
+
+
+class TestBalancerLoadOrder:
+    """mod_lbmethod_bybusyness can be loaded before mod_proxy."""
+
+    def test_proxy_12_15_bybusyness_before_proxy(self, env):
+        with open(os.path.join(env.server_conf_dir, "modules.conf")) as fd:
+            lines = fd.read().splitlines()
+        busy = [l for l in lines if l.startswith("LoadModule lbmethod_bybusyness_module ")]
+        proxy = [l for l in lines if l.startswith("LoadModule proxy_module ")]
+        if not busy or not proxy:
+            pytest.skip("mod_proxy and mod_lbmethod_bybusyness not both built as DSOs")
+        lines.remove(busy[0])
+        lines.insert(lines.index(proxy[0]), busy[0])
+        conf_path = os.path.join(env.gen_dir, "proxy-load-order.conf")
+        with open(conf_path, 'w') as fd:
+            fd.write('\n'.join([f'ServerRoot "{env.server_dir}"'] + lines + [
+                f'DocumentRoot "{env.server_docs_dir}"',
+                f'Listen {env.http_port2}',
+            ]) + '\n')
+        r = env.run([os.path.join(env.bin_dir, 'httpd'), '-t', '-f', conf_path])
+        assert r.exit_code == 0, r.stderr

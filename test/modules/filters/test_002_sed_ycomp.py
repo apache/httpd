@@ -39,7 +39,7 @@ class TestSedYComp:
     # Source longer than destination: rejected, naming the real problem.
     @pytest.mark.parametrize("expr", ["y/abc/de/", "y/abcdef/de/",
                                       "y/abcdefgh/x/"])
-    @not_backported("r1938337", "mod_sed y command size mismatch error")
+    @not_backported("r1938337", "mod_sed y command size mismatch error", backported_in="2.4.72")
     def test_filters_002_01(self, env, expr):
         r = self.install(env, expr)
         assert r.exit_code != 0, f"httpd started with bad expression {expr}"
