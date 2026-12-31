@@ -18,6 +18,12 @@ from pyhttpd.conf import HttpdConf
 BIG5_BODY = b"<html><body>" + b"a" * 5000
 BIG5_CHAR = b"\xa4\xa4"
 
+# Nothing is converted in the call which stops at the (second) invalid byte.
+BIG5_INVALID = {
+    "/big5-invalid-middle": b"<html><body>hello\xff\xff TAIL</body></html>",
+    "/big5-invalid-first": b"\xff<html><body>hello TAIL</body></html>",
+}
+
 
 def _response(path):
     if path.startswith("/short"):
@@ -31,6 +37,12 @@ def _response(path):
         # ending with a byte which is never valid, or a single character
         # (two bytes in Big5, three in UTF-8)
         body = BIG5_BODY + b"\xff" if path == "/big5-bad" else BIG5_CHAR
+        return (b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/html; charset=Big5\r\n"
+                b"Content-Length: %d\r\n"
+                b"\r\n" % len(body)) + body
+    if path in BIG5_INVALID:
+        body = BIG5_INVALID[path]
         return (b"HTTP/1.1 200 OK\r\n"
                 b"Content-Type: text/html; charset=Big5\r\n"
                 b"Content-Length: %d\r\n"
@@ -251,3 +263,23 @@ class TestXml2enc:
         assert r.exit_code == 0, f"{r}"
         assert r.response["status"] == 200
         assert BIG5_CHAR.decode("big5") in r.response["body"].decode("utf-8")
+
+    # what follows an invalid byte must not be lost, even if nothing could be
+    # converted before it: two such bytes in the middle
+    def test_filters_004_09(self, env):
+        self._check_invalid(env, "/big5-invalid-middle")
+
+    # ... and one at the start
+    def test_filters_004_10(self, env):
+        self._check_invalid(env, "/big5-invalid-first")
+
+    def _check_invalid(self, env, path):
+        pos = env.httpd_error_log.current_pos()
+        r = env.curl_get(env.mkurl("http", "test1", path))
+        _skip_without_big5(env, pos)
+        # AH01444: Skipping invalid byte(s) in input stream!
+        env.httpd_error_log.ignore_recent(lognos=["AH01444"])
+        assert r.exit_code == 0, f"{r}"
+        assert r.response["status"] == 200
+        assert b"hello" in r.response["body"], f"{r.response['body']!r}"
+        assert b"TAIL" in r.response["body"], f"{r.response['body']!r}"

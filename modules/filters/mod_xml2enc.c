@@ -603,6 +603,10 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                          * isn't an error to return.
                          */
                         rv = APR_SUCCESS;
+                        /* Skipping a byte is progress, so try the rest even
+                         * if nothing was converted this time.
+                         */
+                        ctx->bytes = 0;
                         continue;
                     default:
                         /* Bail out, flush, and pass remaining data raw. */
