@@ -743,7 +743,8 @@ class TestBalancerPersistSocket:
             c.close()
         return status, body
 
-    @not_backported("872ff484a3", "the configured socket path with BalancerPersist")
+    @not_backported("872ff484a3", "the configured socket path with BalancerPersist",
+                    backported_in="2.4.73")
     @pytest.mark.parametrize("restart", ["full", "graceful"])
     @pytest.mark.parametrize("before, after", [("sock1", "sock2"), ("tcp", "sock1"),
                                                ("sock1", "tcp")])
@@ -757,7 +758,8 @@ class TestBalancerPersistSocket:
             assert env.apache_restart() == 0
         assert self._answer(env) == (200, after)
 
-    @not_backported("872ff484a3", "the configured socket path with BalancerPersist")
+    @not_backported("872ff484a3", "the configured socket path with BalancerPersist",
+                    backported_in="2.4.73")
     def test_proxy_12_13_persist_socket_error_cleared(self, env):
         # The error state was the old socket's.  With another member to use,
         # a member in error is left alone until its retry time.
