@@ -1114,7 +1114,11 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                 res = ap_parse_htaccess(&htaccess_conf, r, opts.override,
                                         opts.override_opts, opts.override_list,
                                         r->filename, sconf->access_name);
-                if (res == HTTP_FORBIDDEN) {
+                if (res == HTTP_FORBIDDEN
+                    || res == HTTP_INTERNAL_SERVER_ERROR) {
+                    /* Defer like Forbidden: a broken .htaccess must not
+                     * reveal itself (500 vs 401) before authentication.
+                     */
                     pending_forbidden = res;
                     thisinfo.filetype = APR_NOFILE;
                     /* Drop the temporary trailing slash (see below) before
