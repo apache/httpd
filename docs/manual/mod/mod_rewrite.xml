@@ -955,6 +955,12 @@ RewriteCond %{HTTP_USER_AGENT} "=This Robot/1.0"
             <code>!-eq</code>.</dd>
       </dl>
 
+      <p>Both values are read as decimal integers: leading whitespace
+      is skipped, an optional <code>+</code> or <code>-</code> sign may
+      follow, and digits are read up to the first character which is
+      not a digit. A value with no digits is zero. Numbers of any size
+      are compared correctly.</p>
+
       <!-- File Attribute Tests -->
 
       <p><a id="rewritecond-fileattr" name="rewritecond-fileattr"
