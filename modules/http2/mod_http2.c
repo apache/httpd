@@ -88,8 +88,6 @@ static int mpm_warned;
 static int h2_post_config(apr_pool_t *p, apr_pool_t *plog,
                           apr_pool_t *ptemp, server_rec *s)
 {
-    void *data = NULL;
-    const char *mod_h2_init_key = "mod_http2_init_counter";
     nghttp2_info *ngh2;
     apr_status_t status;
     
@@ -107,12 +105,14 @@ static int h2_post_config(apr_pool_t *p, apr_pool_t *plog,
     myfeats.dyn_windows = 1;
 #endif
     
-    apr_pool_userdata_get(&data, mod_h2_init_key, s->process->pool);
-    if ( data == NULL ) {
+    /* Only the very first config pass at startup is a dry run. A process
+     * pool key does not tell that apart: it survives graceful restarts, so a
+     * module that is newly added by a graceful restart would take its only
+     * post_config call for the dry run and never initialize (e.g. the TLS
+     * cipher blacklist, leading to crashes on TLS 1.2 connections). */
+    if (ap_state_query(AP_SQ_MAIN_STATE) == AP_SQ_MS_CREATE_PRE_CONFIG) {
         ap_log_error( APLOG_MARK, APLOG_DEBUG, 0, s, APLOGNO(03089)
                      "initializing post config dry run");
-        apr_pool_userdata_set((const void *)1, mod_h2_init_key,
-                              apr_pool_cleanup_null, s->process->pool);
         return APR_SUCCESS;
     }
     

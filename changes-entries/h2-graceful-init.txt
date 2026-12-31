@@ -1,0 +1,3 @@
+  *) mod_http2: Fix crashes of child processes on HTTP/2 connections over
+     TLS 1.2 when mod_http2 was enabled by a graceful restart instead of a
+     full restart.  [Stefan Ziegler]
