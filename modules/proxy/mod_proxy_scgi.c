@@ -37,6 +37,7 @@
 #include "util_script.h"
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "scgi.h"
 
 
@@ -366,8 +367,11 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     apr_bucket *b;
     const char *location;
     scgi_config *conf;
+    proxy_dir_conf *dconf;
     socket_ex_data *sock_data;
     ap_scan_script_params_t params = { 0 };
+    apr_table_t *orig_err_headers = r->err_headers_out;
+    apr_table_t *saved_err_headers;
     int status;
 
     sock_data = apr_palloc(r->pool, sizeof(*sock_data));
@@ -380,6 +384,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     b = apr_bucket_eos_create(r->connection->bucket_alloc);
     APR_BRIGADE_INSERT_TAIL(bb, b);
 
+    saved_err_headers = apr_table_copy(r->pool, orig_err_headers);
     /* Keep each Content-Length for ap_cgilike_setup_content_length() */
     params.flags = AP_SCAN_SCRIPT_CGILIKE;
     params.module_index = APLOG_MODULE_INDEX;
@@ -390,6 +395,37 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                       conn->hostname, conn->port);
         r->status_line = NULL;
         apr_brigade_destroy(bb);
+        return status;
+    }
+
+    dconf = ap_get_module_config(r->per_dir_config, &proxy_module);
+    if (ap_proxy_should_override(dconf, r->status)
+        && ap_is_initial_req(r)) {
+        /* The scanner merged the backend's headers into r->err_headers_out,
+         * which would send them (cookies included) with the error response
+         * ProxyErrorOverride asks for, and the backend's body would go out
+         * instead of the ErrorDocument: discard both, restoring the error
+         * headers as they were, but for the challenges of a 401 which are
+         * meant to reach the client.
+         */
+        apr_table_t *challenges = NULL;
+
+        status = r->status;
+        if (status == HTTP_UNAUTHORIZED) {
+            challenges = apr_table_make(r->pool, 1);
+            ap_proxy_table_add_all(challenges, r->err_headers_out,
+                                   "WWW-Authenticate");
+        }
+        ap_proxy_restore_err_headers(r, orig_err_headers,
+                                     saved_err_headers);
+        if (challenges && !apr_is_empty_table(challenges)) {
+            apr_table_unset(r->err_headers_out, "WWW-Authenticate");
+            ap_proxy_table_add_all(r->err_headers_out, challenges, NULL);
+        }
+        apr_brigade_destroy(bb);
+        r->status = HTTP_OK;
+        r->status_line = NULL;
+        apr_table_setn(r->notes, "proxy-error-override", "1");
         return status;
     }
 
