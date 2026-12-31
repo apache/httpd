@@ -24,7 +24,10 @@ apr_status_t ajp_ilink_send(apr_socket_t *sock, ajp_msg_t *msg)
     apr_status_t status;
     apr_size_t   length;
 
-    ajp_msg_end(msg);
+    status = ajp_msg_end(msg);
+    if (status != APR_SUCCESS) {
+        return status;
+    }
 
     length = msg->len;
     buf    = (char *)msg->buf;
@@ -49,12 +52,12 @@ apr_status_t ajp_ilink_send(apr_socket_t *sock, ajp_msg_t *msg)
 static apr_status_t ilink_read(apr_socket_t *sock, apr_byte_t *buf,
                                apr_size_t len)
 {
-    apr_size_t   length = len;
+    apr_size_t   length;
     apr_size_t   rdlen  = 0;
     apr_status_t status;
 
     while (rdlen < len) {
-
+        length = len - rdlen;
         status = apr_socket_recv(sock, (char *)(buf + rdlen), &length);
 
         if (status == APR_EOF)
@@ -63,9 +66,10 @@ static apr_status_t ilink_read(apr_socket_t *sock, apr_byte_t *buf,
             continue;
         else if (status != APR_SUCCESS)
             return status;          /* any error. */
+        else if (length == 0)
+            return APR_EOF;
 
         rdlen += length;
-        length = len - rdlen;
     }
     return APR_SUCCESS;
 }
@@ -78,6 +82,9 @@ apr_status_t ajp_ilink_receive(apr_socket_t *sock, ajp_msg_t *msg)
     apr_size_t   blen;
 
     hlen = msg->header_len;
+    if (hlen != AJP_HEADER_LEN || hlen > msg->max_size) {
+        return AJP_EINVAL;
+    }
 
     status = ilink_read(sock, msg->buf, hlen);
 
@@ -101,14 +108,14 @@ apr_status_t ajp_ilink_receive(apr_socket_t *sock, ajp_msg_t *msg)
         ap_log_error(APLOG_MARK, APLOG_ERR, status, NULL, APLOGNO(01032)
                      "ajp_ilink_receive() error while receiving message body "
                      "of length %" APR_SIZE_T_FMT,
-                     hlen);
+                     blen);
         return AJP_EBAD_MESSAGE;
     }
 
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, NULL, APLOGNO(01033)
                  "ajp_ilink_receive() received packet len=%" APR_SIZE_T_FMT
-                 "type=%d",
-                  blen, (int)msg->buf[hlen]);
+                 " type=%d",
+                  blen, (blen > 0) ? (int)msg->buf[hlen] : -1);
 
     return APR_SUCCESS;
 }

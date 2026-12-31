@@ -48,14 +48,27 @@ apr_status_t ajp_msg_dump(apr_pool_t *pool, ajp_msg_t *msg, char *err,
     apr_byte_t  x;
     apr_size_t  len = msg->len;
     apr_size_t  line_len;
+    apr_size_t  nlines;
+    apr_size_t  hdr_len;
+    char        *line_start;
+    int         plen;
 
+    /* Never read past the allocated message buffer */
+    if (len > msg->max_size)
+        len = msg->max_size;
     /* Display only first "count" bytes */
     if (len > count)
         len = count;
-         /* First the space needed for the first line */
-    bl = strlen(err) + 3 * (strlen(" XXX=") + 20) + 1 +
-         /* Now for the data lines */
-         (len + 15) / 16 * AJP_MSG_DUMP_LINE_LENGTH;
+    /* First the space needed for the first line */
+    hdr_len = strlen(err) + 3 * (strlen(" XXX=") + 20) + 2;
+    /* Now for the data lines */
+    nlines = (len / AJP_MSG_DUMP_BYTES_PER_LINE)
+             + ((len % AJP_MSG_DUMP_BYTES_PER_LINE) ? 1 : 0);
+    if (hdr_len > APR_SIZE_MAX / 2
+        || nlines > (APR_SIZE_MAX - hdr_len) / (AJP_MSG_DUMP_LINE_LENGTH + 12)) {
+        return APR_ENOMEM;
+    }
+    bl = hdr_len + nlines * (AJP_MSG_DUMP_LINE_LENGTH + 12);
     *buf = apr_palloc(pool, bl);
     if (!*buf)
         return APR_ENOMEM;
@@ -66,16 +79,32 @@ apr_status_t ajp_msg_dump(apr_pool_t *pool, ajp_msg_t *msg, char *err,
     current = *buf + strlen(*buf);
     for (i = 0; i < len; i += AJP_MSG_DUMP_BYTES_PER_LINE) {
         /* Safety check: do we have enough buffer for another line? */
-        rl = bl - (current - *buf);
+        line_start = current;
+        rl = bl - (apr_size_t)(current - *buf);
         if (AJP_MSG_DUMP_LINE_LENGTH > rl) {
-            *(current - 1) = '\0';
+            if (line_start > *buf) {
+                *(line_start - 1) = '\0';
+            }
             return APR_ENOMEM;
         }
-        apr_snprintf(current, rl, "%.4lx    ", (unsigned long)i);
-        current += AJP_MSG_DUMP_PREFIX_LENGTH;
+        plen = apr_snprintf(current, rl, "%.4lx    ", (unsigned long)i);
+        if (plen < 0 || (apr_size_t)plen >= rl) {
+            if (line_start > *buf) {
+                *(line_start - 1) = '\0';
+            }
+            return APR_ENOMEM;
+        }
+        current += plen;
+        rl -= (apr_size_t)plen;
         line_len = len - i;
         if (line_len > AJP_MSG_DUMP_BYTES_PER_LINE) {
             line_len = AJP_MSG_DUMP_BYTES_PER_LINE;
+        }
+        if ((line_len * 4 + 3 + 2) > rl) {
+            if (line_start > *buf) {
+                *(line_start - 1) = '\0';
+            }
+            return APR_ENOMEM;
         }
         for (j = 0; j < line_len; j++) {
             x = msg->buf[i + j];
@@ -99,7 +128,9 @@ apr_status_t ajp_msg_dump(apr_pool_t *pool, ajp_msg_t *msg, char *err,
         }
         *current++ = '\n';
     }
-    *(current - 1) = '\0';
+    if (current > *buf) {
+        *(current - 1) = '\0';
+    }
 
     return APR_SUCCESS;
 }
@@ -153,6 +184,10 @@ apr_status_t ajp_msg_check_header(ajp_msg_t *msg, apr_size_t *len)
     apr_byte_t *head = msg->buf;
     apr_size_t msglen;
 
+    if (msg->max_size < AJP_HEADER_LEN) {
+        return AJP_ETOSMALL;
+    }
+
     if (!((head[0] == 0x41 && head[1] == 0x42) ||
           (head[0] == 0x12 && head[1] == 0x34))) {
 
@@ -163,8 +198,8 @@ apr_status_t ajp_msg_check_header(ajp_msg_t *msg, apr_size_t *len)
         return AJP_EBAD_SIGNATURE;
     }
 
-    msglen  = ((head[2] & 0xff) << 8);
-    msglen += (head[3] & 0xFF);
+    msglen  = ((apr_size_t)(head[2] & 0xff) << 8);
+    msglen += (apr_size_t)(head[3] & 0xFF);
 
     if (msglen > (msg->max_size - AJP_HEADER_LEN)) {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(01081)
@@ -216,6 +251,15 @@ apr_status_t ajp_msg_reuse(ajp_msg_t *msg)
     return APR_SUCCESS;
 }
 
+static APR_INLINE int ajp_log_overflow(ajp_msg_t *msg, const char *context)
+{
+    ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(03229)
+                 "%s(): BufferOverflowException %" APR_SIZE_T_FMT
+                 " %" APR_SIZE_T_FMT,
+                 context, msg->pos, msg->len);
+    return AJP_EOVERFLOW;
+}
+
 /**
  * Mark the end of an AJP Message
  *
@@ -224,7 +268,15 @@ apr_status_t ajp_msg_reuse(ajp_msg_t *msg)
  */
 apr_status_t ajp_msg_end(ajp_msg_t *msg)
 {
-    apr_size_t len = msg->len - AJP_HEADER_LEN;
+    apr_size_t len;
+
+    if (msg->max_size < AJP_HEADER_LEN || msg->len < AJP_HEADER_LEN
+        || msg->len > msg->max_size
+        || (msg->len - AJP_HEADER_LEN) > 0xFFFF) {
+        return ajp_log_overflow(msg, "ajp_msg_end");
+    }
+
+    len = msg->len - AJP_HEADER_LEN;
 
     if (msg->server_side) {
         msg->buf[0] = 0x41;
@@ -241,15 +293,6 @@ apr_status_t ajp_msg_end(ajp_msg_t *msg)
     return APR_SUCCESS;
 }
 
-static APR_INLINE int ajp_log_overflow(ajp_msg_t *msg, const char *context)
-{
-    ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(03229)
-                 "%s(): BufferOverflowException %" APR_SIZE_T_FMT
-                 " %" APR_SIZE_T_FMT,
-                 context, msg->pos, msg->len);
-    return AJP_EOVERFLOW;
-}
-
 /**
  * Add an unsigned 32bits value to AJP Message
  *
@@ -261,7 +304,7 @@ apr_status_t ajp_msg_append_uint32(ajp_msg_t *msg, apr_uint32_t value)
 {
     apr_size_t len = msg->len;
 
-    if ((len + 4) > msg->max_size) {
+    if (len > msg->max_size || (msg->max_size - len) < 4) {
         return ajp_log_overflow(msg, "ajp_msg_append_uint32");
     }
 
@@ -286,7 +329,7 @@ apr_status_t ajp_msg_append_uint16(ajp_msg_t *msg, apr_uint16_t value)
 {
     apr_size_t len = msg->len;
 
-    if ((len + 2) > msg->max_size) {
+    if (len > msg->max_size || (msg->max_size - len) < 2) {
         return ajp_log_overflow(msg, "ajp_msg_append_uint16");
     }
 
@@ -309,7 +352,7 @@ apr_status_t ajp_msg_append_uint8(ajp_msg_t *msg, apr_byte_t value)
 {
     apr_size_t len = msg->len;
 
-    if ((len + 1) > msg->max_size) {
+    if (len > msg->max_size || (msg->max_size - len) < 1) {
         return ajp_log_overflow(msg, "ajp_msg_append_uint8");
     }
 
@@ -338,7 +381,9 @@ apr_status_t ajp_msg_append_string_ex(ajp_msg_t *msg, const char *value,
     }
 
     len = strlen(value);
-    if ((msg->len + len + 3) > msg->max_size) {
+    if (len >= 0xFFFF || msg->len > msg->max_size
+        || (msg->max_size - msg->len) < 3
+        || len > (msg->max_size - msg->len - 3)) {
         return ajp_log_overflow(msg, "ajp_msg_append_cvt_string");
     }
 
@@ -373,7 +418,7 @@ apr_status_t ajp_msg_append_bytes(ajp_msg_t *msg, const apr_byte_t *value,
         return APR_SUCCESS; /* Shouldn't we indicate an error ? */
     }
 
-    if ((msg->len + valuelen) > msg->max_size) {
+    if (msg->len > msg->max_size || valuelen > (msg->max_size - msg->len)) {
         return ajp_log_overflow(msg, "ajp_msg_append_bytes");
     }
 
@@ -395,14 +440,14 @@ apr_status_t ajp_msg_get_uint32(ajp_msg_t *msg, apr_uint32_t *rvalue)
 {
     apr_uint32_t value;
 
-    if ((msg->pos + 3) >= msg->len) {
+    if (msg->pos > msg->len || (msg->len - msg->pos) < 4) {
         return ajp_log_overflow(msg, "ajp_msg_get_uint32");
     }
 
-    value  = ((msg->buf[(msg->pos++)] & 0xFF) << 24);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 16);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF) << 8);
-    value |= ((msg->buf[(msg->pos++)] & 0xFF));
+    value  = ((apr_uint32_t)msg->buf[msg->pos++] << 24);
+    value |= ((apr_uint32_t)msg->buf[msg->pos++] << 16);
+    value |= ((apr_uint32_t)msg->buf[msg->pos++] << 8);
+    value |= ((apr_uint32_t)msg->buf[msg->pos++]);
 
     *rvalue = value;
     return APR_SUCCESS;
@@ -418,16 +463,16 @@ apr_status_t ajp_msg_get_uint32(ajp_msg_t *msg, apr_uint32_t *rvalue)
  */
 apr_status_t ajp_msg_get_uint16(ajp_msg_t *msg, apr_uint16_t *rvalue)
 {
-    apr_uint16_t value;
+    unsigned int value;
 
-    if ((msg->pos + 1) >= msg->len) {
+    if (msg->pos > msg->len || (msg->len - msg->pos) < 2) {
         return ajp_log_overflow(msg, "ajp_msg_get_uint16");
     }
 
-    value  = ((msg->buf[(msg->pos++)] & 0xFF) << 8);
-    value += ((msg->buf[(msg->pos++)] & 0xFF));
+    value  = ((unsigned int)msg->buf[msg->pos++] << 8);
+    value |= (unsigned int)msg->buf[msg->pos++];
 
-    *rvalue = value;
+    *rvalue = (apr_uint16_t)value;
     return APR_SUCCESS;
 }
 
@@ -441,16 +486,16 @@ apr_status_t ajp_msg_get_uint16(ajp_msg_t *msg, apr_uint16_t *rvalue)
  */
 apr_status_t ajp_msg_peek_uint16(ajp_msg_t *msg, apr_uint16_t *rvalue)
 {
-    apr_uint16_t value;
+    unsigned int value;
 
-    if ((msg->pos + 1) >= msg->len) {
+    if (msg->pos > msg->len || (msg->len - msg->pos) < 2) {
         return ajp_log_overflow(msg, "ajp_msg_peek_uint16");
     }
 
-    value = ((msg->buf[(msg->pos)] & 0xFF) << 8);
-    value += ((msg->buf[(msg->pos + 1)] & 0xFF));
+    value  = ((unsigned int)msg->buf[msg->pos] << 8);
+    value |= (unsigned int)msg->buf[msg->pos + 1];
 
-    *rvalue = value;
+    *rvalue = (apr_uint16_t)value;
     return APR_SUCCESS;
 }
 
@@ -507,12 +552,16 @@ apr_status_t ajp_msg_get_string(ajp_msg_t *msg, const char **rvalue)
     status = ajp_msg_get_uint16(msg, &size);
     start = msg->pos;
 
-    if ((status != APR_SUCCESS) || (size + start >= msg->len)) {
+    if ((status != APR_SUCCESS) || (start >= msg->len)
+        || ((apr_size_t)size >= (msg->len - start))) {
         return ajp_log_overflow(msg, "ajp_msg_get_string");
     }
 
-    /* Verify that the expected null terminator is actually present */
-    if (msg->buf[start + size] != '\0') {
+    /* Verify that the expected null terminator is actually present
+     * and that the string contains no embedded NUL bytes.
+     */
+    if (msg->buf[start + size] != '\0'
+        || memchr(msg->buf + start, '\0', size) != NULL) {
         return ajp_log_overflow(msg, "ajp_msg_get_string");
     }
 
@@ -543,7 +592,8 @@ apr_status_t ajp_msg_get_bytes(ajp_msg_t *msg, apr_byte_t **rvalue,
     /* save the current position */
     start = msg->pos;
 
-    if ((status != APR_SUCCESS) || (size + start > msg->max_size)) {
+    if ((status != APR_SUCCESS) || (start > msg->len)
+        || ((apr_size_t)size > (msg->len - start))) {
         return ajp_log_overflow(msg, "ajp_msg_get_bytes");
     }
     msg->pos += (apr_size_t)size;   /* only bytes, no trailer */
@@ -565,7 +615,13 @@ apr_status_t ajp_msg_get_bytes(ajp_msg_t *msg, apr_byte_t **rvalue,
  */
 apr_status_t ajp_msg_create(apr_pool_t *pool, apr_size_t size, ajp_msg_t **rmsg)
 {
-    ajp_msg_t *msg = (ajp_msg_t *)apr_pcalloc(pool, sizeof(ajp_msg_t));
+    ajp_msg_t *msg;
+
+    if (size < AJP_HEADER_LEN) {
+        return AJP_EINVAL;
+    }
+
+    msg = (ajp_msg_t *)apr_pcalloc(pool, sizeof(ajp_msg_t));
 
     msg->server_side = 0;
 
@@ -587,7 +643,7 @@ apr_status_t ajp_msg_create(apr_pool_t *pool, apr_size_t size, ajp_msg_t **rmsg)
  */
 apr_status_t ajp_msg_copy(ajp_msg_t *smsg, ajp_msg_t *dmsg)
 {
-    if (smsg->len > dmsg->max_size) {
+    if (smsg->len > smsg->max_size || smsg->len > dmsg->max_size) {
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, APLOGNO(01082)
                      "ajp_msg_copy(): destination buffer too "
                      "small %" APR_SIZE_T_FMT ", max size is %" APR_SIZE_T_FMT,
