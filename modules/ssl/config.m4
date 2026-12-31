@@ -39,6 +39,11 @@ dnl #  hook module into the Autoconf mechanism (--enable-ssl option)
 APACHE_MODULE(ssl, [SSL/TLS support (mod_ssl)], $ssl_objs, , most, [
     APACHE_CHECK_OPENSSL
     if test "$ac_cv_openssl" = "yes" ; then
+        dnl kernel TLS (kTLS) transmit offload, see ssl_engine_io.c
+        AC_CHECK_HEADERS([linux/tls.h sys/ktls.h], [], [], [
+#include <sys/types.h>
+#include <sys/socket.h>
+])
         if test "x$enable_ssl" = "xshared"; then
            # The only symbol which needs to be exported is the module
            # structure, so ask libtool to hide everything else:

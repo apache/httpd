@@ -3503,6 +3503,35 @@ SSLOpenSSLConfCmd SignatureAlgorithms RSA+SHA384:ECDSA+SHA256
 </highlight>
 </example>
 
+<p><strong>Kernel TLS.</strong> With OpenSSL 3.0 or later built with kTLS
+support, on FreeBSD or Linux (with the <code>tls</code> kernel module),
+<code>SSLOpenSSLConfCmd Options KTLS</code> makes OpenSSL hand the
+transmit direction of a connection to the kernel once the handshake is
+complete.  Response data is then encrypted by the kernel, so files can be
+sent with <code>sendfile(2)</code> (see
+<directive module="core">EnableSendfile</directive>), saving a copy and
+a pass through user space.  The gain is largest for HTTP/1.1 responses
+from files; HTTP/2 does not use <code>sendfile</code>.  Received data is
+still decrypted by OpenSSL.  Support in mod_ssl is available in httpd
+2.5.1 and later; with earlier versions the option has no effect.  If the
+kernel or OpenSSL cannot use kTLS for a connection, OpenSSL encrypts as
+usual.</p>
+<p>Once the kernel holds the keys of a connection:</p>
+<ul>
+  <li>A TLSv1.2 renegotiation, needed when a per-directory
+  configuration (for instance
+  <directive module="mod_ssl">SSLVerifyClient</directive> or
+  <directive module="mod_ssl">SSLCipherSuite</directive> in a
+  <directive type="section" module="core">Location</directive>)
+  requires different TLS parameters, is not possible; such requests
+  are refused with status 403.  TLSv1.3 post-handshake authentication
+  is not affected.</li>
+  <li>When the client requests a TLSv1.3 key update, the new transmit
+  key must be given to the kernel.  Where the kernel cannot change it
+  (FreeBSD), or with OpenSSL 3.0 and 3.1 (which do not pass it on), the
+  connection is closed instead.</li>
+</ul>
+
 <note type="warning"><title>Compatibility and Stability
 warning</title>
 

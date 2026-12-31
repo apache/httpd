@@ -1,0 +1,7 @@
+  *) mod_ssl: Support kernel TLS (kTLS) transmit offload with OpenSSL 3.0
+     or later on FreeBSD and Linux, enabled with "SSLOpenSSLConfCmd
+     Options KTLS".  Response data is then encrypted by the kernel and can
+     be sent with sendfile().  With kTLS in use, a TLSv1.2 renegotiation
+     required by a per-directory configuration is refused with 403, and a
+     TLSv1.3 key update that the kernel cannot take closes the connection.
+     PR 70409.  [Eero Hänninen fax nohik.ee]
