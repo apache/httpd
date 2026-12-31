@@ -367,6 +367,7 @@ void *util_ldap_dn_compare_node_copy(util_ald_cache_t *cache, void *c)
             util_ldap_dn_compare_node_free(cache, node);
             return NULL;
         }
+        node->lastcompare = n->lastcompare;
         return node;
     }
     else {

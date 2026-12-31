@@ -1039,12 +1039,20 @@ static int uldap_cache_comparedn(request_rec *r, util_ldap_connection_t *ldc,
         newnode.reqdn = (char *)reqdn;
         node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
         if (node != NULL && strcmp(dn, node->dn) == 0) {
-            /* The cached entry records the DN that reqdn resolved to on
-             * the server; it only applies to a caller with that same DN.
-             * Otherwise fall through to the server side compare. */
-            ldap_cache_unlock(st, r);
-            ldc->reason = "DN Comparison TRUE (cached)";
-            return LDAP_COMPARE_TRUE;
+            if (apr_time_now() - node->lastcompare > st->compare_cache_ttl) {
+                /* The cached entry is too old; fall through to the
+                 * server side compare. */
+                util_ald_cache_remove(curl->dn_compare_cache, node);
+            }
+            else {
+                /* The cached entry records the DN that reqdn resolved to
+                 * on the server; it only applies to a caller with that
+                 * same DN. Otherwise fall through to the server side
+                 * compare. */
+                ldap_cache_unlock(st, r);
+                ldc->reason = "DN Comparison TRUE (cached)";
+                return LDAP_COMPARE_TRUE;
+            }
         }
     }
     ldap_cache_unlock(st, r);
@@ -1113,6 +1121,7 @@ start_over:
             if (curl) {
                 newnode.reqdn = (char *)reqdn;
                 newnode.dn = (char *)dn;
+                newnode.lastcompare = apr_time_now();
 
                 node = util_ald_cache_fetch(curl->dn_compare_cache, &newnode);
                 if (   (node == NULL)
@@ -1120,6 +1129,9 @@ start_over:
                     || (strcmp(dn, node->dn) != 0))
                 {
                     util_ald_cache_insert(curl->dn_compare_cache, &newnode);
+                }
+                else {
+                    node->lastcompare = newnode.lastcompare;
                 }
             }
             ldap_cache_unlock(st, r);
