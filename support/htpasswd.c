@@ -290,6 +290,7 @@ int main(int argc, const char * const argv[])
     char *dirname;
     char *scratch, cp[MAX_STRING_LEN];
     int found = 0;
+    int unterminated = 0;
     int i;
     unsigned mask = 0;
     apr_pool_t *pool;
@@ -426,6 +427,7 @@ int main(int argc, const char * const argv[])
         while (apr_file_gets(line, sizeof(line), fpw) == APR_SUCCESS) {
             char *colon;
 
+            unterminated = line[0] && line[strlen(line) - 1] != '\n';
             strcpy(cp, line);
             scratch = cp;
             while (apr_isspace(*scratch)) {
@@ -505,6 +507,9 @@ int main(int argc, const char * const argv[])
         }
         else {
             apr_file_printf(errfile, "Adding ");
+            /* do not join the new record to a last line without a newline */
+            if (unterminated)
+                putline(ftemp, NL);
             putline(ftemp, ctx.out);
         }
     }
