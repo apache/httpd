@@ -13,8 +13,9 @@ class LuaTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(LuaTestSetup)))
         # mod_lua needs liblua, so it may not have been built; the tests
-        # skip when it is absent.
-        self.add_optional_modules(["lua"])
+        # skip when it is absent. mod_reflector is used by one test to
+        # exercise multiple Lua filters on the same request.
+        self.add_optional_modules(["lua", "reflector"])
 
 
 class LuaTestEnv(HttpdTestEnv):
