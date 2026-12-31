@@ -1785,12 +1785,38 @@ AP_DECLARE(const char *) ap_parse_token_list_strict(apr_pool_t *p, const char *t
  */
 AP_DECLARE(char *) ap_get_token(apr_pool_t *p, const char **accept_line, int accept_white);
 
+/** Match a token in the line against a prefix of the token to find,
+ *  as ap_find_token() and ap_find_last_token() have always done.  For
+ *  example, the token "TLS" in the line matches "TLS/1.3", and the
+ *  token "websocket" matches "websocket-admin".
+ */
+#define AP_FIND_TOKEN_PREFIX (0)
+/** Match only complete list elements: an element of the line, as
+ *  separated by commas, semicolons or whitespace, must be equal to
+ *  the token to find (compared case-insensitively), including any
+ *  "/version" suffix.  For example, "TLS/1.3" matches only an element
+ *  "TLS/1.3", not "TLS/1.2".
+ */
+#define AP_FIND_TOKEN_EXACT  (1u << 0)
+
+/**
+ * Find http tokens, see the definition of token from RFC2068
+ * @param p The pool to allocate from
+ * @param line The line to find the token
+ * @param tok The token to find
+ * @param flags AP_FIND_TOKEN_PREFIX or AP_FIND_TOKEN_EXACT
+ * @return 1 if the token is found, 0 otherwise
+ */
+AP_DECLARE(int) ap_find_token_ex(apr_pool_t *p, const char *line,
+                                 const char *tok, unsigned int flags);
+
 /**
  * Find http tokens, see the definition of token from RFC2068
  * @param p The pool to allocate from
  * @param line The line to find the token
  * @param tok The token to find
  * @return 1 if the token is found, 0 otherwise
+ * @remark Equivalent to ap_find_token_ex() with AP_FIND_TOKEN_PREFIX.
  */
 AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok);
 
@@ -1799,7 +1825,19 @@ AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok);
  * @param p The pool to allocate from
  * @param line The line to find the token
  * @param tok The token to find
+ * @param flags AP_FIND_TOKEN_PREFIX or AP_FIND_TOKEN_EXACT
  * @return 1 if the token is found, 0 otherwise
+ */
+AP_DECLARE(int) ap_find_last_token_ex(apr_pool_t *p, const char *line,
+                                      const char *tok, unsigned int flags);
+
+/**
+ * find http tokens from the end of the line
+ * @param p The pool to allocate from
+ * @param line The line to find the token
+ * @param tok The token to find
+ * @return 1 if the token is found, 0 otherwise
+ * @remark Equivalent to ap_find_last_token_ex() with AP_FIND_TOKEN_PREFIX.
  */
 AP_DECLARE(int) ap_find_last_token(apr_pool_t *p, const char *line, const char *tok);
 

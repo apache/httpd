@@ -80,6 +80,53 @@ HTTPD_START_LOOP_TEST(find_token_correctly_parses_token_list, ap_test_token_case
 }
 END_TEST
 
+struct ap_test_token_ex_case {
+    const char *list;
+    const char *token;
+    unsigned int flags;
+    int expected;
+    int expected_last;
+};
+
+const struct ap_test_token_ex_case ap_test_token_ex_cases[] = {
+    /* Prefix matching keeps the historical behavior */
+    { "websocket",          "websocket-admin", AP_FIND_TOKEN_PREFIX, 1, 0 },
+    { "TLS/1.3",            "TLS/1.2",         AP_FIND_TOKEN_PREFIX, 1, 0 },
+    { "one, two",           "two",             AP_FIND_TOKEN_PREFIX, 1, 1 },
+
+    /* Exact matching requires a complete list element */
+    { "websocket",          "websocket",       AP_FIND_TOKEN_EXACT, 1, 1 },
+    { "websocket",          "WebSocket",       AP_FIND_TOKEN_EXACT, 1, 1 },
+    { "websocket",          "websocket-admin", AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "websocket-admin",    "websocket",       AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "websock",            "websocket",       AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "TLS/1.3",            "TLS/1.3",         AP_FIND_TOKEN_EXACT, 1, 1 },
+    { "TLS/1.3",            "TLS/1.2",         AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "TLS/1.3",            "TLS",             AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "ws, TLS/1.3",        "TLS/1.3",         AP_FIND_TOKEN_EXACT, 1, 1 },
+    { "ws,TLS/1.3",         "ws",              AP_FIND_TOKEN_EXACT, 1, 0 },
+    { "one; two three",     "two",             AP_FIND_TOKEN_EXACT, 1, 0 },
+    { "one, two,",          "two",             AP_FIND_TOKEN_EXACT, 1, 1 },
+    { NULL,                 "token",           AP_FIND_TOKEN_EXACT, 0, 0 },
+    { "one, two",           "",                AP_FIND_TOKEN_EXACT, 0, 0 },
+};
+
+const size_t ap_test_token_ex_cases_len = sizeof(ap_test_token_ex_cases) /
+                                          sizeof(ap_test_token_ex_cases[0]);
+
+HTTPD_START_LOOP_TEST(find_token_ex_matches_complete_elements,
+                      ap_test_token_ex_cases_len)
+{
+    const struct ap_test_token_ex_case *c = &ap_test_token_ex_cases[_i];
+    int result;
+
+    result = ap_find_token_ex(g_pool, c->list, c->token, c->flags);
+    ck_assert_int_eq(result, c->expected);
+    result = ap_find_last_token_ex(g_pool, c->list, c->token, c->flags);
+    ck_assert_int_eq(result, c->expected_last);
+}
+END_TEST
+
 
 /*
  * ap_cstr_stripws()

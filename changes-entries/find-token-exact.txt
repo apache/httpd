@@ -1,0 +1,3 @@
+  *) core: Allow module authors to match complete list elements,
+     including protocol versions, when searching token lists.
+     [Saku0512]
