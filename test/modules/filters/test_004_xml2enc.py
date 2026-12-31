@@ -4,6 +4,7 @@ from threading import Thread
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 # mod_xml2enc buffers the start of a response to sniff its charset, and
@@ -15,6 +16,7 @@ from pyhttpd.conf import HttpdConf
 
 # More than mod_xml2enc buffers (BUF_MIN) before it sniffs the charset.
 BIG5_BODY = b"<html><body>" + b"a" * 5000
+BIG5_CHAR = b"\xa4\xa4"
 
 
 def _response(path):
@@ -25,6 +27,14 @@ def _response(path):
                 b"Content-Length: 1000\r\n"
                 b"\r\n"
                 b"<html><body>partial")
+    if path.startswith(("/big5-bad", "/big5-one")):
+        # ending with a byte which is never valid, or a single character
+        # (two bytes in Big5, three in UTF-8)
+        body = BIG5_BODY + b"\xff" if path == "/big5-bad" else BIG5_CHAR
+        return (b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/html; charset=Big5\r\n"
+                b"Content-Length: %d\r\n"
+                b"\r\n" % len(body)) + body
     if path.startswith("/big5-"):
         # converted by mod_xml2enc (libxml2 has no Big5), ending with half
         # a character; /big5-short then closes early
@@ -113,6 +123,7 @@ def _skip_without_big5(env, pos):
         pytest.skip("apr_xlate cannot convert from Big5")
 
 
+@skip_not_backported("gh-835", "mod_xml2enc incomplete input handling")
 class TestXml2enc:
 
     @pytest.fixture(autouse=True, scope='class')
@@ -218,3 +229,25 @@ class TestXml2enc:
         assert r.response["body"].count(b"a") == 31981, \
             f"{len(r.response['body'])} bytes"
         assert b"\xef\xbf\xbd" not in r.response["body"]
+
+    # a response ending with an invalid byte must still end
+    def test_filters_004_07(self, env):
+        pos = env.httpd_error_log.current_pos()
+        r = env.curl_get(env.mkurl("http", "test1", "/big5-bad"))
+        _skip_without_big5(env, pos)
+        # AH01444: Skipping invalid byte(s) in input stream!
+        env.httpd_error_log.ignore_recent(lognos=["AH01444"])
+        assert r.exit_code == 0, f"{r}"
+        assert r.response["status"] == 200
+        assert r.response["body"] == BIG5_BODY
+
+    # a document which is longer once converted must not be cut
+    def test_filters_004_08(self, env):
+        pos = env.httpd_error_log.current_pos()
+        r = env.curl_get(env.mkurl("http", "test1", "/big5-one"))
+        _skip_without_big5(env, pos)
+        env.httpd_error_log.ignore_recent(
+            matches=[r".*xml2enc: Discarding \d+ unconverted bytes.*"])
+        assert r.exit_code == 0, f"{r}"
+        assert r.response["status"] == 200
+        assert BIG5_CHAR.decode("big5") in r.response["body"].decode("utf-8")

@@ -404,7 +404,7 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
              * what was read rather than pass on the bucket whose read
              * failed, to be read (and time out) again further down.
              */
-            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, f->r, APLOGNO()
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, f->r, APLOGNO(10768)
                           "xml2enc: failed reading data to sniff");
             apr_brigade_cleanup(ctx->bbsave);
             ap_remove_output_filter(f);
@@ -419,6 +419,14 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
 
         /* we might change the Content-Length, so let's force its re-calculation */
         apr_table_unset(f->r->headers_out, "Content-Length");
+
+        /* The buffer is as big as the data sniffed, but the converted data
+         * can be bigger, and even a single character has to fit in.
+         */
+        if (ctx->bblen < BUF_MIN) {
+            ctx->bblen = BUFLEN;
+            ctx->buf = apr_palloc(f->r->pool, BUFLEN);
+        }
 
         /* consume the data we just sniffed */
         /* we need to omit any <meta> we just invalidated */
@@ -478,7 +486,7 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                 bytes = BUFLEN;
                 rv = apr_brigade_flatten(bb, buf, &bytes);
                 if (rv != APR_SUCCESS) {
-                    ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, f->r, APLOGNO()
+                    ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, f->r, APLOGNO(10769)
                                   "xml2enc: error reading the rest of a "
                                   "partial multibyte sequence");
                     return rv;
@@ -498,7 +506,7 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                          * complete the sequence.  Drop it and pass on the
                          * rest.
                          */
-                        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO()
+                        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO(10770)
                                       "xml2enc: Discarding %" APR_SIZE_T_FMT
                                       " unconverted bytes at end of data", bytes);
                         rv = apr_brigade_partition(bb, bytes, &bstart);
@@ -591,6 +599,10 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, f->r, APLOGNO(01444)
                                    "Skipping invalid byte(s) in input stream!");
                         --insz;
+                        /* That may have been the last byte, and skipping it
+                         * isn't an error to return.
+                         */
+                        rv = APR_SUCCESS;
                         continue;
                     default:
                         /* Bail out, flush, and pass remaining data raw. */
