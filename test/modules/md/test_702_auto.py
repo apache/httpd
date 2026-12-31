@@ -304,6 +304,15 @@ class TestAutov2:
         assert env.await_completion([domain])
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md_complete(domain)
+        #
+        # curl may close its connection to the proxy without waiting for the
+        # ACME server's TLS close_notify. The CONNECT tunnel then fails to
+        # forward those last bytes, which does not affect the renewal.
+        env.httpd_error_log.ignore_recent(
+            lognos = [
+                "AH03307"   # proxy_transfer: can't pass bytes from origin
+            ]
+        )
 
     # Specify a valid http proxy for a single MDomain
     def test_md_702_008b(self, env):
@@ -324,6 +333,15 @@ class TestAutov2:
         assert env.await_completion([domain])
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md_complete(domain)
+        #
+        # curl may close its connection to the proxy without waiting for the
+        # ACME server's TLS close_notify. The CONNECT tunnel then fails to
+        # forward those last bytes, which does not affect the renewal.
+        env.httpd_error_log.ignore_recent(
+            lognos = [
+                "AH03307"   # proxy_transfer: can't pass bytes from origin
+            ]
+        )
 
     # Specify a non-working http proxy for MDomain A and a valid http proxy for MDomain B
     def test_md_702_008c(self, env):
@@ -354,7 +372,8 @@ class TestAutov2:
         #
         env.httpd_error_log.ignore_recent(
             lognos = [
-                "AH10056"   # Unsuccessful in contacting ACME server
+                "AH10056",  # Unsuccessful in contacting ACME server
+                "AH03307"   # proxy_transfer: can't pass bytes from origin, see 008a
             ],
             matches = [
                 r'.*Unsuccessful in contacting ACME server at .*'
