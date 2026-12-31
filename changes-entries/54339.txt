@@ -1,3 +1,4 @@
   *) mod_log_config: Fix long piped-log entries occasionally being
-     interleaved with another process' or thread's log entry. PR 54339.
-     [Arturo Bernal]
+     interleaved with another process' or thread's log entry. Such an
+     entry is now truncated instead, to a line of at most PIPE_BUF
+     (4096 bytes on Linux). PR 54339. [Arturo Bernal]

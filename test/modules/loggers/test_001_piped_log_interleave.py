@@ -12,14 +12,17 @@ from .env import LoggersTestEnv
 
 # PR 54339: a log line longer than PIPE_BUF (4096 bytes on Linux) written
 # to a piped CustomLog can be interleaved with another process' or
-# thread's write to the same pipe, corrupting both records. This drives
-# many concurrent requests, each carrying a long, per-request
+# thread's write to the same pipe, corrupting both records. The fix
+# truncates such a line to PIPE_BUF instead of serializing writes, so a
+# payload longer than that comes out shorter but still intact. This
+# drives many concurrent requests, each carrying a long, per-request
 # homogeneous header value, through a piped CustomLog, and asserts that
 # every captured record is structurally well-formed: "<reqid>:<payload>"
-# where payload is PAYLOAD_LEN copies of a single character chosen from
-# reqid. Interleaving mixes characters from two different requests into
-# one record, which the regex/homogeneity check below catches
-# regardless of timing.
+# where payload is some number (possibly truncated, but always
+# non-empty and homogeneous) of copies of a single character chosen
+# from reqid. Interleaving mixes characters from two different requests
+# into one record, which the regex/homogeneity check below catches
+# regardless of timing or truncation point.
 
 PAYLOAD_LEN = 20000
 N_REQUESTS = 150
@@ -59,6 +62,13 @@ class TestPipedLogInterleave:
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], doc_root="htdocs/test1")
         conf.end_vhost()
         assert conf.install_conf_fast() == 0
+        # Every request's payload is well over PIPE_BUF, so the fix's
+        # truncation kicks in on purpose; its one-per-process warning
+        # is expected here, not a real error.
+        env.httpd_error_log.add_ignored_matches([
+            r'.*a piped log entry was longer than \d+ bytes and has '
+            r'been truncated.*',
+        ])
 
     def test_loggers_001_01_piped_log_not_interleaved(self, env):
         host = f"test1.{env.http_tld}:{env.http_port}"
@@ -102,32 +112,26 @@ class TestPipedLogInterleave:
             is_last = (i == n - 1)
             m = LINE_RE.match(line)
             if not m:
+                # An unterminated final record (the capture process'
+                # write was still in flight when we read the file) can
+                # fail to match; anywhere else, it is real corruption.
+                if is_last and last_is_eof and not ends_with_newline:
+                    continue
                 bad.append((i + 1, "does not match <reqid>:<payload>", line[:60]))
                 continue
+
             reqid, payload = int(m.group(1)), m.group(2)
             expected = chr(ord('A') + (reqid % 26))
-            homogeneous = all(c == expected for c in payload)
+            homogeneous = len(payload) > 0 and all(c == expected for c in payload)
 
-            if len(payload) == PAYLOAD_LEN and homogeneous:
-                if reqid in seen:
-                    bad.append((i + 1, f"duplicate reqid {reqid}", line[:60]))
-                else:
-                    seen.add(reqid)
-                continue
-
-            # A short, but still homogeneous and correctly-tagged, final
-            # record with no trailing newline is the capture process
-            # racing the test's teardown (its write was still in flight
-            # when we read the file), not interleaving: interleaving
-            # always mixes characters from two different requests.
-            if (is_last and last_is_eof and not ends_with_newline and homogeneous
-                    and len(payload) < PAYLOAD_LEN):
-                continue
-
-            if len(payload) != PAYLOAD_LEN:
-                bad.append((i + 1, f"payload length {len(payload)} != {PAYLOAD_LEN}", line[:60]))
-            else:
+            if not homogeneous:
                 bad.append((i + 1, f"payload not homogeneous (expected '{expected}')", line[:60]))
+            elif len(payload) > PAYLOAD_LEN:
+                bad.append((i + 1, f"payload length {len(payload)} > {PAYLOAD_LEN}", line[:60]))
+            elif reqid in seen:
+                bad.append((i + 1, f"duplicate reqid {reqid}", line[:60]))
+            else:
+                seen.add(reqid)
 
         assert len(lines) == N_REQUESTS, f"expected {N_REQUESTS} records, got {len(lines)}"
         assert not bad, f"interleaved/corrupted log records: {bad[:10]}"
