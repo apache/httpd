@@ -540,14 +540,18 @@ $(httpdunit_OBJECTS): override LTCFLAGS += $(UNITTEST_CFLAGS)
 # each dependency's real .libs/*.a path) so libtool passes it through as an
 # opaque linker flag instead of reordering it; this keeps the MPM archive's
 # use of ap_queue_*() (defined in server/libmain.la's mpm_fdqueue.o, but
-# scanned by the linker before the MPM archive that needs it) in one group.
+# scanned by the linker before the MPM archive that needs it) in one group.  Trunk
+# needs no group since r1833083 moved ap_set_etag*() from mod_http to the core,
+# removing the cyclic dependency between mod_http and libmain.la.
+# The .la files are listed after the group as well, so that libtool adds the
+# libraries which any statically linked modules depend on, e.g. -lssl.
 comma := ,
 pdep_group_libs := $(foreach l,$(PROGRAM_DEPENDENCIES),$(dir $(l)).libs/$(patsubst %.la,%.a,$(notdir $(l))))
 pdep_group := -Wl,--start-group$(comma)$(subst $() $(),$(comma),$(pdep_group_libs))$(comma)--end-group
 
 test/httpdunit: $(httpdunit_OBJECTS) $(PROGRAM_DEPENDENCIES) $(PROGRAM_OBJECTS) buildmark.o
 	$(LINK) $(httpdunit_OBJECTS) $(PROGRAM_OBJECTS) $(UNITTEST_LIBS) \
-		buildmark.o $(HTTPD_LDFLAGS) $(pdep_group) \
+		buildmark.o $(HTTPD_LDFLAGS) $(pdep_group) $(PROGRAM_DEPENDENCIES) \
 		$(PCRE_LIBS) $(EXTRA_LIBS) $(AP_LIBS) $(LIBS)
 
 check-unittests: test/httpdunit

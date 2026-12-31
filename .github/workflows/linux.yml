@@ -419,7 +419,7 @@ jobs:
                     libnghttp2-dev libjansson-dev libpcre2-dev
                     ${{ ! ( env.SKIP_TESTING || env.NO_TEST_FRAMEWORK ) && 'cpanminus perl-doc' || '' }}
                     ${{ ! env.SKIP_TESTING && 'gdb' || '' }}
-                    libsasl2-dev ${{ matrix.pkgs }}
+                    libsasl2-dev ${{ matrix.pkgs }} check
     - uses: actions/checkout@v6
     - uses: actions/checkout@v6
       with:
