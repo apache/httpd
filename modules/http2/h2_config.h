@@ -26,6 +26,7 @@
 typedef enum {
     H2_CONF_MAX_STREAMS,
     H2_CONF_WIN_SIZE,
+    H2_CONF_WIN_SIZE_MAX,
     H2_CONF_MIN_WORKERS,
     H2_CONF_MAX_WORKERS,
     H2_CONF_MAX_WORKER_IDLE_LIMIT,
@@ -97,6 +98,13 @@ apr_table_t *h2_config_early_headers(request_rec *r);
 void h2_get_workers_config(server_rec *s, int *pminw, int *pmaxw,
                            apr_time_t *pidle_limit);
 void h2_config_init(apr_pool_t *pool);
+
+/**
+ * Validate directives whose legal values depend on another directive's
+ * final, merged value, for every server starting at <base_server>.
+ * Returns NULL if all checks pass, otherwise an error message from <p>.
+ */
+const char *h2_config_check(apr_pool_t *p, server_rec *base_server);
 
 const struct h2_priority *h2_cconfig_get_priority(conn_rec *c, const char *content_type);
        

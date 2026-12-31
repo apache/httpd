@@ -29,6 +29,8 @@
 
 #include <apr_strings.h>
 
+#include <nghttp2/nghttp2.h>
+
 #include "h2.h"
 #include "h2_conn_ctx.h"
 #include "h2_c1.h"
@@ -55,6 +57,7 @@ typedef struct h2_config {
     const char *name;
     int h2_max_streams;              /* max concurrent # streams (http2) */
     int h2_window_size;              /* stream window size (http2) */
+    int h2_window_size_max;          /* upper bound for adaptive stream window, 0 == derive from h2_window_size */
     int min_workers;                 /* min # of worker threads/child */
     int max_workers;                 /* max # of worker threads/child */
     apr_interval_time_t idle_limit;  /* max duration for idle workers */
@@ -98,6 +101,7 @@ static h2_config defconf = {
     "default",
     100,                    /* max_streams */
     H2_INITIAL_WINDOW_SIZE, /* window_size */
+    0,                      /* window_size_max, 0 == derive from window_size */
     -1,                     /* min workers */
     -1,                     /* max workers */
     apr_time_from_sec(10 * 60), /* workers idle limit */
@@ -148,6 +152,7 @@ void *h2_config_create_svr(apr_pool_t *pool, server_rec *s)
     conf->name                 = name;
     conf->h2_max_streams       = DEF_VAL;
     conf->h2_window_size       = DEF_VAL;
+    conf->h2_window_size_max   = DEF_VAL;
     conf->min_workers          = DEF_VAL;
     conf->max_workers          = DEF_VAL;
     conf->idle_limit           = DEF_VAL;
@@ -186,6 +191,7 @@ static void *h2_config_merge(apr_pool_t *pool, void *basev, void *addv)
 
     n->h2_max_streams       = H2_CONFIG_GET(add, base, h2_max_streams);
     n->h2_window_size       = H2_CONFIG_GET(add, base, h2_window_size);
+    n->h2_window_size_max   = H2_CONFIG_GET(add, base, h2_window_size_max);
     n->min_workers          = H2_CONFIG_GET(add, base, min_workers);
     n->max_workers          = H2_CONFIG_GET(add, base, max_workers);
     n->idle_limit           = H2_CONFIG_GET(add, base, idle_limit);
@@ -281,6 +287,8 @@ static apr_int64_t h2_srv_config_geti64(const h2_config *conf, h2_config_var_t v
             return H2_CONFIG_GET(conf, &defconf, h2_max_streams);
         case H2_CONF_WIN_SIZE:
             return H2_CONFIG_GET(conf, &defconf, h2_window_size);
+        case H2_CONF_WIN_SIZE_MAX:
+            return H2_CONFIG_GET(conf, &defconf, h2_window_size_max);
         case H2_CONF_MIN_WORKERS:
             return H2_CONFIG_GET(conf, &defconf, min_workers);
         case H2_CONF_MAX_WORKERS:
@@ -339,6 +347,9 @@ static void h2_srv_config_seti(h2_config *conf, h2_config_var_t var, int val)
             break;
         case H2_CONF_WIN_SIZE:
             H2_CONFIG_SET(conf, h2_window_size, val);
+            break;
+        case H2_CONF_WIN_SIZE_MAX:
+            H2_CONFIG_SET(conf, h2_window_size_max, val);
             break;
         case H2_CONF_MIN_WORKERS:
             H2_CONFIG_SET(conf, min_workers, val);
@@ -606,6 +617,18 @@ static const char *h2_conf_set_window_size(cmd_parms *cmd,
         return "value must be >= 1024";
     }
     CONFIG_CMD_SET(cmd, dirconf, H2_CONF_WIN_SIZE, val);
+    return NULL;
+}
+
+static const char *h2_conf_set_window_size_max(cmd_parms *cmd,
+                                               void *dirconf, const char *value)
+{
+    int val = (int)apr_atoi64(value);
+    if (val < 1024 || val > NGHTTP2_MAX_WINDOW_SIZE) {
+        return apr_psprintf(cmd->pool, "value must be between 1024 and %d",
+                             NGHTTP2_MAX_WINDOW_SIZE);
+    }
+    CONFIG_CMD_SET(cmd, dirconf, H2_CONF_WIN_SIZE_MAX, val);
     return NULL;
 }
 
@@ -1062,6 +1085,23 @@ void h2_get_workers_config(server_rec *s, int *pminw, int *pmaxw,
     *pidle_limit = h2_config_sgeti64(s, H2_CONF_MAX_WORKER_IDLE_LIMIT);
 }
 
+const char *h2_config_check(apr_pool_t *p, server_rec *base_server)
+{
+    server_rec *s;
+
+    for (s = base_server; s; s = s->next) {
+        int win_min = h2_config_sgeti(s, H2_CONF_WIN_SIZE);
+        int win_max = h2_config_sgeti(s, H2_CONF_WIN_SIZE_MAX);
+
+        if (win_max > 0 && win_max < win_min) {
+            return apr_psprintf(p, "H2MaxWindowSize (%d) on %s is smaller "
+                                 "than the configured H2WindowSize (%d)",
+                                 win_max, s->server_hostname, win_min);
+        }
+    }
+    return NULL;
+}
+
 #define AP_END_CMD     AP_INIT_TAKE1(NULL, NULL, NULL, RSRC_CONF, NULL)
 
 const command_rec h2_cmds[] = {
@@ -1069,6 +1109,9 @@ const command_rec h2_cmds[] = {
                   RSRC_CONF, "maximum number of open streams per session"),
     AP_INIT_TAKE1("H2WindowSize", h2_conf_set_window_size, NULL,
                   RSRC_CONF, "window size on client DATA"),
+    AP_INIT_TAKE1("H2MaxWindowSize", h2_conf_set_window_size_max, NULL,
+                  RSRC_CONF, "upper bound for the adaptive stream window, "
+                  "defaults to 32x H2WindowSize"),
     AP_INIT_TAKE1("H2MinWorkers", h2_conf_set_min_workers, NULL,
                   RSRC_CONF, "minimum number of worker threads per child"),
     AP_INIT_TAKE1("H2MaxWorkers", h2_conf_set_max_workers, NULL,

@@ -102,10 +102,11 @@ Protocols h2 h2c http/1.1
             Another thing to watch out for is is memory consumption. Since HTTP/2
             keeps more state on the server to manage all the open request, priorities
             for and dependencies between them, it will always need more memory
-            than HTTP/1.1 processing. There are three directives which steer the
+            than HTTP/1.1 processing. There are four directives which steer the
             memory footprint of a HTTP/2 connection:
             <directive module="mod_http2">H2MaxSessionStreams</directive>,
-            <directive module="mod_http2">H2WindowSize</directive> and
+            <directive module="mod_http2">H2WindowSize</directive>,
+            <directive module="mod_http2">H2MaxWindowSize</directive> and
             <directive module="mod_http2">H2StreamMaxMemSize</directive>.
         </p>
         <p>
@@ -121,7 +122,9 @@ Protocols h2 h2c http/1.1
             the client is allowed to send as body of a request, before it waits
             for the server to encourage more. Or, the other way around, it is the
             amount of request body data the server needs to be able to buffer. This
-            is per request.
+            is per request. mod_http2 adapts this window upward while a request
+            keeps it full; <directive module="mod_http2">H2MaxWindowSize</directive>
+            bounds how far, independently of the configured floor.
         </p>
         <p>
             And last, but not least, <directive module="mod_http2">H2StreamMaxMemSize</directive>
@@ -599,7 +602,44 @@ H2WindowSize 128000
             </example>
         </usage>
     </directivesynopsis>
-    
+
+    <directivesynopsis>
+        <name>H2MaxWindowSize</name>
+        <description>Upper bound for the adaptive Stream Window.</description>
+        <syntax>H2MaxWindowSize <var>bytes</var></syntax>
+        <default>H2MaxWindowSize 32 * H2WindowSize</default>
+        <contextlist>
+            <context>server config</context>
+            <context>virtual host</context>
+        </contextlist>
+        <usage>
+            <p>
+                mod_http2 grows a stream's window above <directive
+                module="mod_http2">H2WindowSize</directive> while a client
+                keeps it full, to reduce round trips on fast connections.
+                This directive bounds how far it may grow. Left unset, the
+                bound is 32 times <directive module="mod_http2"
+                >H2WindowSize</directive>, which is also the previous,
+                fixed behavior.
+            </p>
+            <p>
+                With a large <directive module="mod_http2">H2WindowSize</directive>,
+                the default 32x bound can let a single stream's buffered
+                request body grow quite large; set this directive to cap
+                worst-case per-stream (and, with many concurrent streams,
+                aggregate) memory independently of the floor. The value
+                must be at least as large as <directive module="mod_http2"
+                >H2WindowSize</directive>; the server fails to start otherwise.
+            </p>
+            <example><title>Example</title>
+                <highlight language="config">
+H2WindowSize 16777216
+H2MaxWindowSize 33554432
+                </highlight>
+            </example>
+        </usage>
+    </directivesynopsis>
+
     <directivesynopsis>
         <name>H2MinWorkers</name>
         <description>Minimal number of worker threads to use per child process.</description>

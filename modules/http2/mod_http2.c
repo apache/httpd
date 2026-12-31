@@ -92,8 +92,16 @@ static int h2_post_config(apr_pool_t *p, apr_pool_t *plog,
     const char *mod_h2_init_key = "mod_http2_init_counter";
     nghttp2_info *ngh2;
     apr_status_t status;
-    
+    const char *err;
+
     (void)plog;(void)ptemp;
+
+    err = h2_config_check(p, s);
+    if (err) {
+        ap_log_error(APLOG_MARK, APLOG_STARTUP, 0, s, APLOGNO() "%s", err);
+        return !OK;
+    }
+
 #ifdef H2_NG2_CHANGE_PRIO
     myfeats.change_prio = 1;
 #endif
