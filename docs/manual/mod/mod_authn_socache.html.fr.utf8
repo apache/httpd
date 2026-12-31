@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_authn_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_socache.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_authn_socache.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>G&egrave;re un cache des donn&eacute;es d'authentification pour diminuer
@@ -116,8 +117,54 @@ AuthnCacheSOCache dbm
     <code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code> doit &ecirc;tre activ&eacute;e dans leurs modules. La
     fonction de l'API <var>ap_authn_cache_store</var> permet de mettre en cache
     les donn&eacute;es d'authentification qu'un fournisseur vient de rechercher ou de
-    g&eacute;n&eacute;rer. Vous trouverez des exemples d'utilisation &agrave; <a href="http://svn.eu.apache.org/viewvc?view=revision&amp;revision=957072">r957072</a>, o&ugrave; trois fournisseurs authn sont activ&eacute;s pour la mise
-    en cache.</p>
+    g&eacute;n&eacute;rer. La d&eacute;claration est dans <code>mod_auth.h</code>&nbsp;:</p>
+
+    <pre class="prettyprint lang-c">void ap_authn_cache_store(request_rec *r, const char *module,
+                          const char *user, const char *realm,
+                          const char *data);</pre>
+
+
+    <p>Ici, <var>module</var> est le nom par lequel le fournisseur est list&eacute;
+    par la directive <code class="directive"><a href="#authncacheprovidefor">AuthnCacheProvideFor</a></code>,
+    <var>realm</var> est &eacute;gal &agrave; <code>NULL</code> pour l&rsquo;authentification de
+    base et <var>data</var> est le hachage du mot de passe ou le hachage du
+    condens&eacute; d&rsquo;authentification trouv&eacute; pour <var>user</var>.</p>
+
+    <p>Un fournisseur trouve la fonction une fois la configuration charg&eacute;e (car
+    <code class="module"><a href="../mod/mod_authn_socache.html">mod_authn_socache</a></code> peut ne pas &ecirc;tre pr&eacute;sent), et y fait
+    appel d&egrave;s qu&rsquo;il a trouv&eacute; les donn&eacute;es d&rsquo;authentification d&rsquo;un utilisateur&nbsp;:</p>
+
+    <pre class="prettyprint lang-c">static APR_OPTIONAL_FN_TYPE(ap_authn_cache_store) *authn_cache_store = NULL;
+
+static void opt_retr(void)
+{
+    authn_cache_store = APR_RETRIEVE_OPTIONAL_FN(ap_authn_cache_store);
+}
+
+static authn_status check_password(request_rec *r, const char *user,
+                                   const char *password)
+{
+    const char *hash;
+
+    /* ... recherche du hachage du mot de passe de l&rsquo;utilisateur ... */
+
+    if (authn_cache_store != NULL) {
+        authn_cache_store(r, "example", user, NULL, hash);
+    }
+
+    /* ... validation du mot de passe par rapport au hachage ... */
+}
+
+static void register_hooks(apr_pool_t *p)
+{
+    /* ... */
+    ap_hook_optional_fn_retrieve(opt_retr, NULL, NULL, APR_HOOK_MIDDLE);
+}</pre>
+
+
+    <p>Les fournisseurs de <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>,
+    <code class="module"><a href="../mod/mod_authn_dbm.html">mod_authn_dbm</a></code> et <code class="module"><a href="../mod/mod_authn_dbd.html">mod_authn_dbd</a></code>, sont
+    activ&eacute;s pour la mise en cache de cette mani&egrave;re.</p>
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
 <div class="directive-section"><h2 id="authncachecontext">Directive <span id="AuthnCacheContext">AuthnCacheContext</span> <a title="Lien permanent" href="#authncachecontext" class="permalink">&para;</a></h2>
@@ -130,23 +177,46 @@ cache</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Base</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_authn_socache</td></tr>
 </table>
-    <p>Cette directive permet de sp&eacute;cifier une cha&icirc;ne &agrave; utiliser avec le
-    nom d'utilisateur fourni (et le domaine d'authentification - realm -
-    dans le cas d'une authentification &agrave; base de condens&eacute;s) lors de la
-    construction d'une cl&eacute; de cache. Ceci permet de lever l'ambigu&iuml;t&eacute;
-    entre plusieurs noms d'utilisateurs identiques servant diff&eacute;rentes
-    zones d'authentification sur le serveur.</p>
-    <p>Il y a deux valeurs sp&eacute;ciales pour le param&egrave;tre : <code>directory</code>,
-    qui utilise le contexte de r&eacute;pertoire de la requ&ecirc;te comme cha&icirc;ne, et
-    <code>server</code>, qui utilise le nom du serveur virtuel.</p> <p>La valeur
-    par d&eacute;faut est <code>directory</code>, qui est aussi la d&eacute;finition la plus
-    courante. Ceci est cependant loin d'&ecirc;tre optimal, car par exemple,
-    <var>$app-base</var>, <var>$app-base/images</var>,
-    <var>$app-base/scripts</var> et <var>$app-base/media</var>
-    poss&egrave;deront chacun leur propre cl&eacute; de cache. Il est pr&eacute;f&eacute;rable
-    d'utiliser le fournisseur de mot de passe : par exemple un fichier
-    <var>htpasswd</var> ou une table de base de donn&eacute;es.</p>
-    <p>Les contextes peuvent &ecirc;tre partag&eacute;s entre diff&eacute;rentes zones du
+    <p>Cette directive permet de sp&eacute;cifier une cha&icirc;ne &agrave; utiliser avec le nom du
+    fournisseur qui a produit l&rsquo;entr&eacute;e, le type d&rsquo;authentification <code class="directive"><a href="../mod/mod_authn_core.html#authtype">AuthType</a></code>, le nom d&rsquo;utilisateur sp&eacute;cifi&eacute;
+    et le domaine d'authentification (realm) (pour l&rsquo;authentification de base,
+    l&rsquo;espace de protection sp&eacute;cifi&eacute; par la directive <code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code>) lors de la construction d'une
+    cl&eacute; de cache. Ceci permet de lever l'ambigu&iuml;t&eacute; entre plusieurs noms
+    d'utilisateurs identiques servant diff&eacute;rentes zones d'authentification sur
+    le serveur.</p>
+    <p>Il y a deux valeurs sp&eacute;ciales pour le param&egrave;tre :
+    <code>directory</code>, qui utilise le serveur (nom d&rsquo;h&ocirc;te et port) et le
+    r&eacute;pertoire de l&rsquo;URI de la requ&ecirc;te, et <code>server</code>, qui utilise les
+    nom et port du serveur virtuel.</p>
+    <p>La valeur par d&eacute;faut est <code>directory</code>. Le comportement par
+    d&eacute;faut distingue les r&eacute;sultats des fournisseurs dorsaux uniquement lorsque
+    le chemin d'URL (de type r&eacute;pertoire), le fournisseur ou le <code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code> diff&egrave;rent. Une configuration
+    qui fait varier la source des identifiants au sein d'un m&ecirc;me r&eacute;pertoire et
+    d'un m&ecirc;me <code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code> &mdash; par
+    exemple, des sections <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code> comportant des param&egrave;tres <code class="directive"><a href="../mod/mod_authn_file.html#authuserfile">AuthUserFile</a></code> diff&eacute;rents &mdash; doit attribuer
+    &agrave; chaque source son propre <code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code> ou son propre
+    <code class="directive">AuthnCacheContext</code> personnalis&eacute;&nbsp;; sinon les sources
+    vont partager les entr&eacute;es de cache et un mot de passe valable pour une
+    source sera accept&eacute; pour les autres.</p>
+    <p>Avec le contexte <code>directory</code>, <var>$app-base</var>,
+    <var>$app-base/images</var>, <var>$app-base/scripts</var> et
+    <var>$app-base/media</var> ont chacun leurs propres entr&eacute;es de cache.
+    Lorsqu'une arborescence de r&eacute;pertoires enti&egrave;re constitue une zone
+    d'authentification unique reposant sur une source d'identifiants donn&eacute;e,
+    d&eacute;finissez plut&ocirc;t la directive <code class="directive">AuthnCacheContext</code> avec
+    le fournisseur de mots de passe &mdash; par exemple, un fichier
+    <var>htpasswd</var> ou une table de base de donn&eacute;es &mdash; et utilisez ce m&ecirc;me
+    contexte pour l'ensemble de la zone.</p>
+    <p>Un contexte personnalis&eacute; partag&eacute; n&rsquo;est s&ucirc;r que si chaque requ&ecirc;te de son
+    domaine est v&eacute;rifi&eacute;e avec la m&ecirc;me source de donn&eacute;es d&rsquo;authentification. Si
+    diff&eacute;rentes sources de donn&eacute;es d&rsquo;authentification sont utilis&eacute;es dans le
+    domaine d&rsquo;un contexte personnalis&eacute; (diff&eacute;rents fichiers de mots de passe ou
+    tables de bases de donn&eacute;es, ou des requ&ecirc;tes pour diff&eacute;rentes ressources), les
+    entr&eacute;es sont partag&eacute;es entre elles, et un mot de passe valable pour une
+    source sera accept&eacute; pour les autres. Attribuez &agrave; chaque source de donn&eacute;es
+    d&rsquo;authentification distincte son propre contexte.</p>
+
+       <p>Les contextes peuvent &ecirc;tre partag&eacute;s entre diff&eacute;rentes zones du
     serveur, o&ugrave; les donn&eacute;es d'authentification sont partag&eacute;es. Ceci est
     cependant susceptible de cr&eacute;er des trous de s&eacute;curit&eacute; de type
     cross-site ou cross-application, et cette directive n'est donc pas
@@ -253,6 +323,7 @@ utiliser</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_authn_socache.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_socache.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_authn_socache.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>

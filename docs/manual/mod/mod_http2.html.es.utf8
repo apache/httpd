@@ -1,0 +1,1198 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_http2 - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_http2</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_http2.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_http2.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_http2.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte para la capa de transporte HTTP/2</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>http2_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_http2.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.17 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+        <p>Este m&oacute;dulo proporciona soporte para HTTP/2 (<a href="https://www.rfc-editor.org/rfc/rfc7540">RFC 7540</a>)
+        en el servidor HTTP Apache.</p>
+
+        <p>Este m&oacute;dulo se basa en <a href="http://nghttp2.org/">libnghttp2</a>
+        para proporcionar el motor principal de http/2.</p>
+
+        <p>Debe habilitar HTTP/2 mediante <code class="directive"><a href="../mod/core.html#protocols">Protocols</a></code>
+        para poder usar la funcionalidad descrita en este documento. El
+        protocolo HTTP/2 <a href="https://http2.github.io/faq/#does-http2-require-encryption">no requiere</a> el uso de cifrado, por lo que hay dos esquemas disponibles:
+        <code>h2</code> (HTTP/2 sobre TLS) y <code>h2c</code> (HTTP/2 sobre TCP).</p>
+
+        <p>Dos esquemas de configuraci&oacute;n &uacute;tiles son:</p>
+
+        <div class="note"><h3>HTTP/2 en un contexto VirtualHost (solo TLS)</h3>
+        <pre class="prettyprint lang-config">Protocols h2 http/1.1</pre>
+
+        <p>Permite la negociaci&oacute;n de HTTP/2 (h2) mediante ALPN sobre TLS en un
+        <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> seguro.
+        La comprobaci&oacute;n del pre&aacute;mbulo de HTTP/2 (modo Direct, v&eacute;ase <code class="directive"><a href="#h2direct">H2Direct</a></code>) est&aacute; desactivada por defecto para <code>h2</code>.</p>
+        </div>
+
+        <div class="note"><h3>HTTP/2 en un contexto de servidor (TLS y texto en claro)</h3>
+        <pre class="prettyprint lang-config">Protocols h2 h2c http/1.1</pre>
+
+        <p>Permite la negociaci&oacute;n de HTTP/2 (h2) mediante ALPN sobre TLS para
+        <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> seguros. Permite
+        la negociaci&oacute;n de HTTP/2 en texto claro (h2c) mediante actualizaci&oacute;n (upgrade) desde
+        una conexi&oacute;n HTTP/1.1 inicial, o mediante la comprobaci&oacute;n del pre&aacute;mbulo de HTTP/2
+        (modo Direct, v&eacute;ase <code class="directive"><a href="#h2direct">H2Direct</a></code>).</p>
+        </div>
+
+        <p>Consulte las <a href="https://http2.github.io/faq">preguntas frecuentes (FAQ)
+        oficiales de HTTP/2</a> si tiene alguna duda sobre el protocolo.</p>
+
+    </div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#how-it-works">C&oacute;mo funciona</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#h2copyfiles">H2CopyFiles</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2direct">H2Direct</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2earlyhint">H2EarlyHint</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2earlyhints">H2EarlyHints</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxdataframelen">H2MaxDataFrameLen</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxheaderblocklen">H2MaxHeaderBlockLen</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxsessionstreams">H2MaxSessionStreams</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxstreamerrors">H2MaxStreamErrors</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxworkeridleseconds">H2MaxWorkerIdleSeconds</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2maxworkers">H2MaxWorkers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2minworkers">H2MinWorkers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2moderntlsonly">H2ModernTLSOnly</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2outputbuffering">H2OutputBuffering</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2padding">H2Padding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2proxyrequests">H2ProxyRequests</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2push">H2Push</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2pushdiarysize">H2PushDiarySize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2pushpriority">H2PushPriority</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2pushresource">H2PushResource</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2serializeheaders">H2SerializeHeaders</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2streammaxmemsize">H2StreamMaxMemSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2streamtimeout">H2StreamTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2tlscooldownsecs">H2TLSCoolDownSecs</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2tlswarmupsize">H2TLSWarmUpSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2upgrade">H2Upgrade</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2websockets">H2WebSockets</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#h2windowsize">H2WindowSize</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_http2">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_http2">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="how-it-works">C&oacute;mo funciona <a title="Enlace permanente" href="#how-it-works" class="permalink">&para;</a></h2>
+
+    <h3 id="dimensioning">Dimensionamiento de HTTP/2</h3>
+        <p>
+            Activar HTTP/2 en su servidor Apache repercute en el consumo de recursos,
+            y si tiene un sitio con mucho tr&aacute;fico, puede que necesite considerar
+            cuidadosamente las implicaciones.
+        </p>
+        <p>
+            Lo primero que se nota despu&eacute;s de activar HTTP/2 es que los procesos de
+            su servidor arrancar&aacute;n hilos adicionales. La raz&oacute;n es que HTTP/2 entrega
+            todas las peticiones que recibe a sus propios hilos <em>Worker</em>
+            para su procesamiento, recoge los resultados y los env&iacute;a como flujo
+            al cliente.
+        </p>
+        <p>
+            En la implementaci&oacute;n actual, estos workers usan un grupo de hilos
+            (thread pool) independiente del de los workers del MPM que quiz&aacute;s ya
+            conozca. As&iacute; son las cosas por ahora, y no est&aacute; pensado que sea as&iacute;
+            para siempre. (Aunque podr&iacute;a serlo para siempre en la l&iacute;nea de
+            versiones 2.4.x). Por ello, los workers de HTTP/2, o H2Workers para
+            abreviar, no aparecer&aacute;n en <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>. Tampoco se
+            cuentan en directivas como <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>. Sin embargo
+            toman <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code>
+            como valor por defecto si no ha configurado otra cosa mediante
+            <code class="directive"><a href="#h2minworkers">H2MinWorkers</a></code> y
+            <code class="directive"><a href="#h2maxworkers">H2MaxWorkers</a></code>.
+        </p>
+        <p>
+            Otra cosa a vigilar es el consumo de memoria. Puesto que HTTP/2
+            mantiene m&aacute;s estado en el servidor para gestionar todas las peticiones
+            abiertas, sus prioridades y las dependencias entre ellas, siempre
+            necesitar&aacute; m&aacute;s memoria que el procesamiento de HTTP/1.1. Hay tres
+            directivas que controlan la huella de memoria de una conexi&oacute;n HTTP/2:
+            <code class="directive"><a href="#h2maxsessionstreams">H2MaxSessionStreams</a></code>,
+            <code class="directive"><a href="#h2windowsize">H2WindowSize</a></code> y
+            <code class="directive"><a href="#h2streammaxmemsize">H2StreamMaxMemSize</a></code>.
+        </p>
+        <p>
+            <code class="directive"><a href="#h2maxsessionstreams">H2MaxSessionStreams</a></code> limita el
+            n&uacute;mero de peticiones paralelas que un cliente puede hacer en una conexi&oacute;n
+            HTTP/2. Cu&aacute;ntas deba permitir depende de su sitio. El valor por defecto
+            es 100, que es m&aacute;s que suficiente, y a menos que tenga problemas de
+            memoria, yo lo mantendr&iacute;a as&iacute;. La mayor&iacute;a de las peticiones que env&iacute;an
+            los navegadores son GET sin cuerpo, por lo que solo consumen un poco
+            de memoria hasta que empieza el procesamiento real.
+        </p>
+        <p>
+            <code class="directive"><a href="#h2windowsize">H2WindowSize</a></code> controla cu&aacute;nto
+            se le permite enviar al cliente como cuerpo de una petici&oacute;n antes de que
+            tenga que esperar a que el servidor le anime a enviar m&aacute;s. O, visto al
+            rev&eacute;s, es la cantidad de datos del cuerpo de la petici&oacute;n que el servidor
+            necesita poder almacenar en b&uacute;fer. Esto es por petici&oacute;n.
+        </p>
+        <p>
+            Y por &uacute;ltimo, pero no menos importante, <code class="directive"><a href="#h2streammaxmemsize">H2StreamMaxMemSize</a></code>
+            controla cu&aacute;ntos datos de respuesta se almacenan en b&uacute;fer. La petici&oacute;n
+            reside en un hilo H2Worker y va produciendo datos, mientras la conexi&oacute;n
+            HTTP/2 intenta enviarlos al cliente. Si el cliente no lee lo bastante
+            r&aacute;pido, la conexi&oacute;n almacenar&aacute; en b&uacute;fer esa cantidad de datos y despu&eacute;s
+            suspender&aacute; el H2Worker.
+        </p>
+    
+
+    <h3 id="misdirected">Varios hosts y peticiones mal dirigidas</h3>
+        <p>
+            Muchos sitios usan el mismo certificado TLS para varios hosts virtuales. El
+            certificado tiene un nombre comod&iacute;n, como '*.example.org', o bien incluye
+            varios nombres alternativos. Los navegadores que usan HTTP/2 reconocer&aacute;n
+            esto y reutilizar&aacute;n una conexi&oacute;n ya abierta para esos hosts.
+        </p>
+        <p>
+            Aunque esto es estupendo para el rendimiento, tiene un precio: esos vhosts
+            necesitan m&aacute;s cuidado en su configuraci&oacute;n. El problema es que tendr&aacute;
+            varias peticiones para varios hosts en la misma conexi&oacute;n TLS. Y eso
+            hace imposible la renegociaci&oacute;n; de hecho, el est&aacute;ndar HTTP/2 la proh&iacute;be.
+        </p>
+        <p>
+            Por tanto, si tiene varios hosts virtuales que usan el mismo certificado
+            y quiere usar HTTP/2 con ellos, debe asegurarse de que todos los vhosts
+            tengan exactamente la misma configuraci&oacute;n SSL. Necesita el mismo protocolo,
+            los mismos cifrados y los mismos ajustes de verificaci&oacute;n de cliente.
+        </p>
+        <p>
+            Si mezcla las configuraciones, Apache httpd lo detectar&aacute; y devolver&aacute;
+            al cliente un c&oacute;digo de respuesta especial, 421 Misdirected Request.
+        </p>
+    
+
+    <h3 id="envvars">Variables de entorno</h3>
+        <p>
+            Este m&oacute;dulo puede configurarse para proporcionar informaci&oacute;n relacionada
+            con HTTP/2 como variables de entorno adicionales en el espacio de nombres
+            de SSI y CGI, as&iacute; como en configuraciones de log personalizadas
+            (v&eacute;ase <code>%{VAR_NAME}e</code>).
+        </p>
+
+        <table class="bordered">
+            
+            <tr>
+                <th><a name="table3">Nombre de la variable:</a></th>
+                <th>Tipo de valor:</th>
+                <th>Descripci&oacute;n:</th>
+            </tr>
+            <tr><td><code>HTTP2</code></td><td>flag</td><td>Se est&aacute; usando HTTP/2.</td></tr>
+            <tr><td><code>H2PUSH</code></td><td>flag</td><td>El Server Push de HTTP/2 est&aacute; activado para esta conexi&oacute;n y adem&aacute;s es compatible con el cliente.</td></tr>
+            <tr><td><code>H2_PUSH</code></td><td>flag</td><td>nombre alternativo de <code>H2PUSH</code></td></tr>
+            <tr><td><code>H2_PUSHED</code></td><td>string</td><td>vac&iacute;o, o <code>PUSHED</code> si la petici&oacute;n est&aacute; siendo enviada mediante PUSH por el servidor.</td></tr>
+            <tr><td><code>H2_PUSHED_ON</code></td><td>number</td><td>n&uacute;mero de flujo (stream) de HTTP/2 que origin&oacute; el PUSH de esta petici&oacute;n.</td></tr>
+            <tr><td><code>H2_STREAM_ID</code></td><td>number</td><td>n&uacute;mero de flujo (stream) de HTTP/2 de esta petici&oacute;n.</td></tr>
+            <tr><td><code>H2_STREAM_TAG</code></td><td>string</td><td>identificador de flujo &uacute;nico del proceso para HTTP/2, formado por el id de conexi&oacute;n y el id de flujo separados por <code>-</code>.</td></tr>
+        </table>
+    
+
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2copyfiles">Directiva <span id="H2CopyFiles">H2CopyFiles</span> <a title="Enlace permanente" href="#h2copyfiles" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina la gesti&oacute;n de archivos en las respuestas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2CopyFiles on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2CopyFiles off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.24 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva influye en c&oacute;mo se gestiona el contenido de archivo
+                en las respuestas. Cuando est&aacute; en <code>off</code>, que es el valor
+                por defecto, los descriptores de archivo se pasan desde el
+                procesamiento de la petici&oacute;n hasta la conexi&oacute;n principal, usando la
+                gesti&oacute;n &laquo;setaside&raquo; habitual de Apache para controlar el tiempo de
+                vida del archivo.
+            </p>
+            <p>
+                Cuando est&aacute; en <code>on</code>, el contenido del archivo se copia
+                mientras la petici&oacute;n todav&iacute;a se est&aacute; procesando y los datos en
+                b&uacute;fer se pasan a la conexi&oacute;n principal. Esto es mejor si un m&oacute;dulo
+                de terceros est&aacute; inyectando en la respuesta archivos con tiempos
+                de vida diferentes.
+            </p>
+            <p>
+                Un ejemplo de este tipo de m&oacute;dulo es <code>mod_wsgi</code>, que
+                puede colocar en la respuesta descriptores de archivo de Python.
+                Esos archivos se cierran cuando Python considera que el procesamiento
+                ha terminado, lo cual puede suceder mucho antes de que
+                <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code> haya acabado con ellos.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2direct">Directiva <span id="H2Direct">H2Direct</span> <a title="Enlace permanente" href="#h2direct" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Interruptor del protocolo H2 Direct</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2Direct on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2Direct on para h2c, off para h2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva activa o desactiva el uso del modo Direct de HTTP/2. Esto
+                debe usarse dentro de una secci&oacute;n
+                <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
+                para activar la comunicaci&oacute;n directa de HTTP/2 en ese host virtual.
+            </p>
+            <p>
+                La comunicaci&oacute;n directa significa que, si los primeros bytes que el
+                servidor recibe en una conexi&oacute;n coinciden con el pre&aacute;mbulo de HTTP/2,
+                se cambia inmediatamente al protocolo HTTP/2 sin m&aacute;s negociaci&oacute;n.
+                Este modo est&aacute; definido en RFC 7540 para el caso en texto claro (h2c). Su
+                uso en conexiones TLS no est&aacute; exigido por el est&aacute;ndar.
+            </p>
+            <p>
+                Cuando un servidor/vhost no tiene h2 ni h2c activados mediante
+                <code class="directive"><a href="../mod/core.html#protocols">Protocols</a></code>,
+                la conexi&oacute;n nunca se inspecciona en busca de un pre&aacute;mbulo de HTTP/2.
+                <code class="directive">H2Direct</code>
+                no tiene ning&uacute;n efecto en ese caso. Esto es importante para conexiones
+                que usan protocolos en los que una lectura inicial podr&iacute;a bloquearse
+                indefinidamente, como NNTP.
+            </p>
+            <p>
+                Para los clientes que tienen conocimiento fuera de banda de que un
+                servidor admite h2c, el HTTP/2 directo evita que el cliente tenga que
+                realizar una actualizaci&oacute;n (upgrade) de HTTP/1.1, lo que se traduce en
+                un mejor rendimiento y evita las restricciones de Upgrade sobre los
+                cuerpos de las peticiones.
+            </p>
+            <p>
+                Esto hace que el h2c directo tambi&eacute;n resulte atractivo para la
+                comunicaci&oacute;n entre servidores, cuando la conexi&oacute;n es de confianza o
+                est&aacute; protegida por otros medios.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2Direct on</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2earlyhint">Directiva <span id="H2EarlyHint">H2EarlyHint</span> <a title="Enlace permanente" href="#h2earlyhint" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade una cabecera de respuesta que se recoger&aacute; en el 103 Early Hints</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2EarlyHint <var>name</var> <var>value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                <code class="directive">H2EarlyHint</code> permite a&ntilde;adir una cabecera de
+                respuesta antes de que comience el procesamiento real de la
+                petici&oacute;n. Esas cabeceras se recogen para las respuestas intermedias
+                "103 Early Hints". El prop&oacute;sito
+                principal es enviar informaci&oacute;n de "preload" a los navegadores cliente.
+            </p><p>
+                <var>name</var> y <var>value</var> deben ser campos de cabecera HTTP
+                v&aacute;lidos, o se producir&aacute;n respuestas fallidas. <code class="directive">H2EarlyHints</code>
+                debe seguir estando activada para permitir el env&iacute;o de respuestas
+                intermedias 103. Esta directiva puede repetirse varias veces, y los
+                campos de cabecera con el mismo nombre se acumulan.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2EarlyHint Link "&lt;/my.css&gt;;rel=preload;as=style"</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2earlyhints">Directiva <span id="H2EarlyHints">H2EarlyHints</span> <a title="Enlace permanente" href="#h2earlyhints" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina el env&iacute;o de c&oacute;digos de estado 103</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2EarlyHints on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2EarlyHints off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.24 y posteriores.</td></tr>
+</table>
+            <p>
+                Este ajuste controla si las respuestas provisionales con estado
+                HTTP 103 se reenv&iacute;an al cliente o no. Por defecto, actualmente
+                no se reenv&iacute;an, ya que varios clientes a&uacute;n tienen problemas con
+                respuestas provisionales inesperadas.
+            </p>
+            <p>
+                Cuando se pone en <code>on</code>, los recursos de PUSH anunciados con
+                <code class="directive"><a href="#h2pushresource">H2PushResource</a></code> provocar&aacute;n
+                una respuesta provisional 103
+                antes de la respuesta final. La respuesta 103 llevar&aacute; cabeceras <code>Link</code>
+                que recomiendan la precarga (<code>preload</code>) de esos recursos.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxdataframelen">Directiva <span id="H2MaxDataFrameLen">H2MaxDataFrameLen</span> <a title="Enlace permanente" href="#h2maxdataframelen" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de bytes dentro de un &uacute;nico frame DATA de HTTP/2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxDataFrameLen <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2MaxDataFrameLen 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                <code class="directive">H2MaxDataFrameLen</code> limita la cantidad m&aacute;xima
+                de bytes del cuerpo de la respuesta que se colocan en un &uacute;nico
+                frame DATA de HTTP/2. Si se pone a 0 no se aplica ning&uacute;n l&iacute;mite
+                (pero se respeta el tama&ntilde;o m&aacute;ximo permitido por el protocolo).
+            </p><p>
+                Por defecto, el m&oacute;dulo intenta usar el tama&ntilde;o m&aacute;ximo posible,
+                que es de alrededor de 16 KB. Esto establece el m&aacute;ximo. Cuando hay
+                menos datos de respuesta disponibles, se enviar&aacute;n frames m&aacute;s
+                peque&ntilde;os.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxheaderblocklen">Directiva <span id="H2MaxHeaderBlockLen">H2MaxHeaderBlockLen</span> <a title="Enlace permanente" href="#h2maxheaderblocklen" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o m&aacute;ximo de las cabeceras de respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxHeaderBlockLen <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2MaxHeaderBlockLen 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                <code class="directive">H2MaxHeaderBlockLen</code> establece el l&iacute;mite
+                sobre el tama&ntilde;o total de las cabeceras de respuesta. Un valor de
+                0 lo deja en el valor por defecto de 64 KB de nghttp2.
+            </p>
+            <p>
+                Las respuestas cuyas cabeceras superen este l&iacute;mite (sumando todas
+                las cabeceras) no se procesar&aacute;n y provocar&aacute;n un reset del flujo.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxsessionstreams">Directiva <span id="H2MaxSessionStreams">H2MaxSessionStreams</span> <a title="Enlace permanente" href="#h2maxsessionstreams" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de flujos activos por sesi&oacute;n HTTP/2.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxSessionStreams <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2MaxSessionStreams 100</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&aacute;ximo de flujos activos por
+                sesi&oacute;n HTTP/2 (por ejemplo, una conexi&oacute;n) que permite el servidor.
+                Un flujo est&aacute; activo si no est&aacute; <code>idle</code> ni
+                <code>closed</code> seg&uacute;n RFC 7540.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2MaxSessionStreams 20</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxstreamerrors">Directiva <span id="H2MaxStreamErrors">H2MaxStreamErrors</span> <a title="Enlace permanente" href="#h2maxstreamerrors" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cantidad m&aacute;xima de errores causados por el cliente que se toleran</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxStreamErrors <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2MaxStreamErrors 8</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                <code class="directive">H2MaxStreamErrors</code> establece la cantidad
+                m&aacute;xima de errores de flujo de HTTP/2 causados por el cliente que
+                se toleran.
+                Al superar este l&iacute;mite, la conexi&oacute;n se cerrar&aacute;.
+                Los errores de flujo son violaciones del protocolo en un flujo
+                HTTP/2 concreto que, seg&uacute;n la especificaci&oacute;n del protocolo, no
+                requieren el cierre de la conexi&oacute;n, pero que pueden ser indicio
+                de actividad maliciosa por parte de un cliente.
+            </p>
+            <p>
+                P&oacute;ngalo a 0 para tolerar clientes defectuosos.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxworkeridleseconds">Directiva <span id="H2MaxWorkerIdleSeconds">H2MaxWorkerIdleSeconds</span> <a title="Enlace permanente" href="#h2maxworkeridleseconds" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de segundos que los workers de h2 permanecen inactivos antes de cerrarse.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxWorkerIdleSeconds <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2MaxWorkerIdleSeconds 600</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&aacute;ximo de segundos que un worker
+                de h2 puede permanecer inactivo antes de cerrarse por s&iacute; mismo. Esto
+                solo ocurre mientras el n&uacute;mero de workers de h2 supere
+                <code class="directive"><a href="#h2minworkers">H2MinWorkers</a></code>.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2MaxWorkerIdleSeconds 20</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2maxworkers">Directiva <span id="H2MaxWorkers">H2MaxWorkers</span> <a title="Enlace permanente" href="#h2maxworkers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de hilos worker que se usan por proceso hijo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MaxWorkers <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&aacute;ximo de hilos worker que se
+                deben lanzar por proceso hijo para el procesamiento de HTTP/2. Si
+                no se usa esta directiva, <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code> elegir&aacute; un
+                valor adecuado para el m&oacute;dulo <code>mpm</code> cargado.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2MaxWorkers 20</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2minworkers">Directiva <span id="H2MinWorkers">H2MinWorkers</span> <a title="Enlace permanente" href="#h2minworkers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&iacute;nimo de hilos worker que se usan por proceso hijo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2MinWorkers <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&iacute;nimo de hilos worker que se
+                deben lanzar por proceso hijo para el procesamiento de HTTP/2. Si
+                no se usa esta directiva, <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code> elegir&aacute; un
+                valor adecuado para el m&oacute;dulo <code>mpm</code> cargado.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2MinWorkers 10</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2moderntlsonly">Directiva <span id="H2ModernTLSOnly">H2ModernTLSOnly</span> <a title="Enlace permanente" href="#h2moderntlsonly" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Exige que las conexiones HTTP/2 sean &uacute;nicamente "modern TLS"</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2ModernTLSOnly on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2ModernTLSOnly on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.18 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva activa o desactiva las comprobaciones de seguridad
+                en las conexiones HTTP/2 en modo TLS (https:). Esto puede usarse
+                para todo el servidor o para
+                <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> concretos.
+            </p>
+            <p>
+                Las comprobaciones de seguridad exigen que el protocolo TLS sea al
+                menos TLSv1.2 y que no se use ninguno de los cifrados listados en
+                RFC 7540, Ap&eacute;ndice A. Estas comprobaciones se ampliar&aacute;n cuando
+                entren en vigor nuevos requisitos de seguridad.
+            </p>
+            <p>
+                El nombre proviene de las definiciones de
+                <a href="https://wiki.mozilla.org/Security/Server_Side_TLS">Security/Server Side TLS</a>
+                de mozilla, donde se define la "modern compatibility" (compatibilidad
+                moderna). Mozilla Firefox y otros navegadores exigen compatibilidad
+                moderna para las conexiones HTTP/2. Como ocurre con todo en OpSec,
+                esto es un objetivo cambiante y es de esperar que evolucione en
+                el futuro.
+            </p>
+            <p>
+                Uno de los prop&oacute;sitos de tener estas comprobaciones en
+                <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code> es imponer este nivel de seguridad para
+                todas las conexiones, no solo las de los navegadores. El otro
+                prop&oacute;sito es impedir la negociaci&oacute;n de HTTP/2 como protocolo si
+                no se cumplen los requisitos.
+            </p>
+            <p>
+                En &uacute;ltima instancia, la seguridad de la conexi&oacute;n TLS la determinan
+                las directivas de configuraci&oacute;n del servidor para <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2ModernTLSOnly off</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2outputbuffering">Directiva <span id="H2OutputBuffering">H2OutputBuffering</span> <a title="Enlace permanente" href="#h2outputbuffering" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina el comportamiento de almacenamiento en b&uacute;fer de la salida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2OutputBuffering on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2OutputBuffering on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.48 y posteriores.</td></tr>
+</table>
+            <p>
+                La directiva <code class="directive">H2OutputBuffering</code> controla el almacenamiento en b&uacute;fer de la salida del flujo.
+                El valor por defecto es <code>on</code>, que es el comportamiento de versiones anteriores. Cuando est&aacute; en
+                <code>off</code>, todos los bytes se ponen a disposici&oacute;n de la conexi&oacute;n principal de forma inmediata para
+                enviarlos al cliente. Esto corrige problemas de interoperabilidad con ciertas variantes de gRPC.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2padding">Directiva <span id="H2Padding">H2Padding</span> <a title="Enlace permanente" href="#h2padding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina el rango de bytes de relleno (padding) a&ntilde;adidos a los frames de payload</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2Padding <var>numbits</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2Padding 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.39 y posteriores.</td></tr>
+</table>
+            <p>
+                Con el valor por defecto 0, no se a&ntilde;aden bytes de relleno a ning&uacute;n
+                frame de payload, p. ej. HEADERS, DATA y PUSH_PROMISE. Este es el
+                comportamiento de versiones anteriores. Significa que, en ciertas
+                condiciones, un observador del tr&aacute;fico de red puede ver la longitud
+                de esos frames en el flujo TLS.
+            </p>
+            <p>
+                Cuando se configura un <var>numbits</var> entre 1 y 8, se a&ntilde;ade a
+                cada frame un n&uacute;mero aleatorio en el rango [0, 2^numbits[. El valor
+                aleatorio se elige de forma independiente para cada frame que el
+                m&oacute;dulo env&iacute;a de vuelta al cliente.
+            </p>
+            <p>
+                Aunque m&aacute;s bytes de relleno ofrecen una mejor ofuscaci&oacute;n de la
+                longitud del mensaje, tambi&eacute;n suponen tr&aacute;fico adicional. Por tanto,
+                el n&uacute;mero &oacute;ptimo depende del tipo de tr&aacute;fico web que curse el
+                servidor.
+            </p>
+            <p>
+                El valor por defecto de 0, es decir, sin relleno, se eligi&oacute; para
+                lograr la m&aacute;xima compatibilidad retroactiva. Puede haber despliegues
+                en los que los bytes de relleno no sean deseados o resulten
+                perjudiciales. La causa m&aacute;s probable ser&iacute;a un cliente con una
+                implementaci&oacute;n defectuosa.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2proxyrequests">Directiva <span id="H2ProxyRequests">H2ProxyRequests</span> <a title="Enlace permanente" href="#h2proxyrequests" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa/desactiva las peticiones de proxy directo a trav&eacute;s de HTTP/2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2ProxyRequests  on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2ProxyRequests off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                Use <code class="directive">H2ProxyRequests</code> para activar o
+                desactivar la gesti&oacute;n de peticiones HTTP/2 en una configuraci&oacute;n
+                de proxy directo.
+            </p><p>
+                De forma similar a <code class="directive"><a href="../mod/proxy.html#proxyrequests">ProxyRequests</a></code>, esta
+                directiva activa el tratamiento necesario de las peticiones cuando
+                HTTP/2 est&aacute; activado en una configuraci&oacute;n de proxy directo. Ambas
+                directivas deben estar activadas.
+            </p><p>
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2push">Directiva <span id="H2Push">H2Push</span> <a title="Enlace permanente" href="#h2push" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Interruptor del Server Push de H2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2Push on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2Push on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.18 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva activa o desactiva el uso de la funcionalidad de Server
+                Push del protocolo HTTP/2.
+            </p>
+            <p>
+                El protocolo HTTP/2 permite que el servidor env&iacute;e mediante PUSH otros
+                recursos a un cliente cuando este solicit&oacute; uno en particular. Esto
+                resulta &uacute;til si esos recursos est&aacute;n relacionados de alguna forma y es
+                previsible que el cliente los vaya a solicitar de todos modos. El PUSH
+                ahorra entonces el tiempo que tardar&iacute;a el cliente en solicitar esos
+                recursos por s&iacute; mismo. Por otro lado, enviar mediante PUSH recursos que
+                el cliente nunca necesita, o que ya tiene, es un desperdicio de ancho
+                de banda.
+            </p>
+            <p>
+                Los env&iacute;os mediante Server Push se detectan inspeccionando las cabeceras <code>Link</code> de
+                las respuestas (v&eacute;ase <a href="https://www.rfc-editor.org/rfc/rfc8288">RFC 8288</a> para la
+                especificaci&oacute;n de Web Linking). Cuando un enlace especificado as&iacute; tiene el atributo <code>rel=preload</code>,
+                se trata como un recurso que debe enviarse mediante PUSH.
+            </p>
+            <p>
+                Las cabeceras <code>Link</code> en las respuestas las establece la
+                aplicaci&oacute;n, o bien pueden configurarse mediante
+                <code class="directive"><a href="#h2pushresource">H2PushResource</a></code> o
+                usando <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code> de esta forma:
+            </p>
+            <div class="example"><h3>Ejemplo con mod_headers</h3><pre class="prettyprint lang-config">&lt;Location /index.html&gt;
+    Header add Link "&lt;/css/site.css&gt;;rel=preload"
+    Header add Link "&lt;/images/logo.jpg&gt;;rel=preload"
+&lt;/Location&gt;</pre>
+</div>
+            <p>
+                Como muestra el ejemplo, pueden a&ntilde;adirse varias cabeceras link a una
+                respuesta, lo que provoca que se disparen varios PUSH. El m&oacute;dulo no
+                realiza ninguna comprobaci&oacute;n para evitar enviar el mismo recurso dos o
+                m&aacute;s veces al mismo cliente mediante PUSH. &Uacute;selo con cuidado.
+            </p>
+            <p>
+                El Server Push de HTTP/2 est&aacute; activado por defecto. En un servidor o
+                host virtual, puede activar o desactivar esta funcionalidad para
+                cualquier conexi&oacute;n al host. Adem&aacute;s, puede desactivar PUSH para un
+                conjunto de recursos en un Directory/Location. Esto controla qu&eacute;
+                recursos pueden provocar un PUSH, no qu&eacute; recursos pueden enviarse
+                mediante PUSH.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2Push off</pre>
+</div>
+            <p>
+                Por &uacute;ltimo, pero no menos importante, los PUSH solo se producen cuando
+                el cliente indica su disposici&oacute;n a aceptarlos. La mayor&iacute;a de los
+                navegadores lo hacen; algunos, como Safari 9,
+                no. Adem&aacute;s, los PUSH solo se producen para recursos de la misma
+                <em>autoridad</em> que la de la respuesta original.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2pushdiarysize">Directiva <span id="H2PushDiarySize">H2PushDiarySize</span> <a title="Enlace permanente" href="#h2pushdiarysize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o del diario de Server Push de H2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2PushDiarySize <var>n</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2PushDiarySize 256</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.19 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&aacute;ximo de Server Push de HTTP/2
+                que se recuerdan por conexi&oacute;n HTTP/2. Esto puede usarse dentro de la
+                secci&oacute;n <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
+                para influir en ese n&uacute;mero en todas las conexiones a ese host virtual.
+            </p>
+            <p>
+                El diario de PUSH registra un resumen (digest) de los recursos
+                enviados mediante PUSH (su URL) para evitar PUSH duplicados en la
+                misma conexi&oacute;n. Estos valores no se persisten, por lo que los clientes
+                que abran una nueva conexi&oacute;n volver&aacute;n a recibir PUSH ya conocidos.
+            </p>
+            <p>
+                Si se alcanza el tama&ntilde;o m&aacute;ximo, las entradas m&aacute;s nuevas sustituyen
+                a las m&aacute;s antiguas. Cada entrada del diario usa 8 bytes, por lo que
+                un diario por defecto con 256 entradas consume alrededor de 2 KB
+                de memoria.
+            </p>
+            <p>
+                Un tama&ntilde;o de 0 desactiva de forma efectiva el diario de PUSH.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2pushpriority">Directiva <span id="H2PushPriority">H2PushPriority</span> <a title="Enlace permanente" href="#h2pushpriority" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Prioridad del Server Push de H2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2PushPriority <var>mime-type</var> [after|before|interleaved] [<var>weight</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2PushPriority * After 16</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.18 y posteriores. Para que
+            tenga efecto, es necesaria una versi&oacute;n de la librer&iacute;a nghttp2 1.5.0 o posterior.</td></tr>
+</table>
+            <p>
+                Esta directiva define el tratamiento de la prioridad de las respuestas
+                enviadas mediante PUSH en funci&oacute;n del content-type de la respuesta.
+                Normalmente se define por configuraci&oacute;n de servidor, pero tambi&eacute;n
+                puede aparecer en un host virtual.
+            </p>
+            <p>
+                Los Server Push de HTTP/2 siempre est&aacute;n relacionados con una petici&oacute;n
+                del cliente. Cada uno de esos pares petici&oacute;n/respuesta, o
+                <em>flujos</em> (streams), tiene una dependencia
+                y un peso que, juntos, definen la <em>prioridad</em> de un flujo.
+            </p>
+            <p>
+                Cuando un flujo <em>depende</em> de otro, por ejemplo X depende de Y,
+                entonces Y recibe todo el ancho de banda antes de que X reciba nada.
+                Tenga en cuenta que esto no significa que Y vaya a bloquear a X. Si
+                Y no tiene datos que enviar, todo el ancho de banda asignado a Y puede
+                ser usado por X.
+            </p>
+            <p>
+                Cuando un flujo tiene m&aacute;s de un dependiente, por ejemplo X1 y X2
+                dependen ambos de Y, el <em>peso</em> determina el reparto del ancho
+                de banda. Si X1 y X2 tienen el mismo peso, ambos reciben la mitad del
+                ancho de banda disponible. Si el peso de X1 es el doble que el de X2,
+                X1 recibe el doble de ancho de banda que X2.
+            </p>
+            <p>
+                En &uacute;ltima instancia, todo flujo depende del flujo <em>ra&iacute;z</em>, que
+                recibe todo el ancho de banda disponible, pero que nunca env&iacute;a nada.
+                As&iacute; que todo su ancho de banda se distribuye por peso entre sus hijos.
+                Los cuales, o bien tienen datos que enviar, o distribuyen el ancho de
+                banda a sus propios hijos. Y as&iacute; sucesivamente. Si ninguno de los
+                hijos tiene datos que enviar, ese ancho de banda se distribuye a otra
+                parte seg&uacute;n las mismas reglas.
+            </p>
+            <p>
+                El prop&oacute;sito de este sistema de prioridades es aprovechar siempre el
+                ancho de banda disponible, al tiempo que permite dar precedencia y
+                peso a flujos concretos. Puesto que, normalmente, todos los flujos
+                los inicia el cliente, es tambi&eacute;n &eacute;l quien establece estas
+                prioridades.
+            </p>
+            <p>
+                Solo cuando ese flujo da lugar a un PUSH es cuando el servidor decide
+                cu&aacute;l es la prioridad <em>inicial</em> de ese flujo enviado mediante
+                PUSH. En los ejemplos siguientes, X es el flujo del cliente. Depende
+                de Y, y el servidor decide enviar mediante PUSH los flujos P1 y P2
+                sobre X.
+            </p>
+            <p>
+                La regla de prioridad por defecto es:
+            </p>
+            <div class="example"><h3>Regla de prioridad por defecto</h3><pre class="prettyprint lang-config">H2PushPriority * After 16</pre>
+</div>
+            <p>
+                lo que se lee como 'Enviar un flujo de PUSH de cualquier content-type
+                dependiendo del flujo del cliente con un peso de 16'. As&iacute;, P1
+                y P2 se enviar&aacute;n despu&eacute;s de X y, como tienen el mismo peso, se
+                repartir&aacute;n el ancho de banda a partes iguales entre ellos.
+            </p>
+            <div class="example"><h3>Regla de prioridad entrelazada (Interleaved)</h3><pre class="prettyprint lang-config">H2PushPriority text/css Interleaved 256</pre>
+</div>
+            <p>
+                lo que se lee como 'Enviar cualquier recurso CSS con la misma
+                dependencia y el mismo peso que el flujo del cliente'. Si P1 tiene
+                content-type 'text/css', depender&aacute; de Y (igual que X) y su peso
+                efectivo se calcular&aacute; como <code>P1ew = Xw * (P1w / 256)</code>. Con
+                P1w valiendo 256, esto hace que el peso efectivo sea el mismo que
+                el de X. Si tanto X como P1 tienen datos que enviar, el ancho de
+                banda se repartir&aacute; entre ambos a partes iguales.
+            </p>
+            <p>
+                Con Pw especificado como 512, un flujo entrelazado enviado mediante
+                PUSH recibir&iacute;a el doble del peso de X. Con 128, solo la mitad. Tenga
+                en cuenta que los pesos efectivos siempre est&aacute;n limitados a un
+                m&aacute;ximo de 256.
+            </p>
+            <div class="example"><h3>Regla de prioridad Before</h3><pre class="prettyprint lang-config">H2PushPriority application/json Before</pre>
+</div>
+            <p>
+                Esto indica que cualquier flujo enviado mediante PUSH con content-type
+                'application/json' debe enviarse <em>antes</em> que X. Esto hace que
+                P1 dependa de Y y que X dependa de P1. Por tanto, X se estancar&aacute;
+                mientras P1 tenga datos que enviar. El peso efectivo se hereda del
+                flujo del cliente. No est&aacute; permitido especificar un peso.
+            </p>
+            <p>
+                Tenga en cuenta que el efecto de las especificaciones de prioridad
+                est&aacute; limitado por los recursos disponibles del servidor. Si un
+                servidor no tiene workers disponibles para los flujos enviados
+                mediante PUSH, los datos de ese flujo puede que no lleguen hasta
+                que otros flujos hayan terminado.
+            </p>
+            <p>
+                Por &uacute;ltimo, pero no menos importante, hay algunas particularidades
+                de la sintaxis que se usa en esta directiva:
+            </p>
+            <ol>
+                <li>'*' es el &uacute;nico content-type especial que coincide con todos los
+                    dem&aacute;s. 'image/*' no funcionar&aacute;.</li>
+                <li>La dependencia por defecto es 'After'. </li>
+                <li>Tambi&eacute;n hay pesos por defecto: para 'After' es 16, para
+                    'interleaved' es 256.
+                </li>
+            </ol>
+            <div class="example"><h3>Reglas de prioridad abreviadas</h3><pre class="prettyprint lang-config">H2PushPriority application/json 32         # an After rule
+H2PushPriority image/jpeg before           # weight inherited
+H2PushPriority text/css   interleaved      # weight 256 default</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2pushresource">Directiva <span id="H2PushResource">H2PushResource</span> <a title="Enlace permanente" href="#h2pushresource" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Declara recursos para enviarlos mediante PUSH de forma temprana al cliente</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2PushResource [add] <var>path</var> [critical]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.24 y posteriores.</td></tr>
+</table>
+            <p>
+                Cuando se a&ntilde;ade a un directory/location, se intentar&aacute;n PUSH de HTTP/2
+                para todas las rutas a&ntilde;adidas mediante esta directiva. Esta directiva
+                puede usarse varias veces para la misma location.
+            </p>
+            <p>
+                Esta directiva env&iacute;a los recursos mediante PUSH mucho antes que si se
+                a&ntilde;aden cabeceras <code>Link</code> mediante <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code>.
+                <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code> anuncia estos recursos en una
+                respuesta provisional <code>103 Early Hints</code> al cliente.
+                Esto significa que los clientes que no admiten PUSH recibir&aacute;n
+                igualmente indicaciones de precarga (preload) tempranas.
+            </p>
+            <p>
+                A diferencia de establecer cabeceras de respuesta <code>Link</code>
+                mediante <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code>, esta directiva solo tendr&aacute;
+                efecto en conexiones HTTP/2.
+            </p>
+            <p>
+                Al a&ntilde;adir <code>critical</code> a un recurso de este tipo, el servidor
+                le dar&aacute; m&aacute;s preferencia en el procesamiento y enviar&aacute; sus datos, en
+                cuanto est&eacute;n disponibles, antes que los datos de la petici&oacute;n principal.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2serializeheaders">Directiva <span id="H2SerializeHeaders">H2SerializeHeaders</span> <a title="Enlace permanente" href="#h2serializeheaders" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Interruptor de serializaci&oacute;n del procesamiento de petici&oacute;n/respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2SerializeHeaders on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2SerializeHeaders off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva activa o desactiva si las peticiones HTTP/2 deben
+                serializarse en formato HTTP/1.1 para que las procese el n&uacute;cleo de
+                <code>httpd</code>, o si los datos binarios recibidos deben pasarse
+                directamente a los <code>request_rec</code>.
+            </p>
+            <p>
+                La serializaci&oacute;n reduce el rendimiento, pero ofrece m&aacute;s
+                compatibilidad retroactiva en caso de que alg&uacute;n filtro o hook
+                personalizado la necesite.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2SerializeHeaders on</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2streammaxmemsize">Directiva <span id="H2StreamMaxMemSize">H2StreamMaxMemSize</span> <a title="Enlace permanente" href="#h2streammaxmemsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cantidad m&aacute;xima de datos de salida almacenados en b&uacute;fer por flujo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2StreamMaxMemSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2StreamMaxMemSize 65536</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero m&aacute;ximo de bytes de datos salientes
+                que se almacenan en b&uacute;fer en memoria para un flujo activo. Esta
+                memoria no se asigna por flujo como tal. Las asignaciones se cuentan
+                contra este l&iacute;mite en el momento en que est&aacute;n a punto de realizarse.
+                El procesamiento del flujo se congela cuando se alcanza el l&iacute;mite,
+                y solo continuar&aacute; cuando los datos en b&uacute;fer se hayan enviado al
+                cliente.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2StreamMaxMemSize 128000</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2streamtimeout">Directiva <span id="H2StreamTimeout">H2StreamTimeout</span> <a title="Enlace permanente" href="#h2streamtimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo m&aacute;ximo de espera al enviar/recibir datos para el procesamiento del flujo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2StreamTimeout <var>time-interval</var>[s]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Valor de <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                <code class="directive">H2StreamTimeout</code> especifica el tiempo m&aacute;ximo
+                que un flujo que se est&aacute; procesando esperar&aacute; a que sus datos se
+                env&iacute;en o reciban.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2tlscooldownsecs">Directiva <span id="H2TLSCoolDownSecs">H2TLSCoolDownSecs</span> <a title="Enlace permanente" href="#h2tlscooldownsecs" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el n&uacute;mero de segundos de inactividad en TLS antes de reducir las escrituras</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2TLSCoolDownSecs <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2TLSCoolDownSecs 1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.18 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero de segundos de inactividad en
+                una conexi&oacute;n TLS antes de que el tama&ntilde;o de escritura TLS vuelva a
+                una longitud peque&ntilde;a (~1300 bytes).
+                Esto puede usarse para todo el servidor o para
+                <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> concretos.
+            </p>
+            <p>
+                V&eacute;ase <code class="directive"><a href="#h2tlswarmupsize">H2TLSWarmUpSize</a></code> para
+                una descripci&oacute;n del calentamiento (warmup) de TLS. <code class="directive">H2TLSCoolDownSecs</code>
+                refleja el hecho de que las conexiones tambi&eacute;n pueden deteriorarse
+                con el tiempo (y el flujo TCP se ajusta) en las conexiones inactivas.
+                Resulta beneficioso para el rendimiento general volver a la fase
+                previa al calentamiento despu&eacute;s de un n&uacute;mero de segundos sin que se
+                haya enviado ning&uacute;n dato.
+            </p>
+            <p>
+                En despliegues donde las conexiones pueden considerarse fiables,
+                este temporizador puede desactivarse poni&eacute;ndolo a 0.
+            </p>
+            <p>
+                El siguiente ejemplo pone los segundos a cero, lo que desactiva de
+                forma efectiva cualquier enfriamiento (cool down). Las conexiones
+                TLS ya calentadas permanecen con el tama&ntilde;o de registro m&aacute;ximo.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2TLSCoolDownSecs 0</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2tlswarmupsize">Directiva <span id="H2TLSWarmUpSize">H2TLSWarmUpSize</span> <a title="Enlace permanente" href="#h2tlswarmupsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el n&uacute;mero de bytes en la conexi&oacute;n TLS antes de hacer escrituras m&aacute;ximas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2TLSWarmUpSize <var>amount</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2TLSWarmUpSize 1048576</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.18 y posteriores.</td></tr>
+</table>
+            <p>
+                Esta directiva establece el n&uacute;mero de bytes que se env&iacute;an en
+                registros TLS peque&ntilde;os (~1300 bytes) antes de realizar escrituras
+                de tama&ntilde;o m&aacute;ximo (16k) en conexiones HTTP/2 https:.
+                Esto puede usarse para todo el servidor o para
+                <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code> concretos.
+            </p>
+            <p>
+                Las mediciones de <a href="https://www.igvita.com">google performance
+                    labs</a> muestran que el mejor rendimiento en conexiones TLS se
+                alcanza cuando los tama&ntilde;os de registro iniciales se mantienen por
+                debajo del nivel de la MTU, de forma que un registro completo quepa
+                en un paquete IP.
+            </p>
+            <p>
+                Mientras TCP ajusta su control de flujo y el tama&ntilde;o de ventana,
+                los registros TLS m&aacute;s largos pueden quedarse atascados en colas,
+                o perderse y necesitar retransmisi&oacute;n. Esto, por supuesto, es cierto
+                para todos los paquetes. Sin embargo, TLS necesita el
+                registro completo para poder descifrarlo. Cualquier byte que falte
+                al final bloquear&aacute; el uso de los que ya se han recibido.
+            </p>
+            <p>
+                Una vez que se ha enviado correctamente un n&uacute;mero suficiente de
+                bytes, el estado TCP de la conexi&oacute;n es estable y pueden usarse
+                tama&ntilde;os de registro TLS m&aacute;ximos (16 KB) para un rendimiento &oacute;ptimo.
+            </p>
+            <p>
+                En despliegues donde los servidores solo se alcanzan de forma local
+                o mediante conexiones fiables, el valor puede reducirse, y con 0
+                se desactiva por completo cualquier fase de calentamiento (warmup).
+            </p>
+            <p>
+                El siguiente ejemplo pone el tama&ntilde;o a cero, lo que desactiva de
+                forma efectiva cualquier fase de calentamiento.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2TLSWarmUpSize 0</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2upgrade">Directiva <span id="H2Upgrade">H2Upgrade</span> <a title="Enlace permanente" href="#h2upgrade" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Interruptor del protocolo H2 Upgrade</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2Upgrade on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2Upgrade on para h2c, off para h2</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva activa o desactiva el uso del m&eacute;todo Upgrade de
+                HTTP/1.1 para cambiar a HTTP/2. Esto
+                debe usarse dentro de una secci&oacute;n
+                <code class="directive"><a href="../mod/core.html#virtualhost">&lt;VirtualHost&gt;</a></code>
+                para activar las actualizaciones (Upgrades) a HTTP/2 en ese host virtual.
+            </p>
+            <p>
+                Este m&eacute;todo de cambio de protocolo est&aacute; definido en HTTP/1.1 y usa
+                la cabecera "Upgrade" (de ah&iacute; su nombre) para anunciar la disposici&oacute;n
+                a usar otro protocolo. Esto puede ocurrir en cualquier petici&oacute;n de
+                una conexi&oacute;n HTTP/1.1.
+            </p>
+            <p>
+                Este m&eacute;todo de cambio de protocolo est&aacute; activado por defecto en
+                conexiones en texto claro (h2c potencial) y desactivado en TLS
+                (h2 potencial), seg&uacute;n exige RFC 7540.
+            </p>
+            <p>
+                Tenga en cuenta que los Upgrade solo se aceptan para peticiones
+                que no llevan cuerpo. Las peticiones POST y PUT con contenido
+                nunca provocar&aacute;n una actualizaci&oacute;n a HTTP/2.
+                V&eacute;ase <code class="directive"><a href="#h2direct">H2Direct</a></code> para una
+                alternativa a Upgrade.
+            </p>
+            <p>
+                Este modo solo tiene efecto cuando h2 o h2c est&aacute;n activados mediante
+                la directiva <code class="directive"><a href="../mod/core.html#protocols">Protocols</a></code>.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2Upgrade on</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2websockets">Directiva <span id="H2WebSockets">H2WebSockets</span> <a title="Enlace permanente" href="#h2websockets" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa/desactiva WebSockets a trav&eacute;s de HTTP/2</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2WebSockets  on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2WebSockets off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+            <p>
+                Use <code class="directive">H2WebSockets</code> para activar o desactivar
+                el arranque (bootstrapping) de WebSockets a trav&eacute;s del protocolo
+                HTTP/2. Esta extensi&oacute;n del protocolo est&aacute; definida en RFC 8441.
+            </p><p>
+                Estas peticiones llegan como un CONNECT con una cabecera
+                ':protocol' adicional. El m&oacute;dulo transforma internamente estas
+                peticiones en sus equivalentes de HTTP/1.1 antes de pasarlas al
+                procesamiento interno.
+            </p><p>
+                Esto significa que los WebSockets de HTTP/2 pueden usarse con un
+                <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code> con el
+                par&aacute;metro 'upgrade=websocket' sin m&aacute;s cambios.
+            </p><p>
+                Para los m&oacute;dulos (de terceros) que gestionan WebSockets directamente
+                en el servidor, el propio arranque del protocolo tambi&eacute;n funcionar&aacute;.
+                Sin embargo la transferencia de datos s&iacute; requiere soporte adicional
+                en el caso de HTTP/2. El WebSocket negociado no podr&aacute; usar el socket
+                de la conexi&oacute;n del cliente para el sondeo (polling) de eventos de E/S.
+            </p><p>
+                Puesto que activar esta funcionalidad podr&iacute;a romper la compatibilidad
+                retroactiva para esos m&oacute;dulos de terceros, no est&aacute; activada por defecto.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="h2windowsize">Directiva <span id="H2WindowSize">H2WindowSize</span> <a title="Enlace permanente" href="#h2windowsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o de la ventana de flujo para los datos ascendentes (upstream).</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>H2WindowSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>H2WindowSize 65535</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_http2</td></tr>
+</table>
+            <p>
+                Esta directiva establece el tama&ntilde;o de la ventana que se usa para
+                el control de flujo desde el cliente hacia el servidor y limita la
+                cantidad de datos que el servidor tiene que almacenar en b&uacute;fer.
+                El cliente dejar&aacute; de enviar en un flujo en cuanto se alcance el
+                l&iacute;mite, hasta que el servidor anuncie m&aacute;s espacio disponible (al
+                haber procesado parte de los datos).
+            </p><p>
+                Este l&iacute;mite solo afecta a los cuerpos de las peticiones, no a sus
+                metadatos, como las cabeceras. Adem&aacute;s, no tiene efecto sobre los
+                cuerpos de las respuestas, ya que el tama&ntilde;o de ventana de estos lo
+                gestionan los clientes.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">H2WindowSize 128000</pre>
+</div>
+        
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_http2.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_http2.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_http2.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -63,3 +63,32 @@ def test_ldap_fixups_subrequest(http):
     assert t_cmp(r.status_code, 200), "parent request with nested LDAP subrequest"
     assert t_cmp(r.headers.get("x-ldap-subreq"), "ok"), \
         "subrequest into second LDAP per-dir config did not succeed"
+
+
+@need_module("authnz_ldap")
+def test_ldap_dn_compare_cache_per_user(http):
+    """Require ldap-dn with AuthLDAPCompareDNOnServer on caches a successful
+    server side DN comparison. The cache entry is keyed on the Require line's
+    DN only, so it must not be honoured for a different authenticated user.
+    Order matters: the cache is shared for the lifetime of the server, so
+    each step builds on the previous one."""
+    if not _ldap_configured(http):
+        pytest.skip("LDAP testing not configured (run with --defines LDAP)")
+    url = "/modules/ldap/dn/"
+
+    def get(user, password):
+        return http.GET(url, auth=httpx.BasicAuth(user, password)).status_code
+
+    # nothing cached yet: a non-matching user is denied by the live compare
+    assert t_cmp(get("gamma", "Gamma"), 401), "gamma before cache is primed"
+    # the matching user is granted, which primes the dn_compare cache
+    assert t_cmp(get("alpha", "Alpha"), 200), "alpha (matches Require ldap-dn)"
+    # a different, validly authenticated user must still be denied
+    assert t_cmp(get("gamma", "Gamma"), 401), \
+        "gamma after alpha primed the dn_compare cache"
+    assert t_cmp(get("delta", "Delta"), 401), \
+        "delta after alpha primed the dn_compare cache"
+    # and the legitimate user is still granted (cache hit for the same DN)
+    assert t_cmp(get("alpha", "Alpha"), 200), "alpha again"
+    # denial must not have been cached against the legitimate user
+    assert t_cmp(get("gamma", "Gamma"), 401), "gamma again"

@@ -43,12 +43,13 @@ def _request(env, method, path):
 class TestOptionsTraceDisabled:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         _setup(env, "off")
 
     # TRACE is not offered while the server refuses it
     @pytest.mark.parametrize("path", ["/dav/file.txt", "/dav/col/"])
-    @not_backported("r1939146", "DAV OPTIONS Allow honouring TraceEnable")
+    @not_backported("r1939146", "DAV OPTIONS Allow honouring TraceEnable", backported_in="2.4.72")
     def test_dav_002_001(self, env, path):
         status, allow = _request(env, "OPTIONS", path)
         assert status == 200
@@ -63,7 +64,8 @@ class TestOptionsTraceEnabled:
 
     @pytest.fixture(autouse=True, scope='class',
                     params=["on", "extended"])
-    def _class_scope(self, env, request):
+    @classmethod
+    def _class_scope(cls, env, request):
         _setup(env, request.param)
 
     # unchanged: TRACE is offered and works

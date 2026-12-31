@@ -76,7 +76,6 @@ proxy_wstat_t PROXY_DECLARE_DATA proxy_wstat_tbl[] = {
 };
 
 static const char * const proxy_id = "proxy";
-apr_global_mutex_t *proxy_mutex = NULL;
 
 /*
  * A Web proxy module. Stages:
@@ -1226,6 +1225,106 @@ static int proxy_needsdomain(request_rec *r, const char *url, const char *domain
     return HTTP_MOVED_PERMANENTLY;
 }
 
+/* The state of the response that a scheme handler sets before passing
+ * anything to the client: noted before the first attempt to serve a request,
+ * restored before another one (a failover to another balancer member, or a
+ * direct connection after a ProxyRemote failed), so that the headers, status
+ * and output filters of a failed attempt do not leak into the response of the
+ * next one. The error headers are noted for every request (apart from this
+ * state), and restored after the last attempt too when it failed (see
+ * proxy_restore_on_final_error()), so that they do not leak into the error
+ * response; the rest is noted only when an attempt can be retried.
+ */
+typedef struct {
+    int status;
+    const char *status_line;
+    apr_table_t *headers_out;
+    const char *content_type;
+    unsigned int trusted_ct;
+    const char *content_encoding;
+    apr_time_t mtime;
+    apr_array_header_t *output_filters;
+} proxy_response_state_t;
+
+static void proxy_note_response(request_rec *r, proxy_response_state_t *state)
+{
+    ap_filter_t *f;
+
+    state->status = r->status;
+    state->status_line = r->status_line;
+    state->headers_out = apr_table_copy(r->pool, r->headers_out);
+    state->content_type = r->content_type;
+    state->trusted_ct = AP_REQUEST_GET_BNOTE(r, AP_REQUEST_TRUSTED_CT);
+    state->content_encoding = r->content_encoding;
+    state->mtime = r->mtime;
+
+    /* The request's output filters, up to the connection's */
+    state->output_filters = apr_array_make(r->pool, 8, sizeof(ap_filter_t *));
+    for (f = r->output_filters; f && f->r == r; f = f->next) {
+        APR_ARRAY_PUSH(state->output_filters, ap_filter_t *) = f;
+    }
+}
+
+static void proxy_restore_response(request_rec *r, const proxy_response_state_t *state,
+                                   apr_table_t *orig_err_headers_out,
+                                   const apr_table_t *err_headers_out)
+{
+    ap_filter_t *f, *next;
+    int i;
+
+    /* A scheme handler fails an attempt that can be retried only before it
+     * passes anything to the client, so the noted filters have not run yet
+     * and only the filters added since need to be removed. Should the
+     * response have started anyway, there is nothing left to restore.
+     */
+    if (r->sent_bodyct) {
+        return;
+    }
+
+    r->status = state->status;
+    r->status_line = state->status_line;
+    r->headers_out = apr_table_copy(r->pool, state->headers_out);
+    ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
+    r->content_type = state->content_type;
+    AP_REQUEST_SET_BNOTE(r, AP_REQUEST_TRUSTED_CT, state->trusted_ct);
+    r->content_encoding = state->content_encoding;
+    r->mtime = state->mtime;
+
+    for (f = r->output_filters; f && f->r == r; f = next) {
+        next = f->next;
+        for (i = 0; i < state->output_filters->nelts; ++i) {
+            if (APR_ARRAY_IDX(state->output_filters, i, ap_filter_t *) == f) {
+                break;
+            }
+        }
+        if (i == state->output_filters->nelts) {
+            ap_remove_output_filter(f);
+        }
+    }
+}
+
+/* Restore the error headers noted before the first attempt when the last one
+ * failed with a server error of its own (the failure of the backend, not a
+ * response of it) and nothing was passed to the client, so that the headers
+ * of the failed attempt(s) do not end up in the error response (and in the
+ * ErrorDocument's one). The statuses that an attempt returns on purpose,
+ * with the headers that go with it, are kept: a client error (e.g. a
+ * WWW-Authenticate header with a 401, or an Upgrade one with a 426), an
+ * error that ProxyErrorOverride keeps for ap_die() (the note
+ * "proxy-error-override"), or a server error whose handler intentionally
+ * populated r->err_headers_out for the error response (the note
+ * "proxy-keep-err-headers", e.g. mod_proxy_ftp's Retry-After on 503).
+ */
+static void proxy_restore_on_final_error(request_rec *r, apr_table_t *orig_err_headers_out,
+                                         const apr_table_t *err_headers_out, int access_status)
+{
+    if (ap_is_HTTP_SERVER_ERROR(access_status) && !r->sent_bodyct
+        && !apr_table_get(r->notes, "proxy-error-override")
+        && !apr_table_get(r->notes, "proxy-keep-err-headers")) {
+        ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
+    }
+}
+
 /* -------------------------------------------------------------- */
 /* Invoke handler */
 
@@ -1247,6 +1346,9 @@ static int proxy_handler(request_rec *r)
     int attempts = 0, max_attempts = 0;
     struct dirconn_entry *list = (struct dirconn_entry *)conf->dirconn->elts;
     int saved_status;
+    proxy_response_state_t *state = NULL;
+    apr_table_t *orig_err_headers_out, *err_headers_out;
+    int scheme_runs = 0;
 
     /* is this for us? */
     if (!r->filename) {
@@ -1383,6 +1485,12 @@ static int proxy_handler(request_rec *r)
                 r->uri);
 #endif
 
+    /* The error headers are restored before an error is returned
+     * (see proxy_restore_on_final_error()), whether or not there is a retry.
+     */
+    orig_err_headers_out = r->err_headers_out;
+    err_headers_out = apr_table_copy(r->pool, orig_err_headers_out);
+
     do {
         char *url = uri;
         /* Try to obtain the most suitable worker */
@@ -1393,8 +1501,14 @@ static int proxy_handler(request_rec *r)
              * This gives other modules the chance to hook into the
              * request_status hook and decide what to do in this situation.
              */
-            if (access_status != HTTP_SERVICE_UNAVAILABLE)
+            if (access_status != HTTP_SERVICE_UNAVAILABLE) {
+                if (scheme_runs) {
+                    apr_table_unset(r->notes, "proxy-keep-err-headers");
+                    proxy_restore_on_final_error(r, orig_err_headers_out, err_headers_out,
+                                                 access_status);
+                }
                 return access_status;
+            }
             /*
              * Ensure that balancer is NULL if worker is NULL to prevent
              * potential problems in the post_request hook.
@@ -1411,6 +1525,17 @@ static int proxy_handler(request_rec *r)
 
         if (balancer && balancer->s->max_attempts_set && !max_attempts)
             max_attempts = balancer->s->max_attempts;
+
+        /* Only a balancer failing over or a ProxyRemote followed by a direct
+         * connection may run a scheme handler again: note the response
+         * before the first run only in these cases.
+         */
+        if (!state && ((balancer && max_attempts)
+                       || (!direct_connect && proxies->nelts))) {
+            state = apr_pcalloc(r->pool, sizeof(*state));
+            proxy_note_response(r, state);
+        }
+
         /* firstly, try a proxy, unless a NoProxy directive is active */
         if (!direct_connect) {
             for (i = 0; i < proxies->nelts; i++) {
@@ -1427,6 +1552,18 @@ static int proxy_handler(request_rec *r)
                     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01142)
                                   "Trying to run scheme_handler against proxy");
 
+                    if (scheme_runs++ && state) {
+                        proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
+                    }
+                    /* The notes must describe this attempt only: a previous one
+                     * may have set them (a ProxyErrorOverride'd status that
+                     * failed over to a direct connection, or an attempt that
+                     * populated error headers), and the restore of the error
+                     * headers on a final error relies on the last attempt's
+                     * notes.
+                     */
+                    apr_table_unset(r->notes, "proxy-error-override");
+                    apr_table_unset(r->notes, "proxy-keep-err-headers");
                     if (ents[i].creds) {
                         apr_table_set(r->notes, "proxy-basic-creds", ents[i].creds);
                         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
@@ -1487,6 +1624,12 @@ static int proxy_handler(request_rec *r)
                       "Running scheme %s handler (attempt %d)",
                       scheme, attempts);
         AP_PROXY_RUN(r, worker, conf, url, attempts);
+        if (scheme_runs++ && state) {
+            proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
+        }
+        /* The notes describe this attempt only, as above */
+        apr_table_unset(r->notes, "proxy-error-override");
+        apr_table_unset(r->notes, "proxy-keep-err-headers");
         access_status = proxy_run_scheme_handler(r, worker, conf,
                                                  url, NULL, 0);
         if (access_status == OK
@@ -1538,6 +1681,13 @@ static int proxy_handler(request_rec *r)
         goto cleanup;
     }
 cleanup:
+    /* Don't leak the error headers of the failed attempts into the error
+     * response (and the ErrorDocument's one) that this function returns.
+     */
+    if (scheme_runs) {
+        proxy_restore_on_final_error(r, orig_err_headers_out, err_headers_out, access_status);
+    }
+
     /*
      * Save current r->status and set it to the value of access_status which
      * might be different (e.g. r->status could be HTTP_OK if e.g. we override
@@ -2003,6 +2153,56 @@ PROXY_DECLARE(const char *) ap_proxy_de_socketfy(apr_pool_t *p, const char *url)
     return url;
 }
 
+/*
+ * Does capture group n of the ProxyPassMatch pattern always start
+ * with '/'?  Such a capture (e.g. "^(/.*\\.gif)$" substituted into
+ * "http://host$1") cannot change the authority, so it needs no
+ * warning.  Only the literal first character of the group is
+ * examined; anything more complex is treated as unsafe.
+ */
+static int proxy_capture_starts_with_slash(const char *pattern, int n)
+{
+    const char *p;
+    int group = 0;
+
+    if (!pattern || n < 1) {
+        return 0;
+    }
+    for (p = pattern; *p; p++) {
+        if (*p == '\\' && p[1]) {
+            p++;
+        }
+        else if (*p == '[') {
+            /* skip a character class */
+            p++;
+            if (*p == '^') {
+                p++;
+            }
+            if (*p == ']') {
+                p++;
+            }
+            for (; *p && *p != ']'; p++) {
+                if (*p == '\\' && p[1]) {
+                    p++;
+                }
+            }
+            if (!*p) {
+                break;
+            }
+        }
+        else if (*p == '(') {
+            if (p[1] == '?') {
+                /* non-capturing group, lookahead, etc. */
+                continue;
+            }
+            if (++group == n) {
+                return p[1] == '/' || (p[1] == '\\' && p[2] == '/');
+            }
+        }
+    }
+    return 0;
+}
+
 static const char *
     add_pass(cmd_parms *cmd, void *dummy, const char *arg, int is_regex)
 {
@@ -2102,6 +2302,51 @@ static const char *
     }
     if (!(real = ap_proxy_de_socketfy(cmd->temp_pool, r))) {
         return "ProxyPass|ProxyPassMatch uses an invalid \"unix:\" URL";
+    }
+
+    /*
+     * Warn about configurations where request data can end up directly
+     * after the authority of the target URL, letting the client change
+     * the effective backend host (e.g. a capture starting with
+     * "@otherhost" turns the configured host into userinfo).  The
+     * documentation already warns against these constructions; make
+     * them visible at startup.  Warning only, for compatibility.
+     */
+    {
+        const char *scheme_end = ap_strstr_c(real, "://");
+        if (scheme_end && !(real[0] == '!' && real[1] == '\0')) {
+            const char *authority = scheme_end + 3;
+            const char *path = ap_strchr_c(authority, '/');
+            if (worker_type & AP_PROXY_WORKER_IS_MATCH) {
+                const char *dollar;
+                for (dollar = authority;
+                     *dollar && dollar != path; dollar++) {
+                    if (*dollar == '$' && apr_isdigit(dollar[1])
+                        && !proxy_capture_starts_with_slash(f,
+                                                           dollar[1] - '0')) {
+                        ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                                     cmd->server, APLOGNO(10761)
+                                     "ProxyPassMatch target '%s' places a "
+                                     "substitution directly after the "
+                                     "authority; request data may change "
+                                     "the effective backend host. Ensure "
+                                     "the capture cannot start with '@' "
+                                     "or similar, e.g. by requiring '/' "
+                                     "before the substitution", real);
+                        break;
+                    }
+                }
+            }
+            else if (f && *f && f[strlen(f) - 1] == '/' && !path) {
+                ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                             cmd->server, APLOGNO(10762)
+                             "ProxyPass '%s' '%s' has a trailing slash "
+                             "but the target has no path; request "
+                             "data may be appended directly after "
+                             "the authority and change the effective "
+                             "backend host", f, real);
+            }
+        }
     }
 
 
@@ -3159,12 +3404,11 @@ static int proxy_post_config(apr_pool_t *pconf, apr_pool_t *plog,
                              apr_pool_t *ptemp, server_rec *main_s)
 {
     server_rec *s = main_s;
-    apr_status_t rv = ap_global_mutex_create(&proxy_mutex, NULL,
-                                             proxy_id, NULL, s, pconf, 0);
-    if (rv != APR_SUCCESS) {
-        ap_log_perror(APLOG_MARK, APLOG_CRIT, rv, plog, APLOGNO(02478)
-        "failed to create %s mutex", proxy_id);
-        return rv;
+    int rc;
+
+    rc = proxy_util_post_config(pconf, plog, ptemp, main_s);
+    if (rc != OK) {
+        return rc;
     }
 
     proxy_ssl_enable = APR_RETRIEVE_OPTIONAL_FN(ssl_proxy_enable);
@@ -3174,7 +3418,7 @@ static int proxy_post_config(apr_pool_t *pconf, apr_pool_t *plog,
     ap_proxy_strmatch_domain = apr_strmatch_precompile(pconf, "domain=", 0);
 
     for (; s; s = s->next) {
-        int rc, i;
+        int i;
         proxy_server_conf *sconf =
             ap_get_module_config(s->module_config, &proxy_module);
         ap_conf_vector_t **sections =
@@ -3203,6 +3447,7 @@ static int proxy_status_hook(request_rec *r, int flags)
         ap_get_module_config(sconf, &proxy_module);
     proxy_balancer *balancer = NULL;
     proxy_worker **worker = NULL;
+    const apr_array_header_t *members;
 
     if (conf->balancers->nelts == 0 ||
         conf->proxy_status == status_off)
@@ -3243,8 +3488,14 @@ static int proxy_status_hook(request_rec *r, int flags)
             ap_rprintf(r, "ProxyBalancer[%d]Name: %s\n", i, balancer->s->name);
         }
 
-        worker = (proxy_worker **)balancer->workers->elts;
-        for (n = 0; n < balancer->workers->nelts; n++) {
+        /* The workers array grows at run time (balancer-manager, sync of the
+         * workers other children added): walk the snapshot of
+         * ap_proxy_balancer_snap_workers(), not to hold the balancer's lock
+         * while writing the response.
+         */
+        members = ap_proxy_balancer_snap_workers(balancer, r->pool);
+        worker = (proxy_worker **)members->elts;
+        for (n = 0; n < members->nelts; n++) {
             char fbuf[50];
             if (!(flags & AP_STATUS_SHORT)) {
                 ap_rvputs(r, "<tr>\n<td>", (*worker)->s->scheme, "</td>", NULL);
@@ -3319,15 +3570,6 @@ static void child_init(apr_pool_t *p, server_rec *s)
     proxy_worker *forward = NULL;
     proxy_worker *reverse = NULL;
 
-    apr_status_t rv = apr_global_mutex_child_init(&proxy_mutex,
-                                      apr_global_mutex_lockfile(proxy_mutex),
-                                      p);
-    if (rv != APR_SUCCESS) {
-        ap_log_error(APLOG_MARK, APLOG_CRIT, rv, s, APLOGNO(02479)
-                     "could not init proxy_mutex in child");
-        exit(1); /* Ugly, but what else? */
-    }
-
     main_conf = ap_get_module_config(s->module_config, &proxy_module);
     for (; s; s = s->next) {
         void *sconf = s->module_config;
@@ -3400,6 +3642,10 @@ static void child_init(apr_pool_t *p, server_rec *s)
 static int proxy_pre_config(apr_pool_t *pconf, apr_pool_t *plog,
                             apr_pool_t *ptemp)
 {
+    /* The "proxy" mutex is a thread mutex now (see proxy_util.c), but the
+     * type stays registered so that existing Mutex directives naming it are
+     * still accepted; they have no effect.
+     */
     apr_status_t rv = ap_mutex_register(pconf, proxy_id, NULL,
             APR_LOCK_DEFAULT, 0);
     if (rv != APR_SUCCESS) {

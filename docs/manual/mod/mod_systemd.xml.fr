@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1937646 -->
+<!-- English Revision: -->
 <!-- French translation : Lucien GENTIS -->
+<!-- $LastChangedRevision$ -->
 
 <!--
  Licensed to the Apache Software Foundation (ASF) under one or more
@@ -141,7 +142,8 @@ KillMode=mixed
     de <code>Restart=</code> appropriée. La notification est envoyée pendant la
     lecture de la configuration et à nouveau une fois qu’elle a été chargée, de
     sorte qu’un rechargement soit pris en compte périodiquement par le processus
-    parent pendant l’exécution du serveur.</p>
+    parent pendant l’exécution du serveur. Pour cette prise en charge, httpd
+    doit être compilé avec systemd version 209 ou ultérieure.</p>
 
     <p>Cette notification périodique est envoyée environ toutes les dix
     secondes, ce qui correspond à la périodicité avec laquelle le processus

@@ -1,0 +1,376 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_isapi - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_isapi</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_isapi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_isapi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_isapi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_isapi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Extensiones ISAPI dentro de Apache para Windows</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>isapi_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_isapi.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Solo Win32</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo implementa la API de extensi&oacute;n del Internet Server. Permite
+    que las extensiones de Internet Server (<em>p. ej.</em> m&oacute;dulos .dll
+    ISAPI) sean servidas por Apache para Windows, con las
+    restricciones indicadas.</p>
+
+    <p>Los m&oacute;dulos de extensi&oacute;n ISAPI (archivos .dll) est&aacute;n escritos por
+    terceros. El Apache Group no es el autor de estos m&oacute;dulos, por lo que no
+    ofrecemos soporte para ellos. P&oacute;ngase en contacto directamente con el autor
+    de la ISAPI si tiene problemas al ejecutar su extensi&oacute;n ISAPI.
+    <strong>Por favor, <em>no</em> publique este tipo de problemas en
+    las listas de Apache ni en las p&aacute;ginas de reporte de errores.</strong></p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#usage">Uso</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#notes">Notas adicionales</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#journal">Diario del programador</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#isapiappendlogtoerrors">ISAPIAppendLogToErrors</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#isapiappendlogtoquery">ISAPIAppendLogToQuery</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#isapicachefile">ISAPICacheFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#isapifakeasync">ISAPIFakeAsync</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#isapilognotsupported">ISAPILogNotSupported</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#isapireadaheadbuffer">ISAPIReadAheadBuffer</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_isapi">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_isapi">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usage">Uso <a title="Enlace permanente" href="#usage" class="permalink">&para;</a></h2>
+
+    <p>En el archivo de configuraci&oacute;n del servidor, use
+    la directiva <code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code> para
+    asociar los archivos ISAPI con el gestor <code>isapi-handler</code>, y
+    as&iacute;gnelo mediante sus extensiones de archivo. Para permitir que cualquier
+    archivo .dll se procese como una extensi&oacute;n ISAPI, edite el archivo httpd.conf
+    y a&ntilde;ada la siguiente l&iacute;nea:</p>
+    <pre class="prettyprint lang-config">AddHandler isapi-handler .dll</pre>
+
+
+    <div class="note">En versiones antiguas del servidor Apache,
+    <code>isapi-isa</code> era el nombre de gestor correcto, en lugar de
+    <code>isapi-handler</code>. A partir de las versiones de desarrollo 2.3 del
+    servidor Apache, <code>isapi-isa</code> ya no es v&aacute;lido. Deber&aacute;
+    cambiar su configuraci&oacute;n para usar <code>isapi-handler</code>
+    en su lugar.</div>
+
+    <p>El servidor Apache no tiene capacidad para dejar cargado un
+    m&oacute;dulo solicitado. Sin embargo, puede precargar y mantener cargado un
+    m&oacute;dulo concreto usando la siguiente sintaxis en su
+    httpd.conf:</p>
+    <pre class="prettyprint lang-config">ISAPICacheFile c:/WebWork/Scripts/ISAPI/mytest.dll</pre>
+
+
+    <p>Tanto si ha precargado una extensi&oacute;n ISAPI como si no, todas
+    las extensiones ISAPI est&aacute;n sujetas a los mismos permisos y
+    restricciones que los scripts CGI. Es decir, debe establecerse
+    <code class="directive"><a href="../mod/core.html#options">Options</a></code> <code>ExecCGI</code>
+    para el directorio que contiene el archivo .dll de ISAPI.</p>
+
+    <p>Consulte las <a href="#notes">Notas adicionales</a> y el <a href="#journal">Diario del programador</a> para obtener m&aacute;s detalles
+    y aclaraciones sobre el soporte espec&iacute;fico de ISAPI que ofrece
+    <code class="module"><a href="../mod/mod_isapi.html">mod_isapi</a></code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="notes">Notas adicionales <a title="Enlace permanente" href="#notes" class="permalink">&para;</a></h2>
+
+    <p>La implementaci&oacute;n de ISAPI de Apache cumple toda la especificaci&oacute;n
+    ISAPI 2.0, excepto algunas extensiones "espec&iacute;ficas de Microsoft"
+    relacionadas con E/S as&iacute;ncrona. El modelo de E/S de Apache no permite
+    la lectura y escritura as&iacute;ncrona de una forma a la que ISAPI pudiera
+    acceder. Si una ISA intenta acceder a funciones no admitidas,
+    incluyendo E/S as&iacute;ncrona, se registra un mensaje en el log de errores
+    para ayudar a la depuraci&oacute;n. Como estos mensajes pueden convertirse en
+    una avalancha, existe la directiva <code>ISAPILogNotSupported
+    Off</code> para silenciar este ruido.</p>
+
+    <p>Algunos servidores, como Microsoft IIS, cargan la extensi&oacute;n ISAPI
+    en el servidor y la mantienen cargada hasta que el uso de memoria es
+    demasiado alto, o a menos que se especifiquen opciones de configuraci&oacute;n.
+    Actualmente, Apache carga y descarga la extensi&oacute;n ISAPI cada vez que se
+    solicita, a menos que se especifique la directiva <code class="directive"><a href="#isapicachefile">ISAPICacheFile</a></code>.
+    Esto es ineficiente, pero el modelo de memoria de Apache hace que este sea
+    el m&eacute;todo m&aacute;s eficaz. Muchos m&oacute;dulos ISAPI son sutilmente
+    incompatibles con el servidor Apache, y descargar estos
+    m&oacute;dulos ayuda a garantizar la estabilidad del servidor.</p>
+
+    <p>Adem&aacute;s, recuerde que, aunque Apache admite extensiones ISAPI,
+    <strong>no admite filtros ISAPI</strong>. El soporte para
+    filtros podr&iacute;a a&ntilde;adirse en el futuro, pero por el momento no
+    est&aacute; previsto.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="journal">Diario del programador <a title="Enlace permanente" href="#journal" class="permalink">&para;</a></h2>
+
+    <p>Si est&aacute; programando m&oacute;dulos <code class="module"><a href="../mod/mod_isapi.html">mod_isapi</a></code> para Apache 2.0,
+    debe limitar sus llamadas a <code>ServerSupportFunction</code>
+    a las siguientes directivas:</p>
+
+    <dl>
+      <dt><code>HSE_REQ_SEND_URL_REDIRECT_RESP</code></dt>
+      <dd>Redirige al usuario a otra ubicaci&oacute;n.<br>
+      Debe ser una URL completamente cualificada (<em>p. ej.</em>
+      <code>http://server/location</code>).</dd>
+
+      <dt><code>HSE_REQ_SEND_URL</code></dt>
+      <dd>Redirige al usuario a otra ubicaci&oacute;n.<br>
+      No puede ser una URL completamente cualificada; no se permite
+      pasar el protocolo o un nombre de servidor (<em>p. ej.</em> simplemente
+      <code>/location</code>).<br>
+      Esta redirecci&oacute;n la gestiona el servidor, no el
+      navegador.<br>
+      <div class="warning"><h3>Advertencia</h3>
+        <p>En su documentaci&oacute;n reciente, Microsoft parece haber
+        abandonado la distinci&oacute;n entre las dos
+        funciones <code>HSE_REQ_SEND_URL</code>. Apache sigue trat&aacute;ndolas
+        como dos funciones distintas con requisitos y comportamientos
+        diferentes.</p>
+      </div></dd>
+
+      <dt><code>HSE_REQ_SEND_RESPONSE_HEADER</code></dt>
+      <dd>Apache acepta un cuerpo de respuesta a continuaci&oacute;n de la cabecera
+      si sigue a la l&iacute;nea en blanco (dos saltos de l&iacute;nea consecutivos) en el
+      argumento de la cadena de cabeceras. Este cuerpo no puede contener NULLs,
+      ya que el argumento de cabeceras termina en NULL.</dd>
+
+      <dt><code>HSE_REQ_DONE_WITH_SESSION</code></dt>
+      <dd>Apache considera esto una operaci&oacute;n nula, ya que la sesi&oacute;n
+      finalizar&aacute; cuando la ISAPI termine de procesar.</dd>
+
+      <dt><code>HSE_REQ_MAP_URL_TO_PATH</code></dt>
+      <dd>Apache traducir&aacute; un nombre virtual a un nombre
+      f&iacute;sico.</dd>
+
+      <dt><code>HSE_APPEND_LOG_PARAMETER</code></dt>
+      <dd>
+        Este mensaje registrado puede capturarse en cualquiera de los
+        siguientes logs:
+
+        <ul>
+          <li>en el componente <code>\"%{isapi-parameter}n\"</code> de una
+          directiva <code class="directive"><a href="../mod/mod_log_config.html#customlog">CustomLog</a></code></li>
+
+          <li>en el componente de log <code>%q</code> con la directiva
+          <code class="directive"><a href="#isapiappendlogtoquery">ISAPIAppendLogToQuery</a></code>
+          en <code>On</code></li>
+
+          <li>en el log de errores con la directiva <code class="directive"><a href="#isapiappendlogtoerrors">ISAPIAppendLogToErrors</a></code> en <code>On</code></li>
+        </ul>
+
+        <p>La primera opci&oacute;n, el componente <code>%{isapi-parameter}n</code>,
+        siempre est&aacute; disponible y es la preferida.</p>
+      </dd>
+
+      <dt><code>HSE_REQ_IS_KEEP_CONN</code></dt>
+      <dd>Devolver&aacute; el estado negociado de Keep-Alive.</dd>
+
+      <dt><code>HSE_REQ_SEND_RESPONSE_HEADER_EX</code></dt>
+      <dd>Se comportar&aacute; como est&aacute; documentado, aunque se ignora el indicador
+      <code>fKeepConn</code>.</dd>
+
+      <dt><code>HSE_REQ_IS_CONNECTED</code></dt>
+      <dd>Informar&aacute; de falso si la petici&oacute;n se ha abortado.</dd>
+    </dl>
+
+    <p>Apache devuelve <code>FALSE</code> para cualquier llamada no admitida a
+    <code>ServerSupportFunction</code>, y establece el valor de
+    <code>GetLastError</code> en
+    <code>ERROR_INVALID_PARAMETER</code>.</p>
+
+    <p><code>ReadClient</code> recupera el cuerpo de la petici&oacute;n que exceda el
+    b&uacute;fer inicial (definido por <code class="directive"><a href="#isapireadaheadbuffer">ISAPIReadAheadBuffer</a></code>). En funci&oacute;n del valor de
+    <code class="directive">ISAPIReadAheadBuffer</code> (n&uacute;mero de bytes a almacenar
+    en b&uacute;fer antes de invocar al gestor ISAPI), las peticiones m&aacute;s cortas se
+    env&iacute;an completas a la extensi&oacute;n cuando se invoca. Si la petici&oacute;n es
+    m&aacute;s larga, la extensi&oacute;n ISAPI debe usar <code>ReadClient</code> para
+    recuperar el resto del cuerpo de la petici&oacute;n.</p>
+
+    <p><code>WriteClient</code> est&aacute; admitido, pero solo con el
+    indicador <code>HSE_IO_SYNC</code> o sin ning&uacute;n indicador de opci&oacute;n (valor
+    <code>0</code>). Cualquier otra petici&oacute;n de <code>WriteClient</code>
+    se rechazar&aacute; con un valor de retorno de <code>FALSE</code>, y un
+    valor de <code>GetLastError</code> de
+    <code>ERROR_INVALID_PARAMETER</code>.</p>
+
+    <p><code>GetServerVariable</code> est&aacute; admitido, aunque las variables de
+    servidor extendidas no existen (tal como las definen otros servidores).
+    Todas las variables de entorno CGI habituales de Apache est&aacute;n disponibles a
+    trav&eacute;s de <code>GetServerVariable</code>, as&iacute; como los valores <code>ALL_HTTP</code>
+    y <code>ALL_RAW</code>.</p>
+
+    <p>Desde httpd 2.0, <code class="module"><a href="../mod/mod_isapi.html">mod_isapi</a></code> admite funciones adicionales
+    introducidas en versiones posteriores de la especificaci&oacute;n ISAPI,
+    as&iacute; como una emulaci&oacute;n limitada de E/S as&iacute;ncrona y de la sem&aacute;ntica de
+    <code>TransmitFile</code>. Apache httpd tambi&eacute;n admite la precarga de
+    .dlls de ISAPI para mejorar el rendimiento.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapiappendlogtoerrors">Directiva <span id="ISAPIAppendLogToErrors">ISAPIAppendLogToErrors</span> <a title="Enlace permanente" href="#isapiappendlogtoerrors" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Registra en el log de errores las peticiones <code>HSE_APPEND_LOG_PARAMETER</code>
+de las extensiones ISAPI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPIAppendLogToErrors on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ISAPIAppendLogToErrors off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Registra en el log de errores del servidor las peticiones
+    <code>HSE_APPEND_LOG_PARAMETER</code> de las extensiones ISAPI.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapiappendlogtoquery">Directiva <span id="ISAPIAppendLogToQuery">ISAPIAppendLogToQuery</span> <a title="Enlace permanente" href="#isapiappendlogtoquery" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Registra en el campo de consulta las peticiones <code>HSE_APPEND_LOG_PARAMETER</code>
+de las extensiones ISAPI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPIAppendLogToQuery on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ISAPIAppendLogToQuery on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Registra las peticiones <code>HSE_APPEND_LOG_PARAMETER</code> de las
+    extensiones ISAPI en el campo de consulta (a&ntilde;adido al componente
+    <code>%q</code> de <code class="directive"><a href="../mod/mod_log_config.html#customlog">CustomLog</a></code>).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapicachefile">Directiva <span id="ISAPICacheFile">ISAPICacheFile</span> <a title="Enlace permanente" href="#isapicachefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Archivos .dll de ISAPI que se cargar&aacute;n al arrancar</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPICacheFile <var>file-path</var> [<var>file-path</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Especifica una lista, separada por espacios, de nombres de archivo que
+    se cargar&aacute;n cuando se arranque el servidor Apache, y permanecer&aacute;n cargados
+    hasta que el servidor se detenga. Esta directiva puede repetirse para cada
+    archivo .dll de ISAPI que se desee. Debe especificarse el nombre de ruta
+    completo de cada archivo. Si el nombre de ruta no es absoluto, se tratar&aacute;
+    como relativo a <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapifakeasync">Directiva <span id="ISAPIFakeAsync">ISAPIFakeAsync</span> <a title="Enlace permanente" href="#isapifakeasync" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Simula soporte as&iacute;ncrono para las llamadas de retorno de ISAPI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPIFakeAsync on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ISAPIFakeAsync off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Mientras est&eacute; activado, se simula el soporte as&iacute;ncrono para las
+    llamadas de retorno de ISAPI.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapilognotsupported">Directiva <span id="ISAPILogNotSupported">ISAPILogNotSupported</span> <a title="Enlace permanente" href="#isapilognotsupported" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Registra las peticiones de funciones no admitidas por parte de
+las extensiones ISAPI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPILogNotSupported on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ISAPILogNotSupported off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Registra en el log de errores del servidor todas las peticiones de
+    funciones no admitidas realizadas por extensiones ISAPI. Esto puede ayudar
+    a los administradores a localizar problemas. Una vez activado y
+    comprobado que todos los m&oacute;dulos ISAPI deseados funcionan correctamente,
+    deber&iacute;a volver a desactivarse.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="isapireadaheadbuffer">Directiva <span id="ISAPIReadAheadBuffer">ISAPIReadAheadBuffer</span> <a title="Enlace permanente" href="#isapireadaheadbuffer" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o del b&uacute;fer de lectura anticipada enviado a las extensiones
+ISAPI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ISAPIReadAheadBuffer <var>size</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ISAPIReadAheadBuffer 49152</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_isapi</td></tr>
+</table>
+    <p>Define el tama&ntilde;o m&aacute;ximo del b&uacute;fer de lectura anticipada enviado a
+    las extensiones ISAPI cuando se invocan inicialmente. Todos los datos
+    restantes deben recuperarse usando la llamada de retorno <code>ReadClient</code>;
+    algunas extensiones ISAPI puede que no admitan la funci&oacute;n <code>ReadClient</code>.
+    Consulte sus dudas al autor de la extensi&oacute;n ISAPI.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_isapi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_isapi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_isapi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_isapi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

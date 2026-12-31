@@ -14,7 +14,8 @@ pytestmark = needs_dependency(
     detected="systemd-run --user is not usable here")
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdService:
     """httpd as a real systemd service, end to end.
 
@@ -24,7 +25,8 @@ class TestSystemdService:
     """
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         assert env.apache_stop() == 0
         yield
         assert env.apache_stop() == 0

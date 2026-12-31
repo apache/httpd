@@ -134,6 +134,49 @@ def test_form(http):
 
 @need_module("authn_core", "authz_core", "authn_file", "authz_host")
 @need_min_apache_version("2.3.7")
+def test_form_inline_failed_login_no_redirect(http):
+    """Inline login without AuthFormLoginRequiredLocation: a failed
+    login must return 401, not redirect to the httpd_location field.
+    httpd_location is documented as a redirect on successful login,
+    matching form-login-handler behaviour."""
+    if not http.have_module("auth_form"):
+        pytest.skip("mod_auth_form not available")
+    if not http.have_module("session_cookie"):
+        pytest.skip("mod_auth_form tests require mod_session_cookie")
+    _write_htpasswd(http)
+
+    url = "/authz/form-inline/index.html"
+    loc = "https://example.org/elsewhere"
+
+    with httpx.Client(base_url=http.base_url, follow_redirects=False) as c:
+        # no credentials, location field only
+        r = c.post(url, data={"httpd_location": loc})
+        assert t_cmp(r.status_code, 401), \
+            "form inline: no credentials returns 401, not a redirect"
+        assert r.headers.get("Location") is None, \
+            "form inline: no Location header on failed login"
+
+        # wrong password with location field
+        r = c.post(url, data={"httpd_username": "uform",
+                              "httpd_password": "foo",
+                              "httpd_location": loc})
+        assert t_cmp(r.status_code, 401), \
+            "form inline: wrong passwd returns 401, not a redirect"
+        assert r.headers.get("Location") is None, \
+            "form inline: no Location header on wrong passwd"
+
+        # valid login still redirects to httpd_location
+        r = c.post(url, data={"httpd_username": "uform",
+                              "httpd_password": "pform",
+                              "httpd_location": loc})
+        assert t_cmp(r.status_code, 302), \
+            "form inline: correct passwd redirects"
+        assert t_cmp(r.headers.get("Location"), loc), \
+            "form inline: correct passwd redirects to httpd_location"
+
+
+@need_module("authn_core", "authz_core", "authn_file", "authz_host")
+@need_min_apache_version("2.3.7")
 def test_authz_send_forbidden(http):
     if not http.have_min_apache_version("2.3.11"):
         pytest.skip("AuthzSendForbiddenOnFailure requires httpd >= 2.3.11")

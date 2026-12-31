@@ -1,0 +1,1701 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_md - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_md</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_md.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_md.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_md.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Gesti&oacute;n de dominios entre servidores virtuales, aprovisionamiento de certificados
+        mediante el protocolo ACME
+    </td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>md_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_md.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.30 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+        <p>
+        Este m&oacute;dulo gestiona las propiedades comunes de los dominios para uno o m&aacute;s servidores virtuales.
+        Tiene dos prop&oacute;sitos principales: por un lado, supervisar/renovar los certificados TLS mediante el
+        protocolo ACME (<a href="https://www.rfc-editor.org/rfc/rfc8555">RFC 8555</a>).
+        Los certificados se renovar&aacute;n mediante el m&oacute;dulo antes de su expiraci&oacute;n, para tener en cuenta
+        posibles interrupciones en los servicios de internet. Hay formas de supervisar el estado de todos
+        los certificados administrados de esta manera, as&iacute; como configuraciones que ejecutar&aacute;n sus
+        propios comandos de notificaci&oacute;n ante renovaciones, expiraciones y errores.
+        </p><p>
+        En segundo lugar, mod_md ofrece una implementaci&oacute;n alternativa de OCSP Stapling. Esto funciona
+        tanto con certificados administrados como con certificados que usted mismo configure. OCSP
+        Stapling es un componente necesario para cualquier sitio https:, ya que influye en los tiempos
+        de carga de la p&aacute;gina y, seg&uacute;n otras configuraciones, en la disponibilidad de la p&aacute;gina. M&aacute;s
+        informaci&oacute;n en la secci&oacute;n de stapling, m&aacute;s abajo.
+        </p><p>
+        La Autoridad ACME por defecto para la gesti&oacute;n de certificados es
+        <a href="https://letsencrypt.org/">Let's Encrypt</a>, pero es posible
+        configurar otra CA que soporte el protocolo.
+        </p>
+
+        <p>Ejemplo de configuraci&oacute;n sencilla:</p>
+
+        <div class="note"><h3>TLS en un contexto de VirtualHost</h3>
+        <pre class="prettyprint lang-config">MDomain example.org
+
+&lt;VirtualHost *:443&gt;
+    ServerName example.org
+    DocumentRoot htdocs/a
+
+    SSLEngine on
+    # no certificates specification
+&lt;/VirtualHost&gt;</pre>
+
+        <p>
+            Esta configuraci&oacute;n har&aacute; que, al arrancar el servidor, se contacte con
+            <a href="https://letsencrypt.org/">Let's Encrypt</a>
+            para solicitar un certificado para el dominio. Si Let's Encrypt puede verificar la propiedad
+            del dominio, el m&oacute;dulo obtendr&aacute; el certificado y su cadena, los almacenar&aacute;
+            en el sistema de archivos local (v&eacute;ase <code class="directive"><a href="#mdstoredir">MDStoreDir</a></code>)
+            y los proporcionar&aacute;, en el siguiente reinicio, a <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>.
+        </p><p>
+            Esto ocurre mientras el servidor ya est&aacute; en ejecuci&oacute;n. Todos los dem&aacute;s hosts seguir&aacute;n
+            funcionando como antes. Mientras no haya un certificado disponible, las peticiones para el
+            dominio administrado se responder&aacute;n con un '503 Service Unavailable'.
+        </p>
+        </div>
+
+        <div class="note"><h3>Prerrequisitos</h3>
+        <p>
+            Este m&oacute;dulo requiere que tambi&eacute;n est&eacute; cargado <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code>.
+        </p><p>
+            El registro y la renovaci&oacute;n de certificados con Let's Encrypt requiere que su servidor sea
+            alcanzable en el puerto 80 (http:) y/o en el puerto 443 (https:) desde internet p&uacute;blico.
+            (A menos que su servidor est&eacute; configurado para usar DNS para los desaf&iacute;os; m&aacute;s sobre eso
+             en 'certificados wildcard')
+        </p><p>
+            El m&oacute;dulo seleccionar&aacute; entre los m&eacute;todos que ofrece Let's Encrypt. Normalmente, LE ofrece
+            desaf&iacute;os tanto en ambos puertos como en DNS, y Apache elige un m&eacute;todo disponible.
+        </p><p>
+            Para determinar cu&aacute;l est&aacute; disponible, el m&oacute;dulo examina los puertos en los que
+            escucha Apache httpd. Si estos incluyen el puerto 80, asume que el
+            desaf&iacute;o http: (llamado http-01) est&aacute; disponible. Si el servidor escucha
+            en el puerto 443, tambi&eacute;n se a&ntilde;ade a la lista el desaf&iacute;o https: (llamado tls-alpn-01).
+            (Y si <code class="directive"><a href="#mdchallengedns01">MDChallengeDns01</a></code>
+            est&aacute; configurado, tambi&eacute;n se a&ntilde;ade el desaf&iacute;o dns-01.)
+        </p><p>
+            Si su configuraci&oacute;n no es tan sencilla, hay dos m&eacute;todos disponibles
+            para influir en esto. Primero, consulte <code class="directive"><a href="#mdportmap">MDPortMap</a></code>
+            si el servidor est&aacute; detr&aacute;s de un mapeador de puertos, como un cortafuegos. Segundo, puede
+            anular por completo la deducci&oacute;n del m&oacute;dulo configurando directamente
+            <code class="directive"><a href="#mdcachallenges">MDCAChallenges</a></code>.
+        </p>
+        </div>
+
+        <div class="note"><h3>Desaf&iacute;os https:</h3>
+        <p>
+            Para la verificaci&oacute;n de dominio mediante el protocolo TLS, `tls-alpn-01` es el nombre
+            de este tipo de desaf&iacute;o. Requiere que el servidor Apache escuche en el puerto 443
+            (v&eacute;ase <code class="directive"><a href="#mdportmap">MDPortMap</a></code> si asigna ese puerto
+            a otro distinto).
+        </p><p>
+            Let's Encrypt abrir&aacute; una conexi&oacute;n TLS con Apache usando el indicador especial
+            `acme-tls/1` (esta parte de indicaci&oacute;n de TLS se llama ALPN, de ah&iacute; el nombre
+            del desaf&iacute;o. ALPN tambi&eacute;n lo usan los navegadores para solicitar una conexi&oacute;n HTTP/2).
+        </p><p>
+            Igual que con el protocolo HTTP/2, para permitir esto, configure:
+        </p>
+        <pre class="prettyprint lang-config">Protocols h2 http/1.1 acme-tls/1</pre>
+
+        <p>
+            Y el tipo de desaf&iacute;o `tls-alpn-01` quedar&aacute; disponible.
+        </p>
+        </div>
+
+        <div class="note"><h3>Certificados Wildcard</h3>
+        <p>
+            Los certificados wildcard son posibles, pero no es inmediato usarlos tal cual,
+            de forma directa. Let's Encrypt requiere la verificaci&oacute;n mediante el desaf&iacute;o
+            `dns-01` para estos. Ning&uacute;n otro se considera lo bastante v&aacute;lido.
+        </p><p>
+            La dificultad aqu&iacute; es que Apache no puede hacer esto por s&iacute; solo. Como su nombre indica, `dns-01`
+            requiere que usted muestre determinados registros DNS espec&iacute;ficos de su dominio que contengan
+            cierta informaci&oacute;n de desaf&iacute;o. As&iacute; que necesita _escribir_ los registros DNS de su dominio.
+        </p><p>
+            Si sabe c&oacute;mo hacerlo, puede integrarlo con mod_md. Supongamos
+            que tiene un script para ello en `/usr/bin/acme-setup-dns`; configure
+            Apache con:
+        </p>
+        <pre class="prettyprint lang-config">MDChallengeDns01 /usr/bin/acme-setup-dns</pre>
+
+        <p>
+            y Apache llamar&aacute; a este script cuando necesite configurar/eliminar un registro de desaf&iacute;o DNS
+            para un dominio.
+        </p><p>
+            Suponiendo que quiere un certificado para `*.mydomain.com`, mod_md llamar&aacute; a:
+        </p>
+        <pre class="prettyprint lang-config">/usr/bin/acme-setup-dns setup mydomain.com challenge-data
+# this needs to remove all existing DNS TXT records for
+# _acme-challenge.mydomain.com and create a new one with
+# content "challenge-data"</pre>
+
+        <p>
+            y despu&eacute;s llamar&aacute; a
+        </p>
+        <pre class="prettyprint lang-config">/usr/bin/acme-setup-dns teardown mydomain.com
+# this needs to remove all existing DNS TXT records for
+# _acme-challenge.mydomain.com</pre>
+
+        </div>
+
+        <div class="note"><h3>Monitorizaci&oacute;n</h3>
+            <p>
+                Apache dispone de un m&oacute;dulo est&aacute;ndar de monitorizaci&oacute;n: <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>.
+                mod_md aporta una secci&oacute;n y facilita la monitorizaci&oacute;n
+                de sus dominios.
+            </p><p>
+                Ver&aacute; todos sus MD listados alfab&eacute;ticamente, los nombres de dominio que contienen,
+                un estado general, los tiempos de expiraci&oacute;n y la configuraci&oacute;n espec&iacute;fica. La configuraci&oacute;n
+                muestra su selecci&oacute;n de tiempos de renovaci&oacute;n (o el valor por defecto), la CA que se usa,
+                etc.
+            </p><p>
+                La columna 'Renewal' mostrar&aacute; la actividad y las descripciones de error de las renovaciones
+                de certificados. Esto deber&iacute;a facilitar que la gente averig&uuml;e si todo
+                va bien o qu&eacute; ha fallado.
+            </p><p>
+                Si hay un error con un MD, tambi&eacute;n se mostrar&aacute; aqu&iacute;. Esto le permite
+                evaluar los problemas sin tener que rebuscar en los registros (logs) de su servidor.
+            </p><p>
+                Tambi&eacute;n hay disponible un nuevo manejador '<code>md-status</code>' que le ofrece la informaci&oacute;n de los MD
+                desde '<code>server-status</code>' en formato JSON. Se configura como
+            </p>
+            <pre class="prettyprint lang-config">&lt;Location "/md-status"&gt;
+  SetHandler md-status
+  Require host example.com
+&lt;/Location&gt;</pre>
+
+            <p>
+                en su servidor. Igual que con '<code>server-status</code>', <strong>debe</strong> proteger
+                la salida de <code>md-status</code> frente a la vista p&uacute;blica usando restricciones de autorizaci&oacute;n (como <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code>).
+            </p><p>
+                Si simplemente quiere comprobar el estado JSON de un dominio espec&iacute;fico, basta con a&ntilde;adir
+                ese dominio a su url de estado:
+            </p>
+            <pre class="prettyprint lang-config">&gt; curl https://&lt;yourhost&gt;/md-status/another-domain.org
+{
+  "name": "another-domain.org",
+  "domains": [
+    "another-domain.org",
+    "www.another-domain.org"
+  ],
+  ...</pre>
+
+            <p>
+                Este estado JSON tambi&eacute;n muestra un registro de actividades cuando se renuevan dominios:
+            </p>
+            <pre class="prettyprint lang-config">{
+"when": "Wed, 19 Jun 2019 14:45:58 GMT",
+"type": "progress", "detail": "The certificate for the managed domain has been renewed successfully and can be used. A graceful server restart now is recommended."
+},{
+"when": "Wed, 19 Jun 2019 14:45:58 GMT",
+"type": "progress", "detail": "Retrieving certificate chain for test-901-003-1560955549.org"
+},{
+"when": "Wed, 19 Jun 2019 14:45:58 GMT",
+"type": "progress", "detail": "Waiting for finalized order to become valid"
+},{
+"when": "Wed, 19 Jun 2019 14:45:50 GMT",
+"type": "progress", "detail": "Submitting CSR to CA for test-901-003-1560955549.org"
+},
+...</pre>
+
+            <p>
+                Tambi&eacute;n encontrar&aacute; esta informaci&oacute;n en el archivo `job.json` de su directorio de staging y,
+                cuando est&eacute; activado, en el de dominios. Esto le permite inspeccionarlos en
+                cualquier momento posterior.
+            </p><p>
+                Adem&aacute;s, est&aacute; <code class="directive"><a href="#mdcertificatestatus">MDCertificateStatus</a></code>, que
+                da acceso a la informaci&oacute;n relevante del certificado en formato JSON.
+            </p>
+        </div>
+
+        <div class="note"><h3>Stapling</h3>
+            <p>
+                Si quiere probar primero el stapling en un &uacute;nico Dominio Administrado,
+                configure:
+            </p>
+            <pre class="prettyprint lang-config">&lt;MDomain mydomain.net&gt;
+  MDStapling on
+&lt;/MDomain&gt;</pre>
+
+            <p>
+                y use '<code>server-status</code>' y/o <code class="directive"><a href="#mdmessagecmd">MDMessageCmd</a></code> para ver c&oacute;mo funciona. Ver&aacute;
+                si hay informaci&oacute;n de Stapling disponible, cu&aacute;nto tiempo es v&aacute;lida, de d&oacute;nde proviene y
+                cu&aacute;ndo se actualizar&aacute;.
+            </p><p>
+                Si todo esto funciona a su entera satisfacci&oacute;n, puede activarlo para todos sus
+                certificados o solo para los administrados.
+            </p><p>
+                La implementaci&oacute;n de stapling de mod_ssl la usan muchos sitios
+                desde hace a&ntilde;os. Hay dos diferencias principales entre la de mod_ssl y la
+                de mod_md:
+            </p>
+            <ol>
+                <li>Por demanda frente a programado: mod_ssl obtiene la informaci&oacute;n de stapling
+                cuando se solicita, por ejemplo en una nueva conexi&oacute;n. mod_md la obtiene
+                justo al arrancar el servidor y despu&eacute;s de 2/3 de su vida &uacute;til.</li>
+                <li>En memoria frente a persistido: mod_ssl <em>puede</em> persistir esta
+                informaci&oacute;n, pero la mayor&iacute;a de las configuraciones de ejemplo usan una cach&eacute; en memoria. mod_md
+                siempre la almacena en el sistema de archivos.</li>
+            </ol>
+            <p>
+                Si tiene la mala suerte de reiniciar su servidor durante una interrupci&oacute;n del servicio
+                OCSP de su CA, sus usuarios podr&iacute;an dejar de poder acceder a sus sitios. Sin persistencia,
+                su servidor no puede proporcionar los datos al cliente, y el navegador del cliente
+                tampoco puede obtenerlos, ya que el servicio OCSP no est&aacute; respondiendo.
+            </p><p>
+                La implementaci&oacute;n de mod_md la habr&aacute; persistido, la cargar&aacute; de nuevo tras el
+                reinicio y la tendr&aacute; disponible para las conexiones entrantes. Uno o dos d&iacute;as antes
+                de que esta informaci&oacute;n caduque, la renovar&aacute;, lo que le permite soportar
+                una interrupci&oacute;n prolongada del servicio OCSP.
+            </p><p>
+                Por motivos de compatibilidad hacia atr&aacute;s, la implementaci&oacute;n existente en mod_ssl no se
+                pod&iacute;a cambiar de forma dr&aacute;stica. Por ejemplo, mod_ssl no puede a&ntilde;adir una dependencia
+                de mod_watchdog sin romper muchas instalaciones existentes (que no lo cargan).
+            </p>
+        </div>
+
+    </div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#mdactivationdelay">MDActivationDelay</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdbaseserver">MDBaseServer</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcacertificatefile">MDCACertificateFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcachallenges">MDCAChallenges</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificateagreement">MDCertificateAgreement</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificateauthority">MDCertificateAuthority</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificatecheck">MDCertificateCheck</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificatefile">MDCertificateFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificatekeyfile">MDCertificateKeyFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificatemonitor">MDCertificateMonitor</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificateprotocol">MDCertificateProtocol</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcertificatestatus">MDCertificateStatus</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdchallengedns01">MDChallengeDns01</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdchallengedns01version">MDChallengeDns01Version</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcheckinterval">MDCheckInterval</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdcontactemail">MDContactEmail</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mddrivemode">MDDriveMode</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdexternalaccountbinding">MDExternalAccountBinding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdhttpproxy">MDHttpProxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdhttpproxycacertificatefile">MDHttpProxyCACertificateFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdinitialdelay">MDInitialDelay</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdmatchnames">MDMatchNames</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdmember">MDMember</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdmembers">MDMembers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdmessagecmd">MDMessageCmd</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdmuststaple">MDMustStaple</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdnotifycmd">MDNotifyCmd</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdomain">MDomain</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdomainsetsection">&lt;MDomainSet&gt;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdportmap">MDPortMap</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdprivatekeys">MDPrivateKeys</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdprofile">MDProfile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdprofilemandatory">MDProfileMandatory</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdrenewmode">MDRenewMode</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdrenewviaari">MDRenewViaARI</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdrenewwindow">MDRenewWindow</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdrequirehttps">MDRequireHttps</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdretrydelay">MDRetryDelay</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdretryfailover">MDRetryFailover</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdserverstatus">MDServerStatus</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstapleothers">MDStapleOthers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstapling">MDStapling</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstaplingkeepresponse">MDStaplingKeepResponse</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstaplingrenewwindow">MDStaplingRenewWindow</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstoredir">MDStoreDir</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdstorelocks">MDStoreLocks</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mdwarnwindow">MDWarnWindow</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_md">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_md">Reportar un error</a></li></ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdactivationdelay">Directiva <span id="MDActivationDelay">MDActivationDelay</span> <a title="Enlace permanente" href="#mdactivationdelay" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;nto tiempo retrasar la activaci&oacute;n de los nuevos certificados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDActivationDelay <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdbaseserver">Directiva <span id="MDBaseServer">MDBaseServer</span> <a title="Enlace permanente" href="#mdbaseserver" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si el servidor base puede administrarse o solo los servidores virtuales.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDBaseServer on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDBaseServer off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+            Controla si el servidor base, el que est&aacute; fuera de todos los VirtualHosts, debe ser administrado por
+            mod_md o no. Por defecto, no lo ser&aacute;. Precisamente porque
+            puede tener efectos secundarios confusos. Se recomienda tener servidores virtuales
+            para todos los dominios administrados y no depender de la configuraci&oacute;n global de respaldo del servidor.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcacertificatefile">Directiva <span id="MDCACertificateFile">MDCACertificateFile</span> <a title="Enlace permanente" href="#mdcacertificatefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Archivo que contiene las anclas de confianza x509 para verificar los servidores ACME.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCACertificateFile <var>file</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCACertificateFile none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Desde la versi&oacute;n 2.4.69, esto se puede configurar por separado para cada MDomain.</td></tr>
+</table>
+            <p>
+                Esto se usa principalmente en configuraciones de pruebas donde el m&oacute;dulo necesita
+                conectarse a un servidor ACME de pruebas que tiene su propio certificado ra&iacute;z.
+                Quienes gestionan una CA interna corporativa pueden usar esto cuando
+                ejecutan sus propios servidores ACME.
+            </p>
+            <p>
+                Use "none" como ruta para desactivarlo expl&iacute;citamente.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcachallenges">Directiva <span id="MDCAChallenges">MDCAChallenges</span> <a title="Enlace permanente" href="#mdcachallenges" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tipo de desaf&iacute;o ACME usado para probar la propiedad del dominio.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCAChallenges <var>name</var> [ <var>name</var> ... ]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCAChallenges tls-alpn-01 http-01 dns-01</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Establece los tipos de desaf&iacute;o (en orden de preferencia) al probar la propiedad del dominio.
+                El m&oacute;dulo soporta los m&eacute;todos de desaf&iacute;o 'tls-alpn-01', 'dns-01'
+                y 'http-01'. El m&oacute;dulo examinar&aacute; la configuraci&oacute;n general del servidor
+                para averiguar qu&eacute; m&eacute;todos se pueden usar.
+            </p><p>
+                Si el servidor escucha en el puerto 80, por ejemplo, el m&eacute;todo 'http-01' est&aacute; disponible.
+                El requisito previo para 'dns-01' es tener configurado un comando <code class="directive"><a href="#mdchallengedns01">MDChallengeDns01</a></code>.
+                'tls-alpn-01' se describe m&aacute;s arriba en 'Desaf&iacute;os https:'.
+            </p><p>
+                Esta selecci&oacute;n autom&aacute;tica funciona en la mayor&iacute;a de las configuraciones. Pero dado que Apache es un servidor
+                muy potente con muchas opciones de configuraci&oacute;n, la situaci&oacute;n no est&aacute; clara para todos
+                los casos posibles. Por ejemplo: puede escuchar en varias direcciones IP, de las cuales algunas
+                son alcanzables por `https:` y otras no.
+            </p><p>
+                Si configura <code class="directive">MDCAChallenges</code> directamente, esta selecci&oacute;n autom&aacute;tica se desactiva.
+                En su lugar, el m&oacute;dulo usar&aacute; la lista de desaf&iacute;os configurada al comunicarse con
+                el servidor ACME (el servidor tambi&eacute;n debe ofrecer ese tipo de desaf&iacute;o).
+                Estos desaf&iacute;os se examinan en el orden especificado.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificateagreement">Directiva <span id="MDCertificateAgreement">MDCertificateAgreement</span> <a title="Enlace permanente" href="#mdcertificateagreement" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Confirma que ha aceptado los T&eacute;rminos del Servicio de la Autoridad
+        de Certificaci&oacute;n.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateAgreement accepted</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>Cuando usa mod_md para obtener un certificado, se convierte en cliente de la CA (p. ej. Let's Encrypt). Esto
+            significa que necesita leer y aceptar sus T&eacute;rminos del Servicio,
+            para entender qu&eacute; ofrecen y qu&eacute; pueden excluir o exigirle.
+            mod_md no puede, por s&iacute; mismo, aceptar algo as&iacute;.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificateauthority">Directiva <span id="MDCertificateAuthority">MDCertificateAuthority</span> <a title="Enlace permanente" href="#mdcertificateauthority" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL(s) de la Autoridad de Certificaci&oacute;n ACME a usar.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateAuthority <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCertificateAuthority letsencrypt</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                La(s) URL(s) donde la CA ofrece su servicio.
+                En lugar de la URL real, puede usar 'letsencrypt' o 'buypass'.
+            </p><p>
+                Si configura m&aacute;s de una URL, cada una se prueba de forma rotatoria
+                tras un n&uacute;mero de fallos. Puede configurar con qu&eacute; rapidez o
+                retraso ocurre esto mediante las directivas <code class="directive"><a href="#mdretrydelay">MDRetryDelay</a></code> y
+                <code class="directive"><a href="#mdretryfailover">MDRetryFailover</a></code>. La configuraci&oacute;n por defecto
+                realiza el cambio tras aproximadamente medio d&iacute;a de intentos.
+            </p><p>
+                El resto de configuraciones se aplican a cada una de estas URLs. Por tanto, no
+                es posible tener dos con distintos
+                <code class="directive"><a href="#mdexternalaccountbinding">MDExternalAccountBinding</a></code>, por ejemplo.
+            </p><p>
+                Para pruebas, las CA suelen ofrecer una segunda URL de servicio.
+                El servicio de 'prueba' no proporciona certificados v&aacute;lidos en un navegador,
+                pero es m&aacute;s permisivo respecto a los l&iacute;mites de tasa.
+                Esto permite verificar su propia configuraci&oacute;n antes de cambiar
+                a la URL de servicio de producci&oacute;n.
+            </p>
+            <div class="example"><h3>Configuraci&oacute;n de Pruebas de LE</h3><pre class="prettyprint lang-config">MDCertificateAuthority https://acme-staging-v02.api.letsencrypt.org/directory</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificatecheck">Directiva <span id="MDCertificateCheck">MDCertificateCheck</span> <a title="Enlace permanente" href="#mdcertificatecheck" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el nombre y el patr&oacute;n de URL de un sitio de monitorizaci&oacute;n de certificados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateCheck <var>name</var> <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificatefile">Directiva <span id="MDCertificateFile">MDCertificateFile</span> <a title="Enlace permanente" href="#mdcertificatefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica un archivo de certificado est&aacute;tico para el MD.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateFile <var>path-to-pem-file</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Esto se usa dentro de un <code class="directive"><a href="#mdomainset">MDomainSet</a></code> y especifica
+                el archivo que contiene la cadena de certificados para el Dominio Administrado. La clave
+                correspondiente se especifica mediante <code class="directive"><a href="#mdcertificatekeyfile">MDCertificateKeyFile</a></code>.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;MDomain mydomain.com&gt;
+  MDCertificateFile /etc/ssl/my.cert
+  MDCertificateKeyFile /etc/ssl/my.key
+&lt;/MDomain&gt;</pre>
+</div>
+
+            <p>
+                Esto es el equivalente de la directiva de mod_ssl
+                <code class="directive"><a href="../mod/mod_ssl.html#sslcertificatefile">SSLCertificateFile</a></code>. Tiene
+                varios usos.
+            </p><p>
+                Por un lado, si quiere migrar un dominio existente, que usa archivos est&aacute;ticos, a
+                certificados automatizados de Let's Encrypt. Define el
+                <code class="directive"><a href="#mdomainset">MDomainSet</a></code>, a&ntilde;ade aqu&iacute; los archivos y elimina
+                <code class="directive"><a href="../mod/mod_ssl.html#sslcertificatefile">SSLCertificateFile</a></code> de
+                sus VirtualHosts.
+            </p><p>
+                Esto le dar&aacute; el mismo resultado que antes, quiz&aacute; con menos l&iacute;neas repetidas
+                en su configuraci&oacute;n. Despu&eacute;s puede a&ntilde;adirle <code class="directive"><a href="#mdrenewmode">MDRenewMode</a></code>
+                'always', y el m&oacute;dulo obtendr&aacute; un nuevo certificado antes de que
+                caduque el del archivo. Cuando lo haya hecho, elimine
+                <code class="directive">MDCertificateFile</code> y recargue el servidor.
+            </p><p>
+                Otro caso de uso es que renueve sus certificados de Let's Encrypt con
+                otro cliente ACME, por ejemplo el excelente
+                <a href="https://certbot.eff.org">certbot</a>. Entonces haga que sus MD apunten
+                a los archivos de certbot, de forma que ambos funcionen juntos.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificatekeyfile">Directiva <span id="MDCertificateKeyFile">MDCertificateKeyFile</span> <a title="Enlace permanente" href="#mdcertificatekeyfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica una clave privada est&aacute;tica para el certificado est&aacute;tico.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateKeyFile <var>path-to-file</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Esto se usa dentro de un <code class="directive"><a href="#mdomainset">MDomainSet</a></code> y especifica
+                el archivo que contiene la clave privada para el Dominio Administrado. El certificado
+                correspondiente se especifica mediante <code class="directive"><a href="#mdcertificatefile">MDCertificateFile</a></code>.
+            </p><p>
+                Esto es el equivalente de la directiva de mod_ssl
+                <code class="directive"><a href="../mod/mod_ssl.html#sslcertificatekeyfile">SSLCertificateKeyFile</a></code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificatemonitor">Directiva <span id="MDCertificateMonitor">MDCertificateMonitor</span> <a title="Enlace permanente" href="#mdcertificatemonitor" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL de un monitor de registros (logs) de certificados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateMonitor name url</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCertificateMonitor crt.sh https://crt.sh?q=</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Esto forma parte de la interfaz de usuario HTML de '<code>server-status</code>' y no tiene nada
+                que ver con el funcionamiento principal en s&iacute;. Define el enlace que se ofrece en esa
+                p&aacute;gina para comprobar f&aacute;cilmente un monitor de certificados. La huella SHA256
+                del certificado se a&ntilde;ade a la url configurada.
+            </p><p>
+                Los Monitores de Certificados ofrecen supervisi&oacute;n de los Registros (logs) de Transparencia de Certificados (CT)
+                para rastrear el uso de certificados de los dominios. Lo m&iacute;nimo que puede comprobar
+                es que Let's Encrypt (o la CA que haya configurado) ha introducido
+                sus certificados en los CTLogs.
+            </p><p>
+                Advertencia: los registros de certificados se actualizan, y la recepci&oacute;n de esas
+                actualizaciones por parte de los monitores sufre cierto retraso. Esto var&iacute;a entre registros y monitores. Un
+                certificado reci&eacute;n creado no se conocer&aacute; de inmediato.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificateprotocol">Directiva <span id="MDCertificateProtocol">MDCertificateProtocol</span> <a title="Enlace permanente" href="#mdcertificateprotocol" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El protocolo a usar con la Autoridad de Certificaci&oacute;n.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateProtocol <var>protocol</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCertificateProtocol ACME</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Especifica el protocolo a usar. Actualmente, solo se soporta <code>ACME</code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcertificatestatus">Directiva <span id="MDCertificateStatus">MDCertificateStatus</span> <a title="Enlace permanente" href="#mdcertificatestatus" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Expone informaci&oacute;n p&uacute;blica del certificado en JSON.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCertificateStatus on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCertificateStatus on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Cuando est&aacute; activada, hay disponible un recurso en los Dominios Administrados en
+                'https://domain/.httpd/certificate-status' que devuelve un documento
+                JSON con las propiedades clave del certificado actual y, cuando est&eacute; disponible,
+                de uno renovado.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">{
+  "valid-until": "Thu, 29 Aug 2019 16:06:35 GMT",
+  "valid-from": "Fri, 31 May 2019 16:06:35 GMT",
+  "serial": "03039C464D454EDE79FCD2CAE859F668F269",
+  "sha256-fingerprint": "1ff3bfd2c7c199489ed04df6e29a9b4ea6c015fe8a1b0ce3deb88afc751e352d"
+  "renewal" : { ...renewed cert information... }
+}</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdchallengedns01">Directiva <span id="MDChallengeDns01">MDChallengeDns01</span> <a title="Enlace permanente" href="#mdchallengedns01" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el comando para configurar/eliminar los desaf&iacute;os dns-01</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDChallengeDns01 <var>path-to-command</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Define un programa al que se llamar&aacute; cuando sea necesario configurar/eliminar el desaf&iacute;o `dns-01`.
+                Al programa se le pasa el argumento `setup` o `teardown` seguido del nombre de dominio.
+                Para `setup` se a&ntilde;ade adem&aacute;s el contenido del desaf&iacute;o. Cuando
+                <code class="directive"><a href="#mdchallengedns01version">MDChallengeDns01Version</a></code> est&aacute; establecido a 2,
+                `teardown` tambi&eacute;n recibe el contenido del desaf&iacute;o como argumento.
+            </p><p>
+                No necesita especificar esto mientras sea posible alg&uacute;n m&eacute;todo de desaf&iacute;o 'http:' o 'https:'.
+                Sin embargo, Let's Encrypt hace que 'dns-01' sea el &uacute;nico
+                desaf&iacute;o disponible para los certificados wildcard. Si necesita
+                alguno de estos, debe configurar esto.
+            </p><p>
+                Ahora es posible usar esta directiva dentro de una secci&oacute;n <code class="directive"><a href="#mdomain">MDomain</a></code>
+                para especificar un comando concreto para ese dominio. Esto permite configurar
+                un script espec&iacute;fico para el proveedor DNS en concreto implicado.
+            </p><p>
+                V&eacute;ase la secci&oacute;n sobre certificados wildcard m&aacute;s arriba para m&aacute;s detalles.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdchallengedns01version">Directiva <span id="MDChallengeDns01Version">MDChallengeDns01Version</span> <a title="Enlace permanente" href="#mdchallengedns01version" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el tipo de argumentos con los que se llama a MDChallengeDns01</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDChallengeDns01Version 1|2</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDChallengeDns01Version 1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.58 y posteriores</td></tr>
+</table>
+            <p>
+                Establece la forma en que se invoca el comando <code class="directive"><a href="#mdchallengedns01">MDChallengeDns01</a></code>,
+                p. ej. el n&uacute;mero y los tipos de argumentos.
+                V&eacute;ase <code class="directive"><a href="#mdchallengedns01">MDChallengeDns01</a></code>
+                para conocer las diferencias.
+            </p><p>
+                Esta configuraci&oacute;n es global y no se puede variar por dominio.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcheckinterval">Directiva <span id="MDCheckInterval">MDCheckInterval</span> <a title="Enlace permanente" href="#mdcheckinterval" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina con qu&eacute; frecuencia se comprueban los certificados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDCheckInterval <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDCheckInterval 12h</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.60 y posteriores</td></tr>
+</table>
+            <p>
+                El tiempo entre comprobaciones de certificados. Por defecto, la validez
+                y la necesidad de renovaci&oacute;n se comprueban dos veces al d&iacute;a. Este intervalo
+                no se sigue de forma precisa. En su lugar, el m&oacute;dulo aplica aleatoriamente
+                una variaci&oacute;n de +/-50%. Con el valor por defecto de 12 horas, esto
+                significa que el tiempo real entre ejecuciones var&iacute;a entre 6 y 18
+                horas, variando de nuevo en cada ejecuci&oacute;n. Esto ayuda a mitigar
+                los picos de tr&aacute;fico en los servidores ACME.
+            </p><p>
+                La duraci&oacute;n m&iacute;nima que puede configurar es 1 segundo. No se
+                recomienda usar tiempos tan cortos en producci&oacute;n.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdcontactemail">Directiva <span id="MDContactEmail">MDContactEmail</span> <a title="Enlace permanente" href="#mdcontactemail" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Direcci&oacute;n de correo usada para el registro de la cuenta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDContactEmail <var>address</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+                El protocolo ACME exige que proporcione una url de contacto al registrarse. Actualmente,
+                Let's Encrypt pide una direcci&oacute;n de correo (y la usar&aacute; para informarle sobre renovaciones
+                o cambios en los t&eacute;rminos del servicio). <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> usa el correo de la directiva <code class="directive">MDContactEmail</code> en
+                su configuraci&oacute;n de Apache, as&iacute; que indique ah&iacute; la direcci&oacute;n correcta.
+                Si <code class="directive">MDContactEmail</code> no est&aacute; presente, <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> usar&aacute; la
+                directiva <code class="directive"><a href="../mod/core.html#serveradmin">ServerAdmin</a></code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mddrivemode">Directiva <span id="MDDriveMode">MDDriveMode</span> <a title="Enlace permanente" href="#mddrivemode" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>antiguo nombre de MDRenewMode.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDDriveMode always|auto|manual</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDDriveMode auto</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>Esta directiva existe por compatibilidad hacia atr&aacute;s, como el antiguo nombre de
+            <code class="directive"><a href="#mdrenewmode">MDRenewMode</a></code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdexternalaccountbinding">Directiva <span id="MDExternalAccountBinding">MDExternalAccountBinding</span> <a title="Enlace permanente" href="#mdexternalaccountbinding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el keyid y los valores hmac de vinculaci&oacute;n de cuenta externa a usar en la CA</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDExternalAccountBinding <var>key-id</var> <var>hmac-64</var> | none | <var>file</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDExternalAccountBinding none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.52 y posteriores</td></tr>
+</table>
+            <p>
+                Configura los valores para la "External Account Binding" de ACME, una caracter&iacute;stica
+                del est&aacute;ndar ACME que permite a los clientes vincular sus registros
+                a una cuenta de cliente ya existente en los servidores ACME.
+            </p>
+            <p>
+                Let's Encrypt no los requiere, pero otras CA ACME s&iacute;.
+                Consulte con su CA ACME si los necesita y c&oacute;mo obtener los
+                valores. Son dos cadenas de texto, un identificador de clave y un valor
+                'hmac' codificado en base64.
+            </p>
+            <p>
+                Puede configurarlos de forma global o para un MDomain concreto. Dado que
+                estos valores permiten a cualquiera registrarse con la misma cuenta, es
+                recomendable dar permisos restringidos al archivo de configuraci&oacute;n,
+                por ejemplo, solo para root.
+            </p>
+            <p>
+                El valor tambi&eacute;n se puede tomar de un archivo JSON, para mantener permisos m&aacute;s
+                abiertos en la configuraci&oacute;n del servidor y restringir los de ese
+                archivo. El propio JSON es:
+            </p>
+            <div class="example"><h3>Archivo de Ejemplo JSON EAB</h3><pre class="prettyprint lang-config">{"kid": "kid-1", "hmac": "zWND..."}</pre>
+</div>
+            <p>
+                Si cambia los valores EAB, los nuevos se usar&aacute;n cuando llegue la siguiente
+                renovaci&oacute;n de certificado.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdhttpproxy">Directiva <span id="MDHttpProxy">MDHttpProxy</span> <a title="Enlace permanente" href="#mdhttpproxy" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define un proxy para las conexiones salientes.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDHttpProxy <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Desde la versi&oacute;n 2.4.69, se puede configurar un proxy por separado para cada MDomain.</td></tr>
+</table>
+            <p>
+                Use la URL del proxy de reenv&iacute;o http indicada para conectar con la <code class="directive"><a href="#mdcertificateauthority">MDCertificateAuthority</a></code>.
+                Defina esto si su servidor web solo puede alcanzar internet mediante un proxy de reenv&iacute;o.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdhttpproxycacertificatefile">Directiva <span id="MDHttpProxyCACertificateFile">MDHttpProxyCACertificateFile</span> <a title="Enlace permanente" href="#mdhttpproxycacertificatefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece los certificados ra&iacute;z (CA) a usar para las conexiones TLS con el proxy http.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDHttpProxyCACertificateFile <var>path-to-pem-file</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDHttpProxyCACertificateFile none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.69 y posteriores</td></tr>
+</table>
+            <p>
+                Esto se usa para las conexiones al proxy de reenv&iacute;o HTTPS (<code class="directive"><a href="#mdhttpproxy">MDHttpProxy</a></code>).
+                Es necesario si el certificado del proxy HTTPS no se puede verificar usando el almac&eacute;n general de CA ra&iacute;z.
+                Esto ocurre a veces en configuraciones de pruebas o en entornos corporativos.
+            </p>
+            <p>
+                El certificado del servidor ACME se verifica con los certificados ra&iacute;z establecidos mediante
+                <code class="directive"><a href="#mdcacertificatefile">MDCACertificateFile</a></code>, por lo que puede necesitar ambas configuraciones.
+            </p>
+            <p>
+                Use "none" como ruta para desactivarlo expl&iacute;citamente.
+            </p>
+            <p>
+                Esto se puede configurar por separado para cada <code class="directive"><a href="#mdomain">MDomain</a></code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdinitialdelay">Directiva <span id="MDInitialDelay">MDInitialDelay</span> <a title="Enlace permanente" href="#mdinitialdelay" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;nto tiempo retrasar la primera comprobaci&oacute;n de certificados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDInitialDelay <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDInitialDelay 0s</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.66 y posteriores</td></tr>
+</table>
+            <p>
+                El tiempo de espera tras el arranque del servidor antes de comprobar las
+                renovaciones de certificados. Por defecto esto ocurre de inmediato.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdmatchnames">Directiva <span id="MDMatchNames">MDMatchNames</span> <a title="Enlace permanente" href="#mdmatchnames" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina c&oacute;mo se emparejan los nombres DNS con los vhosts</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDMatchNames all|servernames</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDMatchNames all</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.58 y posteriores</td></tr>
+</table>
+            <p>
+                El modo `all` es el comportamiento de todas las versiones anteriores. Se examinan
+                tanto <code class="directive"><a href="../mod/core.html#servername">ServerName</a></code>
+                como <code class="directive"><a href="../mod/core.html#serveralias">ServerAlias</a></code> para
+                encontrar el <code class="directive"><a href="#mdomain">MDomain</a></code> que coincide con un VirtualHost.
+                Esto detecta autom&aacute;ticamente la cobertura, incluso cuando solo haya a&ntilde;adido
+                uno de los nombres a un MDomain.
+            </p><p>
+                Sin embargo, esta magia autom&aacute;tica tiene inconvenientes en configuraciones m&aacute;s complejas. Si establece
+                esta directiva a `servernames`, solo se usa el ServerName de un servidor virtual para
+                el emparejamiento. Los ServerAlias se ignoran entonces para el emparejamiento.
+                Los alias seguir&aacute;n a&ntilde;adi&eacute;ndose al certificado obtenido, a menos que tambi&eacute;n
+                ejecute `MDMembers manual`.
+            </p><p>
+                Otra ventaja de `servernames` es que le da m&aacute;s flexibilidad
+                con subdominios y wildcards. Puede definir un MDomain con un wildcard
+                y tener otros MDomain para nombres de subdominios espec&iacute;ficos.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdmember">Directiva <span id="MDMember">MDMember</span> <a title="Enlace permanente" href="#mdmember" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre de host adicional para el dominio administrado.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDMember <var>hostname</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+            En lugar de indicar todos los nombres dns en la misma l&iacute;nea, puede usar
+            <code class="directive">MDMember</code> para a&ntilde;adir esos nombres
+            a un dominio administrado.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;MDomain example.org&gt;
+    MDMember www.example.org
+    MDMember mail.example.org
+&lt;/MDomain&gt;</pre>
+</div>
+            <p>
+               Si la usa en el contexto global, fuera de un MD concreto, solo puede
+               especificar un valor, 'auto' o 'manual', como valor por defecto para el resto de MD. V&eacute;ase
+               <code class="directive"><a href="#mdomain">MDomain</a></code> para una
+               descripci&oacute;n de estos valores especiales.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdmembers">Directiva <span id="MDMembers">MDMembers</span> <a title="Enlace permanente" href="#mdmembers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si los nombres de dominio alias se a&ntilde;aden autom&aacute;ticamente.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDMembers auto|manual</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDMembers auto</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>Define si los valores <code class="directive"><a href="../mod/core.html#servername">ServerName</a></code> y
+               <code class="directive"><a href="../mod/core.html#serveralias">ServerAlias</a></code> de un VirtualHost
+               se a&ntilde;aden autom&aacute;ticamente a los miembros de un Dominio Administrado o no.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdmessagecmd">Directiva <span id="MDMessageCmd">MDMessageCmd</span> <a title="Enlace permanente" href="#mdmessagecmd" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Gestiona eventos para los Dominios Administrados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDMessageCmd <var>path-to-cmd</var> <var>optional-args</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Este comando se llama cuando ocurre uno de los siguientes eventos para
+                un Dominio Administrado: "renewed", "installed", "expiring", "errored", "renewing", "challenge-setup:type:domain", "ocsp-renewed", "ocsp-errored". El comando podr&iacute;a
+                invocarse para m&aacute;s eventos en el futuro, e ignorar&aacute; los eventos
+                que no est&eacute; preparado para gestionar.
+            </p><p>
+                Este es el compa&ntilde;ero m&aacute;s flexible de <code class="directive"><a href="#mdnotifycmd">MDNotifyCmd</a></code>.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDMessageCmd /etc/apache/md-message</pre>
+<p><code>
+
+# will be invoked when a new certificate for mydomain.org is available as:
+/etc/apache/md-message renewed mydomain.com
+            </code></p></div>
+            <p>
+                El programa no deber&iacute;a bloquearse, ya que el m&oacute;dulo esperar&aacute; a que termine. Un
+                c&oacute;digo de retorno distinto de 0 se considera un error.
+            </p><p>
+                'errored' no es motivo inmediato de preocupaci&oacute;n, ya que la renovaci&oacute;n se intenta
+                con suficiente antelaci&oacute;n para permitir que internet se recupere. Esto se notifica como m&aacute;ximo
+                una vez por hora.
+            </p><p>
+                'expiring' deber&iacute;a tomarse en serio. Se emite cuando se alcanza
+                <code class="directive"><a href="#mdwarnwindow">MDWarnWindow</a></code>. Por defecto es el
+                10% de la vida &uacute;til del certificado, por lo que para Let's Encrypt actualmente
+                esto significa 9 d&iacute;as antes de que caduque. El aviso se repite como m&aacute;ximo
+                una vez al d&iacute;a.
+            </p><p>
+                'renewed' significa que se ha obtenido un nuevo certificado y se ha almacenado
+                en el &aacute;rea de 'staging' del almac&eacute;n de MD. Se activar&aacute; en el siguiente
+                reinicio/recarga del servidor.
+            </p><p>
+                'installed' se dispara cuando un nuevo certificado se ha transferido desde
+                staging a la ubicaci&oacute;n de dominios en el almac&eacute;n de MD. Esto ocurre al
+                arrancar/recargar el servidor. A diferencia del resto de invocaciones, <code class="directive">MDMessageCmd</code> se ejecuta
+                con permisos de root (en sistemas *nix) y tiene acceso a los archivos de certificado
+                (y claves). Los certificados necesarios para otras aplicaciones o
+                en formatos distintos pueden procesarse con este evento.
+            </p><p>
+                El evento 'renewing' se dispara antes de iniciar el proceso de renovaci&oacute;n del
+                 dominio administrado. Si el comando devuelve un valor distinto de 0 por este motivo, la renovaci&oacute;n
+                 se abortar&aacute; y se repetir&aacute; en el siguiente ciclo. Algunas configuraciones en cl&uacute;ster usan esto para
+                 permitir que las renovaciones se ejecuten solo en un &uacute;nico nodo.
+            </p><p>
+                El evento 'challenge-setup:type:domain' se dispara cuando se han creado los datos de desaf&iacute;o de un
+                dominio. Esto se invoca antes de indicar al servidor ACME que los compruebe.
+                El tipo es uno de los tipos de desaf&iacute;o ACME. Esto se invoca para cada
+                nombre DNS de un MDomain. Las configuraciones en cl&uacute;ster pueden usar este evento para distribuir
+                los archivos de desaf&iacute;o a todos los nodos del cl&uacute;ster.
+            </p><p>
+                'ocsp-errored' ocurre cuando <code class="directive"><a href="#mdstapling">MDStapling</a></code>
+                est&aacute; activado para un dominio; indica
+                que se encontr&oacute; un error al obtener la respuesta OCSP de la
+                Autoridad de Certificaci&oacute;n. mod_md seguir&aacute; intent&aacute;ndolo.
+            </p><p>
+                'ocsp-renewed' se dispara cuando se ha obtenido correctamente una nueva respuesta
+                OCSP para el certificado de un dominio. Este evento se dispara
+                como m&aacute;ximo una vez al d&iacute;a.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdmuststaple">Directiva <span id="MDMustStaple">MDMustStaple</span> <a title="Enlace permanente" href="#mdmuststaple" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si los nuevos certificados llevan la marca OCSP Must Staple.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDMustStaple on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDMustStaple off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>Define si los certificados reci&eacute;n solicitados deben tener activada la marca
+            OCSP Must Staple o no. Si un certificado tiene esta marca, el servidor est&aacute; obligado a enviar una
+            respuesta de OCSP stapling a cada cliente. Esto solo funciona si configura
+            <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> para generarla (v&eacute;ase <code class="directive"><a href="../mod/mod_ssl.html#sslusestapling">SSLUseStapling</a></code>
+            y directivas relacionadas).
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdnotifycmd">Directiva <span id="MDNotifyCmd">MDNotifyCmd</span> <a title="Enlace permanente" href="#mdnotifycmd" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ejecuta un programa cuando un Dominio Administrado est&aacute; listo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDNotifyCmd <var>path</var> [ <var>args</var> ]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                El ejecutable configurado se ejecuta cuando un Dominio Administrado se ha registrado o
+                ha renovado su certificado. Se le pasa el nombre del MD procesado como
+                argumento adicional (despu&eacute;s de los par&aacute;metros especificados aqu&iacute;). Deber&iacute;a
+                devolver el c&oacute;digo de estado 0 para indicar que se ha ejecutado correctamente.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdomain">Directiva <span id="MDomain">MDomain</span> <a title="Enlace permanente" href="#mdomain" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define la lista de nombres de dominio que pertenecen a un mismo grupo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDomain <var>dns-name</var> [ <var>other-dns-name</var>... ] [auto|manual]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Todos los nombres de la lista se administran como un &uacute;nico Dominio Administrado (MD).
+                mod_md solicitar&aacute; un &uacute;nico certificado v&aacute;lido para todos esos nombres. Esta
+                directiva usa la configuraci&oacute;n global (v&eacute;anse las dem&aacute;s directivas MD m&aacute;s abajo). Si
+                necesita configuraciones espec&iacute;ficas para un MD, use
+                <code class="directive"><a href="#mdomainset">&lt;MDomainSet&gt;</a></code>.
+            </p><p>
+                Hay 2 configuraciones adicionales necesarias para un Dominio Administrado:
+                una direcci&oacute;n de correo de contacto (mediante <code class="directive"><a href="#mdcontactemail">MDContactEmail</a></code> o <code class="directive"><a href="../mod/core.html#serveradmin">ServerAdmin</a></code>)
+                y <code class="directive"><a href="#mdcertificateagreement">MDCertificateAgreement</a></code>.
+                La direcci&oacute;n de correo de <code class="directive"><a href="../mod/core.html#serveradmin">ServerAdmin</a></code>
+                se usa para registrarse en la CA (Let's Encrypt por defecto).
+                La CA puede usarla para notificarle sobre
+                cambios en su servicio o en el estado de sus certificados.
+            </p><p>
+                La segunda configuraci&oacute;n, <code class="directive"><a href="#mdcertificateagreement">MDCertificateAgreement</a></code>,
+                debe tener el valor "accepted". Al indicarlo, confirma que
+                acepta los T&eacute;rminos del Servicio de la CA.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDContactEmail admin@example.org
+MDCertificateAgreement accepted
+MDomain example.org www.example.org
+
+&lt;VirtualHost *:443&gt;
+    ServerName example.org
+    DocumentRoot htdocs/root
+
+    SSLEngine on
+&lt;/VirtualHost&gt;
+
+&lt;VirtualHost *:443&gt;
+    ServerName www.example.org
+    DocumentRoot htdocs/www
+
+    SSLEngine on
+&lt;/VirtualHost&gt;</pre>
+</div>
+            <p>
+                Hay dos nombres especiales que puede usar en esta directiva: 'manual'
+                y 'auto'. Esto determina si un Dominio Administrado debe tener exactamente la
+                lista de nombres tal como se configura ('manual') u ofrecer m&aacute;s comodidad. Con 'auto'
+                se a&ntilde;aden al MD todos los nombres de un servidor virtual. Por comodidad, 'auto' es tambi&eacute;n
+                el valor por defecto.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDomain example.org
+
+&lt;VirtualHost *:443&gt;
+    ServerName example.org
+    ServerAlias www.example.org
+    DocumentRoot htdocs/root
+
+    SSLEngine on
+&lt;/VirtualHost&gt;
+
+MDomain example2.org auto
+
+&lt;VirtualHost *:443&gt;
+    ServerName example2.org
+    ServerAlias www.example2.org
+    ...
+&lt;/VirtualHost&gt;</pre>
+</div>
+            <p>
+                En este ejemplo, el dominio 'www.example.org' se a&ntilde;ade autom&aacute;ticamente al
+                MD 'example.org'. De forma similar para 'example2.org', donde 'auto' se configura
+                expl&iacute;citamente. Siempre que a&ntilde;ada m&aacute;s nombres ServerAlias a este
+                servidor virtual, tambi&eacute;n se a&ntilde;adir&aacute;n al Dominio Administrado.
+            </p><p>
+                Si prefiere declarar expl&iacute;citamente todos los nombres de dominio, use el modo 'manual'.
+                Se registrar&aacute; un error si los nombres no coinciden con los esperados.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdomainsetsection">Directiva <span id="MDomainSetsection">&lt;MDomainSet&gt;</span> <a title="Enlace permanente" href="#mdomainsetsection" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Contenedor para directivas aplicadas a los mismos dominios administrados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>&lt;MDomainSet <var>dns-name</var> [ <var>other-dns-name</var>... ]&gt;...&lt;/MDomainSet&gt;</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Esta es la directiva <code class="directive"><a href="#mdomain">MDomain</a></code>
+                con la posibilidad a&ntilde;adida de incluir configuraci&oacute;n solo para este MD. De hecho,
+                tambi&eacute;n puede usar "&lt;MDomain ..&gt;" como forma abreviada.
+            </p>
+            <p>
+                Esto le permite configurar un MD que use otra Autoridad de Certificaci&oacute;n,
+                tenga otros requisitos de renovaci&oacute;n, etc.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;MDomain sandbox.example.org&gt;
+    MDCertificateAuthority   https://someotherca.com/ACME
+&lt;/MDomain&gt;</pre>
+</div>
+        <p>
+            Un caso de uso habitual es configurar por separado los requisitos https: para
+            sus dominios.
+        </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;MDomain example.org&gt;
+    MDRequireHttps temporary
+&lt;/MDomain&gt;</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdportmap">Directiva <span id="MDPortMap">MDPortMap</span> <a title="Enlace permanente" href="#mdportmap" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Asigna puertos externos a internos para la verificaci&oacute;n de propiedad de dominios.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDPortMap <var>map1</var> [ <var>map2</var> ]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDPortMap http:80 https:443</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                El protocolo ACME ofrece dos m&eacute;todos para verificar la propiedad de un dominio mediante
+                HTTP: uno que usa urls 'http:' (puerto 80) y otro para urls 'https:'
+                (puerto 443). Si su servidor no es alcanzable por al menos uno
+                de los dos, ACME solo puede funcionar configurando su servidor DNS,
+                v&eacute;ase <code class="directive"><a href="#mdchallengedns01">MDChallengeDns01</a></code>.
+            </p><p>
+                En la mayor&iacute;a de los servidores de cara al p&uacute;blico, 'http:' llega por el puerto 80 y
+                'https:' por el puerto 443. El m&oacute;dulo comprueba los puertos en los que su servidor
+                Apache est&aacute; escuchando y asume que esos est&aacute;n disponibles. Esto significa que,
+                cuando su servidor no escucha en el puerto 80, asume que
+                las peticiones 'http:' desde internet no funcionar&aacute;n.
+            </p><p>
+                Es una suposici&oacute;n razonable, pero puede ser err&oacute;nea. Por ejemplo, su Apache
+                podr&iacute;a escuchar en el puerto 80, pero su cortafuegos podr&iacute;a bloquearlo. 'http:'
+                solo est&aacute; disponible en su intranet. Entonces, el m&oacute;dulo asumir&aacute; err&oacute;neamente
+                que Let's Encrypt puede usar desaf&iacute;os 'http:' con su servidor. Esto
+                fallar&aacute;, porque su cortafuegos los descartar&aacute;.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDPortMap http:- https:8433</pre>
+</div>
+            <p>
+                El ejemplo anterior muestra c&oacute;mo puede especificar que las peticiones 'http:' desde
+                internet nunca llegar&aacute;n. Adem&aacute;s, indica que las peticiones 'https:'
+                llegar&aacute;n por el puerto local 8433.
+            </p><p>
+                Esto es necesario si tiene redirecci&oacute;n de puertos configurada; su servidor puede ser
+                alcanzable desde Internet por el puerto 443, pero el puerto local que usa httpd es
+                otro distinto. Su servidor podr&iacute;a escuchar solo en los puertos 8443 y 8000, pero ser alcanzado
+                en los puertos 443 y 80 (desde internet).
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdprivatekeys">Directiva <span id="MDPrivateKeys">MDPrivateKeys</span> <a title="Enlace permanente" href="#mdprivatekeys" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el tipo y el tama&ntilde;o de las claves privadas generadas.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDPrivateKeys <var>type</var> [ <var>params</var>... ]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDPrivateKeys RSA 2048</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Define qu&eacute; tipo de claves privadas se generan para un dominio administrado y con
+                qu&eacute; par&aacute;metros. Puede tener configurado m&aacute;s de un tipo de clave privada, y
+                el m&oacute;dulo obtendr&aacute; un certificado para cada clave.
+            </p><p>
+                Por ejemplo, puede configurar una clave RSA y una de Curva El&iacute;ptica (EC), de forma
+                que se creen 2 certificados para un dominio. En una conexi&oacute;n de cliente, se usar&aacute;
+                la primera que soporte el cliente.
+            </p><p>
+                Dado que las claves y los certificados EC son m&aacute;s peque&ntilde;os, puede que quiera ofrecerlos
+                primero a todos los clientes (modernos) compatibles. Esto puede permitir
+                negociaciones m&aacute;s r&aacute;pidas. A&ntilde;ada un tipo de clave RSA para dar soporte a clientes m&aacute;s antiguos.
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDPrivateKeys secp256r1 rsa3072</pre>
+</div>
+            <p>
+                Los tipos EC soportados dependen de la CA que use. Para Let's Encrypt
+                las curvas soportadas incluyen 'secp256r1' y 'secp384r1'.
+            </p><p>
+                Cada tipo de clave y certificado se almacena en su propio archivo en el
+                almac&eacute;n de MD. El tipo de clave forma parte del nombre del archivo, con cierta
+                compatibilidad hacia atr&aacute;s en la nomenclatura para los certificados RSA. As&iacute; puede seguir
+                compartiendo estos archivos con otras aplicaciones.
+            </p><p>
+                Tenga en cuenta que esta configuraci&oacute;n solo afecta a las claves nuevas. Cualquier
+                clave privada existente permanece sin cambios. Adem&aacute;s, esto solo afecta a las claves privadas
+                generadas para certificados. Las claves de cuenta ACME no se ven afectadas por esto.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdprofile">Directiva <span id="MDProfile">MDProfile</span> <a title="Enlace permanente" href="#mdprofile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usa un perfil ACME espec&iacute;fico de la CA</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDProfile name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.64 y posteriores</td></tr>
+</table>
+            <p>
+                Esto trata sobre una extensi&oacute;n ACME no est&aacute;ndar de Let's Encrypt.
+            </p><p>
+                Let's Encrypt soporta Perfiles de Certificado en su CA. Esto,
+                entre otros detalles, le permite seleccionar la vida &uacute;til de los
+                certificados que obtiene. El perfil "classic" es el valor por defecto y
+                mantiene los 90 d&iacute;as; el perfil "tlsserver" tambi&eacute;n es de 90 d&iacute;as,
+                con un m&aacute;ximo de 25 Nombres Alternativos del Sujeto. El perfil "shortlived"
+                emitir&aacute; certificados con solo 6 d&iacute;as de validez.
+            </p><p>
+                Si no cambia su configuraci&oacute;n de <code class="module"><a href="../mod/mod_md.html">mod_md</a></code>, seguir&aacute;
+                obteniendo certificados de 90 d&iacute;as. Si cree
+                que una vida &uacute;til m&aacute;s corta le resulta beneficiosa (y asume el
+                riesgo de que el tiempo de renovaci&oacute;n sea mucho m&aacute;s corto),
+                puede configurar el perfil a usar mediante 'MDProfile shortlived'.
+           </p><p>
+                Los nombres de perfil los define la CA. Si un perfil que
+                configura no est&aacute; disponible, no se usar&aacute; ning&uacute;n perfil y
+                el certificado se emitir&aacute; seg&uacute;n lo que la CA
+                considere por defecto.
+           </p><p>
+                V&eacute;ase <code class="directive"><a href="#mdprofilemandatory">MDProfileMandatory</a></code>
+                para saber c&oacute;mo desactivar los valores por defecto de los perfiles.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdprofilemandatory">Directiva <span id="MDProfileMandatory">MDProfileMandatory</span> <a title="Enlace permanente" href="#mdprofilemandatory" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si un MDProfile es obligatorio.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDProfileMandatory on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDProfileMandatory off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.64 y posteriores</td></tr>
+</table>
+            <p>
+                Controla si un <code class="directive"><a href="#mdprofile">MDProfile</a></code>
+                que configure es obligatorio o no. Cuando es obligatorio y la CA
+                no ofrece el perfil configurado, la renovaci&oacute;n del
+                certificado fallar&aacute;.
+           </p><p>
+                Cuando no es obligatorio y la CA no ofrece un perfil,
+                las renovaciones se realizar&aacute;n sin especificar un perfil y
+                la CA emitir&aacute; los certificados seg&uacute;n sus valores por defecto.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdrenewmode">Directiva <span id="MDRenewMode">MDRenewMode</span> <a title="Enlace permanente" href="#mdrenewmode" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si los certificados deben renovarse.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRenewMode always|auto|manual</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRenewMode auto</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                En el modo 'auto' por defecto, el m&oacute;dulo har&aacute; lo que tenga m&aacute;s sentido
+                para cada Dominio Administrado. Para un dominio sin ning&uacute;n certificado, los
+                obtendr&aacute; de la Autoridad de Certificaci&oacute;n.
+            </p>
+            <p>
+                Sin embargo, si ha definido un MD que no usa ning&uacute;n VirtualHost de
+                Apache, no se molestar&aacute;. Y para los MD con archivos de certificado est&aacute;ticos
+                (v&eacute;ase <code class="directive"><a href="#mdcertificatefile">MDCertificateFile</a></code>),
+                asume que tiene su propia fuente, y tampoco los renovar&aacute;.
+            </p>
+            <p>
+                Puede anular este comportamiento por defecto en cualquiera de los dos sentidos. Si especifica 'always',
+                el m&oacute;dulo renovar&aacute; los certificados de un MD, sin importar si los
+                dominios est&aacute;n en uso o si hay archivos est&aacute;ticos.
+            </p>
+            <p>
+                Para el efecto contrario, configure 'manual' y no se intentar&aacute;
+                ninguna renovaci&oacute;n.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdrenewviaari">Directiva <span id="MDRenewViaARI">MDRenewViaARI</span> <a title="Enlace permanente" href="#mdrenewviaari" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>uso de la extensi&oacute;n ACME ARI (rfc9773).</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRenewViaARI on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRenewViaARI on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Activa/desactiva las renovaciones de certificados disparadas mediante la
+                extensi&oacute;n ACME ARI (rfc9773). Estas renovaciones ocurren *adem&aacute;s de*
+                el mecanismo controlado por <code class="directive"><a href="#mdrenewwindow">MDRenewWindow</a></code>.
+           </p><p>
+                ACME ARI permite a una CA ACME moderar en cierta medida el tr&aacute;fico
+                de renovaciones entrante. Pero, m&aacute;s importante a&uacute;n, puede informar a los
+                clientes de renovaciones urgentes, por ejemplo cuando se ha revocado un certificado
+                o parte de su cadena.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdrenewwindow">Directiva <span id="MDRenewWindow">MDRenewWindow</span> <a title="Enlace permanente" href="#mdrenewwindow" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla cu&aacute;ndo se renovar&aacute; un certificado.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRenewWindow <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRenewWindow 33%</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+            Si la validez del certificado cae por debajo de la duraci&oacute;n indicada, <code class="module"><a href="../mod/mod_md.html">mod_md</a></code>
+            obtendr&aacute; un nuevo certificado firmado.
+            </p><p>
+            Normalmente, los certificados son v&aacute;lidos durante unos 90 d&iacute;as y mod_md los renovar&aacute;
+            como muy pronto cuando falte un 33% de su vida &uacute;til total (es decir, para
+            una validez de 90 d&iacute;as, 30 d&iacute;as antes de que caduque). Si cree que esto no es lo que
+            necesita, puede especificar bien el tiempo exacto, como en:
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># 21 days before expiry
+MDRenewWindow 21d
+# 30 seconds (might be close)
+MDRenewWindow 30s
+# 10% of the cert lifetime
+MDRenewWindow 10%</pre>
+</div>
+            <p>En el modo de accionamiento autom&aacute;tico, el m&oacute;dulo comprobar&aacute; al menos cada 12 horas
+            cu&aacute;l es el estado de los dominios administrados y si necesita hacer algo.
+            Ante errores, por ejemplo cuando la CA no est&aacute; accesible, reintentar&aacute; inicialmente
+            tras unos segundos. Si esto sigue fallando, ir&aacute; espaciando los reintentos hasta un
+            intervalo m&aacute;ximo de comprobaciones cada hora.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdrequirehttps">Directiva <span id="MDRequireHttps">MDRequireHttps</span> <a title="Enlace permanente" href="#mdrequirehttps" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Redirige el tr&aacute;fico http: a https: para los Dominios Administrados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRequireHttps off|temporary|permanent</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRequireHttps off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>Esta es una directiva de comodidad para facilitar la migraci&oacute;n de http: a https: de
+            sus Dominios Administrados. Con:
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MDRequireHttps temporary</pre>
+</div>
+            <p>indica que, por ahora, quiere que todo el tr&aacute;fico mediante URLs http: se redirija
+            a las URLs https: correspondientes. Esto es seguro y puede eliminarlo de nuevo en
+            cualquier momento.
+            </p><p>
+                <strong>Lo siguiente tiene consecuencias: </strong>si quiere que los clientes dejen de usar las
+             URLs http: <strong>por completo</strong>, configure:
+            </p>
+            <div class="example"><h3>Permanente (&iexcl;durante al menos medio a&ntilde;o!)</h3><pre class="prettyprint lang-config">MDRequireHttps permanent</pre>
+</div>
+            <p>Esto hace dos cosas:
+            </p>
+            <ol>
+                <li>Todas las peticiones a los recursos <code>http:</code> se redirigen a la
+                    misma url con el esquema <code>https:</code> usando el c&oacute;digo de estado
+                <code>301</code>. Esto indica a los clientes que la intenci&oacute;n es que sea para siempre y
+                que deber&iacute;an actualizar sus enlaces en consecuencia.
+                </li>
+                <li>Todas las respuestas a peticiones <code>https:</code> llevar&aacute;n la cabecera
+                    <code>Strict-Transport-Security</code> con un tiempo de vida de medio a&ntilde;o.
+                    Esto indica al navegador que <strong>nunca</strong> (durante medio a&ntilde;o) debe usar <code>http:</code>
+                    al comunicarse con este nombre de dominio. Tras ver esto, los navegadores se negar&aacute;n
+                    a contactar con su sitio sin cifrar. Esto evita que un intermediario malicioso
+                    degrade las conexiones y escuche/manipule el tr&aacute;fico. Lo cual es bueno. Pero
+                    no puede simplemente deshacerlo despu&eacute;s.
+                </li>
+            </ol>
+            <p>Puede lograr lo mismo con <code class="module"><a href="../mod/mod_alias.html">mod_alias</a></code> y alguna
+            configuraci&oacute;n de <code class="directive"><a href="../mod/mod_alias.html#redirect">Redirect</a></code>,
+            b&aacute;sicamente. Si lo hace usted mismo, aseg&uacute;rese de excluir las rutas
+            /.well-known/* de su redirecci&oacute;n; de lo contrario, mod_md
+            podr&iacute;a tener problemas para firmar nuevos certificados.
+            </p>
+            <p>Si configura esto de forma global, se aplica a todos los dominios administrados. Si lo
+            quiere solo para un dominio espec&iacute;fico, use:
+            </p>
+            <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;MDomain xxx.yyy&gt;
+  MDRequireHttps temporary
+&lt;/MDomain&gt;</pre>
+</div>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdretrydelay">Directiva <span id="MDRetryDelay">MDRetryDelay</span> <a title="Enlace permanente" href="#mdretrydelay" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Duraci&oacute;n del primer reintento, que se duplica en cada error consecutivo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRetryDelay <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRetryDelay 30s</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.54 y posteriores</td></tr>
+</table>
+            <p>
+                El tiempo de espera tras un error antes de intentar
+                renovar un certificado de nuevo. Esta duraci&oacute;n se duplica despu&eacute;s
+                de cada error consecutivo, con un m&aacute;ximo de 24 horas.
+            </p>
+            <p>
+                Se mantiene de forma independiente para cada renovaci&oacute;n de certificado. Es decir, un error
+                en un MDomain no retrasa las renovaciones de otros dominios.
+            </p>
+            <p>
+                En mod_md v2.6.1, el retraso por defecto se ha aumentado de 5
+                segundos a 30.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdretryfailover">Directiva <span id="MDRetryFailover">MDRetryFailover</span> <a title="Enlace permanente" href="#mdretryfailover" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El n&uacute;mero de errores antes de que se dispare el cambio a otra CA</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDRetryFailover <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDRetryFailover 13</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.54 y posteriores</td></tr>
+</table>
+            <p>
+                El n&uacute;mero de errores consecutivos al renovar un certificado antes de que
+                se seleccione otra CA. Esto solo se aplica a las configuraciones que
+                tienen especificada m&aacute;s de una <code class="directive"><a href="#mdcertificateauthority">MDCertificateAuthority</a></code>.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdserverstatus">Directiva <span id="MDServerStatus">MDServerStatus</span> <a title="Enlace permanente" href="#mdserverstatus" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si la informaci&oacute;n de los Dominios Administrados se a&ntilde;ade a <code>server-status</code>.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDServerStatus on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDServerStatus off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Si est&aacute; activada, a&ntilde;ade una secci&oacute;n a la
+                salida del manejador '<code>server-status</code>' de <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>
+                que lista todos los Dominios Administrados con los nombres
+                DNS, el estado de renovaci&oacute;n, la vida &uacute;til y las propiedades principales.
+            </p><p>
+                Igual que con '<code>md-status</code>', la salida de '<code>server-status</code>'
+                <strong>debe</strong> protegerse frente a la vista p&uacute;blica
+                usando las restricciones de autorizaci&oacute;n adecuadas.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstapleothers">Directiva <span id="MDStapleOthers">MDStapleOthers</span> <a title="Enlace permanente" href="#mdstapleothers" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el stapling para certificados no administrados por mod_md.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStapleOthers on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStapleOthers on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+                Esta configuraci&oacute;n solo tiene efecto cuando <code class="directive"><a href="#mdstapling">MDStapling</a></code> est&aacute; activada. Controla
+                si <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> debe proporcionar tambi&eacute;n informaci&oacute;n de stapling para certificados
+                que no est&aacute;n directamente controlados por &eacute;l, p. ej. renovados mediante una CA ACME.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstapling">Directiva <span id="MDStapling">MDStapling</span> <a title="Enlace permanente" href="#mdstapling" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el stapling para todos los MDomain o para uno concreto.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStapling on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStapling off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+                <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> ofrece una implementaci&oacute;n para proporcionar informaci&oacute;n de OCSP stapling.
+                Es una alternativa a la que ofrece <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>. Por compatibilidad
+                hacia atr&aacute;s, est&aacute; desactivada por defecto.
+            </p><p>
+                El stapling se puede activar para todos los certificados del servidor o
+                para un <code class="directive"><a href="#mdomain">MDomain</a></code> concreto.
+                Esto sustituir&aacute; cualquier configuraci&oacute;n de stapling
+                de <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> para esos hosts. Cuando est&aacute; desactivado, el stapling de <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>
+                har&aacute; el trabajo (si est&aacute; activado, por supuesto). Esto permite
+                una transici&oacute;n gradual de una implementaci&oacute;n a la otra.
+            </p><p>
+                El stapling de <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> tambi&eacute;n funcionar&aacute; para dominios cuyos certificados
+                no est&eacute;n administrados por este m&oacute;dulo (v&eacute;ase <code class="directive"><a href="#mdstapleothers">MDStapleOthers</a></code> para controlar esto).
+                Esto permite usar el nuevo stapling sin usar ninguna gesti&oacute;n de certificados ACME.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstaplingkeepresponse">Directiva <span id="MDStaplingKeepResponse">MDStaplingKeepResponse</span> <a title="Enlace permanente" href="#mdstaplingkeepresponse" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla cu&aacute;ndo deben eliminarse las respuestas antiguas.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStaplingKeepResponse <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStaplingKeepResponse 7d</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+                Este margen de tiempo especifica cu&aacute;ndo deben eliminarse de nuevo del almac&eacute;n los datos
+                de respuesta OCSP usados en el stapling. La informaci&oacute;n de respuesta con m&aacute;s de
+                7 d&iacute;as (por defecto) se elimina al reiniciar/recargar el servidor. Esto evita
+                que el almac&eacute;n crezca cuando los certificados se renuevan/reconfiguran con frecuencia.
+            </p><p>
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstaplingrenewwindow">Directiva <span id="MDStaplingRenewWindow">MDStaplingRenewWindow</span> <a title="Enlace permanente" href="#mdstaplingrenewwindow" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla cu&aacute;ndo se renovar&aacute;n las respuestas de stapling.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStaplingRenewWindow <var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStaplingRenewWindow 33%</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.42 y posteriores</td></tr>
+</table>
+            <p>
+                Si la validez de la respuesta OCSP usada en el stapling cae por debajo de <var>duration</var>,
+                <code class="module"><a href="../mod/mod_md.html">mod_md</a></code> obtendr&aacute; una nueva respuesta OCSP.
+            </p><p>
+                La CA que emite un certificado suele operar tambi&eacute;n el servicio respondedor OCSP
+                y determina durante cu&aacute;nto tiempo es v&aacute;lida su propia respuesta firmada sobre la validez
+                de un certificado. Cuanto m&aacute;s tiempo sea v&aacute;lida una respuesta, m&aacute;s tiempo se
+                puede almacenar en cach&eacute;, lo que supone un mejor rendimiento general para todos.
+                Cuanto m&aacute;s corta sea su vida &uacute;til, m&aacute;s r&aacute;pido se propagan las revocaciones de
+                certificados a los clientes. Adem&aacute;s, la fiabilidad del servicio es otra consideraci&oacute;n.
+            </p><p>
+                Ajustando el margen de renovaci&oacute;n del stapling puede controlar parte de esto usted mismo.
+                Si hace que el tiempo de renovaci&oacute;n sea corto (p. ej. poco antes de que caduque la informaci&oacute;n
+                actual), obtiene el m&aacute;ximo tiempo de cach&eacute;. Pero una interrupci&oacute;n del servicio
+                (por mantenimiento, por ejemplo) le afectar&aacute;. Si renueva mucho tiempo
+                antes de la caducidad, las actualizaciones ser&aacute;n m&aacute;s frecuentes, generar&aacute;n m&aacute;s carga
+                en la infraestructura del servidor de la CA y tambi&eacute;n m&aacute;s coordinaci&oacute;n entre
+                los procesos hijos de su servidor.
+            </p><p>
+                El valor por defecto se ha elegido en 33%, lo que significa que la renovaci&oacute;n se inicia cuando solo
+                queda un tercio de la vida &uacute;til de la respuesta. Para una CA que emite respuestas OCSP
+                con una vida &uacute;til de 3 d&iacute;as, esto significa 2 d&iacute;as de cach&eacute; y 1 d&iacute;a
+                para los intentos de renovaci&oacute;n. Una interrupci&oacute;n del servicio tendr&iacute;a que durar 24 horas
+                completas para afectar a sus dominios.
+            </p><p>
+                Tambi&eacute;n es posible establecer un margen de renovaci&oacute;n absoluto, como `2d` (2 d&iacute;as).
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstoredir">Directiva <span id="MDStoreDir">MDStoreDir</span> <a title="Enlace permanente" href="#mdstoredir" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ruta en el sistema de archivos local donde almacenar los datos de los Dominios Administrados.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStoreDir <var>path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStoreDir md</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                Define d&oacute;nde se almacenan en el sistema de archivos local los datos del Dominio Administrado. Esta es
+                una ruta absoluta o se interpreta relativa a la ra&iacute;z del servidor. Por defecto se crea
+                un directorio 'md' en su ra&iacute;z del servidor.
+            </p><p>
+                Si cambia esto y ya tiene datos, aseg&uacute;rese de mover/copiar primero los datos a
+                la nueva ubicaci&oacute;n, reconfigurar y despu&eacute;s reiniciar el servidor. Si reconfigura
+                y reinicia primero, el servidor intentar&aacute; obtener nuevos certificados porque cree
+                que faltan.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdstorelocks">Directiva <span id="MDStoreLocks">MDStoreLocks</span> <a title="Enlace permanente" href="#mdstorelocks" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura el bloqueo del almac&eacute;n para las actualizaciones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDStoreLocks on|off|<var>duration</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDStoreLocks off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.55 y posteriores</td></tr>
+</table>
+            <p>
+                Active esto para usar un archivo de bloqueo al arrancar el servidor, cuando
+                <code class="directive"><a href="#mdstoredir">MDStoreDir</a></code> se sincroniza con la configuraci&oacute;n del
+                servidor y se activan los certificados renovados.
+            </p><p>
+                El bloqueo est&aacute; pensado para configuraciones en cl&uacute;ster que tienen un sistema de
+                archivos compartido para <code class="directive"><a href="#mdstoredir">MDStoreDir</a></code>.
+                Proteger&aacute; la activaci&oacute;n de
+                los certificados renovados cuando los nodos del cl&uacute;ster se reinicien/recarguen
+                al mismo tiempo. Siempre que el sistema de archivos
+                 compartido soporte bloqueo de archivos.
+            </p><p>
+                La duraci&oacute;n por defecto para obtener el bloqueo es de 5 segundos. Si el bloqueo
+                no se puede obtener, se registra un error y el arranque del servidor
+                contin&uacute;a. Esto puede hacer que un nodo del cl&uacute;ster siga usando
+                el certificado anterior despu&eacute;s.
+            </p><p>
+                Un tiempo de espera m&aacute;s alto reducir&aacute; esa probabilidad, pero puede retrasar los
+                arranques/recargas del servidor si los bloqueos no se gestionan correctamente en
+                el sistema de archivos subyacente. Una instancia de httpd solo deber&iacute;a mantener
+                un bloqueo durante un breve periodo de tiempo.
+            </p>
+        
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mdwarnwindow">Directiva <span id="MDWarnWindow">MDWarnWindow</span> <a title="Enlace permanente" href="#mdwarnwindow" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define el margen de tiempo en el que quiere recibir un aviso sobre un certificado que est&aacute; caducando.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MDWarnWindow duration</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MDWarnWindow 10%</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_md</td></tr>
+</table>
+            <p>
+                V&eacute;ase <code class="directive"><a href="#mdrenewwindow">MDRenewWindow</a></code> para una descripci&oacute;n de
+                c&oacute;mo puede especificar el tiempo.
+            </p><p>
+                El m&oacute;dulo comprueba la vida &uacute;til restante de los certificados e invoca
+                <code class="directive"><a href="#mdmessagecmd">MDMessageCmd</a></code> cuando queda menos del margen de
+                aviso indicado. Con el valor por defecto, esto significa 9 d&iacute;as para los certificados de
+                Let's Encrypt.
+            </p><p>
+                Tambi&eacute;n se aplica a los Dominios Administrados con archivos de certificado est&aacute;ticos (v&eacute;ase
+                <code class="directive"><a href="#mdcertificatefile">MDCertificateFile</a></code>).
+            </p>
+        
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_md.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_md.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_md.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

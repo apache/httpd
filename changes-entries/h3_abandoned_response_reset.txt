@@ -1,0 +1,3 @@
+  *) mod_http3: A response abandoned after H3StreamTimeout() now ends with a
+     stream reset - it used to end as if complete, with the body cut short.
+     [Jim Jagielski]

@@ -1,0 +1,193 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_logio - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_logio</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_logio.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_logio.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_logio.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_logio.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_logio.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_logio.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Registro de los bytes de entrada y salida por petici&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>logio_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_logio.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <p>Este m&oacute;dulo proporciona el registro del n&uacute;mero de bytes de entrada y
+    salida recibidos/enviados por petici&oacute;n. Las cifras reflejan los bytes reales
+    tal como se recibieron en la red, lo que tiene en cuenta las
+    cabeceras y los cuerpos de las peticiones y respuestas. El conteo se realiza
+    antes de SSL/TLS en la entrada y despu&eacute;s de SSL/TLS en la salida, de modo que las cifras
+    reflejar&aacute;n correctamente cualquier cambio introducido por el cifrado.</p>
+
+    <p>Este m&oacute;dulo requiere <code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code>.</p>
+
+    <div class="note">Cuando se usan conexiones KeepAlive con SSL, la sobrecarga del
+    handshake SSL se refleja en el conteo de bytes de la primera petici&oacute;n de la
+    conexi&oacute;n. Cuando se produce una renegociaci&oacute;n SSL por directorio, los bytes se asocian
+    con la petici&oacute;n que provoc&oacute; la renegociaci&oacute;n.</div>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#formats">Formatos de log personalizados</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#logiotrackttfb">LogIOTrackTTFB</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#logiotrackttfu">LogIOTrackTTFU</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_logio">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_logio">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_log_config.html">mod_log_config</a></code></li>
+<li><a href="../logs.html">Archivos de log de Apache</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="formats">Formatos de log personalizados <a title="Enlace permanente" href="#formats" class="permalink">&para;</a></h2>
+
+
+    <p>Este m&oacute;dulo a&ntilde;ade tres nuevas directivas de registro. Las caracter&iacute;sticas de la
+    propia petici&oacute;n se registran colocando directivas "<code>%</code>" en
+    la cadena de formato, que se sustituyen en el archivo de log por los valores
+    siguientes:</p>
+
+    <table class="bordered"><tr class="header"><th>Cadena&nbsp;de&nbsp;formato</th>
+        <th>Descripci&oacute;n</th></tr>
+<tr><td><code>%I</code></td>
+        <td>Bytes recibidos, incluidas la petici&oacute;n y las cabeceras; no puede
+        ser cero.</td></tr>
+<tr class="odd"><td><code>%O</code></td>
+        <td>Bytes enviados, incluidas las cabeceras. Puede ser cero en casos raros,
+        como cuando una petici&oacute;n se interrumpe antes de enviar una respuesta.</td></tr>
+<tr><td><code>%S</code></td>
+        <td>Bytes transferidos (recibidos y enviados), incluidas la petici&oacute;n y las cabeceras,
+        no puede ser cero. Es la combinaci&oacute;n de %I y %O.<br>
+        Disponible en Apache 2.4.7 y posteriores</td></tr>
+<tr class="odd"><td><code>%^FU</code></td>
+        <td>Retardo en microsegundos entre la llegada de la petici&oacute;n y la lectura del
+        &uacute;ltimo byte del cuerpo de la petici&oacute;n (fin de la subida).
+        Solo disponible si <code class="directive">LogIOTrackTTFU</code> est&aacute; establecida en
+        ON. Si el seguimiento no est&aacute; activado, o nunca se lleg&oacute; a leer el &uacute;ltimo byte
+        del cuerpo de la petici&oacute;n (por ejemplo, la petici&oacute;n se interrumpi&oacute; antes de que
+        terminara la subida), el valor registrado es <code>-</code>.<br>
+        Disponible en Apache 2.5.1 y posteriores</td></tr>
+<tr><td><code>%^FB</code></td>
+        <td>Retardo en microsegundos entre la llegada de la petici&oacute;n y la escritura del
+        primer byte de las cabeceras de la respuesta. Solo disponible si
+        <code class="directive">LogIOTrackTTFB</code> est&aacute; establecida en ON. Si el seguimiento
+        no est&aacute; activado, o nunca se lleg&oacute; a escribir el primer byte de las cabeceras
+        de la respuesta (por ejemplo, la petici&oacute;n se interrumpi&oacute; antes de escribir
+        ninguna cabecera de respuesta), el valor registrado es <code>-</code>.<br>
+        Disponible en Apache 2.4.13 y posteriores</td></tr>
+</table>
+
+    <p>Normalmente, esta funcionalidad se usa as&iacute;:</p>
+
+    <dl>
+      <dt>Formato de log combinado de E/S:</dt>
+      <dd><code>"%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\"
+      \"%{User-agent}i\" %I %O"</code></dd>
+    </dl>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="logiotrackttfb">Directiva <span id="LogIOTrackTTFB">LogIOTrackTTFB</span> <a title="Enlace permanente" href="#logiotrackttfb" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el seguimiento del tiempo hasta el primer byte (TTFB = time to first byte)
+</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LogIOTrackTTFB ON|OFF</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LogIOTrackTTFB OFF</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_logio</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Apache HTTP Server 2.4.13 y posteriores</td></tr>
+</table>
+    <p>Esta directiva configura si este m&oacute;dulo registra el retardo
+    entre la lectura de la petici&oacute;n y la escritura del primer byte de las cabeceras
+    de la respuesta. El valor resultante puede registrarse con el
+    formato <code>%^FB</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="logiotrackttfu">Directiva <span id="LogIOTrackTTFU">LogIOTrackTTFU</span> <a title="Enlace permanente" href="#logiotrackttfu" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el seguimiento del tiempo hasta el &uacute;ltimo byte de la petici&oacute;n (TTFU = time to
+finish upload)</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LogIOTrackTTFU ON|OFF</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>LogIOTrackTTFU OFF</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>All</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_logio</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Apache HTTP Server 2.5.1 y posteriores</td></tr>
+</table>
+    <p>Esta directiva configura si este m&oacute;dulo registra el retardo
+    entre la lectura de la petici&oacute;n y la lectura del &uacute;ltimo byte del cuerpo
+    de la petici&oacute;n (fin de la subida). El valor resultante puede registrarse
+    con el formato <code>%^FU</code>.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_logio.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_logio.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_logio.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_logio.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_logio.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_logio.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

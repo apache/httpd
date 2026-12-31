@@ -7,13 +7,15 @@ from pyhttpd.conf import HttpdConf
 from .env import NO_MONITOR_TIMEOUT
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdExtendedStatus:
     """mod_systemd turns ExtendedStatus on so that it has request counts to
     report, which changes what the rest of the server records too."""
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         yield
         conf = HttpdConf(env)
         conf.add_vhost_test1()

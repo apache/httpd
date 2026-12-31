@@ -22,6 +22,7 @@
 #include <http_protocol.h>
 #include <http_request.h>
 #include <http_vhost.h>
+#include <mpm_common.h>
 
 #include <apr_atomic.h>
 #include <apr_pools.h>
@@ -63,25 +64,19 @@ typedef struct
     apr_off_t bytes_last_request;
 } h3_logio_config_t;
 
-/* The engine reports a raw sockaddr, so the conversion to APR belongs here. */
-static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* pool, apr_sockaddr_t** addr, char** client_ip)
+/* The engine reports raw sockaddrs, so the conversion to APR belongs here.
+ * A nonzero @p port replaces the port of the sockaddr. */
+static int sockaddr_resolve(const struct sockaddr_storage* sa, socklen_t sa_len, apr_port_t port, apr_pool_t* pool, apr_sockaddr_t** addr, char** ip_str)
 {
-    struct sockaddr_storage peer = {0};
-    socklen_t peer_len = 0;
-    if (!h3q_engine_peer_addr(engine, qconn, &peer, &peer_len))
-    {
-        return 0;
-    }
-
     char host[NI_MAXHOST] = {0};
     char serv[NI_MAXSERV] = {0};
-    if (getnameinfo((const struct sockaddr*)&peer, peer_len, host, sizeof(host), serv, sizeof(serv), NI_NUMERICHOST | NI_NUMERICSERV) != 0)
+    if (getnameinfo((const struct sockaddr*)sa, sa_len, host, sizeof(host), serv, sizeof(serv), NI_NUMERICHOST | NI_NUMERICSERV) != 0)
     {
         return 0;
     }
     char* end = NULL;
-    unsigned long port = strtoul(serv, &end, 10);
-    if (serv[0] == '\0' || !end || end[0] != '\0' || port > 65535)
+    unsigned long sa_port = strtoul(serv, &end, 10);
+    if (serv[0] == '\0' || !end || end[0] != '\0' || sa_port > 65535)
     {
         return 0;
     }
@@ -89,7 +84,7 @@ static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* po
     /* Fill locals first: apr_sockaddr_info_get NULLs its out-param on failure. */
     apr_sockaddr_t* resolved = NULL;
     char* ip = NULL;
-    if (apr_sockaddr_info_get(&resolved, host, APR_UNSPEC, (apr_port_t)port, 0, pool) != APR_SUCCESS)
+    if (apr_sockaddr_info_get(&resolved, host, APR_UNSPEC, port ? port : (apr_port_t)sa_port, 0, pool) != APR_SUCCESS)
     {
         return 0;
     }
@@ -98,8 +93,25 @@ static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* po
         return 0;
     }
     *addr = resolved;
-    *client_ip = ip;
+    *ip_str = ip;
     return 1;
+}
+
+static int peer_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_pool_t* pool, apr_sockaddr_t** addr, char** client_ip)
+{
+    struct sockaddr_storage peer = {0};
+    socklen_t peer_len = 0;
+    return h3q_engine_peer_addr(engine, qconn, &peer, &peer_len) && sockaddr_resolve(&peer, peer_len, 0, pool, addr, client_ip);
+}
+
+/* The address the client sent to, which selects an IP-based virtual host.
+ * It keeps the port of the host's TCP listener: an H3Port of its own does
+ * not make the request belong to another virtual host. */
+static int local_addr_resolve(h3q_engine* engine, h3q_conn* qconn, apr_port_t port, apr_pool_t* pool, apr_sockaddr_t** addr, char** local_ip)
+{
+    struct sockaddr_storage local = {0};
+    socklen_t local_len = 0;
+    return h3q_engine_local_addr(engine, qconn, &local, &local_len) && sockaddr_resolve(&local, local_len, port, pool, addr, local_ip);
 }
 
 conn_rec* h3_synth_conn(h3_session* session)
@@ -131,6 +143,13 @@ conn_rec* h3_synth_conn(h3_session* session)
     {
         c->remote_host = NULL;
     }
+    if (child_h3_io)
+    {
+        /* Else 0.0.0.0, which no IP-based virtual host matches. Like the
+         * client address, it is the path the connection was accepted on and
+         * is not updated if the connection migrates. */
+        local_addr_resolve(child_h3_io->qengine, session->qconn, vhost_port, cpool, &c->local_addr, &c->local_ip);
+    }
     c->bucket_alloc = apr_bucket_alloc_create(cpool);
     c->log = &s->log;
 #if H3_DEVEL
@@ -151,6 +170,9 @@ conn_rec* h3_synth_conn(h3_session* session)
         ap_set_module_config(c->conn_config, h3_logio_module, apr_pcalloc(cpool, sizeof(h3_logio_config_t)));
     }
 
+    /* Stream connections reach the session through c->master; they use their
+     * own slot for the EOR brigade. */
+    ap_set_module_config(c->conn_config, &http3_module, session);
     session->c = c;
     return c;
 }
@@ -192,14 +214,6 @@ static size_t build_response_nva(nghttp3_nv* nva, size_t nva_cap, request_rec* r
     return nvlen;
 }
 
-static void wake_event_thread(void)
-{
-    if (child_h3_io)
-    {
-        h3_wakeup_signal(&child_h3_io->wakeup);
-    }
-}
-
 static apr_status_t submit_response_nva(h3_stream* h3s, nghttp3_nv* nva, size_t nvlen)
 {
     h3_session* session = h3s->session;
@@ -222,15 +236,15 @@ static apr_status_t submit_response_nva(h3_stream* h3s, nghttp3_nv* nva, size_t 
     }
     else
     {
-        h3_stream_response_cancel_locked(h3s);
+        h3_stream_response_abort_locked(h3s, NGHTTP3_H3_INTERNAL_ERROR);
     }
     apr_thread_mutex_unlock(session->lock);
     if (rv != 0)
     {
-        ap_log_error(APLOG_MARK, APLOG_ERR, 0, session->s, "nghttp3_conn_submit_response failed for stream %" APR_INT64_T_FMT ": %d", h3s->stream_id, rv);
+        ap_log_error(APLOG_MARK, APLOG_ERR, 0, session->s, "nghttp3_conn_submit_response failed for stream %" APR_INT64_T_FMT ": %d", (apr_int64_t)h3s->stream_id, rv);
         return APR_EGENERAL;
     }
-    wake_event_thread();
+    h3_session_wake(session);
     return APR_SUCCESS;
 }
 
@@ -297,10 +311,15 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     r->header_only = (r->method_number == M_GET && r->method[0] == 'H');
     h3s->r = r;
 
-    if (h3s->path)
+    /* CONNECT has no :path; its target is the authority, as in HTTP/1.1. */
+    ap_parse_uri(r, h3s->path ? h3s->path : h3s->authority ? h3s->authority : "");
+    r->the_request = apr_pstrcat(r->pool, r->method, " ", r->unparsed_uri, " ", r->protocol, NULL);
+    if (s->limit_req_line > 0 && strlen(r->the_request) > (apr_size_t)s->limit_req_line)
     {
-        ap_parse_uri(r, h3s->path);
-        r->the_request = apr_pstrcat(r->pool, r->method, " ", r->unparsed_uri, " ", r->protocol, NULL);
+        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO(00565)
+                      "request failed: client's request-line exceeds LimitRequestLine (longer than %d)",
+                      r->server->limit_req_line);
+        r->status = HTTP_REQUEST_URI_TOO_LARGE;
     }
     if (h3s->authority)
     {
@@ -320,7 +339,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
 
         const char* method = h3s->method ? h3s->method : "?";
         const char* overflow = h3s->request_body_overflow ? " (overflow)" : "";
-        ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "h3 stream %" APR_INT64_T_FMT " %s body=%" APR_SIZE_T_FMT "%s", h3s->stream_id, method, h3s->request_body_len, overflow);
+        ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "h3 stream %" APR_INT64_T_FMT " %s body=%" APR_SIZE_T_FMT "%s", (apr_int64_t)h3s->stream_id, method, h3s->request_body_len, overflow);
     }
 
     apr_pool_t* c3reqpool = NULL;
@@ -342,10 +361,19 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
 
     ap_add_output_filter_handle(h3_proto_out_filter_handle, h3ctx, r, r->connection);
 
-    ap_update_vhost_from_headers(r);
+    /* Validate the request and select the vhost like HTTP/1.1 and HTTP/2 do
+     * (StrictHostCheck, a missing Host, Expect); on failure r->status holds
+     * the error.
+     */
+    ap_check_request_header(r);
     r->per_dir_config = r->server->lookup_defaults;
 
+    /* H3_NET_OUT sets the EOR aside here, so r outlives ap_process_request(). */
+    apr_bucket_brigade* eor_bb = apr_brigade_create(c->pool, c->bucket_alloc);
+    ap_set_module_config(c->conn_config, &http3_module, eor_bb);
+
     ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "before ap_process_request");
+    int access_status;
     if (r->status != HTTP_OK)
     {
         int err = r->status;
@@ -355,6 +383,14 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     else if (h3s->request_body_overflow)
     {
         ap_die(HTTP_REQUEST_ENTITY_TOO_LARGE, r);
+    }
+    /* Run the post_read_request hooks (mod_setenvif, mod_remoteip,
+     * mod_headers "early", mod_proxy forward proxy detection, ...) and the
+     * core checks on the complete request, as HTTP/1.1 and HTTP/2 do.
+     */
+    else if ((access_status = ap_post_read_request(r)) != OK)
+    {
+        ap_die(access_status, r);
     }
     else
     {
@@ -404,18 +440,20 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     int64_t sid = h3s->stream_id;
     if (response_rv != APR_SUCCESS && response_rv != APR_ECONNABORTED)
     {
-        ap_log_error(APLOG_MARK, APLOG_ERR, response_rv, s, "failed to queue response for stream %" APR_INT64_T_FMT, sid);
+        ap_log_error(APLOG_MARK, APLOG_ERR, response_rv, s, "failed to queue response for stream %" APR_INT64_T_FMT, (apr_int64_t)sid);
     }
     else if (response_rv == APR_SUCCESS)
     {
-        ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "queued response for stream %" APR_INT64_T_FMT ", status=%d, body=%" APR_SIZE_T_FMT, sid, status, body_len);
+        ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "queued response for stream %" APR_INT64_T_FMT ", status=%d, body=%" APR_SIZE_T_FMT, (apr_int64_t)sid, status, body_len);
     }
 
+    apr_brigade_cleanup(eor_bb); /* logs the request and frees r */
     apr_pool_destroy(c->pool);
     apr_thread_mutex_lock(session->lock);
     h3s->worker_done = 1;
     apr_thread_mutex_unlock(session->lock);
-    apr_atomic_dec32(&session->active_tasks);
+    h3_session_wake(session); /* the event thread reclaims the stream */
+    apr_atomic_dec32(&session->active_tasks); /* last: at zero the event thread can free the session */
     return NULL;
 }
 
@@ -448,10 +486,12 @@ void h3_process_request(h3_session* session, h3_stream* h3s)
         return;
     }
     apr_allocator_owner_set(c_alloc, cpool);
+    apr_allocator_max_free_set(c_alloc, ap_max_mem_free);
 
     conn_rec* c = apr_pcalloc(cpool, sizeof(*c));
     *c = *session->c;
     c->pool = cpool;
+    c->id = (long)apr_atomic_inc32(&h3_conn_id_seq);
     c->master = session->c;
     c->sbh = NULL;
 #if H3_DEVEL

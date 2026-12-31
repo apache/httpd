@@ -71,12 +71,28 @@ if test -v TEST_MOD_TLS -a -v RUSTLS_VERSION; then
     CONFIG="$CONFIG --with-tls --with-rustls=$HOME/root/rustls"
 fi
 
-if test -v TEST_OPENSSL3; then
-    CONFIG="$CONFIG --with-ssl=$HOME/root/openssl3"
-    export PATH=$HOME/root/openssl3/bin:$PATH
+if test -v TEST_OPENSSL; then
+    CONFIG="$CONFIG --with-ssl=$HOME/root/openssl"
+    export PATH=$HOME/root/openssl/bin:$PATH
     # Force everything built to hard-code an RPATH
-    export LDFLAGS="-Wl,-rpath,$HOME/root/openssl3/lib -Wl,-rpath,$HOME/root/openssl3/lib64"
+    export LDFLAGS="-Wl,-rpath,$HOME/root/openssl/lib -Wl,-rpath,$HOME/root/openssl/lib64"
     openssl version
+fi
+
+if test -v TEST_CURL_H3; then
+    # pyhttpd runs $CURL in place of the curl from config.ini.
+    export CURL=$HOME/root/curl/bin/curl
+    if ! $CURL -V | grep -q '^Features:.* HTTP3'; then
+        : $CURL was built without HTTP/3
+        exit 1
+    fi
+fi
+
+if test -v TEST_CURL; then
+    # As for nghttp2 below: an RPATH, or mod_md.so resolves to the
+    # system libcurl at run-time.
+    CONFIG="$CONFIG --with-curl=$HOME/root/curl"
+    export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,$HOME/root/curl/lib"
 fi
 
 if test -v TEST_NGHTTP2; then
@@ -84,6 +100,12 @@ if test -v TEST_NGHTTP2; then
     # mod_http2.so resolves to the system libnghttp2 at run-time.
     CONFIG="$CONFIG --with-nghttp2=$HOME/root/nghttp2"
     export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,$HOME/root/nghttp2/lib"
+fi
+
+if [[ ${CONFIG-} == *--enable-http3* ]]; then
+    # Same as nghttp2: an RPATH, or the system libngtcp2 loads at run-time.
+    CONFIG="$CONFIG --with-ngtcp2=$HOME/root/ngtcp2"
+    export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,$HOME/root/ngtcp2/lib"
 fi
 
 srcdir=$PWD
@@ -106,7 +128,22 @@ if test -v TEST_NGHTTP2; then
     fi
 fi
 
-if test -v TEST_OPENSSL3; then
+if test -v TEST_CURL; then
+    ldd modules/md/.libs/mod_md.so | grep --color=always 'lib\(curl\|ssl\|crypto\)'
+    if ! ldd modules/md/.libs/mod_md.so | grep -q "libcurl.* $HOME/root/curl/lib"; then
+        : mod_md is not linked against the curl built from source
+        exit 1
+    fi
+fi
+
+if [[ ${CONFIG-} == *--enable-http3* ]]; then
+    if ! ldd modules/http3/.libs/mod_http3.so | grep -q "$HOME/root/ngtcp2/lib"; then
+        : mod_http3 is not linked against the ngtcp2 built from source
+        exit 1
+    fi
+fi
+
+if test -v TEST_OPENSSL; then
    # Clear the library/run paths so that anything else run during
    # testing is not forced to use the custom OpenSSL build; e.g. perl,
    # php-fpm, ...
@@ -152,7 +189,7 @@ if test -v TEST_UBSAN; then
 fi
 
 if test -v TEST_ASAN; then
-    export ASAN_OPTIONS="log_path=$PWD/asan.log:detect_leaks=0"
+    export ASAN_OPTIONS="log_path=$PWD/asan.log:detect_leaks=0:disable_coredump=0"
 fi
 
 # Try to keep all potential coredumps from all processes
@@ -163,7 +200,6 @@ sudo sysctl -w kernel.core_pattern=core || true
 ulimit -c unlimited 2>/dev/null || true
 
 if ! test -v NO_TEST_FRAMEWORK; then
-    # 2.4.x has no libcheck-based unit tests.
     if grep -q httpdunit Makefile.in; then
         : Running libcheck-based unit tests.
         if ! prove -v ./test/httpdunit; then
@@ -171,7 +207,9 @@ if ! test -v NO_TEST_FRAMEWORK; then
         fi
     fi
 
-    if test -v WITH_TEST_SUITE -a $RV -eq 0; then
+    if test $RV -ne 0; then
+        : Unit tests failed, skipping the perl framework.
+    elif test -v WITH_TEST_SUITE; then
         make check-test-framework TESTS="${TESTS}" TEST_CONFIG="${TEST_ARGS}" | tee test.log
         RV=${PIPESTATUS[0]}
         # re-run failing tests with -v, avoiding set -e
@@ -220,7 +258,7 @@ if ! test -v NO_TEST_FRAMEWORK; then
     fi
 fi
 
-if test \( -v TEST_SSL -o -v TEST_OPENSSL3 \) \
+if test \( -v TEST_SSL -o -v TEST_OPENSSL \) \
         -a -f test/perl-framework/t/logs/error_log; then
     : -- Check OpenSSL version used by mod_ssl at compile- and run-time --
     grep 'mod_ssl.*compiled against' test/perl-framework/t/logs/error_log | tail -n1 | grep --color=always 'OpenSSL/[^ ]*'
@@ -313,12 +351,19 @@ fi
 # "pool concurrency check": printed by APR built with
 # --enable-thread-debug when an APR pool concurrency check aborts
 
-for phrase in 'Segmentation fault' 'glibc detected' 'pool concurrency check:' 'Assertion.*failed'; do
-    # Ignore IO/debug logs
-    if grep -v ':\(debug\|trace[12345678]\)\]' test/perl-framework/t/logs/error_log | grep -q "$phrase"; then
-        grep --color=always -C5 "$phrase" test/perl-framework/t/logs/error_log
-        RV=2
-    fi
+# Each test framework keeps its own error log; a job has only the
+# logs of the frameworks it ran.
+for log in test/perl-framework/t/logs/error_log \
+           test/pytest_suite/t/logs/error_log \
+           test/gen/apache/logs/error_log; do
+    test -f "$log" || continue
+    for phrase in 'Segmentation fault' 'glibc detected' 'pool concurrency check:' 'Assertion.*failed'; do
+        # Ignore IO/debug logs
+        if grep -v ':\(debug\|trace[12345678]\)\]' "$log" | grep -q "$phrase"; then
+            grep --color=always -C5 "$phrase" "$log"
+            RV=2
+        fi
+    done
 done
 
 if test -v TEST_UBSAN && test -n "`ls ubsan.log.* 2>/dev/null`"; then
@@ -335,7 +380,11 @@ if test -v TEST_ASAN && test -n "`ls asan.log.* 2>/dev/null`"; then
     fi
 fi
 
-for core in `ls test/perl-framework/t/core{,.*} test/gen/apache/core{,.*} 2>/dev/null`; do
+# Cores are dumped in the ServerRoot of whichever framework ran the
+# server.
+for core in `ls test/perl-framework/t/core{,.*} \
+                test/pytest_suite/t/core{,.*} \
+                test/gen/apache/core{,.*} 2>/dev/null`; do
     gdb -ex 'thread apply all backtrace full' -batch ./httpd "$core"
     RV=5
 done

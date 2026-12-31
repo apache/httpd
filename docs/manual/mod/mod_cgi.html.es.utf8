@@ -1,0 +1,325 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_cgi - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_cgi</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_cgi.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_cgi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Ejecuci&oacute;n de scripts CGI</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>cgi_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_cgi.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Cualquier archivo que tenga el manejador
+    <code>cgi-script</code> se tratar&aacute;
+    como un script CGI, y ser&aacute; ejecutado por el servidor, devolvi&eacute;ndose
+    su salida al cliente. Los archivos adquieren este manejador bien
+    teniendo un nombre que contenga una extensi&oacute;n definida por la
+    directiva <code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code>, o bien estando
+    en un directorio <code class="directive"><a href="../mod/mod_alias.html#scriptalias">ScriptAlias</a></code>.</p>
+
+    <p>Para una introducci&oacute;n al uso de scripts CGI con Apache, consulte
+    nuestro tutorial sobre <a href="../howto/cgi.html">Contenido din&aacute;mico
+    con CGI</a>.</p>
+
+    <p>Cuando se use un MPM multihilo en UNIX, deber&iacute;a usarse el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code> en lugar de
+    este m&oacute;dulo. A nivel de usuario, ambos m&oacute;dulos son esencialmente
+    id&eacute;nticos.</p>
+
+    <p>Por compatibilidad con versiones anteriores, el manejador cgi-script tambi&eacute;n se
+    activar&aacute; para cualquier archivo con el tipo MIME <code>application/x-httpd-cgi</code>. El
+    uso de este tipo MIME m&aacute;gico est&aacute; obsoleto.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#env">Variables de entorno CGI</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cgi-debug">Depuraci&oacute;n de CGI</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#cgiscripttimeout">CGIScriptTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#scriptlog">ScriptLog</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#scriptlogbuffer">ScriptLogBuffer</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#scriptloglength">ScriptLogLength</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_cgi">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_cgi">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#options">Options</a></code> ExecCGI</li>
+<li><code class="directive"><a href="../mod/mod_alias.html#scriptalias">ScriptAlias</a></code></li>
+<li><code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code></li>
+<li><a href="../suexec.html">Ejecutar programas CGI con diferentes
+    IDs de usuario</a></li>
+<li>Especificaci&oacute;n CGI (<a href="https://www.rfc-editor.org/rfc/rfc3875">RFC 3875</a>)</li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="env">Variables de entorno CGI <a title="Enlace permanente" href="#env" class="permalink">&para;</a></h2>
+    <p>El servidor establecer&aacute; las variables de entorno CGI tal como se
+    describe en la especificaci&oacute;n CGI (<a href="https://www.rfc-editor.org/rfc/rfc3875">RFC 3875</a>),
+    con las siguientes particularidades:</p>
+
+    <dl>
+      <dt><a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a></dt>
+
+      <dd>Esta no estar&aacute; disponible si la directiva <code class="directive"><a href="../mod/core.html#acceptpathinfo">AcceptPathInfo</a></code> se establece expl&iacute;citamente a
+      <code>off</code>. El comportamiento por defecto, si no se indica
+      <code class="directive">AcceptPathInfo</code>, es que <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code> aceptar&aacute; informaci&oacute;n de ruta (un <code>
+      /more/path/info</code> final tras el nombre del script en la URI),
+      mientras que el servidor core devolver&aacute; un error 404 NOT FOUND para peticiones
+      con informaci&oacute;n de ruta adicional. Omitir la directiva
+      <code class="directive">AcceptPathInfo</code> tiene el mismo efecto que
+      establecerla a <code>On</code> para las peticiones de <code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>.</dd>
+
+      <dt>REMOTE_HOST</dt>
+
+      <dd>Esta solo se establecer&aacute; si <code class="directive"><a href="../mod/core.html#hostnamelookups">HostnameLookups</a></code> est&aacute; establecida a <code>on</code> (est&aacute;
+      desactivada por defecto), y si una b&uacute;squeda inversa de DNS de la direcci&oacute;n
+      del host que accede encuentra realmente un nombre de host.</dd>
+
+      <dt>REMOTE_IDENT</dt>
+
+      <dd>Esta solo se establecer&aacute; si <code class="directive"><a href="../mod/mod_ident.html#identitycheck">IdentityCheck</a></code> est&aacute; establecida a
+      <code>on</code> y el host que accede admite el protocolo ident.
+      Tenga en cuenta que no se puede confiar en el contenido de esta
+      variable porque se puede falsear f&aacute;cilmente, y si hay un
+      proxy entre el cliente y el servidor, suele ser
+      totalmente in&uacute;til.</dd>
+
+      <dt>REMOTE_USER</dt>
+
+      <dd>Esta solo se establecer&aacute; si el script CGI est&aacute; sujeto a
+      autenticaci&oacute;n.</dd>
+
+    </dl>
+    <p>Este m&oacute;dulo tambi&eacute;n aprovecha las funciones del core
+       <a href="https://ci.apache.org/projects/httpd/trunk/doxygen/group__APACHE__CORE__SCRIPT.html#ga0e81f9571a8a73f5da0e89e1f46d34b1">ap_add_common_vars</a> y
+       <a href="https://ci.apache.org/projects/httpd/trunk/doxygen/group__APACHE__CORE__SCRIPT.html#ga6b975cd7ff27a338cb8752381a4cc14f">ap_add_cgi_vars</a>
+       para a&ntilde;adir variables de entorno como:</p>
+       <dl>
+           <dt>DOCUMENT_ROOT</dt>
+
+           <dd>Se establece con el contenido de la directiva <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code> relacionada.</dd>
+
+           <dt>SERVER_NAME</dt>
+
+           <dd>El nombre de dominio completamente cualificado relacionado con la petici&oacute;n.</dd>
+
+           <dt>SERVER_ADDR</dt>
+
+           <dd>La direcci&oacute;n IP del Virtual Host que atiende la petici&oacute;n.</dd>
+
+           <dt>SERVER_ADMIN</dt>
+
+           <dd>Se establece con el contenido de la directiva <code class="directive"><a href="../mod/core.html#serveradmin">ServerAdmin</a></code> relacionada.</dd>
+      </dl>
+    <p>Para obtener una lista exhaustiva, se sugiere escribir un script CGI b&aacute;sico
+       que vuelque todas las variables de entorno que pasa Apache en un formato c&oacute;modo.
+    </p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="cgi-debug">Depuraci&oacute;n de CGI <a title="Enlace permanente" href="#cgi-debug" class="permalink">&para;</a></h2>
+    <p>Depurar scripts CGI ha sido tradicionalmente dif&iacute;cil, principalmente
+    porque no ha sido posible estudiar la salida (est&aacute;ndar
+    y de error) de los scripts que no se ejecutan
+    correctamente. Estas directivas proporcionan un registro m&aacute;s detallado de los errores
+    cuando ocurren.</p>
+
+    <h3>Formato del archivo de registro de CGI</h3>
+      <p>Una vez configurado, el log de errores de CGI registra cualquier CGI que no
+      se ejecute correctamente. Cada script CGI que falla al ejecutarse hace
+      que se registren varias l&iacute;neas de informaci&oacute;n. Las dos primeras l&iacute;neas
+      siempre tienen el formato:</p>
+
+      <div class="example"><p><code>
+        %% [<var>time</var>] <var>request-line</var><br>
+        %% <var>HTTP-status</var> <var>CGI-script-filename</var>
+      </code></p></div>
+
+      <p>Si el error es que el script CGI no se puede ejecutar, el archivo de
+      registro contendr&aacute; dos l&iacute;neas adicionales:</p>
+
+      <div class="example"><p><code>
+        %%error<br>
+        <var>error-message</var>
+      </code></p></div>
+
+      <p>Alternativamente, si el error es el resultado de que el script
+      devuelva informaci&oacute;n de cabecera incorrecta (a menudo debido a un fallo
+      en el script), se registra la siguiente informaci&oacute;n:</p>
+
+      <div class="example"><p><code>
+        %request<br>
+        <var>All HTTP request headers received</var><br>
+        <var>POST or PUT entity (if any)</var><br>
+        %response<br>
+        <var>All headers output by the CGI script</var><br>
+        %stdout<br>
+        <var>CGI standard output</var><br>
+        %stderr<br>
+        <var>CGI standard error</var><br>
+      </code></p></div>
+
+      <p>(Las partes %stdout y %stderr pueden faltar si el script no
+      produjo nada en la salida est&aacute;ndar o en la salida de error).</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="cgiscripttimeout">Directiva <span id="CGIScriptTimeout">CGIScriptTimeout</span> <a title="Enlace permanente" href="#cgiscripttimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El tiempo de espera para m&aacute;s salida del
+programa CGI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>CGIScriptTimeout <var>time</var>[s|ms]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>valor de la directiva <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code> cuando
+no se establece</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_cgi</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.5.1 y posteriores.</td></tr>
+</table>
+    <p>Esta directiva limita el tiempo de espera para m&aacute;s salida de
+    el programa CGI. Si se supera el tiempo, la petici&oacute;n y el CGI se
+    terminan.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">CGIScriptTimeout 20</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="scriptlog">Directiva <span id="ScriptLog">ScriptLog</span> <a title="Enlace permanente" href="#scriptlog" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ubicaci&oacute;n del archivo de registro de errores de script CGI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ScriptLog <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code></td></tr>
+</table>
+    <p>La directiva <code class="directive">ScriptLog</code> establece el archivo
+    de registro de errores de scripts CGI. Si no se indica <code class="directive">ScriptLog</code>,
+    no se crea ning&uacute;n log de errores. Si se indica, cualquier error de CGI se registra en el
+    nombre de archivo indicado como argumento. Si es una ruta o archivo relativo, se
+    toma en relaci&oacute;n con <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>.
+    </p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ScriptLog logs/cgi_log</pre>
+</div>
+
+    <p>Este log se abrir&aacute; como el usuario con el que se ejecutan los procesos
+    hijos, <em>es decir</em>, el usuario especificado en la directiva principal
+    <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code>. Esto significa que
+    el directorio donde est&aacute; el log del script debe tener permiso de escritura
+    para ese usuario, o bien el archivo debe crearse manualmente y
+    configurarse con permiso de escritura para ese usuario. Si coloca el log
+    del script en su directorio de logs principal, NO <strong>cambie</strong> los
+    permisos del directorio para que tenga permiso de escritura por parte del usuario
+    con el que se ejecutan los procesos hijos.</p>
+
+    <p>Tenga en cuenta que el registro de scripts est&aacute; pensado como una funci&oacute;n
+    de depuraci&oacute;n al escribir scripts CGI, y no est&aacute; pensado para activarse
+    de forma continua en servidores en producci&oacute;n. No est&aacute; optimizado para la velocidad
+    ni la eficiencia, y puede tener problemas de seguridad si se usa de una
+    manera distinta a aquella para la que fue dise&ntilde;ado.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="scriptlogbuffer">Directiva <span id="ScriptLogBuffer">ScriptLogBuffer</span> <a title="Enlace permanente" href="#scriptlogbuffer" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cantidad m&aacute;xima de peticiones PUT o POST que se registrar&aacute;n
+en el log del script</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ScriptLogBuffer <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ScriptLogBuffer 1024</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code></td></tr>
+</table>
+    <p>El tama&ntilde;o de cualquier cuerpo de entidad PUT o POST que se registra en
+    el archivo est&aacute; limitado, para evitar que el archivo de log crezca demasiado
+    deprisa si se reciben cuerpos grandes. Por defecto, se registran hasta
+    1024 bytes, pero esto se puede cambiar con esta
+    directiva.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="scriptloglength">Directiva <span id="ScriptLogLength">ScriptLogLength</span> <a title="Enlace permanente" href="#scriptloglength" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>L&iacute;mite de tama&ntilde;o del archivo de registro de scripts CGI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ScriptLogLength <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ScriptLogLength 10385760</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td><code class="module"><a href="../mod/mod_cgi.html">mod_cgi</a></code>, <code class="module"><a href="../mod/mod_cgid.html">mod_cgid</a></code></td></tr>
+</table>
+    <p><code class="directive">ScriptLogLength</code> se puede usar para limitar el
+    tama&ntilde;o del archivo de registro de scripts CGI. Dado que el archivo de registro
+    guarda mucha informaci&oacute;n por cada error de CGI (todas las cabeceras de la petici&oacute;n,
+    toda la salida del script), puede acabar siendo un archivo muy grande. Para evitar
+    problemas por un crecimiento sin l&iacute;mite, esta directiva se puede usar para establecer
+    un tama&ntilde;o m&aacute;ximo de archivo para el log de CGI. Si el archivo supera ese tama&ntilde;o, no se
+    escribir&aacute; m&aacute;s informaci&oacute;n en &eacute;l.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_cgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_cgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_cgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_cgi.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_cgi.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

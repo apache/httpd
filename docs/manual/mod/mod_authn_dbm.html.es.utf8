@@ -1,0 +1,183 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authn_dbm - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authn_dbm</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_dbm.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_dbm.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_dbm.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_authn_dbm.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_authn_dbm.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autenticaci&oacute;n de usuarios usando archivos DBM</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authn_dbm_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authn_dbm.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona a los front-ends de autenticaci&oacute;n, como
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code> y <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>,
+    la posibilidad de autenticar usuarios busc&aacute;ndolos en archivos de
+    contrase&ntilde;as <dfn>dbm</dfn>. <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>
+    ofrece una funcionalidad similar.</p>
+
+    <p>Cuando se usa <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>, este m&oacute;dulo se invoca mediante
+    <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code> o
+    <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code>
+    con el valor <code>dbm</code>.</p>
+</div>
+<div id="quickview"><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authdbmtype">AuthDBMType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authdbmuserfile">AuthDBMUserFile</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authn_dbm">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authn_dbm">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authname">AuthName</a></code></li>
+<li><code class="directive"><a href="../mod/mod_authn_core.html#authtype">AuthType</a></code></li>
+<li>
+  <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>
+</li>
+<li>
+  <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code>
+</li>
+<li><code class="program"><a href="../programs/htpasswd.html">htpasswd</a></code></li>
+<li><code class="program"><a href="../programs/htdbm.html">htdbm</a></code></li>
+<li><a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a></li>
+</ul></div>
+
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authdbmtype">Directiva <span id="AuthDBMType">AuthDBMType</span> <a title="Enlace permanente" href="#authdbmtype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el tipo de archivo de base de datos que se usa para
+almacenar las contrase&ntilde;as</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthDBMType default|SDBM|GDBM|NDBM|DB</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthDBMType default</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_dbm</td></tr>
+</table>
+    <p>Establece el tipo de archivo de base de datos que se usa para almacenar las contrase&ntilde;as.
+    El tipo de base de datos por defecto se determina en tiempo de compilaci&oacute;n. La
+    disponibilidad de otros tipos de archivos de base de datos tambi&eacute;n depende de los
+    <a href="../programs/configure.html#options">ajustes de tiempo de compilaci&oacute;n</a>.</p>
+
+    <p>Por ejemplo, para activar el soporte de Berkeley DB
+    (correspondiente al tipo <code>db</code>), hay que a&ntilde;adir la
+    opci&oacute;n <code>--with-berkeley-db</code> al configure de httpd
+    para generar el DSO necesario.</p>
+
+    <p>Es crucial que el programa que use para crear sus archivos de contrase&ntilde;as
+    est&eacute; configurado para usar el mismo tipo de base de datos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authdbmuserfile">Directiva <span id="AuthDBMUserFile">AuthDBMUserFile</span> <a title="Enlace permanente" href="#authdbmuserfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el nombre de un archivo de base de datos que contiene la lista de usuarios y
+contrase&ntilde;as para la autenticaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthDBMUserFile <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_dbm</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthDBMUserFile</code> establece el
+    nombre de un archivo DBM que contiene la lista de usuarios y contrase&ntilde;as para la
+    autenticaci&oacute;n de usuarios. <var>File-path</var> es la ruta absoluta al
+    archivo de usuarios.</p>
+
+    <p>El archivo de usuarios se indexa por el nombre de usuario. El valor de un usuario es
+    la contrase&ntilde;a cifrada, seguida opcionalmente de dos puntos y datos
+    arbitrarios. Los dos puntos y los datos que los siguen ser&aacute;n ignorados por el
+    servidor.</p>
+
+    <div class="warning"><h3>Seguridad:</h3>
+      <p>Aseg&uacute;rese de que <code class="directive">AuthDBMUserFile</code> se almacena
+      fuera del &aacute;rbol de documentos del servidor web; <em>no</em> lo coloque en
+      el directorio que protege. De lo contrario, los clientes podr&aacute;n
+      descargar el <code class="directive">AuthDBMUserFile</code>.</p>
+    </div>
+
+    <p>El formato de la contrase&ntilde;a cifrada depende del front-end de
+    autenticaci&oacute;n que se est&eacute; usando (por ejemplo, <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> o
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>). Consulte <a href="../misc/password_encryptions.html">Formatos de contrase&ntilde;a</a> para
+    m&aacute;s informaci&oacute;n.</p>
+
+    <p>Nota importante de compatibilidad: la implementaci&oacute;n de
+    <code>dbmopen</code> en los m&oacute;dulos de Apache lee la longitud de la cadena
+    de los valores con hash a partir de las estructuras de datos DBM, en lugar de confiar
+    en que la cadena termine con NULL. Algunas aplicaciones, como
+    el servidor web de Netscape, conf&iacute;an en que la cadena termine
+    con NULL, por lo que si tiene problemas al usar archivos DBM
+    de forma intercambiable entre aplicaciones, puede que esta sea parte del
+    problema.</p>
+
+    <p>Apache incluye un script en perl llamado
+    <code class="program"><a href="../programs/dbmmanage.html">dbmmanage</a></code>. Este programa puede usarse para crear y actualizar
+    archivos de contrase&ntilde;as en formato DBM para usar con este m&oacute;dulo. Otra
+    herramienta para mantener los archivos DBM es el programa incluido
+    <code class="program"><a href="../programs/htdbm.html">htdbm</a></code>.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_dbm.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_dbm.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_dbm.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_authn_dbm.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_authn_dbm.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

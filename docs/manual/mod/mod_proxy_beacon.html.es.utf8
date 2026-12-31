@@ -1,0 +1,713 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_beacon - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_beacon</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_beacon.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_beacon.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Membres&iacute;a din&aacute;mica de balanceador en la que los backends se
+anuncian a s&iacute; mismos al proxy inverso mediante datagramas UDP unicast</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_beacon_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_beacon.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.5 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo permite que los servidores backend se <em>anuncien a s&iacute;
+    mismos</em> a un proxy inverso de cara al cliente, que entonces a&ntilde;ade cada
+    backend anunciante como un miembro activo (worker) de un balanceador de
+    <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>. Cuando un backend deja de anunciarse,
+    el proxy lo retira de la rotaci&oacute;n. Esto proporciona una membres&iacute;a de
+    balanceador autorregistrada y autorreparable sin editar la configuraci&oacute;n
+    del proxy ni manejar el <code>balancer-manager</code> manualmente.</p>
+
+    <p>La comunicaci&oacute;n usa datagramas <strong>UDP unicast</strong> simples (no
+    multicast, que se filtra en la mayor&iacute;a de redes y no atraviesa Internet
+    p&uacute;blica). Los datos fluyen del backend al proxy:</p>
+
+    <ul>
+      <li>El proxy inverso enlaza un socket UDP y <em>recibe</em> en una
+          direcci&oacute;n estable (<code class="directive">ProxyBeaconListen</code>).</li>
+      <li>Cada backend env&iacute;a peri&oacute;dicamente (<em>sends</em>) un breve
+          datagrama de anuncio al proxy
+          (<code class="directive">ProxyBeaconAddress</code>), anunciando su propia
+          URL enrutable (<code class="directive">ProxyBeaconAdvertise</code>).</li>
+    </ul>
+
+    <p>Los datagramas son de "disparar y olvidar": un anuncio perdido se
+    recupera con el siguiente anuncio peri&oacute;dico, y el reordenamiento se
+    rechaza mediante una comprobaci&oacute;n de marca temporal por backend, por lo
+    que no se necesita ninguna capa de conexi&oacute;n, reconexi&oacute;n o enmarcado.</p>
+
+    <p>En el proxy, <code class="directive">ProxyBeaconBalancer</code> nombra el
+    balanceador al que se a&ntilde;aden los backends anunciados. Los cambios de
+    membres&iacute;a se aplican usando el mismo mecanismo interno que la interfaz
+    web <code>balancer-manager</code>, de modo que un backend a&ntilde;adido de esta
+    forma se comporta exactamente como un
+    <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code> configurado de
+    forma est&aacute;tica o a&ntilde;adido manualmente, y es visible y editable en el
+    <code>balancer-manager</code>.</p>
+
+    <p>Este m&oacute;dulo <em>requiere</em> el servicio de
+    <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> y <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>. El
+    trabajo en segundo plano (escuchar, publicar, a&ntilde;adir y expulsar miembros)
+    se ejecuta en un &uacute;nico proceso hijo de <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code>, por
+    lo que no est&aacute; disponible bajo el comportamiento del MPM
+    <code>prefork</code>, donde ese singleton no puede ejecutarse.</p>
+
+<div class="warning"><h3>Autenticaci&oacute;n</h3>
+    <p>Cualquier host que pueda alcanzar el puerto de recepci&oacute;n del proxy
+    podr&iacute;a, de otro modo, anunciar una URL de backend arbitraria y hacer que
+    el proxy env&iacute;e tr&aacute;fico de cliente a ella (y una direcci&oacute;n de origen UDP
+    es trivialmente falsificable).
+    <code class="directive">ProxyBeaconSecret</code> es por tanto
+    <strong>obligatoria</strong>: debe establecerse con el mismo valor en el
+    proxy y en cada backend, y el servidor no arranca si alg&uacute;n servidor
+    participante la omite. Los anuncios se autentican con un c&oacute;digo de
+    autenticaci&oacute;n de mensaje con clave (MAC) y una marca temporal, y el proxy
+    descarta cualquier anuncio que no est&eacute; v&aacute;lidamente firmado y sea
+    reciente. No existe un modo sin autenticaci&oacute;n.</p>
+</div>
+
+<div class="note"><h3>Confidencialidad</h3>
+    <p>Los anuncios se autentican pero no se cifran; la carga &uacute;til son
+    metadatos operativos (URLs de backend), no datos secretos. La
+    confidencialidad del transporte (por ejemplo, DTLS) no se proporciona
+    actualmente y ser&iacute;a una capa futura independiente.</p>
+</div>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplo de uso</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#identity">Identidad de los miembros</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ownership">Propiedad y traspaso del watchdog</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#operator">Control administrativo de los miembros</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limits">Validaci&oacute;n de mensajes y l&iacute;mites</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#envelope">Para qu&eacute; sirve este m&oacute;dulo</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconaddress">ProxyBeaconAddress</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconadvertise">ProxyBeaconAdvertise</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconbalancer">ProxyBeaconBalancer</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconinterval">ProxyBeaconInterval</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconlisten">ProxyBeaconListen</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconmaxskew">ProxyBeaconMaxSkew</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeaconsecret">ProxyBeaconSecret</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybeacontimeout">ProxyBeaconTimeout</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_beacon">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_beacon">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code></li>
+<li><code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplo de uso <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+    
+
+    <p>El siguiente par de configuraciones establece un balanceador
+    autorregistrado. Los backends no necesitan conocerse entre s&iacute; y el proxy
+    no necesita entradas
+    <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code> predeclaradas
+    &mdash; solo un balanceador vac&iacute;o con espacio para crecer.</p>
+
+    <p>En el <strong>proxy inverso</strong>:</p>
+    <pre class="prettyprint lang-config"># Recibir anuncios de backend en la interfaz de red del cl&uacute;ster (UDP).
+ProxyBeaconListen 0.0.0.0:5555
+ProxyBeaconSecret    "hex:00112233445566778899aabbccddeeff"
+ProxyBeaconBalancer  cluster
+
+# Un backend se retira de la rotaci&oacute;n si no se anuncia durante 30 segundos.
+ProxyBeaconTimeout   30
+
+# Un balanceador inicialmente vac&iacute;o con espacio libre para los miembros din&aacute;micos.
+&lt;Proxy balancer://cluster&gt;
+  ProxySet growth=16
+&lt;/Proxy&gt;
+ProxyPass        "/" "balancer://cluster/"
+ProxyPassReverse "/" "balancer://cluster/"</pre>
+
+
+    <p>En cada servidor <strong>backend</strong>:</p>
+    <pre class="prettyprint lang-config"># Anunciar el origen enrutable de este backend al proxy cada 10 segundos (UDP).
+ProxyBeaconAddress   proxy.example.com:5555
+ProxyBeaconAdvertise http://10.0.0.5:8080
+ProxyBeaconSecret    "hex:00112233445566778899aabbccddeeff"
+ProxyBeaconInterval  10</pre>
+
+
+    <p>Cuando un backend arranca, comienza a enviar anuncios. El proxy
+    verifica cada anuncio contra el secreto compartido, a&ntilde;ade
+    <code>http://10.0.0.5:8080</code> como miembro de
+    <code>balancer://cluster</code>, y lo habilita. Si ese backend deja
+    despu&eacute;s de anunciarse durante m&aacute;s tiempo que
+    <code class="directive">ProxyBeaconTimeout</code>, el proxy deshabilita el
+    miembro (retir&aacute;ndolo de la rotaci&oacute;n); un anuncio posterior lo vuelve a
+    habilitar.</p>
+
+    <div class="note">
+    <p>Un backend a&ntilde;adido en tiempo de ejecuci&oacute;n ocupa uno de los huecos de
+    crecimiento del balanceador durante toda la vida del proceso del
+    servidor; se deshabilita en lugar de eliminarse cuando deja de
+    anunciarse, igualando el comportamiento del <code>balancer-manager</code>
+    (que puede a&ntilde;adir, pero no eliminar, workers en tiempo de ejecuci&oacute;n).
+    Dimensione <code>growth</code> para el n&uacute;mero m&aacute;ximo de backends que
+    espera que se registren.</p>
+    </div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="identity">Identidad de los miembros <a title="Enlace permanente" href="#identity" class="permalink">&para;</a></h2>
+
+    <p>Una URL anunciada identifica un <em>origen</em> de backend:
+    <code>scheme://host[:port]</code>, y nada m&aacute;s. El proxy usa la misma
+    cadena como identidad del miembro en todas partes: como la clave bajo la
+    que rastrea el estado de lease y de repetici&oacute;n del backend, y como el
+    nombre de worker que crea en el balanceador. Para mantener esas
+    identidades iguales, el proxy:</p>
+    <ul>
+      <li><strong>canonicaliza</strong> cada URL anunciada: el esquema y el
+          host se pasan a min&uacute;sculas, se elimina el puerto por defecto del
+          esquema (<code>HTTP://Backend.Example.com:80</code> y
+          <code>http://backend.example.com</code> son el mismo miembro), y se
+          ignora una &uacute;nica <code>/</code> final;</li>
+      <li><strong>descarta</strong> cualquier anuncio que no sea un origen:
+          uno que lleve una ruta (distinta de <code>/</code>), una cadena de
+          consulta, un fragmento, informaci&oacute;n de usuario, un puerto no
+          v&aacute;lido (como <code>0</code>), la forma de socket
+          <code>unix:</code>, un esquema demasiado largo para almacenarse
+          como parte de un worker, o un nombre de host demasiado largo para
+          almacenarse. El descarte se registra (con limitaci&oacute;n de tasa) como
+          <code>unacceptable url</code> y el backend no se a&ntilde;ade.</li>
+    </ul>
+
+    <p>Los errores que ning&uacute;n cambio posterior en la red puede corregir se
+    informan mediante <code>httpd -t</code> adem&aacute;s de en el arranque: una
+    <code class="directive">ProxyBeaconSecret</code> ausente, una
+    <code class="directive">ProxyBeaconAddress</code> que no sea
+    <code>host:port</code>, una direcci&oacute;n
+    <code class="directive">ProxyBeaconListen</code> malformada, y una
+    <code class="directive">ProxyBeaconBalancer</code> que no est&eacute; definida para el
+    servidor. No se comprueba entonces si una direcci&oacute;n se resuelve o si un
+    puerto puede enlazarse; el proxy sigue reintent&aacute;ndolo.</p>
+
+    <p>Las rutas se rechazan porque el balanceador encuentra un miembro por
+    coincidencia del prefijo m&aacute;s largo. Los anuncios para
+    <code>http://10.0.0.5:8080/one</code> y
+    <code>http://10.0.0.5:8080/one/two</code> se rastrear&iacute;an como dos
+    miembros con leases separados pero se resolver&iacute;an a un &uacute;nico worker, por
+    lo que la caducidad de un lease podr&iacute;a deshabilitar un worker cuyo otro
+    lease a&uacute;n estuviera vigente. Elija las rutas de petici&oacute;n en el proxy con
+    <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code>, no mediante la URL
+    anunciada.</p>
+
+    <p>Se confirma que un backend anunciado con &eacute;xito existe en el
+    balanceador antes de informar de que se ha a&ntilde;adido, habilitado o
+    expulsado; un anuncio que el proxy no puede convertir en un miembro se
+    registra y se reintenta tras una espera creciente en lugar de
+    comunicarse como un &eacute;xito.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="ownership">Propiedad y traspaso del watchdog <a title="Enlace permanente" href="#ownership" class="permalink">&para;</a></h2>
+
+    <p>Cada worker que <code class="module"><a href="../mod/mod_proxy_beacon.html">mod_proxy_beacon</a></code> crea se marca con el
+    estado <code>Bcn</code> (indicador <code>B</code>), que se almacena en el
+    estado compartido del worker y se muestra en el <code>balancer-manager</code>.
+    El m&oacute;dulo solo habilita o expulsa workers que lleven esta marca. Un
+    worker con el mismo nombre que no la lleve &mdash; un
+    <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code> de la
+    configuraci&oacute;n, o uno a&ntilde;adido por un administrador &mdash; se deja en paz;
+    un anuncio para &eacute;l se descarta y se registra como
+    <code>member not managed by beacon</code>.</p>
+
+    <p>Los anuncios se reciben y los leases se mantienen mediante un &uacute;nico
+    proceso hijo de <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code>. Si ese proceso termina o es
+    matado, el singleton del watchdog se traslada a otro hijo, que arranca
+    sin registro de los miembros que &eacute;l mismo no a&ntilde;adi&oacute;. Cuando un hijo se
+    convierte en propietario, por tanto <em>toma el control</em> de todos los
+    workers del balanceador que lleven la marca <code>Bcn</code> (registrado
+    como <code>took over <var>N</var> existing member(s)</code>):</p>
+    <ul>
+      <li>cada miembro del que se toma el control recibe un lease nuevo a
+          partir de ese momento, de modo que un miembro que desde entonces
+          ha quedado en silencio se expulsa
+          <code class="directive">ProxyBeaconTimeout</code> despu&eacute;s del traspaso en
+          lugar de permanecer habilitado indefinidamente;</li>
+      <li>un miembro que ya est&aacute; deshabilitado se trata como expulsado, y su
+          siguiente anuncio lo vuelve a habilitar.</li>
+    </ul>
+
+    <div class="note">
+    <p>Un backend muerto puede por tanto permanecer en rotaci&oacute;n hasta un
+    <code class="directive">ProxyBeaconTimeout</code> despu&eacute;s de un traspaso. La
+    marca de agua alta de repetici&oacute;n por miembro tampoco se traslada: durante
+    el traspaso, un anuncio capturado que todav&iacute;a est&eacute; dentro de la ventana
+    de frescura de <code class="directive">ProxyBeaconMaxSkew</code> puede repetirse
+    una vez por miembro, lo que renueva el lease de ese miembro durante un
+    tiempo de espera. No permite a&ntilde;adir un nuevo miembro sin el secreto
+    compartido.</p>
+    </div>
+
+    <p>Un nuevo propietario solo puede arrancar una vez que el mutex de
+    callback del watchdog haya sido liberado por el proceso que lo pose&iacute;a. Si
+    el mecanismo de mutex por defecto se libera cuando su poseedor es matado
+    depende de la plataforma; si el traspaso r&aacute;pido tras un fallo es
+    importante, seleccione un mecanismo que se libere al morir el proceso
+    para el mutex <code>watchdog-callback</code> con la directiva
+    <code class="directive"><a href="../mod/core.html#mutex">Mutex</a></code> (por ejemplo,
+    <code>Mutex sysvsem watchdog-callback</code>).</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="operator">Control administrativo de los miembros <a title="Enlace permanente" href="#operator" class="permalink">&para;</a></h2>
+
+    <p>Beacon usa el indicador de estado <code>Disabled</code> para retirar
+    un miembro de la rotaci&oacute;n cuando su lease caduca, y lo elimina cuando el
+    miembro vuelve a anunciarse; posee ese indicador para los miembros que
+    gestiona. Un administrador que deshabilita uno de esos miembros en el
+    <code>balancer-manager</code> es por tanto sobrescrito por el siguiente
+    anuncio tras una expulsi&oacute;n.</p>
+
+    <p>Para mantener un miembro fuera de rotaci&oacute;n independientemente de lo
+    que anuncie, p&oacute;ngalo en <code>Stopped</code> o <code>Drain</code> en su
+    lugar. Beacon nunca cambia esos indicadores, ni el indicador establecido
+    por una comprobaci&oacute;n de salud activa (<code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code>);
+    se combinan con el estado del lease, de modo que un miembro detenido
+    permanece detenido a trav&eacute;s de cualquier n&uacute;mero de expulsiones y
+    reactivaciones.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limits">Validaci&oacute;n de mensajes y l&iacute;mites <a title="Enlace permanente" href="#limits" class="permalink">&para;</a></h2>
+
+    <p>El receptor valida cada datagrama antes de actuar sobre &eacute;l:</p>
+    <ul>
+      <li>el datagrama debe caber en 2048 bytes y no debe contener un byte
+          NUL; uno m&aacute;s largo se descarta en lugar de truncarse;</li>
+      <li>se verifica el MAC, tanto si <code class="directive">ProxyBeaconBalancer</code>
+          est&aacute; establecida como si no, de modo que incluso el modo
+          solo-de-registro registra &uacute;nicamente anuncios autenticados;</li>
+      <li>el mensaje autenticado debe tener la forma exacta
+          <code>BEACON key=value key=value ... mac=...</code> (espacios
+          simples, campos conocidos sin repetir), y <code>ts=</code> debe ser
+          un n&uacute;mero decimal sencillo de como m&aacute;ximo 18 d&iacute;gitos;</li>
+      <li>la url debe ser un origen ASCII imprimible (consulte
+          <a href="#identity">Identidad de los miembros</a>).</li>
+    </ul>
+
+    <p>El proxy rastrea como m&aacute;ximo 256 URLs anunciadas. Un registro se
+    libera una vez que pertenece a un miembro expulsado, o a una adici&oacute;n que
+    fall&oacute;, y ha permanecido en silencio durante m&aacute;s del doble de
+    <code class="directive">ProxyBeaconMaxSkew</code> (para entonces una repetici&oacute;n de
+    su &uacute;ltimo mensaje ser&iacute;a obsoleta de todos modos, as&iacute; que no se pierde
+    ninguna protecci&oacute;n frente a repeticiones). Hasta entonces, una avalancha
+    de URLs distintas procedentes de alguien que posea el secreto puede
+    llenar la tabla y mantener fuera a los nuevos backends; los miembros en
+    s&iacute; permanecen en el balanceador, y un backend que vuelve a anunciarse
+    despu&eacute;s de que su registro se liber&oacute; se readopta. Un l&iacute;mite propio del
+    balanceador (<code>growth</code>, como m&aacute;ximo 100) limita cu&aacute;ntos
+    miembros pueden llegar a a&ntilde;adirse.</p>
+
+    <p>Si el socket UDP no puede abrirse (una direcci&oacute;n que no se resuelve,
+    un puerto en uso), la apertura se reintenta con un retardo que empieza en
+    30 segundos y se duplica hasta 10 minutos. Lo mismo ocurre tras cinco
+    env&iacute;os o recepciones fallidos consecutivos. Un backend busca de nuevo la
+    direcci&oacute;n del proxy cada cinco minutos, conservando la que tiene si eso
+    falla, de modo que un proxy que se ha trasladado se encuentra sin
+    necesidad de un reinicio. Las b&uacute;squedas de nombres son s&iacute;ncronas y se
+    ejecutan en el &uacute;nico hilo de <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> que sirve a
+    todas las configuraciones de beacon del servidor, por lo que un nombre
+    que no se resuelve puede bloquearlas durante todo el tiempo que el
+    resolutor tarde en rendirse. Prefiera una direcci&oacute;n IP en
+    <code class="directive">ProxyBeaconAddress</code> y
+    <code class="directive">ProxyBeaconListen</code>.</p>
+
+    <p>Cada vez que el watchdog se ejecuta, el proxy lee datagramas durante
+    como m&aacute;ximo 50 milisegundos (y como m&aacute;ximo 1024 de ellos), de modo que
+    una avalancha no pueda impedirle expulsar miembros; lo que no lee a
+    tiempo espera en el b&uacute;fer del socket o es descartado por el sistema
+    operativo. Se registran como m&aacute;ximo veinte l&iacute;neas <code>received:</code>
+    por segundo para cada configuraci&oacute;n; el n&uacute;mero omitido se registra
+    cuando llega el siguiente anuncio despu&eacute;s de ese segundo.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="envelope">Para qu&eacute; sirve este m&oacute;dulo <a title="Enlace permanente" href="#envelope" class="permalink">&para;</a></h2>
+
+    <p>El m&oacute;dulo proporciona <em>membres&iacute;a basada en actividad</em> para un
+    conjunto de backends que usted controla. &Uacute;selo dentro de estos l&iacute;mites,
+    que son propiedades del dise&ntilde;o y no defectos que haya que evitar:</p>
+
+    <ul>
+      <li><strong>Identidades de origen estables.</strong> Un miembro que
+          deja de anunciarse se deshabilita, no se elimina, y conserva su
+          hueco en el balanceador durante toda la vida del servidor (consulte
+          <a href="#operator">Control administrativo de los miembros</a>).
+          Una flota cuyos backends cambian de direcci&oacute;n o puerto con el
+          tiempo agota <code>growth</code> con cada nuevo origen, incluso
+          cuando los antiguos ya no existen; cuando se agota, se rechazan los
+          reci&eacute;n llegados. Dimensione <code>growth</code> para el n&uacute;mero de
+          <em>or&iacute;genes distintos</em> que lleguen a anunciarse entre
+          reinicios, y vigile el registro por si hay adiciones rechazadas. No
+          es adecuado para direcciones que rotan de forma arbitraria.</li>
+      <li><strong>Un &uacute;nico dominio de confianza.</strong> El secreto es una
+          credencial de membres&iacute;a: cualquier poseedor puede anunciar
+          cualquier origen alcanzable, incluso en lugar de otro backend. No
+          lo comparta entre cargas de trabajo que no conf&iacute;en entre s&iacute;
+          (consulte
+          <code class="directive"><a href="#proxybeaconsecret">ProxyBeaconSecret</a></code>).</li>
+      <li><strong>Actividad, no disponibilidad.</strong> Un backend se
+          anuncia mientras su watchdog se ejecuta. Eso no dice nada sobre si
+          puede atender una petici&oacute;n. Un nuevo miembro se habilita en cuanto
+          se acepta su primer anuncio; combine el m&oacute;dulo con
+          <code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code> o con el propio control de los
+          backends sobre cu&aacute;ndo empiezan a anunciarse si eso le importa.</li>
+      <li><strong>La protecci&oacute;n frente a repeticiones pertenece al
+          propietario.</strong> El registro de la &uacute;ltima marca temporal
+          aceptada de cada miembro lo mantiene el proceso que posee el
+          watchdog. Despu&eacute;s de que cambie el propietario, o de que el
+          servidor se reinicie, un anuncio capturado que a&uacute;n est&eacute; dentro de
+          la ventana de <code class="directive">ProxyBeaconMaxSkew</code> puede
+          aceptarse una vez m&aacute;s (consulte
+          <a href="#ownership">Propiedad y traspaso del watchdog</a>).
+          Mantenga el puerto receptor en una red a la que no puedan llegar
+          hosts no confiables, ya que el secreto no es una defensa contra una
+          repetici&oacute;n.</li>
+      <li><strong>Un receptor por backend.</strong> Un backend se anuncia a
+          una &uacute;nica direcci&oacute;n (<code class="directive">ProxyBeaconAddress</code>).
+          Anunciarse a varios proxies no es algo que el m&oacute;dulo ofrezca.</li>
+      <li><strong>Unicast, misma red.</strong> Los datagramas no se cifran ni
+          se confirman.</li>
+    </ul>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconaddress">Directiva <span id="ProxyBeaconAddress">ProxyBeaconAddress</span> <a title="Enlace permanente" href="#proxybeaconaddress" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Direcci&oacute;n del proxy inverso al que un backend env&iacute;a sus
+anuncios</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconAddress <em>address:port</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconAddress</code> marca un
+    servidor como un <em>emisor</em> de anuncios (un backend). Env&iacute;a
+    datagramas UDP a la direcci&oacute;n <code class="directive">ProxyBeaconListen</code>
+    del proxy, dada por <em>address:port</em>, por ejemplo
+    <code>proxy.example.com:5555</code> (se acepta e ignora un esquema inicial
+    como <code>tcp://</code>). Dado que UDP no tiene conexi&oacute;n, un backend
+    puede arrancar antes de que el proxy est&eacute; disponible: los primeros
+    datagramas simplemente se descartan y el siguiente intervalo lo
+    reintenta.</p>
+
+    <p>Use <code class="directive">ProxyBeaconAdvertise</code> para especificar la
+    URL enrutable que anuncia el backend.
+    <code class="directive">ProxyBeaconAddress</code> y
+    <code class="directive">ProxyBeaconListen</code> son mutuamente excluyentes en el
+    mismo servidor.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconadvertise">Directiva <span id="ProxyBeaconAdvertise">ProxyBeaconAdvertise</span> <a title="Enlace permanente" href="#proxybeaconadvertise" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La URL enrutable que un backend anuncia al proxy inverso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconAdvertise <em>url</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconAdvertise</code> establece el
+    propio origen alcanzable del backend (por ejemplo
+    <code>http://10.0.0.5:8080</code>) que el proxy a&ntilde;adir&aacute; como un
+    <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code>. Debe ser una URL
+    <code>scheme://host[:port]</code> completa que el proxy pueda alcanzar
+    &mdash; no la direcci&oacute;n de escucha local &mdash; y se valida al analizar
+    la configuraci&oacute;n. La URL nombra &uacute;nicamente un <em>origen</em>: una ruta,
+    cadena de consulta, fragmento o informaci&oacute;n de usuario se rechazan con
+    un error de configuraci&oacute;n (consulte
+    <a href="#identity">Identidad de los miembros</a>). La URL se anuncia en
+    su forma can&oacute;nica.</p>
+
+    <p>Esta directiva se usa en un backend, junto con
+    <code class="directive">ProxyBeaconAddress</code>. Si se omite, el backend sigue
+    enviando un latido pero no anuncia ninguna URL, de modo que el proxy
+    registra el anuncio sin a&ntilde;adir un miembro.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconbalancer">Directiva <span id="ProxyBeaconBalancer">ProxyBeaconBalancer</span> <a title="Enlace permanente" href="#proxybeaconbalancer" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre del balanceador al que se a&ntilde;aden los backends anunciados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconBalancer <em>name</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconBalancer</code> nombra el
+    balanceador, en el proxy inverso, en el que se insertan como miembros los
+    backends anunciados. Indique el nombre desnudo del balanceador (por
+    ejemplo, <code>cluster</code> para <code>balancer://cluster</code>); se
+    acepta y elimina un <code>balancer://</code> inicial.</p>
+
+    <p>El balanceador nombrado debe existir y tener capacidad libre.
+    Decl&aacute;relo con un bloque
+    <code class="directive"><a href="../mod/mod_proxy.html#<proxy>">&lt;Proxy&gt;</a></code> y un ajuste
+    <code>growth</code> (o conf&iacute;e en
+    <code class="directive"><a href="../mod/mod_proxy.html#balancergrowth">BalancerGrowth</a></code>) para que haya
+    huecos libres para los miembros a&ntilde;adidos din&aacute;micamente. Esta directiva se
+    usa junto con <code class="directive">ProxyBeaconListen</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconinterval">Directiva <span id="ProxyBeaconInterval">ProxyBeaconInterval</span> <a title="Enlace permanente" href="#proxybeaconinterval" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Con qu&eacute; frecuencia un backend publica su anuncio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconInterval <em>interval</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyBeaconInterval 5</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconInterval</code> establece con
+    qu&eacute; frecuencia un backend (un servidor
+    <code class="directive">ProxyBeaconAddress</code>) publica su anuncio. Usa la
+    sintaxis de directiva
+    <a href="directive-dict.html#Syntax">time-interval</a> y por defecto son
+    segundos; el valor por defecto es 5 segundos.</p>
+
+    <p>El intervalo debe ser significativamente menor que el
+    <code class="directive">ProxyBeaconTimeout</code> del proxy, de modo que la
+    p&eacute;rdida o el retraso ocasional de un anuncio no provoque que se expulse
+    un backend saludable.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconlisten">Directiva <span id="ProxyBeaconListen">ProxyBeaconListen</span> <a title="Enlace permanente" href="#proxybeaconlisten" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Direcci&oacute;n en la que el proxy inverso recibe los beacons de
+backend</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconListen [<em>address</em>][:<em>port</em>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconListen</code> marca un
+    servidor como el <em>receptor</em> de beacon (el proxy inverso). Enlaza
+    un socket UDP a la direcci&oacute;n dada, por ejemplo
+    <code>0.0.0.0:5555</code> para recibir en todas las interfaces. Se acepta
+    e ignora un esquema inicial (como <code>tcp://</code>).</p>
+
+    <p>La direcci&oacute;n y el puerto son ambos opcionales y, cuando se omiten, se
+    heredan de la propia direcci&oacute;n y puerto de este servidor (su
+    <code class="directive"><a href="../mod/core.html#listen">Listen</a></code>/<code class="directive"><a href="../mod/core.html#servername">ServerName</a></code>). Sin ning&uacute;n argumento, el listener
+    de beacon enlaza la propia direcci&oacute;n y puerto del servidor; dando solo
+    una direcci&oacute;n hereda el puerto, y as&iacute; sucesivamente. Dado que UDP y TCP
+    son espacios de puertos independientes, enlazar el socket de beacon al
+    puerto del servidor <em>no</em> colisiona con el listener TCP del
+    servidor &mdash; permitiendo que el canal de beacon comparta el punto
+    final del servicio, lo que adem&aacute;s identifica el proxy a los backends por
+    su direcci&oacute;n real. (El listener se enlaza en un hijo sin privilegios, por
+    lo que un puerto privilegiado como el 80 o el 443 no puede compartirse de
+    esta forma; use el puerto del servidor solo cuando no sea
+    privilegiado.)</p>
+
+    <p>Los backends env&iacute;an a esta direcci&oacute;n mediante
+    <code class="directive">ProxyBeaconAddress</code>. La directiva debe usarse junto
+    con <code class="directive">ProxyBeaconBalancer</code>; sin ella, los anuncios se
+    reciben y registran pero no se a&ntilde;ade ning&uacute;n miembro.
+    <code class="directive">ProxyBeaconListen</code> y
+    <code class="directive">ProxyBeaconAddress</code> son mutuamente excluyentes en
+    el mismo servidor.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconmaxskew">Directiva <span id="ProxyBeaconMaxSkew">ProxyBeaconMaxSkew</span> <a title="Enlace permanente" href="#proxybeaconmaxskew" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Antig&uuml;edad m&aacute;xima permitida de un anuncio firmado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconMaxSkew <em>interval</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconMaxSkew</code> establece la
+    ventana antirrepetici&oacute;n usada cuando se configura
+    <code class="directive">ProxyBeaconSecret</code>: el proxy rechaza cualquier
+    anuncio cuya marca temporal firmada difiera de la hora actual en m&aacute;s de
+    esta cantidad, en cualquier direcci&oacute;n. Usa la sintaxis de directiva
+    <a href="directive-dict.html#Syntax">time-interval</a> y por defecto son
+    segundos.</p>
+
+    <p>Si no se establece, el valor por defecto es 30 segundos. Se respetan
+    los valores inferiores al segundo (por ejemplo, <code>500ms</code>). Una
+    ventana m&aacute;s grande tolera un mayor desajuste de reloj entre hosts; una
+    ventana m&aacute;s peque&ntilde;a acota la comprobaci&oacute;n de frescura. Tenga en cuenta
+    que la comprobaci&oacute;n por backend de marca temporal estrictamente creciente
+    (consulte <code class="directive">ProxyBeaconSecret</code>) bloquea las
+    repeticiones independientemente de esta ventana. Esta directiva se usa en
+    el proxy.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeaconsecret">Directiva <span id="ProxyBeaconSecret">ProxyBeaconSecret</span> <a title="Enlace permanente" href="#proxybeaconsecret" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Secreto precompartido usado para autenticar los anuncios</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconSecret <em>secret</em>|hex:<em>key</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconSecret</code> establece un
+    secreto de cl&uacute;ster precompartido. Debe configurarse con el
+    <em>mismo</em> valor en el proxy inverso y en cada backend. El backend
+    (emisor) firma cada anuncio con un c&oacute;digo de autenticaci&oacute;n de mensaje con
+    clave (un MAC SipHash) derivado del secreto, junto con una marca
+    temporal; el proxy (receptor) recalcula el MAC y comprueba la marca
+    temporal, descartando cualquier anuncio que est&eacute; falsificado, manipulado
+    o repetido. Los mensajes repetidos se detectan de dos formas: una ventana
+    de frescura (<code class="directive">ProxyBeaconMaxSkew</code>) rechaza marcas
+    temporales antiguas, y una comprobaci&oacute;n por backend rechaza cualquier
+    anuncio cuya marca temporal no avance estrictamente, de modo que un
+    mensaje capturado y reenviado (por ejemplo, uno repetido para evitar que
+    se expulse a un backend muerto) se descarta.</p>
+
+    <p>Esta directiva es <strong>obligatoria</strong> en todo servidor que
+    participe en el canal de beacon &mdash; el proxy
+    (<code class="directive">ProxyBeaconListen</code>) y cada backend
+    (<code class="directive">ProxyBeaconAddress</code>). Si alguno de esos
+    servidores la omite, el servidor no arranca; no existe un modo sin
+    autenticaci&oacute;n.</p>
+
+    <p>Todo anuncio debe llevar un MAC v&aacute;lido y reciente o se rechaza. Si los
+    secretos del proxy y de un backend difieren, los anuncios de ese backend
+    se rechazan silenciosamente (y se registran), lo que aparece como que el
+    backend nunca se une al balanceador.</p>
+
+    <p>Use una clave aleatoria. Genere una con
+    <code>openssl rand -hex 16</code> y config&uacute;rela como <code>hex:</code>
+    seguido de los 32 d&iacute;gitos hexadecimales; ese valor se usa directamente
+    como la clave MAC de 128 bits, de modo que no hay nada que adivinar.
+    Cualquier otro valor se trata como una frase de contrase&ntilde;a: debe tener al
+    menos 16 caracteres, y la clave MAC se deriva de ella con un hash r&aacute;pido.
+    Dado que la etiqueta de autenticaci&oacute;n tiene 64 bits, cualquiera que
+    capture un &uacute;nico anuncio puede probar suposiciones de la frase de
+    contrase&ntilde;a fuera de l&iacute;nea a m&aacute;xima velocidad, de modo que una frase de
+    contrase&ntilde;a protege solo tan bien como de aleatoria y larga sea. Un valor
+    que empieza por <code>hex:</code> siempre se interpreta como una clave y
+    se rechaza si no tiene exactamente 32 d&iacute;gitos hexadecimales.</p>
+
+    <div class="warning"><h3>El secreto es una credencial de membres&iacute;a</h3>
+    <p>Un MAC v&aacute;lido solo demuestra que el emisor posee el secreto. No
+    demuestra que el emisor sea propietario de la URL que anuncia, que pueda
+    hablar en nombre de otro backend, o que est&eacute; listo para servir. Todo
+    poseedor puede por tanto registrar cualquier origen de backend que el
+    proxy pueda alcanzar, anunciarse en nombre de otros miembros (manteniendo
+    vivos sus leases), y agotar los huecos de crecimiento del balanceador y
+    la tabla de seguimiento. Trate el secreto como una credencial de
+    administrador para el balanceador, y comp&aacute;rtala solo entre hosts en los
+    que confiar&iacute;a con ese nivel. No es una frontera entre cargas de trabajo
+    parcialmente confiables.</p>
+    </div>
+
+    <p>Dado que el secreto se almacena en el archivo de configuraci&oacute;n,
+    restrinja los permisos de ese archivo como lo har&iacute;a para una clave
+    privada.</p>
+
+    <div class="note"><h3>Sincronizaci&oacute;n de relojes</h3>
+    <p>La protecci&oacute;n frente a repeticiones basada en marcas temporales
+    compara la hora del anuncio con el reloj del proxy, por lo que el proxy y
+    los backends deben tener relojes razonablemente sincronizados (por
+    ejemplo, mediante NTP). Consulte
+    <code class="directive">ProxyBeaconMaxSkew</code>.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybeacontimeout">Directiva <span id="ProxyBeaconTimeout">ProxyBeaconTimeout</span> <a title="Enlace permanente" href="#proxybeacontimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;nto tiempo espera el proxy, sin un anuncio, antes de retirar
+un backend de la rotaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBeaconTimeout <em>interval</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyBeaconTimeout 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_beacon</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBeaconTimeout</code> establece
+    cu&aacute;nto tiempo esperar&aacute; el proxy inverso un anuncio de un backend antes de
+    deshabilitar el miembro del balanceador de ese backend (retir&aacute;ndolo de la
+    rotaci&oacute;n). Un anuncio posterior del mismo backend lo vuelve a habilitar.
+    Usa la sintaxis de directiva
+    <a href="directive-dict.html#Syntax">time-interval</a> y por defecto son
+    segundos.</p>
+
+    <p>El valor por defecto, <code>0</code>, deshabilita por completo la
+    expulsi&oacute;n: los backends se a&ntilde;aden cuando se anuncian pero nunca se
+    eliminan autom&aacute;ticamente. Establezca esto a un peque&ntilde;o m&uacute;ltiplo del
+    <code class="directive">ProxyBeaconInterval</code> de los backends para habilitar
+    una membres&iacute;a autorreparable. Esta directiva se usa en el proxy.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_beacon.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_beacon.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

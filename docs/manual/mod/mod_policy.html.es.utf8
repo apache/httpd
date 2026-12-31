@@ -1,0 +1,710 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_policy - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_policy</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_policy.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_policy.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_policy.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Aplicaci&oacute;n del cumplimiento del protocolo HTTP.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>policy_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_policy.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>El protocolo HTTP recomienda que los clientes sean "liberales en
+    lo que aceptan" y los servidores "estrictos en lo que env&iacute;an". En algunos
+    casos puede ser dif&iacute;cil detectar cu&aacute;ndo un servidor o una aplicaci&oacute;n
+    est&aacute; mal configurado, est&aacute; sirviendo contenido no cacheable o se comporta
+    de forma sub&oacute;ptima, ya que un cliente HTTP podr&iacute;a estar compensando el
+    comportamiento del servidor. Estos problemas pueden llegar a provocar un
+    consumo excesivo de ancho de banda, o la ca&iacute;da del servidor bajo carga.</p>
+
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_policy.html">mod_policy</a></code> consiste en un conjunto de
+    filtros que comprueban el cumplimiento del protocolo HTTP por parte de los
+    servidores. Estas pruebas permiten al administrador del servidor registrar
+    las infracciones, o directamente rechazar las respuestas en las que se
+    dan determinadas condiciones.</p>
+
+    <p>Esto puede usarse como una forma de establecer criterios m&iacute;nimos de
+    cumplimiento del protocolo HTTP para una aplicaci&oacute;n restful. Alternativamente,
+    un proxy inverso o una cach&eacute; podr&iacute;an configurarse para protegerse de
+    servidores de origen mal configurados o de contenido inesperadamente no
+    cacheable, o como mecanismo para detectar errores de configuraci&oacute;n dentro
+    del propio servidor.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#actions">Acciones</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#tests">Pruebas de pol&iacute;tica</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#example">Ejemplo de configuraci&oacute;n</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#policyconditional">PolicyConditional</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyconditionalurl">PolicyConditionalURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyenvironment">PolicyEnvironment</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyfilter">PolicyFilter</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policykeepalive">PolicyKeepalive</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policykeepaliveurl">PolicyKeepaliveURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policylength">PolicyLength</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policylengthurl">PolicyLengthURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policymaxage">PolicyMaxage</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policymaxageurl">PolicyMaxageURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policynocache">PolicyNocache</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policynocacheurl">PolicyNocacheURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policytype">PolicyType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policytypeurl">PolicyTypeURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyvalidation">PolicyValidation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyvalidationurl">PolicyValidationURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyvary">PolicyVary</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyvaryurl">PolicyVaryURL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyversion">PolicyVersion</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#policyversionurl">PolicyVersionURL</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_policy">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_policy">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><a href="../filter.html">Filtros</a></li>
+<li><a href="../compliance.html">Cumplimiento del protocolo HTTP</a></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="actions">Acciones <a title="Enlace permanente" href="#actions" class="permalink">&para;</a></h2>
+    
+
+    <p>Si se infringe una pol&iacute;tica, se puede llevar a cabo una de las
+    siguientes acciones:</p>
+
+    <dl>
+    <dt><strong>ignore</strong></dt>
+    <dd>La comprobaci&oacute;n de la pol&iacute;tica se ignorar&aacute; para el espacio de URL dado,
+    incluso si el filtro est&aacute; presente.</dd>
+
+    <dt><strong>log</strong></dt>
+    <dd>La comprobaci&oacute;n de la pol&iacute;tica se ejecutar&aacute;, y si se detecta una
+    infracci&oacute;n se registrar&aacute; una advertencia en el error_log del servidor, y
+    se a&ntilde;adir&aacute; una cabecera <code>Warning</code> a la respuesta en beneficio
+    del cliente.</dd>
+
+    <dt><strong>enforce</strong></dt>
+    <dd>La comprobaci&oacute;n de la pol&iacute;tica se ejecutar&aacute;, y si se detecta una
+    infracci&oacute;n se registrar&aacute; un error en el error_log del servidor, se
+    a&ntilde;adir&aacute; una cabecera <code>Warning</code> a la respuesta, y se devolver&aacute;
+    un <code>502 Bad Gateway</code> al cliente. Se pueden a&ntilde;adir enlaces
+    opcionales a documentaci&oacute;n explicativa en cada mensaje de error, detallando
+    el origen de cada pol&iacute;tica.</dd>
+
+    </dl>
+
+    <p>Tambi&eacute;n es posible desactivar selectivamente todas las pol&iacute;ticas para
+    un espacio de URL dado, si fuera necesario, usando la directiva
+    <code class="directive"><a href="#policyfilter">PolicyFilter</a></code>.</p>
+
+    <p>Alternativamente, la directiva
+    <code class="directive"><a href="#policyenvironment">PolicyEnvironment</a></code>
+    puede usarse para especificar una variable de entorno que, de estar
+    presente, har&aacute; que las pol&iacute;ticas se degraden o se omitan selectivamente.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="tests">Pruebas de pol&iacute;tica <a title="Enlace permanente" href="#tests" class="permalink">&para;</a></h2>
+    
+
+    <p>Est&aacute;n disponibles los siguientes filtros de pol&iacute;tica:</p>
+
+    <dl>
+    <dt><strong><a href="../compliance.html#policytype">POLICY_TYPE</a>
+    </strong>: Exige tipos de contenido v&aacute;lidos</dt>
+    <dd>Se pueden detectar los tipos de contenido que sean sint&aacute;cticamente
+	inv&aacute;lidos o est&eacute;n en blanco, y rechazar la petici&oacute;n. Los tipos se pueden
+	restringir a una lista espec&iacute;fica que contenga los comodines opcionales
+	? y *.</dd>
+
+    <dt><strong><a href="../compliance.html#policylength">POLICY_LENGTH</a>
+    </strong>: Exige la presencia de un Content-Length</dt>
+    <dd>La longitud de las respuestas se puede especificar de una de estas tres
+    formas: indicando una longitud expl&iacute;cita de antemano, usando codificaci&oacute;n
+    chunked para fijar la longitud, o sin fijar ninguna longitud y terminando
+    la petici&oacute;n al completarse. La ausencia de una longitud de contenido
+    espec&iacute;fica puede afectar a la cacheabilidad de la respuesta, e impide el
+    uso de keepalive durante las peticiones HTTP/1.0. Esta pol&iacute;tica exige la
+    presencia de una longitud de contenido expl&iacute;cita en la respuesta.</dd>
+
+    <dt><strong><a href="../compliance.html#policykeepalive">POLICY_KEEPALIVE
+    </a></strong>: Exige la posibilidad de mantener la conexi&oacute;n activa (keepalive)</dt>
+    <dd>Menos restrictiva que la prueba POLICY_LENGTH, esta pol&iacute;tica exige que
+    sea posible mantener activa la respuesta. Si la respuesta no tiene una
+    longitud cero definida por el protocolo, y la respuesta no es ya un error,
+    y la respuesta no tiene ni Content-Length ni est&aacute; declarada como HTTP/1.1
+    y carece de Content-Encoding: chunked, entonces esta respuesta ser&aacute;
+    rechazada.</dd>
+
+    <dt><strong><a href="../compliance.html#policyvary">POLICY_VARY</a>
+    </strong>: Exige la ausencia de ciertas cabeceras dentro de las cabeceras Vary</dt>
+    <dd>Si la cabecera Vary contiene alguna de las cabeceras especificadas,
+    esta pol&iacute;tica rechazar&aacute; la petici&oacute;n. El caso t&iacute;pico es la presencia de
+    User-Agent dentro de Vary, lo cual es probable que provoque una condici&oacute;n
+    de denegaci&oacute;n de servicio a una cach&eacute;.</dd>
+
+    <dt><strong><a href="../compliance.html#policyvalidation">
+    POLICY_VALIDATION</a></strong>: Exige la presencia de Etag y/o
+    Last-Modified</dt>
+    <dd>La capacidad de una cach&eacute; para determinar si una entidad cacheada
+    puede refrescarse depende de que est&eacute; presente una cabecera Etag y/o
+    Last-Modified v&aacute;lida frente a la que revalidar. La ausencia de ambas
+    cabeceras, o la sintaxis inv&aacute;lida de una de ellas, har&aacute; que esta pol&iacute;tica
+    se rechace.</dd>
+
+    <dt><strong><a href="../compliance.html#policyconditional">
+    POLICY_CONDITIONAL</a></strong>: Exige el funcionamiento correcto de las
+    peticiones condicionales</dt>
+    <dd>Cuando hay cabeceras condicionales presentes en la petici&oacute;n, un
+    servidor deber&iacute;a responder con un <code>304 Not Modified</code> o
+    <code>412 Precondition Failed</code> cuando corresponda. Un servidor puede
+    ignorar las cabeceras condicionales, y esto afecta a la eficiencia del
+    mecanismo de cach&eacute; HTTP. Esta pol&iacute;tica rechaza las peticiones en las que
+    est&aacute; presente una cabecera condicional, se esperaba un c&oacute;digo de respuesta
+    304 o 412, pero se obtuvo en su lugar una respuesta 2xx.</dd>
+
+    <dt><strong><a href="../compliance.html#policynocache">POLICY_NOCACHE</a>
+    </strong>: Exige respuestas cacheables</dt>
+    <dd>Cuando se encuentra una respuesta que se declara expl&iacute;citamente no
+    cacheable, se rechaza la petici&oacute;n. Una respuesta se considera no cacheable
+    si especifica cualquiera de los siguientes elementos:
+    <ul><li><code>Cache-Control: no-cache</code></li>
+    <li><code>Pragma: no-cache</code></li>
+    <li><code>Cache-Control: no-store</code></li>
+    <li><code>Cache-Control: private</code></li>
+    </ul></dd>
+
+    <dt><strong><a href="../compliance.html#policymaxage">POLICY_MAXAGE</a>
+    </strong>: Exige una maxage m&iacute;nima</dt>
+    <dd>Cuando se encuentra una respuesta en la que el tiempo de vida de
+    frescura es menor que el valor dado, o el tiempo de vida de frescura es
+    heur&iacute;stico, se rechaza la petici&oacute;n. Una respuesta se comprueba en el
+    siguiente orden:
+    <ul><li>Si <code>s-maxage</code> est&aacute; presente pero es demasiado peque&ntilde;o; o</li>
+    <li>Si <code>max-age</code> est&aacute; presente pero es demasiado peque&ntilde;o; o</li>
+    <li>Si <code>Expires</code> est&aacute; presente y no es v&aacute;lido; o</li>
+    <li><code>Date</code> est&aacute; presente y no es v&aacute;lido; o</li>
+    <li><code>Expires</code> menos Date es demasiado peque&ntilde;o; o</li>
+    <li>No se ha declarado <code>s-maxage</code>, <code>maxage</code>, ni
+    <code>Expires</code>/<code>Date</code> en absoluto</li>
+    </ul></dd>
+
+    <dt><strong><a href="../compliance.html#policyversion">POLICY_VERSION</a>
+    </strong>: Exige una versi&oacute;n m&iacute;nima de HTTP dentro de una petici&oacute;n</dt>
+    <dd>Cuando se encuentra una petici&oacute;n con un n&uacute;mero de versi&oacute;n HTTP menor
+    que la versi&oacute;n m&iacute;nima requerida, se rechaza la petici&oacute;n. Se reconocen los
+    siguientes n&uacute;meros de versi&oacute;n:
+    <ul><li><code>HTTP/1.1</code></li>
+    <li><code>HTTP/1.0</code></li>
+    <li><code>HTTP/0.9</code></li>
+    </ul></dd>
+
+    </dl>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Ejemplo de configuraci&oacute;n <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+    
+
+    <p>Una configuraci&oacute;n t&iacute;pica que protege un servidor que sirve contenido
+    est&aacute;tico podr&iacute;a ser la siguiente:</p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/"&gt;
+  SetOutputFilter POLICY_TYPE;POLICY_LENGTH;POLICY_KEEPALIVE;POLICY_VARY;POLICY_VALIDATION; \
+    POLICY_CONDITIONAL;POLICY_NOCACHE;POLICY_MAXAGE;POLICY_VERSION
+
+  # el tipo de contenido debe estar presente y ser v&aacute;lido, pero puede ser cualquiera
+  PolicyType enforce */*
+
+  # rechazar si no se declara expl&iacute;citamente una longitud de contenido
+  PolicyLength enforce
+
+  # cubierto por el filtro de longitud de la pol&iacute;tica
+  PolicyKeepalive ignore
+
+  # rechazar si User-Agent aparece dentro de las cabeceras Vary
+  PolicyVary enforce User-Agent
+
+  # queremos exigir la validaci&oacute;n
+  PolicyValidation enforce
+
+  # las respuestas condicionales no funcionales deben rechazarse
+  PolicyConditional enforce
+
+  # las respuestas no-cache deben rechazarse
+  PolicyNocache enforce
+
+  # maxage debe ser de al menos un d&iacute;a
+  PolicyMaxage enforce 86400
+
+  # la versi&oacute;n de la petici&oacute;n puede ser cualquiera
+  PolicyVersion ignore HTTP/1.1
+&lt;/Location&gt;
+
+# suprimir la protecci&oacute;n de pol&iacute;tica para server-status
+&lt;Location "/server-status"&gt;
+  PolicyFilter off
+&lt;/Location&gt;</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyconditional">Directiva <span id="PolicyConditional">PolicyConditional</span> <a title="Enlace permanente" href="#policyconditional" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de peticiones condicionales.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyConditional <var>ignore|log|enforce</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyConditional solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que deber&iacute;a
+    haber sido condicional pero no lo fue.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># las respuestas condicionales no funcionales deben rechazarse
+PolicyConditional enforce</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyconditionalurl">Directiva <span id="PolicyConditionalURL">PolicyConditionalURL</span> <a title="Enlace permanente" href="#policyconditionalurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de peticiones condicionales.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyConditionalURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyConditionalURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    peticiones condicionales, para que aparezca dentro de los mensajes de
+    error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyenvironment">Directiva <span id="PolicyEnvironment">PolicyEnvironment</span> <a title="Enlace permanente" href="#policyenvironment" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Modifica las pol&iacute;ticas en funci&oacute;n de una variable de entorno.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyEnvironment <var>variable</var> <var>log-value</var> <var>ignore-value</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyEnvironment solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Degrada las pol&iacute;ticas a solo registro o a ser ignoradas en funci&oacute;n de
+    la presencia de una variable de entorno. Si la variable dada est&aacute; presente
+    y es igual al valor de log-value, las pol&iacute;ticas exigidas se registrar&aacute;n en
+    su lugar. Si la variable dada est&aacute; presente y es igual al valor de
+    ignore-value, todas las pol&iacute;ticas se ignorar&aacute;n.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># degradar si POLICY_CONTROL estaba presente
+PolicyEnvironment POLICY_CONTROL log ignore</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyfilter">Directiva <span id="PolicyFilter">PolicyFilter</span> <a title="Enlace permanente" href="#policyfilter" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa o desactiva las pol&iacute;ticas para el espacio de URL dado.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyFilter <var>on|off</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyFilter solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Interruptor maestro para activar o desactivar las pol&iacute;ticas para un
+    espacio de URL dado.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># activado por defecto
+&lt;Location "/"&gt;
+  PolicyFilter on
+&lt;/Location&gt;
+
+# suprimir la protecci&oacute;n de pol&iacute;tica para server-status
+&lt;Location "/server-status"&gt;
+  PolicyFilter off
+&lt;/Location&gt;</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policykeepalive">Directiva <span id="PolicyKeepalive">PolicyKeepalive</span> <a title="Enlace permanente" href="#policykeepalive" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de keepalive.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyKeepalive <var>ignore|log|enforce</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyKeepalive solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que carezca
+    tanto de una cabecera <code>Content-Length</code> expl&iacute;cita como de un
+    <code>Transfer-Encoding</code> igual a <code>chunked</code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># la ausencia de Content-Length o Transfer-Encoding debe rechazarse
+PolicyKeepalive enforce</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policykeepaliveurl">Directiva <span id="PolicyKeepaliveURL">PolicyKeepaliveURL</span> <a title="Enlace permanente" href="#policykeepaliveurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de keepalive.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyKeepaliveURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyKeepaliveURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    keepalive, para que aparezca dentro de los mensajes de error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policylength">Directiva <span id="PolicyLength">PolicyLength</span> <a title="Enlace permanente" href="#policylength" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de longitud de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyLength <var>ignore|log|enforce</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyLength solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que carezca
+    de una cabecera <code>Content-Length</code> expl&iacute;cita.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># la ausencia de cabecera Content-Length debe rechazarse
+PolicyLength enforce</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policylengthurl">Directiva <span id="PolicyLengthURL">PolicyLengthURL</span> <a title="Enlace permanente" href="#policylengthurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de longitud de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyLengthURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyLengthURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    longitud de contenido, para que aparezca dentro de los mensajes de
+    error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policymaxage">Directiva <span id="PolicyMaxage">PolicyMaxage</span> <a title="Enlace permanente" href="#policymaxage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de max-age m&iacute;nima en el cacheo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyMaxage <var>ignore|log|enforce</var> <var>age</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyMaxage solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que carezca
+    de un tiempo de vida de frescura expl&iacute;cito definido con
+    <code>max-age</code>, <code>s-maxage</code> o una cabecera
+    <code>Expires</code>, o en la que el tiempo de vida de frescura expl&iacute;cito
+    sea menor que el valor dado.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># rechazar respuestas con un tiempo de vida de frescura menor a un d&iacute;a
+PolicyMaxage enforce 86400</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policymaxageurl">Directiva <span id="PolicyMaxageURL">PolicyMaxageURL</span> <a title="Enlace permanente" href="#policymaxageurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de tiempo m&iacute;nimo de frescura en el cacheo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyMaxageURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyMaxageURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    tiempo m&iacute;nimo de frescura en el cacheo, para que aparezca dentro de los
+    mensajes de error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policynocache">Directiva <span id="PolicyNocache">PolicyNocache</span> <a title="Enlace permanente" href="#policynocache" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de no-cache en el cacheo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyNocache <var>ignore|log|enforce</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyNocache solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que se
+    declare a s&iacute; misma no cacheable mediante las cabeceras
+    <code>Cache-Control</code> o <code>Pragma</code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># Cache-Control: no-cache se rechazar&aacute;
+PolicyNocache enforce</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policynocacheurl">Directiva <span id="PolicyNocacheURL">PolicyNocacheURL</span> <a title="Enlace permanente" href="#policynocacheurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de no-cache en el cacheo.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyNocacheURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyNocacheURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    no-cache en el cacheo, para que aparezca dentro de los mensajes de
+    error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policytype">Directiva <span id="PolicyType">PolicyType</span> <a title="Enlace permanente" href="#policytype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de tipo de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyType <var>ignore|log|enforce</var> <var>type</var> [ <var>type</var> [ ... ]]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyType solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que carezca
+    de una cabecera <code>Content-Type</code>, en la que la cabecera
+    <code>Content-Type</code> est&eacute; mal formada, o en la que la cabecera no
+    coincida con el patr&oacute;n o patrones dados.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># exigir json o XML
+PolicyType enforce application/json text/xml</pre>
+</div>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># un tipo de contenido mal formado debe rechazarse
+PolicyType enforce */*</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policytypeurl">Directiva <span id="PolicyTypeURL">PolicyTypeURL</span> <a title="Enlace permanente" href="#policytypeurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de tipo de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyTypeURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyTypeURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de tipo
+    de contenido, para que aparezca dentro de los mensajes de error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyvalidation">Directiva <span id="PolicyValidation">PolicyValidation</span> <a title="Enlace permanente" href="#policyvalidation" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de validaci&oacute;n.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyValidation <var>ignore|log|enforce</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyValidation solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que carezca
+    de una cabecera <code>ETag</code> v&aacute;lida o de una cabecera
+    <code>Last-Modified</code>, o en la que cualquiera de ellas sea
+    sint&aacute;cticamente incorrecta.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># la ausencia de ETag o Last-Modified se rechazar&aacute;
+PolicyValidation enforce</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyvalidationurl">Directiva <span id="PolicyValidationURL">PolicyValidationURL</span> <a title="Enlace permanente" href="#policyvalidationurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de tipo de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyValidationURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyValidationURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    validaci&oacute;n, para que aparezca dentro de los mensajes de error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyvary">Directiva <span id="PolicyVary">PolicyVary</span> <a title="Enlace permanente" href="#policyvary" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de Vary.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyVary <var>ignore|log|enforce</var> <var>header</var> [ <var>header</var> [ ... ]]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyVary solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una respuesta que contenga
+    una cabecera <code>Vary</code> que a su vez contenga alguna de las
+    cabeceras indicadas.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># rechazar respuestas con "User-Agent" en la cabecera Vary
+PolicyVary enforce User-Agent</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyvaryurl">Directiva <span id="PolicyVaryURL">PolicyVaryURL</span> <a title="Enlace permanente" href="#policyvaryurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de tipo de contenido.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyVaryURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyVaryURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    vary, para que aparezca dentro de los mensajes de error.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyversion">Directiva <span id="PolicyVersion">PolicyVersion</span> <a title="Enlace permanente" href="#policyversion" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la pol&iacute;tica de versi&oacute;n.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyVersion <var>ignore|log|enforce</var> <var>HTTP/0.9|HTTP/1.0|HTTP/1.1</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ignore</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyVersion solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Cuando se registra o se exige, se rechazar&aacute; una petici&oacute;n con una
+    versi&oacute;n inferior a la especificada.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config"># rechazar peticiones con una versi&oacute;n de HTTP anterior a HTTP/1.1
+PolicyVersion enforce HTTP/1.1</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="policyversionurl">Directiva <span id="PolicyVersionURL">PolicyVersionURL</span> <a title="Enlace permanente" href="#policyversionurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que describe la pol&iacute;tica de versi&oacute;n m&iacute;nima de HTTP en las peticiones.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>PolicyVersionURL <var>url</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_policy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>PolicyVersionURL solo est&aacute; disponible en Apache 2.5.0 y
+posteriores.</td></tr>
+</table>
+    <p>Especifica la URL de la documentaci&oacute;n que describe la pol&iacute;tica de
+    versi&oacute;n m&iacute;nima de HTTP en las peticiones, para que aparezca dentro de los
+    mensajes de error.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_policy.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_policy.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_policy.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

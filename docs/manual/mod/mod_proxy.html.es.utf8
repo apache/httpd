@@ -1,0 +1,2616 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_proxy.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Servidor proxy/gateway multiprotocolo</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy con <code class="directive"><a href="#proxyrequests">ProxyRequests</a></code> hasta que haya <a href="#access">asegurado su servidor</a>. Los servidores proxy abiertos son peligrosos
+      tanto para su red como para Internet en general.</p>
+    </div>
+
+    <p><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> y los m&oacute;dulos relacionados implementan un
+    proxy/gateway para el servidor HTTP Apache, admitiendo varios protocolos
+    populares, as&iacute; como distintos algoritmos de balanceo de carga.
+    M&oacute;dulos de terceros pueden a&ntilde;adir soporte para protocolos y
+    algoritmos de balanceo de carga adicionales.</p>
+
+    <p>Debe cargarse en el servidor un conjunto de m&oacute;dulos para proporcionar
+    las funcionalidades necesarias. Estos m&oacute;dulos pueden incluirse de forma
+    est&aacute;tica en el momento de compilaci&oacute;n o de forma din&aacute;mica mediante la
+    directiva <code class="directive"><a href="../mod/mod_so.html#loadmodule">LoadModule</a></code>.
+    El conjunto debe incluir:</p>
+
+    <ul>
+      <li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>, que proporciona las capacidades
+      b&aacute;sicas de proxy</li>
+
+      <li><code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code> y uno o m&aacute;s m&oacute;dulos de
+      balanceador si se requiere balanceo de carga. (Consulte
+      <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code> para m&aacute;s informaci&oacute;n.)</li>
+
+      <li>uno o m&aacute;s m&oacute;dulos de esquema o protocolo de proxy:
+
+        <table class="bordered">
+        <tr><th>Protocolo</th><th>M&oacute;dulo</th></tr>
+        <tr><td>AJP13 (Apache JServ Protocol versi&oacute;n
+          1.3)</td><td><code class="module"><a href="../mod/mod_proxy_ajp.html">mod_proxy_ajp</a></code></td></tr>
+        <tr><td>CONNECT (para
+          SSL)</td><td><code class="module"><a href="../mod/mod_proxy_connect.html">mod_proxy_connect</a></code></td></tr>
+        <tr><td>FastCGI</td><td><code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code></td></tr>
+        <tr><td>ftp</td><td><code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code></td></tr>
+        <tr><td>HTTP/0.9, HTTP/1.0 y
+          HTTP/1.1</td><td><code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code></td></tr>
+        <tr><td>HTTP/2.0</td><td><code class="module"><a href="../mod/mod_proxy_http2.html">mod_proxy_http2</a></code></td></tr>
+        <tr><td>SCGI</td><td><code class="module"><a href="../mod/mod_proxy_scgi.html">mod_proxy_scgi</a></code></td></tr>
+        <tr><td>UWSGI</td><td><code class="module"><a href="../mod/mod_proxy_uwsgi.html">mod_proxy_uwsgi</a></code></td></tr>
+        <tr><td>WS y WSS (Web-sockets)</td><td><code class="module"><a href="../mod/mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></code></td></tr>
+        </table>
+      </li>
+    </ul>
+
+    <p>Adem&aacute;s, otros m&oacute;dulos proporcionan funcionalidades extendidas.
+    <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code> y m&oacute;dulos relacionados proporcionan el
+    cach&eacute;. La capacidad de contactar con servidores remotos usando el
+    protocolo SSL/TLS la proporcionan las directivas <code>SSLProxy*</code>
+    de <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>. Estos m&oacute;dulos adicionales deber&aacute;n
+    cargarse y configurarse para aprovechar estas funcionalidades.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#forwardreverse">Proxies directos e
+       inversos/gateways</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos b&aacute;sicos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#handler">Acceso mediante Handler</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#workers">Workers</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#access">Controlar el acceso a su proxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#startup">Arranque lento</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#intranet">Proxy de intranet</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#envsettings">Ajustes de protocolo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#request-bodies">Cuerpos de petici&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#x-headers">Cabeceras de petici&oacute;n del proxy
+    inverso</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#balancergrowth">BalancerGrowth</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#balancerinherit">BalancerInherit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#balancermember">BalancerMember</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#balancerpersist">BalancerPersist</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#noproxy">NoProxy</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxy">&lt;Proxy&gt;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxy100continue">Proxy100Continue</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyaddheaders">ProxyAddHeaders</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyasyncdelay">ProxyAsyncDelay</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyasyncidletimeout">ProxyAsyncIdleTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxybadheader">ProxyBadHeader</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyblock">ProxyBlock</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxydomain">ProxyDomain</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyerroroverride">ProxyErrorOverride</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyiobuffersize">ProxyIOBufferSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxymatch">&lt;ProxyMatch&gt;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxymaxforwards">ProxyMaxForwards</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypass">ProxyPass</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassinherit">ProxyPassInherit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassinterpolateenv">ProxyPassInterpolateEnv</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassmatch">ProxyPassMatch</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassreverse">ProxyPassReverse</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassreversecookiedomain">ProxyPassReverseCookieDomain</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypassreversecookiepath">ProxyPassReverseCookiePath</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxypreservehost">ProxyPreserveHost</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyreceivebuffersize">ProxyReceiveBufferSize</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyremote">ProxyRemote</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyremotematch">ProxyRemoteMatch</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyrequests">ProxyRequests</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyset">ProxySet</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxysourceaddress">ProxySourceAddress</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxystatus">ProxyStatus</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxytimeout">ProxyTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyvia">ProxyVia</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_ajp.html">mod_proxy_ajp</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_connect.html">mod_proxy_connect</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_scgi.html">mod_proxy_scgi</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></code></li>
+<li><code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="forwardreverse">Proxies directos e
+       inversos/gateways <a title="Enlace permanente" href="#forwardreverse" class="permalink">&para;</a></h2>
+      <p>El servidor HTTP Apache puede configurarse tanto en modo
+      <dfn>directo</dfn> como <dfn>inverso</dfn> (tambi&eacute;n conocido como
+      <dfn>gateway</dfn>).</p>
+
+      <p>Un <dfn>proxy directo</dfn> ordinario es un servidor intermedio
+      situado entre el cliente y el <em>servidor de origen</em>. Para
+      obtener contenido del servidor de origen, el cliente env&iacute;a una
+      petici&oacute;n al proxy indicando el servidor de origen como destino. El
+      proxy entonces solicita el contenido del servidor de origen y lo
+      devuelve al cliente. El cliente debe configurarse espec&iacute;ficamente
+      para usar el proxy directo al acceder a otros sitios.</p>
+
+      <p>Un uso t&iacute;pico de un proxy directo es proporcionar acceso a
+      Internet a clientes internos que de otra forma est&aacute;n restringidos
+      por un cortafuegos. El proxy directo tambi&eacute;n puede usar cach&eacute;
+      (proporcionado por <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>) para reducir el uso
+      de la red.</p>
+
+      <p>El proxy directo se activa usando la directiva <code class="directive"><a href="#proxyrequests">ProxyRequests</a></code>. Dado que los proxies
+      directos permiten a los clientes acceder a sitios arbitrarios a
+      trav&eacute;s de su servidor y ocultar su origen real, es esencial que
+      <a href="#access">asegure su servidor</a> para que solo los
+      clientes autorizados puedan acceder al proxy antes de activar un
+      proxy directo.</p>
+
+      <p>Un <dfn>proxy inverso</dfn> (o <dfn>gateway</dfn>), por el
+      contrario, aparece ante el cliente igual que un servidor web
+      ordinario. No se necesita configuraci&oacute;n especial en el cliente.
+      El cliente realiza peticiones ordinarias de contenido dentro del
+      espacio de nombres del proxy inverso. El proxy inverso entonces
+      decide a d&oacute;nde enviar esas peticiones y devuelve el contenido
+      como si &eacute;l mismo fuera el origen.</p>
+
+      <p>Un uso t&iacute;pico de un proxy inverso es proporcionar a los
+      usuarios de Internet acceso a un servidor que est&aacute; detr&aacute;s de un
+      cortafuegos. Los proxies inversos tambi&eacute;n pueden usarse para
+      balancear la carga entre varios servidores de backend o para
+      proporcionar cach&eacute; a un servidor de backend m&aacute;s lento. Adem&aacute;s,
+      los proxies inversos pueden usarse simplemente para unir varios
+      servidores en el mismo espacio de URL.</p>
+
+      <p>Un proxy inverso se activa usando la directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code> o el indicador
+      <code>[P]</code> de la directiva <code class="directive"><a href="../mod/mod_rewrite.html#rewriterule">RewriteRule</a></code>. <strong>No</strong>
+      es necesario activar <code class="directive"><a href="#proxyrequests">ProxyRequests</a></code> para configurar un
+      proxy inverso.</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos b&aacute;sicos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+    <p>Los ejemplos siguientes son solo una idea muy b&aacute;sica para
+    ayudarle a empezar. Lea la documentaci&oacute;n de cada directiva
+    individual.</p>
+
+    <p>Adem&aacute;s, si desea tener la cach&eacute; habilitada, consulte la
+    documentaci&oacute;n de <code class="module"><a href="../mod/mod_cache.html">mod_cache</a></code>.</p>
+
+    <div class="example"><h3>Proxy inverso</h3><pre class="prettyprint lang-config">ProxyPass        "/foo" "http://foo.example.com/bar"
+ProxyPassReverse "/foo" "http://foo.example.com/bar"</pre>
+</div>
+
+    <div class="example"><h3>Proxy directo</h3><pre class="prettyprint lang-config">ProxyRequests On
+ProxyVia On
+
+&lt;Proxy *&gt;
+  Require host internal.example.com
+&lt;/Proxy&gt;</pre>
+</div>
+    <div class="example"><h3><a id="wsupgrade" name="wsupgrade">Upgrade de Websocket (2.4.47 y posteriores)</a></h3><pre class="prettyprint lang-config">ProxyPass "/some/ws/capable/path/" "http://example.com/some/ws/capable/path/" upgrade=websocket</pre>
+</div>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="handler">Acceso mediante Handler <a title="Enlace permanente" href="#handler" class="permalink">&para;</a></h2>
+
+      <p>Tambi&eacute;n puede forzar que una petici&oacute;n se maneje como una
+        petici&oacute;n de proxy inverso, creando un pass-through de Handler
+        adecuado. La configuraci&oacute;n de ejemplo siguiente pasar&aacute; todas las
+        peticiones de scripts PHP al servidor FastCGI indicado usando
+        proxy inverso:
+      </p>
+
+      <div class="example"><h3>Scripts PHP en proxy inverso</h3><pre class="prettyprint lang-config">&lt;FilesMatch "\.php$"&gt;
+    SetHandler  "proxy:unix:/path/to/app.sock|fcgi://localhost"
+&lt;/FilesMatch&gt;</pre>
+</div>
+
+      <p>Esta funcionalidad est&aacute; disponible en el servidor HTTP Apache
+      2.4.10 y posteriores.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="workers">Workers <a title="Enlace permanente" href="#workers" class="permalink">&para;</a></h2>
+      <p>El proxy gestiona la configuraci&oacute;n de los servidores de origen
+      y sus par&aacute;metros de comunicaci&oacute;n en objetos llamados
+      <dfn>workers</dfn>. Hay dos workers integrados: el worker de proxy
+      directo por defecto y el worker de proxy inverso por defecto. Se
+      pueden configurar workers adicionales de forma expl&iacute;cita.</p>
+
+      <p>Los dos workers por defecto tienen una configuraci&oacute;n fija y se
+      usar&aacute;n si ning&uacute;n otro worker coincide con la petici&oacute;n. No usan
+      HTTP Keep-Alive ni reutilizaci&oacute;n de conexiones. Las conexiones TCP
+      al servidor de origen se abrir&aacute;n y cerrar&aacute;n en cada petici&oacute;n.</p>
+
+      <p>Los workers configurados expl&iacute;citamente se identifican por su
+      URL. Normalmente se crean y configuran usando <code class="directive"><a href="#proxypass">ProxyPass</a></code> o <code class="directive"><a href="#proxypassmatch">ProxyPassMatch</a></code> cuando se usan para
+      un proxy inverso:</p>
+
+      <pre class="prettyprint lang-config">ProxyPass "/example" "http://backend.example.com" connectiontimeout=5 timeout=30</pre>
+
+
+      <p>Esto crear&aacute; un worker asociado a la URL del servidor de origen
+      <code>http://backend.example.com</code> que usar&aacute; los valores de
+      timeout indicados. Todos los timeouts usan la sintaxis de
+      directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+      Cuando se usan en un proxy directo, los workers suelen definirse
+      mediante la directiva <code class="directive"><a href="#proxyset">ProxySet</a></code>:</p>
+
+      <pre class="prettyprint lang-config">ProxySet http://backend.example.com connectiontimeout=5 timeout=30</pre>
+
+
+      <p>o alternativamente usando <code class="directive"><a href="#proxy">Proxy</a></code>
+      y <code class="directive"><a href="#proxyset">ProxySet</a></code>:</p>
+
+      <pre class="prettyprint lang-config">&lt;Proxy http://backend.example.com&gt;
+  ProxySet connectiontimeout=5 timeout=30
+&lt;/Proxy&gt;</pre>
+
+
+      <p>Usar workers configurados expl&iacute;citamente en modo directo no es
+      muy habitual, porque los proxies directos suelen comunicarse con
+      muchos servidores de origen distintos. Crear workers expl&iacute;citos
+      para algunos de los servidores de origen puede seguir siendo &uacute;til
+      si se usan muy a menudo. Los workers configurados expl&iacute;citamente
+      no tienen por s&iacute; mismos ning&uacute;n concepto de proxy directo o
+      inverso. Encapsulan un concepto com&uacute;n de comunicaci&oacute;n con los
+      servidores de origen. Un worker creado por <code class="directive"><a href="#proxypass">ProxyPass</a></code> para usarse en un proxy
+      inverso tambi&eacute;n se usar&aacute; para peticiones de proxy directo siempre
+      que la URL del servidor de origen coincida con la URL del worker,
+      y viceversa.</p>
+
+      <p>La URL que identifica a un worker directo es la URL de su
+      servidor de origen incluyendo cualquier componente de ruta
+      indicado:</p>
+
+     <pre class="prettyprint lang-config">ProxyPass "/examples" "http://backend.example.com/examples"
+ProxyPass "/docs"     "http://backend.example.com/docs"</pre>
+
+
+      <p>Este ejemplo define dos workers distintos, cada uno con su
+      propio grupo de conexiones y configuraci&oacute;n.</p>
+
+      <div class="warning"><h3>Compartici&oacute;n de workers</h3>
+        <p>La compartici&oacute;n de workers ocurre si las URL de los workers
+        se superponen, lo que sucede cuando la URL de alg&uacute;n worker es
+        una subcadena inicial de la URL de otro worker definido m&aacute;s
+        adelante en el archivo de configuraci&oacute;n. En el siguiente
+        ejemplo</p>
+
+        <pre class="prettyprint lang-config">ProxyPass "/apps"     "http://backend.example.com/" timeout=60
+ProxyPass "/examples" "http://backend.example.com/examples" timeout=10</pre>
+
+
+        <p>el segundo worker en realidad no se crea. En su lugar se usa
+        el primer worker. El beneficio es que solo hay un grupo de
+        conexiones, por lo que las conexiones se reutilizan m&aacute;s a
+        menudo. Tenga en cuenta que todos los atributos de
+        configuraci&oacute;n indicados expl&iacute;citamente para el segundo worker
+        se ignorar&aacute;n. Esto se registrar&aacute; como una advertencia. En el
+        ejemplo anterior, el valor de timeout resultante para la URL
+        <code>/examples</code> ser&aacute; <code>60</code> en lugar de
+        <code>10</code>.</p>
+
+        <p>Si desea evitar la compartici&oacute;n de workers, ordene sus
+        definiciones de worker por longitud de URL, empezando por las
+        URL de worker m&aacute;s largas. Si desea maximizar la compartici&oacute;n de
+        workers, use el orden inverso. Consulte tambi&eacute;n la advertencia
+        relacionada sobre el orden de las directivas <code class="directive"><a href="#proxypass">ProxyPass</a></code>.</p>
+
+      </div> 
+
+      <div class="warning"><h3>Parte de host en la URL</h3>
+        <p>La parte de host debe empezar por una letra [a-z]. Por
+        ejemplo:</p>
+        <pre class="prettyprint lang-config">ProxyPass "/apps"     "http://127"</pre>
+
+        <p>no es v&aacute;lido y provocar&aacute; un error al procesar una petici&oacute;n
+        que resuelve la ruta.</p>
+      </div>
+
+      <p>Los workers configurados expl&iacute;citamente se presentan en dos
+      variantes: <dfn>workers directos</dfn> y <dfn>workers
+      balanceadores (de carga)</dfn>. Admiten muchos atributos de
+      configuraci&oacute;n importantes que se describen m&aacute;s abajo en la
+      directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>. Los
+      mismos atributos tambi&eacute;n pueden establecerse usando <code class="directive"><a href="#proxyset">ProxySet</a></code>.</p>
+
+      <p>El conjunto de opciones disponibles para un worker directo
+      depende del protocolo especificado en la URL del servidor de
+      origen. Los protocolos disponibles incluyen <code>ajp</code>,
+      <code>fcgi</code>, <code>ftp</code>, <code>http</code> y
+      <code>scgi</code>.</p>
+
+      <p>Los workers balanceadores son workers virtuales que usan
+      workers directos conocidos como sus miembros para manejar
+      realmente las peticiones. Cada balanceador puede tener varios
+      miembros. Cuando maneja una petici&oacute;n, elige un miembro seg&uacute;n el
+      algoritmo de balanceo de carga configurado.</p>
+
+      <p>Se crea un worker balanceador si la URL de su worker usa
+      <code>balancer</code> como esquema de protocolo. La URL del
+      balanceador identifica de forma &uacute;nica al worker balanceador. Los
+      miembros se a&ntilde;aden a un balanceador usando <code class="directive"><a href="#balancermember">BalancerMember</a></code>.</p>
+
+      <div class="note"><h3>Resoluci&oacute;n DNS para dominios de origen</h3>
+      <p>La resoluci&oacute;n DNS ocurre cuando el socket al dominio de origen
+        se crea por primera vez. Cuando la reutilizaci&oacute;n de conexiones
+        est&aacute; habilitada, cada dominio de backend se resuelve solo una
+        vez por proceso hijo, y se cachea para todas las conexiones
+        posteriores hasta que el proceso hijo se recicla. Debe tenerse
+        en cuenta esta informaci&oacute;n al planificar tareas de mantenimiento
+        de DNS que afecten a dominios de backend. Consulte tambi&eacute;n los
+        par&aacute;metros de <code class="directive"><a href="#proxypass">ProxyPass</a></code>
+        para m&aacute;s detalles sobre la reutilizaci&oacute;n de conexiones.
+        </p>
+      </div>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="access">Controlar el acceso a su proxy <a title="Enlace permanente" href="#access" class="permalink">&para;</a></h2>
+      <p>Puede controlar qui&eacute;n puede acceder a su proxy mediante el
+      bloque de control de secci&oacute;n <code class="directive"><a href="#proxy">&lt;Proxy&gt;</a></code>, como en el
+      siguiente ejemplo:</p>
+
+      <pre class="prettyprint lang-config">&lt;Proxy *&gt;
+  Require ip 192.168.0
+&lt;/Proxy&gt;</pre>
+
+
+      <div class="note"><h3>Peticiones HTTPS/CONNECT</h3>
+      <p>El comod&iacute;n <code>&lt;Proxy "*"&gt;</code> anterior coincide con
+      todas las peticiones, incluidas las peticiones HTTPS tunelizadas
+      mediante el m&eacute;todo CONNECT. Tenga en cuenta que el control de
+      acceso para t&uacute;neles CONNECT solo puede comparar el host y el
+      puerto; la comparaci&oacute;n basada en ruta (por ejemplo,
+      <code>&lt;Proxy "https://example.com/path/"&gt;</code>) no
+      funciona porque las peticiones CONNECT no contienen una ruta.</p></div>
+
+      <p>Para m&aacute;s informaci&oacute;n sobre las directivas de control de
+      acceso, consulte <code class="module"><a href="../mod/mod_authz_host.html">mod_authz_host</a></code>.</p>
+
+      <p>Limitar estrictamente el acceso es esencial si est&aacute; usando un
+      proxy directo (usando la directiva <code class="directive"><a href="#proxyrequests">ProxyRequests</a></code>). De lo contrario,
+      cualquier cliente puede usar su servidor para acceder a hosts
+      arbitrarios mientras oculta su verdadera identidad. Esto es
+      peligroso tanto para su red como para Internet en general. Cuando
+      se usa un proxy inverso (usando la directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code> con
+      <code>ProxyRequests Off</code>), el control de acceso es menos
+      cr&iacute;tico porque los clientes solo pueden contactar con los hosts
+      que usted ha configurado espec&iacute;ficamente.</p>
+
+      <p><strong>Vea tambi&eacute;n</strong> la variable de entorno <a href="mod_proxy_http.html#env">Proxy-Chain-Auth</a>.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="startup">Arranque lento <a title="Enlace permanente" href="#startup" class="permalink">&para;</a></h2>
+      <p>Si est&aacute; usando la directiva <code class="directive"><a href="#proxyblock">ProxyBlock</a></code>, las direcciones IP de los hosts se
+      resuelven y se cachean durante el arranque para una prueba de
+      coincidencia posterior. Esto puede tardar unos segundos (o m&aacute;s)
+      dependiendo de la velocidad con la que se realicen las b&uacute;squedas
+      de nombre de host.</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="intranet">Proxy de intranet <a title="Enlace permanente" href="#intranet" class="permalink">&para;</a></h2>
+      <p>Un servidor proxy Apache httpd situado en una intranet necesita
+      reenviar las peticiones externas a trav&eacute;s del cortafuegos de la
+      empresa (para ello, configure la directiva <code class="directive"><a href="#proxyremote">ProxyRemote</a></code> para reenviar el
+      <var>scheme</var> correspondiente al proxy del cortafuegos). Sin
+      embargo, cuando tiene que acceder a recursos dentro de la
+      intranet, puede evitar el cortafuegos al acceder a esos hosts. La
+      directiva <code class="directive"><a href="#noproxy">NoProxy</a></code> es
+      &uacute;til para especificar qu&eacute; hosts pertenecen a la intranet y deben
+      accederse directamente.</p>
+
+      <p>Los usuarios dentro de una intranet tienden a omitir el nombre
+      de dominio local en sus peticiones WWW, solicitando as&iacute;
+      "http://somehost/" en lugar de
+      <code>http://somehost.example.com/</code>. Algunos servidores
+      proxy comerciales lo permiten y simplemente sirven la petici&oacute;n,
+      implicando un dominio local configurado. Cuando se usa la
+      directiva <code class="directive"><a href="#proxydomain">ProxyDomain</a></code> y el servidor est&aacute; <a href="#proxyrequests">configurado para servicio de proxy</a>, el
+      servidor HTTP Apache puede devolver una respuesta de redirecci&oacute;n y
+      enviar al cliente a la direcci&oacute;n de servidor correcta y
+      totalmente cualificada. Este es el m&eacute;todo preferido, ya que los
+      archivos de marcadores del usuario contendr&aacute;n entonces hosts
+      totalmente cualificados.</p>
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="envsettings">Ajustes de protocolo <a title="Enlace permanente" href="#envsettings" class="permalink">&para;</a></h2>
+      <p>Para las circunstancias en las que <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>
+      env&iacute;a peticiones a un servidor de origen que no implementa
+      correctamente keepalives o HTTP/1.1, existen dos <a href="../env.html">variables de entorno</a> que pueden forzar que
+      la petici&oacute;n use HTTP/1.0 sin keepalive. Se establecen mediante la
+      directiva <code class="directive"><a href="../mod/mod_env.html#setenv">SetEnv</a></code>.</p>
+
+      <p>Estas son las notas <code>force-proxy-request-1.0</code> y
+      <code>proxy-nokeepalive</code>.</p>
+
+      <pre class="prettyprint lang-config">&lt;Location "/buggyappserver/"&gt;
+  ProxyPass "http://buggyappserver:7001/foo/"
+  SetEnv force-proxy-request-1.0 1
+  SetEnv proxy-nokeepalive 1
+&lt;/Location&gt;</pre>
+
+
+      <p>Tenga en cuenta que <code>force-proxy-request-1.0</code>
+      tambi&eacute;n implica <code>proxy-sendcl</code>, porque HTTP/1.0 no
+      admite la codificaci&oacute;n de transferencia por bloques (chunked). El
+      reenv&iacute;o del cuerpo de la petici&oacute;n por bloques (mediante
+      <code>proxy-sendchunked</code>) se deshabilitar&aacute; cuando se
+      establezca esta opci&oacute;n.</p>
+
+      <p> En 2.4.26 y posteriores, la variable de entorno "no-proxy"
+      puede establecerse para deshabilitar el procesamiento de la
+      petici&oacute;n actual por parte de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>. Esta
+      variable debe establecerse con <code class="directive"><a href="../mod/mod_setenvif.html#setenvif">SetEnvIf</a></code>, ya que <code class="directive"><a href="../mod/mod_env.html#setenv">SetEnv</a></code>
+      no se eval&uacute;a suficientemente pronto.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="request-bodies">Cuerpos de petici&oacute;n <a title="Enlace permanente" href="#request-bodies" class="permalink">&para;</a></h2>
+
+    <p>Algunos m&eacute;todos de petici&oacute;n, como POST, incluyen un cuerpo de
+    petici&oacute;n. El protocolo HTTP exige que las peticiones que incluyen
+    un cuerpo usen la codificaci&oacute;n de transferencia por bloques
+    (chunked) o env&iacute;en una cabecera de petici&oacute;n
+    <code>Content-Length</code>. Al pasar estas peticiones al servidor
+    de origen, <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> siempre intentar&aacute;
+    enviar <code>Content-Length</code>. Pero si el cuerpo es grande y
+    la petici&oacute;n original usaba codificaci&oacute;n por bloques, entonces la
+    codificaci&oacute;n por bloques tambi&eacute;n puede usarse en la petici&oacute;n hacia
+    el backend. Puede controlar esta selecci&oacute;n usando <a href="../env.html">variables de entorno</a>. Establecer
+    <code>proxy-sendcl</code> garantiza la m&aacute;xima compatibilidad con
+    los servidores de backend enviando siempre
+    <code>Content-Length</code>, mientras que establecer
+    <code>proxy-sendchunked</code> minimiza el uso de recursos usando
+    codificaci&oacute;n por bloques.</p>
+
+    <p>Bajo algunas circunstancias, el servidor debe almacenar en disco
+    los cuerpos de petici&oacute;n para satisfacer el manejo solicitado de los
+    cuerpos de petici&oacute;n. Por ejemplo, este almacenamiento ocurrir&aacute; si
+    el cuerpo original se envi&oacute; con codificaci&oacute;n por bloques (y es
+    grande), pero el administrador ha solicitado que las peticiones al
+    backend se env&iacute;en con Content-Length o como HTTP/1.0. Este
+    almacenamiento tambi&eacute;n puede ocurrir si el cuerpo de la petici&oacute;n ya
+    tiene una cabecera Content-Length, pero el servidor est&aacute;
+    configurado para filtrar los cuerpos de petici&oacute;n entrantes.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="x-headers">Cabeceras de petici&oacute;n del proxy
+    inverso <a title="Enlace permanente" href="#x-headers" class="permalink">&para;</a></h2>
+
+    <p>Cuando act&uacute;a en modo proxy inverso (usando la directiva
+    <code class="directive"><a href="#proxypass">ProxyPass</a></code>, por ejemplo),
+    <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> a&ntilde;ade varias cabeceras de petici&oacute;n
+    para pasar informaci&oacute;n al servidor de origen. Estas cabeceras son:</p>
+
+    <dl>
+      <dt><code>X-Forwarded-For</code></dt>
+      <dd>La direcci&oacute;n IP del cliente.</dd>
+      <dt><code>X-Forwarded-Host</code></dt>
+      <dd>El host original solicitado por el cliente en la cabecera de
+       petici&oacute;n HTTP <code>Host</code>.</dd>
+      <dt><code>X-Forwarded-Server</code></dt>
+      <dd>El nombre de host del servidor proxy.</dd>
+    </dl>
+
+    <p>Tenga cuidado al usar estas cabeceras en el servidor de origen,
+    ya que contendr&aacute;n m&aacute;s de un valor (separados por comas) si la
+    petici&oacute;n original ya conten&iacute;a alguna de estas cabeceras. Por
+    ejemplo, puede usar <code>%{X-Forwarded-For}i</code> en la cadena
+    de formato de log del servidor de origen para registrar la
+    direcci&oacute;n IP del cliente original, pero puede obtener m&aacute;s de una
+    direcci&oacute;n si la petici&oacute;n pasa por varios proxies.</p>
+
+    <p>Consulte tambi&eacute;n las directivas <code class="directive"><a href="#proxypreservehost">ProxyPreserveHost</a></code> y <code class="directive"><a href="#proxyvia">ProxyVia</a></code>, que controlan otras
+    cabeceras de petici&oacute;n.</p>
+
+    <p>Nota: Si necesita especificar cabeceras de petici&oacute;n
+    personalizadas para a&ntilde;adirlas a la petici&oacute;n reenviada, use la
+    directiva <code class="directive"><a href="../mod/mod_headers.html#requestheader">RequestHeader</a></code>.</p>
+
+   </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="balancergrowth">Directiva <span id="BalancerGrowth">BalancerGrowth</span> <a title="Enlace permanente" href="#balancergrowth" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero de Balanceadores adicionales que pueden a&ntilde;adirse tras la configuraci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BalancerGrowth <var>#</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BalancerGrowth 5</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>BalancerGrowth solo est&aacute; disponible en el servidor HTTP Apache 2.3.13
+  y posteriores.</td></tr>
+</table>
+    <p>Esta directiva permite un margen de crecimiento en el n&uacute;mero de
+    Balanceadores disponibles para un virtualhost, adem&aacute;s de los
+    preconfigurados. Solo tiene efecto si hay al menos un Balanceador
+    preconfigurado.</p>
+    <p>El valor debe estar entre 0 y 1000.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="balancerinherit">Directiva <span id="BalancerInherit">BalancerInherit</span> <a title="Enlace permanente" href="#balancerinherit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Hereda los Balanceadores/Workers de proxy definidos en el servidor principal</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BalancerInherit On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BalancerInherit On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>BalancerInherit solo est&aacute; disponible en el servidor HTTP Apache 2.4.5 y posteriores.</td></tr>
+</table>
+        <p>Esta directiva har&aacute; que el servidor/vhost actual "herede" los
+            Balanceadores y Workers definidos en el servidor principal.
+            Esto puede causar problemas y comportamiento inconsistente
+            si se usa el Balancer Manager para cambios din&aacute;micos, por lo
+            que deber&iacute;a deshabilitarse si se usa esa funcionalidad.</p>
+        <p>El valor en el servidor global define el comportamiento por
+            defecto para todos los vhosts.</p>
+        <p>Deshabilitar <code class="directive"><a href="#proxypassinherit">ProxyPassInherit</a></code> tambi&eacute;n deshabilita BalancerInherit.</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="balancermember">Directiva <span id="BalancerMember">BalancerMember</span> <a title="Enlace permanente" href="#balancermember" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade un miembro a un grupo de balanceo de carga</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BalancerMember [<var>balancerurl</var>] <var>url</var> [<var>key=value [key=value ...]]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+        <p>Esta directiva a&ntilde;ade un miembro a un grupo de balanceo de
+            carga. Puede usarse dentro de una directiva contenedora
+            <code>&lt;Proxy <var>balancer://</var>...&gt;</code> y puede
+            tomar cualquiera de los par&aacute;metros clave-valor disponibles
+            para las directivas <code class="directive"><a href="#proxypass">ProxyPass</a></code>.</p>
+        <p>Hay un par&aacute;metro adicional disponible &uacute;nicamente para las
+            directivas <code class="directive">BalancerMember</code>:
+            <var>loadfactor</var>. Este es el factor de carga del
+            miembro: un decimal entre 1.0 (por defecto) y 100.0, que
+            define la carga ponderada que se aplicar&aacute; al miembro en
+            cuesti&oacute;n.</p>
+        <p>El <var>balancerurl</var> solo se necesita cuando no est&aacute;
+            dentro de una directiva contenedora
+            <code>&lt;Proxy <var>balancer://</var>...&gt;</code>.
+            Corresponde a la URL de un balanceador definido en la
+            directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>.</p>
+        <p>El componente de ruta de la URL del balanceador en cualquier
+            directiva contenedora
+            <code>&lt;Proxy <var>balancer://</var>...&gt;</code>
+            se ignora.</p>
+        <p>Normalmente deber&iacute;an eliminarse las barras finales de la URL
+            de un <code class="directive">BalancerMember</code>.</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="balancerpersist">Directiva <span id="BalancerPersist">BalancerPersist</span> <a title="Enlace permanente" href="#balancerpersist" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Intenta persistir los cambios realizados por el Balancer Manager entre reinicios.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>BalancerPersist On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>BalancerPersist Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>BalancerPersist solo est&aacute; disponible en el servidor HTTP Apache 2.4.4 y posteriores.</td></tr>
+</table>
+        <p>Esta directiva har&aacute; que el almacenamiento en memoria
+        compartida asociado con los balanceadores y sus miembros se
+        persista entre reinicios. Esto permite que estos cambios
+        locales no se pierdan durante las transiciones normales de
+        estado de reinicio/reinicio ordenado (graceful).</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="noproxy">Directiva <span id="NoProxy">NoProxy</span> <a title="Enlace permanente" href="#noproxy" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Hosts, dominios o redes a los que se conectar&aacute;
+directamente</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>NoProxy <var>host</var> [<var>host</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva solo es &uacute;til para servidores proxy Apache httpd
+    dentro de intranets. La directiva <code class="directive">NoProxy</code>
+    especifica una lista de subredes, direcciones IP, hosts y/o
+    dominios, separados por espacios. Una petici&oacute;n a un host que
+    coincide con uno o m&aacute;s de estos siempre se sirve directamente, sin
+    reenviarla al servidor o servidores proxy configurados en
+    <code class="directive"><a href="#proxyremote">ProxyRemote</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyRemote  *  http://firewall.example.com:81
+NoProxy         .example.com 192.168.112.0/21</pre>
+</div>
+
+    <p>Los argumentos <var>host</var> de la directiva
+    <code class="directive">NoProxy</code> son uno de los siguientes tipos de
+    lista:</p>
+
+    <dl>
+    
+    <dt><var><a name="domain" id="domain">Domain</a></var></dt>
+    <dd>
+    <p>Un <dfn>Domain</dfn> es un nombre de dominio DNS parcialmente
+    cualificado, precedido de un punto. Representa una lista de hosts
+    que pertenecen l&oacute;gicamente al mismo dominio o zona DNS (<em>es
+    decir</em>, los sufijos de los nombres de host terminan todos en
+    <var>Domain</var>).</p>
+
+    <div class="example"><h3>Ejemplos</h3><p><code>
+      .com .example.org.
+    </code></p></div>
+
+    <p>Para distinguir los <var>Domain</var> de los <var><a href="#hostname">Hostname</a></var> (tanto sint&aacute;ctica como sem&aacute;nticamente; &iexcl;un
+    dominio DNS tambi&eacute;n puede tener un registro A de DNS!), los
+    <var>Domain</var> siempre se escriben con un punto inicial.</p>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Las comparaciones de nombres de dominio se realizan sin
+      distinguir may&uacute;sculas y min&uacute;sculas, y los <var>Domain</var>
+      siempre se asumen anclados en la ra&iacute;z del &aacute;rbol DNS; por tanto,
+      los dos dominios <code>.ExAmple.com</code> y
+      <code>.example.com.</code> (observe el punto final) se consideran
+      iguales. Dado que una comparaci&oacute;n de dominio no implica una
+      b&uacute;squeda DNS, es mucho m&aacute;s eficiente que la comparaci&oacute;n de
+      subred.</p>
+    </div></dd>
+
+    
+    <dt><var><a name="subnet" id="subnet">SubNet</a></var></dt>
+    <dd>
+    <p>Una <dfn>SubNet</dfn> es una direcci&oacute;n de internet parcialmente
+    cualificada en forma num&eacute;rica (cuarteto separado por puntos),
+    seguida opcionalmente de una barra y la m&aacute;scara de red,
+    especificada como el n&uacute;mero de bits significativos en la
+    <var>SubNet</var>. Se usa para representar una subred de hosts
+    accesibles a trav&eacute;s de una interfaz de red com&uacute;n. En ausencia de
+    una m&aacute;scara de red expl&iacute;cita, se asume que los d&iacute;gitos finales
+    omitidos (o de valor cero) especifican la m&aacute;scara. (En este caso,
+    la m&aacute;scara de red solo puede ser m&uacute;ltiplo de 8 bits de ancho.)
+    Ejemplos:</p>
+
+    <dl>
+    <dt><code>192.168</code> o <code>192.168.0.0</code></dt>
+    <dd>la subred 192.168.0.0 con una m&aacute;scara de red impl&iacute;cita de 16
+    bits v&aacute;lidos (a veces usada en la forma de m&aacute;scara
+    <code>255.255.0.0</code>)</dd>
+    <dt><code>192.168.112.0/21</code></dt>
+    <dd>la subred <code>192.168.112.0/21</code> con una m&aacute;scara de red
+    de 21 bits v&aacute;lidos (tambi&eacute;n usada en la forma
+    <code>255.255.248.0</code>)</dd>
+    </dl>
+
+    <p>Como caso degenerado, una <em>SubNet</em> con 32 bits v&aacute;lidos es
+    equivalente a un <var><a href="#ipaddr">IPAddr</a></var>, mientras
+    que una <var>SubNet</var> con cero bits v&aacute;lidos (<em>p. ej.</em>,
+    0.0.0.0/0) es igual que la constante
+    <var>_Default_</var>, que coincide con cualquier direcci&oacute;n IP.</p></dd>
+
+    
+    <dt><var><a name="ipaddr" id="ipaddr">IPAddr</a></var></dt>
+    <dd>
+    <p>Un <dfn>IPAddr</dfn> representa una direcci&oacute;n de internet
+    completamente cualificada en forma num&eacute;rica (cuarteto separado por
+    puntos). Normalmente, esta direcci&oacute;n representa un host, pero no
+    es necesario que haya un nombre de dominio DNS asociado con la
+    direcci&oacute;n.</p>
+    <div class="example"><h3>Ejemplo</h3><p><code>
+      192.168.123.7
+    </code></p></div>
+
+    <div class="note"><h3>Nota</h3>
+      <p>Un <var>IPAddr</var> no necesita ser resuelto por el sistema
+      DNS, por lo que puede dar lugar a un rendimiento de apache m&aacute;s
+      efectivo.</p>
+    </div></dd>
+
+    
+    <dt><var><a name="hostname" id="hostname">Hostname</a></var></dt>
+    <dd>
+    <p>Un <dfn>Hostname</dfn> es un nombre de dominio DNS completamente
+    cualificado que puede resolverse a uno o m&aacute;s <var><a href="#ipaddr">IPAddrs</a></var>
+    mediante el servicio de nombres de dominio DNS. Representa un host
+    l&oacute;gico (en contraposici&oacute;n a los <var><a href="#domain">Domain</a></var>,
+    ver m&aacute;s arriba) y debe poder resolverse al menos a un
+    <var><a href="#ipaddr">IPAddr</a></var> (o a menudo a una lista de
+    hosts con distintos <var><a href="#ipaddr">IPAddr</a></var>).</p>
+
+    <div class="example"><h3>Ejemplos</h3><p><code>
+      prep.ai.example.edu<br>
+      www.example.org
+    </code></p></div>
+
+    <div class="note"><h3>Nota</h3>
+      <p>En muchas situaciones, es m&aacute;s eficiente especificar un
+      <var><a href="#ipaddr">IPAddr</a></var> en lugar de un
+      <var>Hostname</var>, ya que as&iacute; se evita una b&uacute;squeda DNS. La
+      resoluci&oacute;n de nombres en el servidor HTTP Apache puede llevar
+      bastante tiempo cuando la conexi&oacute;n al servidor de nombres usa un
+      enlace PPP lento.</p>
+      <p>Las comparaciones de <var>Hostname</var> se realizan sin
+      distinguir may&uacute;sculas y min&uacute;sculas, y los <var>Hostname</var>
+      siempre se asumen anclados en la ra&iacute;z del &aacute;rbol DNS; por tanto,
+      los dos hosts <code>WWW.ExAmple.com</code> y
+      <code>www.example.com.</code> (observe el punto final) se
+      consideran iguales.</p>
+     </div></dd>
+    </dl>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../dns-caveats.html">Problemas de DNS</a></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxy">Directiva <span id="Proxy">&lt;Proxy&gt;</span> <a title="Enlace permanente" href="#proxy" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Contenedor para directivas aplicadas a recursos proxied</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>&lt;Proxy <var>wildcard-url</var>&gt; ...&lt;/Proxy&gt;</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Las directivas colocadas en secciones <code class="directive">&lt;Proxy&gt;</code>
+       se aplican solo al contenido proxied que coincida, usando una
+       simple coincidencia de prefijo de cadena contra la URL. Tambi&eacute;n
+       se permiten comodines de estilo shell.
+    </p>
+
+    <p>Por ejemplo, lo siguiente permitir&aacute; que solo los hosts en
+    <code>yournetwork.example.com</code> accedan al contenido a trav&eacute;s
+    de su servidor proxy:</p>
+
+    <pre class="prettyprint lang-config">&lt;Proxy *&gt;
+  Require host yournetwork.example.com
+&lt;/Proxy&gt;</pre>
+
+
+    <p>El siguiente ejemplo procesar&aacute; todos los archivos del directorio
+    <code>foo</code> de <code>example.com</code> a trav&eacute;s del filtro
+    <code>INCLUDES</code> cuando se env&iacute;en a trav&eacute;s del servidor proxy:</p>
+
+   <pre class="prettyprint lang-config">&lt;Proxy http://example.com/foo/*&gt;
+  SetOutputFilter INCLUDES
+&lt;/Proxy&gt;</pre>
+
+
+    <p>El siguiente ejemplo permitir&aacute; que los clientes web de las
+    direcciones IP indicadas emitan peticiones <code>CONNECT</code>
+    para acceder al servidor SSL
+    <code>https://www.example.com/</code> si
+    <code class="module"><a href="../mod/mod_proxy_connect.html">mod_proxy_connect</a></code> est&aacute; habilitado.
+    </p>
+
+   <pre class="prettyprint lang-config">&lt;Proxy www.example.com:443&gt;
+  Require ip 192.168.0.0/16
+&lt;/Proxy&gt;</pre>
+
+
+   <div class="warning"><h3>Advertencia</h3>
+   Esta secci&oacute;n de configuraci&oacute;n no canonicaliza ninguna parte de la
+   cadena con la que compara, como esquemas, nombres de host,
+   direcciones IP, etc. Debe tenerse cuidado si se usa para control de
+   acceso, incluyendo, entre otras cosas, denegar el acceso por defecto
+   y permitir los nombres de host esperados en lugar de lo inverso,
+   donde una denegaci&oacute;n podr&iacute;a eludirse usando formas alternativas.
+    </div>
+
+    <div class="note"><h3>Diferencias con la secci&oacute;n de configuraci&oacute;n Location</h3>
+      <p>Una URL de backend coincide con la secci&oacute;n de configuraci&oacute;n si
+      comienza con la cadena <var>wildcard-url</var>, incluso si el
+      &uacute;ltimo segmento de ruta de la directiva solo coincide con un
+      prefijo de la URL de backend. Por ejemplo,
+      &lt;Proxy http://example.com/foo&gt; coincide con todas estas:
+      http://example.com/foo, http://example.com/foo/bar, y
+      http://example.com/foobar. La coincidencia de la URL final
+      difiere del comportamiento de la secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>, que a efectos de esta nota trata el
+      componente final de la ruta como si terminara en una barra.</p>
+      <p>Para m&aacute;s control sobre la coincidencia, consulte <code class="directive">&lt;ProxyMatch&gt;</code>.</p>
+    </div>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#proxymatch">&lt;ProxyMatch&gt;</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxy100continue">Directiva <span id="Proxy100Continue">Proxy100Continue</span> <a title="Enlace permanente" href="#proxy100continue" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Reenv&iacute;a la expectativa 100-continue al servidor de origen</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Proxy100Continue Off|On</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Proxy100Continue On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.40 y posteriores</td></tr>
+</table>
+    <p>Esta directiva determina si el proxy debe reenviar la
+    <em>expect</em>aci&oacute;n 100-continue al servidor de origen y dejar as&iacute;
+    que este decida cu&aacute;ndo/si debe leerse el cuerpo de la petici&oacute;n
+    HTTP, o si, cuando est&aacute; en <code>Off</code>, el proxy debe generar
+    por s&iacute; mismo la respuesta intermedia <em>100 Continue</em> antes de
+    reenviar el cuerpo de la petici&oacute;n.</p>
+    <div class="note"><h3>Eficacia</h3>
+     <p>Esta opci&oacute;n solo es &uacute;til para el proxy HTTP, tal y como lo
+     maneja <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyaddheaders">Directiva <span id="ProxyAddHeaders">ProxyAddHeaders</span> <a title="Enlace permanente" href="#proxyaddheaders" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade informaci&oacute;n de proxy en cabeceras X-Forwarded-*</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyAddHeaders Off|On</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyAddHeaders On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.3.10 y posteriores</td></tr>
+</table>
+    <p>Esta directiva determina si debe pasarse o no al servidor de
+    backend informaci&oacute;n relacionada con el proxy mediante las cabeceras
+    HTTP X-Forwarded-For, X-Forwarded-Host y X-Forwarded-Server.</p>
+    <div class="note"><h3>Eficacia</h3>
+     <p>Esta opci&oacute;n solo es &uacute;til para el proxy HTTP, tal y como lo
+     maneja <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyasyncdelay">Directiva <span id="ProxyAsyncDelay">ProxyAsyncDelay</span> <a title="Enlace permanente" href="#proxyasyncdelay" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tiempo de sondeo s&iacute;ncrono antes de entregar una conexi&oacute;n
+al MPM para procesamiento as&iacute;ncrono</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyAsyncDelay <var>time</var>[s]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en el servidor HTTP Apache 2.5 y posteriores</td></tr>
+</table>
+    <p>Cuando se usa un MPM capaz de sondeo (polling), esta directiva
+    habilita el manejo as&iacute;ncrono de las conexiones de proxy. Tras
+    escribir la petici&oacute;n al backend, el hilo worker del proxy sondear&aacute;
+    una respuesta durante la duraci&oacute;n especificada por esta directiva.
+    Si el backend responde dentro de ese tiempo, la respuesta se maneja
+    de forma s&iacute;ncrona dentro del mismo hilo. Si el backend no ha
+    respondido, la conexi&oacute;n se entrega al bucle de eventos as&iacute;ncrono
+    del MPM, liberando el hilo worker para servir otras peticiones.</p>
+
+    <p>Establecer esta directiva en <code>0</code> hace que la conexi&oacute;n
+    se entregue al bucle de eventos inmediatamente. Establecerla en
+    <code>-1</code> deshabilita por completo el manejo as&iacute;ncrono (todas
+    las conexiones de proxy permanecen s&iacute;ncronas).</p>
+
+    <p>Esta directiva no tiene efecto a menos que el MPM admita sondeo
+    (por ejemplo, <code class="module"><a href="../mod/event.html">event</a></code>).</p>
+
+    <div class="note"><h3>Cu&aacute;ndo usar esto</h3>
+    <p>El manejo as&iacute;ncrono de proxy es m&aacute;s &uacute;til para backends lentos o
+    respuestas de streaming de larga duraci&oacute;n, donde mantener ocupado
+    un hilo worker esperando datos limitar&iacute;a la concurrencia. Para
+    backends r&aacute;pidos que responden en milisegundos, la v&iacute;a s&iacute;ncrona es
+    m&aacute;s eficiente.</p>
+    </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#proxyasyncidletimeout">ProxyAsyncIdleTimeout</a></code></li>
+<li><code class="directive"><a href="#proxytimeout">ProxyTimeout</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyasyncidletimeout">Directiva <span id="ProxyAsyncIdleTimeout">ProxyAsyncIdleTimeout</span> <a title="Enlace permanente" href="#proxyasyncidletimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Timeout de inactividad para conexiones de proxy as&iacute;ncronas</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyAsyncIdleTimeout <var>time</var>[s]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Valor de <code class="directive"><a href="#proxytimeout">ProxyTimeout</a></code></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en el servidor HTTP Apache 2.5 y posteriores</td></tr>
+</table>
+    <p>Una vez que una conexi&oacute;n de proxy se ha entregado al bucle de
+    eventos as&iacute;ncrono del MPM (vea
+    <code class="directive"><a href="#proxyasyncdelay">ProxyAsyncDelay</a></code>), esta
+    directiva establece el tiempo m&aacute;ximo que la conexi&oacute;n puede
+    permanecer inactiva (sin recibir datos del backend) antes de
+    cerrarse.</p>
+
+    <p>Si no se establece expl&iacute;citamente, el valor recurre al par&aacute;metro
+    <code>timeout</code> del worker (si se establece mediante
+    <code class="directive"><a href="#proxypass">ProxyPass</a></code> o
+    <code class="directive"><a href="#proxyset">ProxySet</a></code>), luego a
+    <code class="directive"><a href="#proxytimeout">ProxyTimeout</a></code>, y
+    finalmente al <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code> del
+    servidor.</p>
+
+    <p>Esta directiva no tiene efecto a menos que
+    <code class="directive"><a href="#proxyasyncdelay">ProxyAsyncDelay</a></code> tambi&eacute;n
+    est&eacute; establecida para habilitar el manejo as&iacute;ncrono.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#proxyasyncdelay">ProxyAsyncDelay</a></code></li>
+<li><code class="directive"><a href="#proxytimeout">ProxyTimeout</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxybadheader">Directiva <span id="ProxyBadHeader">ProxyBadHeader</span> <a title="Enlace permanente" href="#proxybadheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina c&oacute;mo manejar l&iacute;neas de cabecera incorrectas en
+una respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBadHeader IsError|Ignore|StartBody</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyBadHeader IsError</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBadHeader</code> determina el
+    comportamiento de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> si recibe l&iacute;neas de
+    cabecera de respuesta sint&aacute;cticamente no v&aacute;lidas (<em>es decir</em>
+    sin dos puntos) del servidor de origen. Son posibles los siguientes
+    argumentos:</p>
+
+    <dl>
+    <dt><code>IsError</code></dt>
+    <dd>Aborta la petici&oacute;n y termina con una respuesta 502 (Bad
+    Gateway). Este es el comportamiento por defecto.</dd>
+
+    <dt><code>Ignore</code></dt>
+    <dd>Trata las l&iacute;neas de cabecera incorrectas como si no se hubieran
+    enviado.</dd>
+
+    <dt><code>StartBody</code></dt>
+    <dd>Al recibir la primera l&iacute;nea de cabecera incorrecta, termina de
+    leer las cabeceras y trata el resto como cuerpo. Esto ayuda a evitar
+    problemas con servidores de backend defectuosos que olvidan
+    insertar una l&iacute;nea vac&iacute;a entre las cabeceras y el cuerpo.</dd>
+    </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyblock">Directiva <span id="ProxyBlock">ProxyBlock</span> <a title="Enlace permanente" href="#proxyblock" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Impide peticiones de proxy a determinados hosts</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyBlock *|<var>hostname</var>|<var>partial-hostname</var> [<var>hostname</var>|<var>partial-hostname</var>]...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyBlock</code> puede usarse para
+    bloquear el acceso FTP o HTTP a determinados hosts a trav&eacute;s del
+    proxy, en funci&oacute;n de una coincidencia total o parcial de nombre de
+    host, o, si procede, de una comparaci&oacute;n de direcci&oacute;n IP.</p>
+
+    <p>Cada uno de los argumentos de la directiva
+    <code class="directive">ProxyBlock</code> puede ser <code>*</code> o una
+    cadena alfanum&eacute;rica. En el arranque, el m&oacute;dulo intentar&aacute; resolver
+    cada cadena alfanum&eacute;rica desde un nombre DNS a un conjunto de
+    direcciones IP, pero se ignora cualquier error de DNS.</p>
+
+    <p>Si se especifica un argumento asterisco "<code>*</code>",
+    <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> denegar&aacute; el acceso a todos los sitios
+    FTP o HTTP.</p>
+
+    <p>En caso contrario, para cualquier petici&oacute;n de un recurso HTTP o
+    FTP a trav&eacute;s del proxy, <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> comprobar&aacute; el
+    nombre de host de la URI de la petici&oacute;n contra cada cadena
+    indicada. Si se encuentra una coincidencia parcial de cadena, se
+    deniega el acceso. Si no se encuentra ninguna coincidencia contra
+    los nombres de host, y hay configurado un proxy (directo) remoto
+    mediante <code class="directive">ProxyRemote</code> o
+    <code class="directive">ProxyRemoteMatch</code>, se permite el acceso. Si
+    no hay configurado ning&uacute;n proxy (directo) remoto, la direcci&oacute;n IP
+    del nombre de host de la URI se compara contra todas las
+    direcciones IP resueltas, determinadas en el arranque. Se deniega
+    el acceso si se encuentra alguna coincidencia.</p>
+
+    <p>Tenga en cuenta que las b&uacute;squedas DNS pueden ralentizar el
+    tiempo de arranque del servidor.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyBlock news.example.com auctions.example.com friends.example.com</pre>
+</div>
+
+    <p>Tenga en cuenta que <code>example</code> tambi&eacute;n ser&iacute;a
+    suficiente para coincidir con cualquiera de estos sitios.</p>
+
+    <p>Los hosts tambi&eacute;n coincidir&iacute;an si se referencian por direcci&oacute;n
+    IP.</p>
+
+    <p>Tenga en cuenta tambi&eacute;n que</p>
+
+    <pre class="prettyprint lang-config">ProxyBlock *</pre>
+
+
+    <p>bloquea las conexiones a todos los sitios.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxydomain">Directiva <span id="ProxyDomain">ProxyDomain</span> <a title="Enlace permanente" href="#proxydomain" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre de dominio por defecto para peticiones proxied</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyDomain <var>Domain</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva solo es &uacute;til para servidores proxy Apache httpd
+    dentro de intranets. La directiva <code class="directive">ProxyDomain</code>
+    especifica el dominio por defecto al que pertenecer&aacute; el servidor
+    proxy apache. Si se encuentra una petici&oacute;n a un host sin nombre de
+    dominio, se generar&aacute; una respuesta de redirecci&oacute;n al mismo host con
+    el <var>Domain</var> configurado a&ntilde;adido. El nombre de dominio debe
+    empezar con un punto.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyRemote  "*"  "http://firewall.example.com:81"
+NoProxy           ".example.com" "192.168.112.0/21"
+ProxyDomain       ".example.com"</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyerroroverride">Directiva <span id="ProxyErrorOverride">ProxyErrorOverride</span> <a title="Enlace permanente" href="#proxyerroroverride" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Sobrescribe las p&aacute;ginas de error para contenido proxied</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyErrorOverride Off|On [<var>code</var> ...]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyErrorOverride Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>La lista de c&oacute;digos de estado se a&ntilde;adi&oacute; en 2.5.1</td></tr>
+</table>
+    <p>Esta directiva es &uacute;til para configuraciones de proxy inverso en
+    las que desea tener un aspecto com&uacute;n en las p&aacute;ginas de error vistas
+    por el usuario final. Esto tambi&eacute;n permite que los archivos
+    incluidos (mediante SSI de <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>) obtengan
+    el c&oacute;digo de error y act&uacute;en en consecuencia. (El comportamiento por
+    defecto mostrar&iacute;a la p&aacute;gina de error del servidor proxied.
+    Activando esto se muestra el mensaje de error SSI.)</p>
+
+    <p>Esta directiva no afecta al procesamiento de respuestas
+    informativas (1xx), de &eacute;xito normal (2xx), o de redirecci&oacute;n (3xx).</p>
+
+    <p>Por defecto, <code class="directive">ProxyErrorOverride</code> afecta a
+        todas las respuestas con c&oacute;digos entre 400 (incluido)
+        y 600 (excluido).</p>
+
+    <div class="example"><h3>Ejemplo de comportamiento por defecto</h3><pre class="prettyprint lang-config">ProxyErrorOverride  On</pre>
+</div>
+
+    <p>Para cambiar el comportamiento por defecto, puede especificar
+        los c&oacute;digos de estado a tener en cuenta, separados por
+        espacios. Si lo hace, se ignorar&aacute;n todos los dem&aacute;s c&oacute;digos de
+        estado. Solo puede especificar c&oacute;digos de estado que se
+        consideren c&oacute;digos de error: entre 400 (incluido)
+        y 600 (excluido).</p>
+
+    <div class="example"><h3>Ejemplo con c&oacute;digos de estado personalizados</h3><pre class="prettyprint lang-config">ProxyErrorOverride  On 403 405 500 501 502 503 504</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyiobuffersize">Directiva <span id="ProxyIOBufferSize">ProxyIOBufferSize</span> <a title="Enlace permanente" href="#proxyiobuffersize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina el tama&ntilde;o del b&uacute;fer interno de rendimiento de datos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyIOBufferSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyIOBufferSize 8192</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyIOBufferSize</code> ajusta el
+    tama&ntilde;o del b&uacute;fer interno usado como espacio de trabajo para los
+    datos entre la entrada y la salida. El tama&ntilde;o debe ser al menos
+    <code>512</code>, o establecerse en <code>0</code> para indicar que
+    debe usarse el tama&ntilde;o de b&uacute;fer por defecto del sistema.</p>
+
+    <p>En casi todos los casos, no hay raz&oacute;n para cambiar ese valor.</p>
+
+    <p>Si se usa con AJP, esta directiva establece el tama&ntilde;o m&aacute;ximo de
+    paquete AJP en bytes. Los valores mayores de 65536 se establecen en
+    65536. Si lo cambia respecto al valor por defecto, &iexcl;tambi&eacute;n debe
+    cambiar el atributo <code>packetSize</code> de su conector AJP en
+    el lado de Tomcat! El atributo <code>packetSize</code> solo est&aacute;
+    disponible en Tomcat <code>5.5.20+</code> y
+    <code>6.0.2+</code></p>
+
+    <p>Normalmente no es necesario cambiar el tama&ntilde;o m&aacute;ximo de paquete.
+    Se han reportado problemas con el valor por defecto al enviar
+    certificados o cadenas de certificados.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxymatch">Directiva <span id="ProxyMatch">&lt;ProxyMatch&gt;</span> <a title="Enlace permanente" href="#proxymatch" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Contenedor para directivas aplicadas a recursos proxied
+que coinciden con una expresi&oacute;n regular</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>&lt;ProxyMatch <var>regex</var>&gt; ...&lt;/ProxyMatch&gt;</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva de secci&oacute;n <code class="directive">&lt;ProxyMatch&gt;</code> es
+    id&eacute;ntica a la directiva de secci&oacute;n <code class="directive"><a href="#proxy">&lt;Proxy&gt;</a></code>, salvo que compara URL usando
+    <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresiones regulares</a>.</p>
+
+   <div class="warning"><h3>Advertencia</h3>
+   Esta secci&oacute;n de configuraci&oacute;n no canonicaliza ninguna parte de la
+   cadena con la que compara, como esquemas, nombres de host,
+   direcciones IP, etc. Debe tenerse cuidado si se usa para control de
+   acceso, incluyendo, entre otras cosas, denegar el acceso por defecto
+   y permitir los nombres de host esperados en lugar de lo inverso,
+   donde una denegaci&oacute;n podr&iacute;a eludirse usando formas alternativas.
+   </div>
+
+    <p>A partir de 2.4.8, los grupos con nombre y las referencias
+    inversas se capturan y se escriben en el entorno con el nombre
+    correspondiente precedido de "MATCH_" y en may&uacute;sculas. Esto permite
+    referenciar elementos de las URL desde <a href="../expr.html">expresiones</a>
+    y m&oacute;dulos como <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>. Para evitar confusi&oacute;n,
+    las referencias inversas numeradas (sin nombre) se ignoran. Use
+    grupos con nombre en su lugar.</p>
+
+<pre class="prettyprint lang-config">&lt;ProxyMatch "^http://(?&lt;sitename&gt;[^/]+)"&gt;
+    Require ldap-group cn=%{env:MATCH_SITENAME},ou=combined,o=Example
+&lt;/ProxyMatch&gt;</pre>
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#proxy">&lt;Proxy&gt;</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxymaxforwards">Directiva <span id="ProxyMaxForwards">ProxyMaxForwards</span> <a title="Enlace permanente" href="#proxymaxforwards" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>N&uacute;mero m&aacute;ximo de proxies por los que puede reenviarse una
+petici&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyMaxForwards <var>number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyMaxForwards -1</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyMaxForwards</code> especifica
+    el n&uacute;mero m&aacute;ximo de proxies por los que puede pasar una petici&oacute;n si
+    no se proporciona ninguna cabecera <code>Max-Forwards</code> con la
+    petici&oacute;n. Esto puede establecerse para evitar bucles infinitos de
+    proxy o un ataque DoS.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyMaxForwards 15</pre>
+</div>
+
+    <p>Tenga en cuenta que establecer <code class="directive">ProxyMaxForwards</code>
+    es una violaci&oacute;n del protocolo HTTP/1.1 (RFC2616), que proh&iacute;be que
+    un Proxy establezca <code>Max-Forwards</code> si el cliente no lo
+    estableci&oacute;. Versiones anteriores del servidor HTTP Apache siempre
+    lo establec&iacute;an. Un valor negativo de
+    <code class="directive">ProxyMaxForwards</code>, incluyendo el valor por
+    defecto -1, le da un comportamiento conforme al protocolo, pero
+    puede dejarle expuesto a bucles.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypass">Directiva <span id="ProxyPass">ProxyPass</span> <a title="Enlace permanente" href="#proxypass" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Mapea servidores remotos en el espacio de URL del servidor local</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPass [<var>path</var>] !|<var>url</var> [<var>key=value</var>
+  <var>[key=value</var> ...]] [nocanon] [interpolate] [noquery]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Soporte de Unix Domain Socket (UDS) a&ntilde;adido en 2.4.7</td></tr>
+</table>
+    <p>Esta directiva permite mapear servidores remotos en el espacio
+    del servidor local. El servidor local no act&uacute;a como proxy en el
+    sentido convencional, sino que parece ser un espejo del servidor
+    remoto. Al servidor local se le llama a menudo <dfn>proxy
+    inverso</dfn> o <dfn>gateway</dfn>. <var>path</var> es el nombre de
+    una ruta virtual local; <var>url</var> es una URL parcial para el
+    servidor remoto y no puede incluir una cadena de consulta.</p>
+
+    <div class="note">Se recomienda encarecidamente revisar el concepto de
+    <a href="#workers">Worker</a> antes de continuar con esta
+    secci&oacute;n.</div>
+
+    <div class="note">Esta directiva no est&aacute; admitida dentro de los contenedores
+    <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>,
+    <code class="directive"><a href="../mod/core.html#if">&lt;If&gt;</a></code> y
+    <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>.
+    </div>
+
+    <div class="warning">La directiva <code class="directive"><a href="#proxyrequests">ProxyRequests</a></code> normalmente deber&iacute;a
+    estar <strong>desactivada</strong> (off) cuando se usa
+    <code class="directive">ProxyPass</code>.</div>
+
+    <p>En 2.4.7 y posteriores, hay disponible soporte para usar un
+    Unix Domain Socket anteponiendo <code>unix:/path/lis.sock|</code>
+    al destino. Por ejemplo, para hacer proxy de HTTP apuntando al UDS
+    en /home/www.socket, usar&iacute;a
+    <code>unix:/home/www.socket|http://localhost/whatever/</code>. Dado
+    que el socket es local, el nombre de host usado (en este caso
+    <code>localhost</code>) es irrelevante, pero se pasa como el valor
+    de la cabecera Host: de la petici&oacute;n.</p>
+
+    <div class="note">La ruta asociada a la URL <code>unix:</code>
+    tiene en cuenta <code class="directive">DefaultRuntimeDir</code>.</div>
+
+    <div class="note"><code class="directive">RewriteRule</code> requiere
+    la opci&oacute;n <code>[P,NE]</code> para evitar que el car&aacute;cter
+    <code>'|'</code> se escape.</div>
+
+    <p>Cuando se usa dentro de una secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>, se omite el primer argumento y el
+    directorio local se obtiene de la <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>. Cuando se usa fuera de una secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>, el argumento
+    <var>path</var> es obligatorio. Lo mismo ocurrir&aacute; dentro de una
+    secci&oacute;n <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>;
+    sin embargo, ProxyPass no interpreta la expresi&oacute;n regular como tal,
+    por lo que en esta situaci&oacute;n es necesario usar
+    <code class="directive">ProxyPassMatch</code> en su lugar.</p>
+
+    <p>Suponga que el servidor local tiene la direcci&oacute;n
+    <code>http://example.com/</code>; entonces</p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/mirror/foo/"&gt;
+    ProxyPass "http://backend.example.com/"
+&lt;/Location&gt;</pre>
+
+
+    <p>har&aacute; que una petici&oacute;n local de
+    <code>http://example.com/mirror/foo/bar</code> se convierta
+    internamente en una petici&oacute;n de proxy a
+    <code>http://backend.example.com/bar</code>.</p>
+
+    <p>Si necesita una configuraci&oacute;n de proxy inverso m&aacute;s flexible,
+    consulte la directiva <code class="directive"><a href="../mod/mod_rewrite.html#rewriterule">RewriteRule</a></code>
+    con el indicador <code>[P]</code>.</p>
+
+    <p>Es posible la siguiente sintaxis alternativa; sin embargo, puede
+    suponer una penalizaci&oacute;n de rendimiento cuando est&eacute; presente en
+    n&uacute;meros muy elevados. La ventaja de la sintaxis siguiente es que
+    permite el control din&aacute;mico a trav&eacute;s de la interfaz <a href="mod_proxy_balancer.html#balancer_manager">Balancer Manager</a>:</p>
+
+    <pre class="prettyprint lang-config">ProxyPass "/mirror/foo/" "http://backend.example.com/"</pre>
+
+
+    <div class="warning">
+    <p>Si el primer argumento termina con una <strong>/</strong> final,
+       el segundo argumento tambi&eacute;n deber&iacute;a terminar con una
+       <strong>/</strong> final, y viceversa. De lo contrario, las
+       peticiones resultantes al backend pueden carecer de algunas
+       barras necesarias y no entregar los resultados esperados.
+    </p>
+    </div>
+
+    <p>La directiva <code>!</code> es &uacute;til en situaciones en las que no
+    quiere hacer proxy inverso de un subdirectorio, <em>p. ej.</em></p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/mirror/foo/"&gt;
+    ProxyPass "http://backend.example.com/"
+&lt;/Location&gt;
+&lt;Location "/mirror/foo/i"&gt;
+    ProxyPass "!"
+&lt;/Location&gt;</pre>
+
+
+    <pre class="prettyprint lang-config">ProxyPass "/mirror/foo/i" "!"
+ProxyPass "/mirror/foo"   "http://backend.example.com"</pre>
+
+
+    <p>har&aacute; proxy de todas las peticiones a <code>/mirror/foo</code>
+    hacia <code>backend.example.com</code> <em>excepto</em> las
+    peticiones hechas a <code>/mirror/foo/i</code>.</p>
+
+    <p>Mezclar configuraciones de ProxyPass en contextos distintos no
+    funciona:</p>
+    <pre class="prettyprint lang-config">ProxyPass "/mirror/foo/i" "!"
+&lt;Location "/mirror/foo/"&gt;
+    ProxyPass "http://backend.example.com/"
+&lt;/Location&gt;</pre>
+
+    <p>En este caso, una petici&oacute;n a <code>/mirror/foo/i</code> se
+       proxificar&aacute;, porque la directiva <code class="directive">ProxyPass</code>
+       del bloque Location se evaluar&aacute; primero. El hecho de que
+       <code class="directive">ProxyPass</code> admita tanto el contexto de
+       servidor como el de directorio no significa que su &aacute;mbito y
+       posici&oacute;n en el archivo de configuraci&oacute;n garanticen ning&uacute;n orden
+       o prioridad.</p>
+
+    <div class="warning"><h3>Orden de las directivas ProxyPass</h3>
+      <p>Las reglas <code class="directive">ProxyPass</code>
+      y <code class="directive"><a href="#proxypassmatch">ProxyPassMatch</a></code>
+      configuradas se comprueban en el orden de configuraci&oacute;n. Gana la
+      primera regla que coincida. Por eso, normalmente deber&iacute;a ordenar
+      las reglas <code class="directive">ProxyPass</code>
+      en conflicto empezando por las URL m&aacute;s largas. De lo contrario,
+      las reglas posteriores para URL m&aacute;s largas quedar&aacute;n ocultas por
+      cualquier regla anterior que use una subcadena inicial de la URL.
+      Tenga en cuenta que esto tiene alguna relaci&oacute;n con la
+      compartici&oacute;n de workers.</p>
+    </div>
+    <div class="warning"><h3>Orden de las directivas ProxyPass en Locations</h3>
+      <p>Solo se puede colocar una directiva <code class="directive">ProxyPass</code>
+      en un bloque <code class="directive"><a href="../mod/core.html#location">Location</a></code>, y el
+      &uacute;ltimo bloque <code class="directive"><a href="../mod/core.html#location">Location</a></code>
+      coincidente tiene prioridad, siguiendo las reglas est&aacute;ndar de
+      <a href="../sections.html#merging">fusi&oacute;n de secciones</a>.
+      Coloque los bloques <code class="directive"><a href="../mod/core.html#location">Location</a></code>
+      m&aacute;s espec&iacute;ficos <em>despu&eacute;s</em> de los menos espec&iacute;ficos para
+      garantizar que se aplique el <code class="directive">ProxyPass</code>
+      deseado.</p>
+    </div>
+
+    <div class="warning"><h3>Exclusiones y la variable de entorno no-proxy</h3>
+      <p>Las exclusiones deben colocarse <em>antes</em> de las
+      directivas <code class="directive">ProxyPass</code> generales. En 2.4.26
+      y posteriores, la variable de entorno "no-proxy" es una
+      alternativa a las exclusiones, y es la &uacute;nica forma de configurar
+      una exclusi&oacute;n de una directiva <code class="directive">ProxyPass</code>
+      en contexto <code class="directive"><a href="../mod/core.html#location">Location</a></code>. Esta
+      variable debe establecerse con <code class="directive"><a href="../mod/mod_setenvif.html#setenvif">SetEnvIf</a></code>, ya que <code class="directive"><a href="../mod/mod_env.html#setenv">SetEnv</a></code>
+      no se eval&uacute;a suficientemente pronto.
+      </p>
+
+    </div> 
+
+    <p><strong>Par&aacute;metros <code>key=value</code> de ProxyPass</strong></p>
+
+    <p>En el servidor HTTP Apache 2.1 y posteriores, mod_proxy admite
+    conexiones agrupadas a un servidor de backend. Las conexiones
+    creadas a demanda pueden retenerse en un pool para uso futuro. Los
+    l&iacute;mites del tama&ntilde;o del pool y otros ajustes pueden codificarse en
+    la directiva <code class="directive">ProxyPass</code> usando par&aacute;metros
+    <code>key=value</code>, descritos en las tablas siguientes.</p>
+
+    <div class="warning"><h3>Conexiones m&aacute;ximas al backend</h3>
+    <p>Por defecto, mod_proxy permitir&aacute; y retendr&aacute; el n&uacute;mero m&aacute;ximo de
+    conexiones que podr&iacute;a usar simult&aacute;neamente ese proceso hijo del
+    servidor web. Use el par&aacute;metro <code>max</code> para reducir el
+    n&uacute;mero respecto al valor por defecto. El pool de conexiones se
+    mantiene por proceso hijo del servidor web, y <code>max</code> y
+    otros ajustes no se coordinan entre todos los procesos hijo, salvo
+    cuando la configuraci&oacute;n o el dise&ntilde;o del MPM solo permiten un
+    proceso hijo.</p>
+    </div>
+
+    <div class="note"><h3>Agrupaci&oacute;n de conexiones con el MPM prefork</h3>
+    <p>Con el MPM prefork, las conexiones a los backends no se agrupan
+    (cada proceso hijo maneja una conexi&oacute;n a la vez). Los par&aacute;metros
+    <code>acquire</code> y <code>ttl</code>, que controlan el
+    comportamiento del pool de conexiones, no tienen efecto cuando se
+    usa prefork. Los par&aacute;metros de tama&ntilde;o de pool <code>min</code>,
+    <code>smax</code> y <code>hmax</code> tambi&eacute;n se ignoran.</p>
+    </div>
+
+    <p>Use el par&aacute;metro <code>ttl</code> para establecer un tiempo de
+    vida opcional; las conexiones que hayan estado inactivas durante al
+    menos <code>ttl</code> segundos se cerrar&aacute;n. <code>ttl</code> puede
+    usarse para evitar usar una conexi&oacute;n que est&eacute; a punto de cerrarse
+    por el timeout de keep-alive del servidor de backend.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyPass "/example" "http://backend.example.com" max=20 ttl=120 retry=300</pre>
+</div>
+
+    <table class="bordered"><tr><th>Par&aacute;metros de Worker|BalancerMember</th></tr></table>
+    <table>
+    <tr><th>Par&aacute;metro</th>
+        <th>Por defecto</th>
+        <th>Descripci&oacute;n</th></tr>
+    <tr><td>min</td>
+        <td>0</td>
+        <td>N&uacute;mero m&iacute;nimo de entradas del pool de conexiones, sin
+    relaci&oacute;n con el n&uacute;mero real de conexiones. Solo es necesario
+    modificar esto respecto al valor por defecto en circunstancias
+    especiales en las que la memoria heap asociada a las conexiones de
+    backend deba reservarse o retenerse de antemano.</td></tr>
+    <tr><td>max</td>
+        <td>1...n</td>
+        <td>N&uacute;mero m&aacute;ximo de conexiones que se permitir&aacute;n hacia el
+    servidor de backend. El l&iacute;mite por defecto es el n&uacute;mero de hilos
+    por proceso en el MPM activo. En el MPM Prefork siempre es 1;
+    mientras que con otros MPM, lo controla la directiva
+    <code class="directive">ThreadsPerChild</code>.</td></tr>
+    <tr><td>smax</td>
+        <td>max</td>
+        <td>Las entradas del pool de conexiones retenidas por encima de
+    este l&iacute;mite se liberan durante ciertas operaciones si han estado
+    inactivas m&aacute;s tiempo que el tiempo de vida, controlado por el
+    par&aacute;metro <code>ttl</code>. Si la entrada del pool de conexiones
+    tiene una conexi&oacute;n asociada, se cerrar&aacute;. Solo es necesario
+    modificar esto respecto al valor por defecto en circunstancias
+    especiales en las que las entradas del pool de conexiones y
+    cualquier conexi&oacute;n asociada que haya superado el tiempo de vida
+    deban liberarse o cerrarse de forma m&aacute;s agresiva.</td></tr>
+    <tr><td>acquire</td>
+        <td>-</td>
+        <td>Si se establece, ser&aacute; el tiempo m&aacute;ximo de espera, en
+    milisegundos, por una conexi&oacute;n libre en el pool de conexiones. Si
+    no hay conexiones libres en el pool, el servidor HTTP Apache
+    devolver&aacute; el estado <code>SERVER_BUSY</code> al cliente.
+    </td></tr>
+    <tr><td>connectiontimeout</td>
+        <td>timeout</td>
+        <td>Timeout de conexi&oacute;n en segundos.
+        El n&uacute;mero de segundos que el servidor HTTP Apache espera a que se
+        complete la creaci&oacute;n de una conexi&oacute;n con el backend. A&ntilde;adiendo
+        el sufijo ms, el timeout tambi&eacute;n puede establecerse en
+        milisegundos. Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>
+    </td></tr>
+    <tr><td>disablereuse</td>
+        <td>Off</td>
+        <td>Este par&aacute;metro deber&iacute;a usarse cuando desee forzar a
+    mod_proxy a cerrar inmediatamente una conexi&oacute;n con el backend tras
+    usarla, deshabilitando as&iacute; su conexi&oacute;n persistente y el pool para
+    ese backend. Esto ayuda en diversas situaciones en las que un
+    cortafuegos entre el servidor HTTP Apache y el servidor de backend
+    (independientemente del protocolo) tiende a descartar conexiones en
+    silencio, o cuando los backends mismos pueden estar bajo DNS
+    round-robin.
+    Cuando la reutilizaci&oacute;n de conexiones est&aacute; habilitada, cada dominio
+    de backend se resuelve (con una consulta DNS) solo una vez por
+    proceso hijo y se cachea para todas las conexiones posteriores
+    hasta que el proceso hijo se recicla. Para deshabilitar la
+    reutilizaci&oacute;n de conexiones, establezca este valor en
+    <code>On</code>.
+    </td></tr>
+    <tr><td>enablereuse</td>
+        <td>On</td>
+        <td>Esto es lo inverso de 'disablereuse' anterior, proporcionado
+        como una comodidad para los manejadores de esquema que
+        requieren habilitaci&oacute;n expl&iacute;cita para la reutilizaci&oacute;n de
+        conexiones (como <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code>).
+    </td></tr>
+    <tr><td>flushpackets</td>
+        <td>off</td>
+        <td>Determina si el m&oacute;dulo proxy vaciar&aacute; autom&aacute;ticamente la
+        brigada de salida tras cada "fragmento" de datos. 'off'
+        significa que solo se vaciar&aacute; cuando sea necesario; 'on'
+        significa despu&eacute;s de cada fragmento enviado; y 'auto' significa
+        esperar sondeando durante un per&iacute;odo de tiempo y vaciar si no se
+        ha recibido entrada durante 'flushwait' milisegundos.
+        Actualmente, esto solo tiene efecto para mod_proxy_ajp y
+        mod_proxy_fcgi.
+    </td></tr>
+    <tr><td>flushwait</td>
+        <td>10</td>
+        <td>El tiempo a esperar entrada adicional, en milisegundos,
+        antes de vaciar la brigada de salida si 'flushpackets' es
+        'auto'. Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>iobuffersize</td>
+        <td>8192</td>
+        <td>Ajusta el tama&ntilde;o del b&uacute;fer interno de E/S usado como
+        espacio de trabajo. Esto le permite sobrescribir
+        <code class="directive">ProxyIOBufferSize</code> para un worker
+        concreto. Debe ser al menos 512, o 0 para el valor por defecto
+        del sistema de 8192.
+    </td></tr>
+    <tr><td>responsefieldsize</td>
+        <td>8192</td>
+        <td>Ajusta el tama&ntilde;o del b&uacute;fer de campo de respuesta del proxy.
+            El tama&ntilde;o del b&uacute;fer deber&iacute;a ser al menos el tama&ntilde;o de
+            cabecera m&aacute;s grande esperado de una respuesta proxied.
+            Establecer el valor a 0 usar&aacute; el valor por defecto del
+            sistema de 8192 bytes.<br>
+        Disponible en el servidor HTTP Apache 2.4.34 y posteriores.
+    </td></tr>
+    <tr><td>keepalive</td>
+        <td>Off</td>
+        <td><p>Este par&aacute;metro deber&iacute;a usarse cuando tenga un
+    cortafuegos entre su servidor HTTP Apache y el servidor de backend,
+    el cual tiende a cerrar conexiones inactivas. Este indicador le
+    dir&aacute; al sistema operativo que env&iacute;e mensajes
+    <code>KEEP_ALIVE</code> en conexiones inactivas, evitando as&iacute; que
+    el cortafuegos cierre la conexi&oacute;n.
+    Para habilitar keepalive, establezca este valor en <code>On</code>. </p>
+    <p>La frecuencia de las sondas TCP keepalive iniciales y
+    posteriores depende de los ajustes globales del SO, y puede llegar
+    a ser de hasta 2 horas. Para que sea &uacute;til, la frecuencia configurada
+    en el SO debe ser menor que el umbral usado por el cortafuegos. Usa
+    la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.</p>
+    </td></tr>
+    <tr><td>lbset</td>
+        <td>0</td>
+        <td>Establece el conjunto de cl&uacute;ster del balanceador de carga
+         del que es miembro el worker. El balanceador de carga probar&aacute;
+         todos los miembros de un lbset de n&uacute;mero menor antes de
+         probar los de n&uacute;mero mayor.
+    </td></tr>
+    <tr><td>ping</td>
+        <td>0</td>
+        <td>La propiedad ping indica al servidor web que "pruebe" la
+        conexi&oacute;n con el backend antes de reenviar la petici&oacute;n. Para
+        valores negativos, la prueba es una simple comprobaci&oacute;n de
+        socket; para valores positivos, es una comprobaci&oacute;n m&aacute;s
+        funcional, dependiente del protocolo. Para AJP, hace que
+        <code class="module"><a href="../mod/mod_proxy_ajp.html">mod_proxy_ajp</a></code> env&iacute;e una petici&oacute;n
+        <code>CPING</code> en la conexi&oacute;n ajp13 (implementado en Tomcat
+        3.3.2+, 4.1.28+ y 5.0.13+). Para HTTP, hace que
+        <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> env&iacute;e un <code>100-Continue</code>
+        al backend (solo v&aacute;lido para HTTP/1.1; para backends que no
+        sean HTTP/1.1, esta propiedad no tiene efecto). En ambos casos,
+        el par&aacute;metro es el retraso en segundos a esperar la respuesta.
+        Esta funcionalidad se a&ntilde;adi&oacute; para evitar problemas con backends
+        colgados y ocupados.
+        Esto incrementar&aacute; el tr&aacute;fico de red durante la operaci&oacute;n normal,
+        lo que podr&iacute;a ser un problema, pero reducir&aacute; el tr&aacute;fico en caso
+        de que alguno de los nodos del cl&uacute;ster est&eacute; ca&iacute;do u ocupado.
+        A&ntilde;adiendo el sufijo ms, el retraso tambi&eacute;n puede establecerse
+        en milisegundos. Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>receivebuffersize</td>
+        <td>0</td>
+        <td>Ajusta el tama&ntilde;o del b&uacute;fer de red expl&iacute;cito (TCP/IP) para
+        conexiones proxied. Esto le permite sobrescribir
+        <code class="directive">ProxyReceiveBufferSize</code> para un worker
+        concreto. Debe ser al menos 512, o 0 para el valor por defecto
+        del sistema.
+    </td></tr>
+    <tr><td>redirect</td>
+        <td>-</td>
+        <td>Ruta de redirecci&oacute;n del worker. Este valor normalmente se
+        establece de forma din&aacute;mica para permitir la retirada segura
+        del nodo del cl&uacute;ster. Si se establece, todas las peticiones sin
+        id de sesi&oacute;n se redirigir&aacute;n al BalancerMember que tenga un
+        par&aacute;metro route igual a este valor.
+    </td></tr>
+    <tr><td>retry</td>
+        <td>60</td>
+        <td>Timeout de reintento del worker del pool de conexiones, en
+    segundos. Si el worker del pool de conexiones hacia el servidor de
+    backend est&aacute; en estado de error, el servidor HTTP Apache no
+    reenviar&aacute; ninguna petici&oacute;n a ese servidor hasta que expire el
+    timeout. Esto permite apagar el servidor de backend para
+    mantenimiento y volver a ponerlo en l&iacute;nea m&aacute;s tarde. Un valor de 0
+    significa reintentar siempre los workers en estado de error sin
+    timeout.
+    Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>route</td>
+        <td>-</td>
+        <td>Ruta del worker cuando se usa dentro de un balanceador de
+        carga. La ruta es un valor a&ntilde;adido al id de sesi&oacute;n.
+    </td></tr>
+    <tr><td><a name="status_table">status</a></td>
+        <td>-</td>
+        <td>Valor de una sola letra que define el estado inicial de
+        este worker.
+        <table class="bordered">
+         <tr><td><code>D</code></td><td>El worker est&aacute; deshabilitado y
+                    no aceptar&aacute; ninguna petici&oacute;n; se reintentar&aacute;
+                    autom&aacute;ticamente.</td></tr>
+         <tr><td><code>S</code></td><td>El worker est&aacute; detenido
+                    administrativamente; no aceptar&aacute; peticiones y no se
+                    reintentar&aacute; autom&aacute;ticamente.</td></tr>
+         <tr><td><code>I</code></td><td>El worker est&aacute; en modo de
+                    ignorar errores y siempre se considerar&aacute; disponible.</td></tr>
+         <tr><td><code>R</code></td><td>El worker es un repuesto
+                    caliente (hot spare). Para cada worker de un
+                    lbset dado que no est&eacute; usable (en drenaje, detenido,
+                    en error, etc.), se usar&aacute; en su lugar un repuesto
+                    caliente usable con el mismo lbset. Los repuestos
+                    calientes pueden ayudar a garantizar que siempre
+                    haya disponible un n&uacute;mero espec&iacute;fico de workers
+                    para que los use un balanceador.</td></tr>
+         <tr><td><code>H</code></td><td>El worker est&aacute; en modo de
+                    espera caliente (hot-standby) y solo se usar&aacute; si no
+                    hay otros workers o repuestos viables disponibles en
+                    el conjunto del balanceador.</td></tr>
+         <tr><td><code>E</code></td><td>El worker est&aacute; en estado de
+                    error.</td></tr>
+         <tr><td><code>N</code></td><td>El worker est&aacute; en modo de
+                    drenaje y solo aceptar&aacute; sesiones persistentes
+                    existentes destinadas a &eacute;l mismo, ignorando el
+                    resto de peticiones.</td></tr>
+        </table>
+        El estado puede establecerse (que es lo predeterminado)
+        anteponiendo '+', o borrarse anteponiendo '-'.
+        As&iacute;, un ajuste de 'S-E' pone este worker en Detenido y borra el
+        indicador de error.
+    </td></tr>
+    <tr><td>timeout</td>
+        <td><code class="directive"><a href="#proxytimeout">ProxyTimeout</a></code></td>
+        <td>Timeout de socket en segundos.
+        El n&uacute;mero de segundos que el servidor HTTP Apache espera a
+        datos enviados desde/hacia el backend.
+        Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>ttl</td>
+        <td>-</td>
+        <td>Tiempo de vida para conexiones inactivas y sus entradas de
+        pool de conexiones asociadas, en segundos. Una vez alcanzado
+        este l&iacute;mite, la conexi&oacute;n no se volver&aacute; a usar; se cerrar&aacute; en
+        alg&uacute;n momento posterior. Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>flusher</td>
+        <td>flush</td>
+        <td><p>Nombre del proveedor usado por <code class="module"><a href="../mod/mod_proxy_fdpass.html">mod_proxy_fdpass</a></code>.
+        Consulte la documentaci&oacute;n de ese m&oacute;dulo para m&aacute;s detalles.</p>
+    </td></tr>
+    <tr><td>secret</td>
+        <td>-</td>
+        <td><p>Valor del secreto usado por <code class="module"><a href="../mod/mod_proxy_ajp.html">mod_proxy_ajp</a></code>.
+        Consulte la documentaci&oacute;n de ese m&oacute;dulo para m&aacute;s detalles.</p>
+    </td></tr>
+    <tr><td><a id="upgrade" name="upgrade">upgrade</a></td>
+        <td>-</td>
+        <td><p>Protocolo aceptado por <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> o
+        <code class="module"><a href="../mod/mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></code> para el mecanismo de
+        Upgrade de HTTP tras su negociaci&oacute;n por parte del cliente/
+        navegador HTTP (seg&uacute;n
+        <a href="https://www.rfc-editor.org/rfc/rfc9110#name-upgrade">RFC 9110</a> - Upgrade).
+        Consulte la nota <a href="#protoupgrade">Protocol Upgrade</a> m&aacute;s abajo</p>
+    </td></tr>
+    <tr><td>mapping</td>
+        <td>-</td>
+        <td><p>Tipo de mapeo entre <var>path</var> y <var>url</var>.
+        Esto determina la normalizaci&oacute;n y/o (no-)decodificaci&oacute;n que
+        <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> aplicar&aacute; al <var>uri-path</var>
+        solicitado antes de comparar con <var>path</var>. Si un mapeo
+        coincide, se aplica al <var>uri-path</var> de forma que todos
+        los contextos de directorio que usan una ruta (como
+        <code>&lt;Location&gt;</code>) se comparen usando el mismo
+        mapeo.</p>
+        <p><code>mapping=encoded</code> evita la decodificaci&oacute;n-% del
+        <var>uri-path</var>, de modo que se puedan usar configuraciones
+        como, por ejemplo:</p>
+        <pre class="prettyprint lang-config">ProxyPass "/special%3Fsegment" "https://example.com/special%3Fsegment" mapping=encoded</pre>
+
+        <pre class="prettyprint lang-config">&lt;Location "/special%3Fsegment"&gt;
+  Require ip 172.17.2.0/24
+&lt;/Location&gt;</pre>
+
+        <p><code>mapping=servlet</code> se refiere a la normalizaci&oacute;n
+        definida por la especificaci&oacute;n Servlet, que por ejemplo aplica
+        Apache Tomcat para contenedores de servlets (en concreto, los
+        par&aacute;metros de ruta se ignoran para el mapeo). Un
+        <var>uri-path</var> como
+        <code>/some;foo/path</code> se mapea entonces como
+        <code>/some/path</code>, por lo que coincide con cualquiera de
+        los siguientes, independientemente de los par&aacute;metros de ruta
+        solicitados:</p>
+        <pre class="prettyprint lang-config">ProxyPass "/some/path" "https://servlet.example.com/some/path" mapping=servlet</pre>
+
+        <pre class="prettyprint lang-config">&lt;Location "/some/path"&gt;
+  Require valid-user
+&lt;/Location&gt;</pre>
+
+        <div class="note"><h3>Nota</h3>
+            <p>Se recomienda usar el mismo mapeo en el lado del
+            servidor HTTP Apache que el usado en el lado del backend.
+            Por ejemplo, al configurar autorizaciones en bloques
+            <code>&lt;Location&gt;</code> para rutas mapeadas por
+            <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> hacia ciertos contenedores de
+            servlets (como aplicaciones ejecut&aacute;ndose en Apache Tomcat),
+            deber&iacute;a usarse el ajuste <code>mapping=servlet</code> para
+            evitar que los par&aacute;metros de ruta y similares interfieran
+            con las autorizaciones que debe aplicar el servidor HTTP
+            Apache.</p>
+        </div>
+    </td></tr>
+    <tr><td><a id="addressttl" name="addressttl">addressttl</a></td>
+        <td>-1</td>
+        <td><p>TTL en segundos durante el cual se cachean las
+        resoluciones DNS de la direcci&oacute;n de backend.
+        -1 significa hasta el reinicio del servidor HTTP Apache.</p>
+    </td></tr>
+    <tr><td><a id="multipathtcp" name="multipathtcp">multipathtcp</a></td>
+        <td>Off</td>
+        <td><p>Habilita/deshabilita el uso de <a href="https://mptcp.dev">Multipath TCP (MPTCP)</a></p>
+    </td></tr>
+
+    </table>
+
+    <p>Si el esquema de la directiva Proxy comienza con
+    <code>balancer://</code> (por ejemplo: <code>balancer://cluster</code>,
+    se ignora cualquier informaci&oacute;n de ruta), se crear&aacute; un worker
+    virtual que en realidad no se comunica con el servidor de backend.
+    En su lugar, es responsable de la gesti&oacute;n de varios workers
+    "reales". En ese caso, puede a&ntilde;adirse a este worker virtual el
+    conjunto especial de par&aacute;metros. Consulte <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>
+    para m&aacute;s informaci&oacute;n sobre c&oacute;mo funciona el balanceador.
+    </p>
+    <table class="bordered"><tr><th>Par&aacute;metros del balanceador</th></tr></table>
+    <table>
+    <tr><th>Par&aacute;metro</th>
+        <th>Por defecto</th>
+        <th>Descripci&oacute;n</th></tr>
+    <tr><td>lbmethod</td>
+        <td>byrequests</td>
+        <td>M&eacute;todo de balanceo de carga del balanceador. Selecciona el
+        planificador de balanceo de carga a usar. Puede ser
+        <code>byrequests</code>, para realizar un recuento ponderado de
+        peticiones; <code>bytraffic</code>, para realizar balanceo
+        ponderado por bytes de tr&aacute;fico; o <code>bybusyness</code>, para
+        realizar balanceo por peticiones pendientes. El valor por
+        defecto es <code>byrequests</code>.
+    </td></tr>
+    <tr><td>maxattempts</td>
+        <td>Uno menos que el n&uacute;mero de workers, o 1 con un solo worker.</td>
+        <td>N&uacute;mero m&aacute;ximo de intentos de failover antes de desistir.
+    </td></tr>
+    <tr><td>nofailover</td>
+        <td>Off</td>
+        <td>Si se establece en <code>On</code>, la sesi&oacute;n se romper&aacute; si
+        el worker est&aacute; en estado de error o deshabilitado. Establezca
+        este valor en <code>On</code> si los servidores de backend no
+        admiten replicaci&oacute;n de sesiones.
+    </td></tr>
+    <tr><td>stickysession</td>
+        <td>-</td>
+        <td>Nombre de sesi&oacute;n persistente (sticky) del balanceador. El
+        valor normalmente se establece a algo como
+        <code>JSESSIONID</code> o <code>PHPSESSIONID</code>, y depende
+        del servidor de aplicaciones de backend que admita sesiones. Si
+        el servidor de aplicaciones de backend usa nombres distintos
+        para la cookie y el id codificado en la url (como los
+        contenedores de servlets), use | para separarlos. La primera
+        parte es para la cookie; la segunda es para la ruta.<br>
+        Disponible en el servidor HTTP Apache 2.4.4 y posteriores.
+    </td></tr>
+    <tr><td>stickysessionsep</td>
+        <td>"."</td>
+        <td>Establece el s&iacute;mbolo de separaci&oacute;n en la cookie de sesi&oacute;n.
+        Algunos servidores de aplicaciones de backend no usan '.' como
+        s&iacute;mbolo. Por ejemplo, el servidor Oracle Weblogic usa '!'. El
+        s&iacute;mbolo correcto puede establecerse usando esta opci&oacute;n. El
+        ajuste 'Off' significa que no se usa ning&uacute;n s&iacute;mbolo.
+    </td></tr>
+    <tr><td>scolonpathdelim</td>
+        <td>Off</td>
+        <td>Si se establece en <code>On</code>, el car&aacute;cter de punto y
+        coma ';' se usar&aacute; como un delimitador/separador de ruta de
+        sesi&oacute;n persistente adicional. Esto se usa principalmente para
+        emular el comportamiento de mod_jk al tratar rutas como
+        <code>JSESSIONID=6736bcf34;foo=aabfa</code>
+    </td></tr>
+    <tr><td>timeout</td>
+        <td>0</td>
+        <td>Timeout del balanceador en segundos. Si se establece, ser&aacute;
+        el tiempo m&aacute;ximo a esperar por un worker libre. Por defecto no
+        se espera.
+        Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.
+    </td></tr>
+    <tr><td>failonstatus</td>
+        <td>-</td>
+        <td>Un c&oacute;digo de estado HTTP o una lista separada por comas.
+        Si se establece, forzar&aacute; al worker a pasar a estado de error
+        cuando el backend devuelva cualquier c&oacute;digo de estado de la
+        lista. La recuperaci&oacute;n del worker se comporta igual que para
+        otros errores de worker.
+    </td></tr>
+    <tr><td>failontimeout</td>
+        <td>Off</td>
+        <td>Si se establece, un timeout de lectura de E/S tras enviar
+        una petici&oacute;n al backend forzar&aacute; al worker a pasar a estado de
+        error. La recuperaci&oacute;n del worker se comporta igual que para
+        otros errores de worker.<br>
+        Disponible en el servidor HTTP Apache 2.4.5 y posteriores.
+    </td></tr>
+    <tr><td>nonce</td>
+        <td>&lt;auto&gt;</td>
+        <td>El nonce protector usado en la p&aacute;gina de aplicaci&oacute;n
+        <code>balancer-manager</code>. Por defecto se usa un nonce
+        basado en UUID determinado autom&aacute;ticamente, para proporcionar
+        protecci&oacute;n adicional a la p&aacute;gina. Si se establece, el nonce
+        toma ese valor. Un ajuste de <code>None</code> deshabilita toda
+        comprobaci&oacute;n de nonce.
+    <div class="note"><h3>Nota</h3>
+      <p>Adem&aacute;s del nonce, la p&aacute;gina <code>balancer-manager</code>
+      deber&iacute;a protegerse mediante una ACL.</p>
+    </div>
+     </td></tr>
+    <tr><td>growth</td>
+        <td>0</td>
+        <td>N&uacute;mero de BalancerMembers adicionales que se permite
+        a&ntilde;adir a este balanceador, adem&aacute;s de los definidos en la
+        configuraci&oacute;n.
+    </td></tr>
+    <tr><td>forcerecovery</td>
+        <td>On</td>
+        <td>Fuerza la recuperaci&oacute;n inmediata de todos los workers sin
+        tener en cuenta el par&aacute;metro retry de los workers si todos los
+        workers de un balanceador est&aacute;n en estado de error. Puede haber
+        casos en los que un backend ya sobrecargado pueda sufrir
+        problemas m&aacute;s graves si se fuerza la recuperaci&oacute;n de todos los
+        workers sin tener en cuenta el par&aacute;metro retry de cada worker.
+        En ese caso, establezca <code>Off</code>.<br>
+        Disponible en el servidor HTTP Apache 2.4.2 y posteriores.
+    </td></tr>
+
+    </table>
+    <p>Un ejemplo de configuraci&oacute;n de un balanceador:</p>
+    <pre class="prettyprint lang-config">ProxyPass "/special-area" "http://special.example.com" smax=5 max=10
+ProxyPass "/"             "balancer://mycluster/" stickysession=JSESSIONID|jsessionid nofailover=On
+&lt;Proxy balancer://mycluster&gt;
+    BalancerMember ajp://1.2.3.4:8009
+    BalancerMember ajp://1.2.3.5:8009 loadfactor=20
+    # Servidor menos potente, no le enviamos tantas peticiones,
+    BalancerMember ajp://1.2.3.6:8009 loadfactor=5
+&lt;/Proxy&gt;</pre>
+
+
+    <p>Configurar repuestos calientes puede ayudar a garantizar que
+    siempre haya disponible un cierto n&uacute;mero de workers por conjunto de
+    balanceo de carga:</p>
+    <pre class="prettyprint lang-config">ProxyPass "/" "balancer://sparecluster/"
+&lt;Proxy balancer://sparecluster&gt;
+    BalancerMember ajp://1.2.3.4:8009
+    BalancerMember ajp://1.2.3.5:8009
+    # Los servidores siguientes son repuestos calientes. Para cada servidor anterior que no sea usable
+    # (en drenaje, detenido, inalcanzable, en estado de error, etc.), se usar&aacute; en su lugar uno
+    # de estos repuestos. Siempre habr&aacute; dos servidores disponibles para una petici&oacute;n
+    # salvo que uno o m&aacute;s de los repuestos tampoco sea usable.
+    BalancerMember ajp://1.2.3.6:8009 status=+R
+    BalancerMember ajp://1.2.3.7:8009 status=+R
+&lt;/Proxy&gt;</pre>
+
+
+    <p>Configurar una espera caliente (hot-standby) que solo se usar&aacute;
+    si no hay disponibles otros miembros (o repuestos) en el conjunto
+    del balanceador de carga:</p>
+    <pre class="prettyprint lang-config">ProxyPass "/" "balancer://hotcluster/"
+&lt;Proxy balancer://hotcluster&gt;
+    BalancerMember ajp://1.2.3.4:8009 loadfactor=1
+    BalancerMember ajp://1.2.3.5:8009 loadfactor=2.25
+    # El servidor siguiente est&aacute; en espera caliente
+    BalancerMember ajp://1.2.3.6:8009 status=+H
+    ProxySet lbmethod=bytraffic
+&lt;/Proxy&gt;</pre>
+
+
+    <p><strong>Palabras clave adicionales de ProxyPass</strong></p>
+
+    <p>Normalmente, mod_proxy canonicalizar&aacute; las URL pasadas a
+    ProxyPass. Pero esto puede ser incompatible con algunos backends,
+    particularmente aquellos que hacen uso de <var><a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a></var>.
+    La palabra clave opcional <var>nocanon</var> suprime esto y pasa la
+    ruta de la URL "en crudo" al backend. Tenga en cuenta que esta
+    palabra clave puede afectar a la seguridad de su backend, ya que
+    elimina la protecci&oacute;n limitada habitual frente a ataques basados
+    en URL que proporciona el proxy.</p>
+
+    <p>Normalmente, mod_proxy incluir&aacute; la cadena de consulta al generar
+    la variable de entorno <var>SCRIPT_FILENAME</var>. La palabra clave
+    opcional <var>noquery</var> (disponible en httpd 2.4.1 y
+    posteriores) evita esto.</p>
+
+    <p>La palabra clave opcional <code>interpolate</code>, en
+    combinaci&oacute;n con <code class="directive"><a href="#proxypassinterpolateenv">ProxyPassInterpolateEnv</a></code>,
+    hace que ProxyPass interpole variables de entorno, usando la
+    sintaxis <var>${VARNAME}</var>. Tenga en cuenta que muchas de las
+    variables de entorno est&aacute;ndar derivadas de CGI no existir&aacute;n cuando
+    ocurra esta interpolaci&oacute;n, por lo que puede seguir teniendo que
+    recurrir a <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> para reglas complejas.
+    Tenga en cuenta tambi&eacute;n que la interpolaci&oacute;n solo se admite dentro
+    de la parte de esquema/nombre de host/puerto de una URL para
+    variables que est&eacute;n disponibles cuando se analiza la directiva
+    (como <code class="directive"><a href="../mod/core.html#define">Define</a></code>). La
+    determinaci&oacute;n din&aacute;mica de esos campos puede lograrse con
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>. El siguiente ejemplo describe c&oacute;mo
+    usar <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> para establecer din&aacute;micamente el
+    esquema a http o https:</p>
+
+    <pre class="prettyprint lang-config">RewriteEngine On
+
+RewriteCond %{HTTPS} =off
+RewriteRule . - [E=protocol:http]
+RewriteCond %{HTTPS} =on
+RewriteRule . - [E=protocol:https]
+
+RewriteRule ^/mirror/foo/(.*) %{ENV:protocol}://backend.example.com/$1 [P]
+ProxyPassReverse  "/mirror/foo/" "http://backend.example.com/"
+ProxyPassReverse  "/mirror/foo/" "https://backend.example.com/"</pre>
+
+
+    <div class="note"><h3><a id="protoupgrade" name="protoupgrade">Upgrade de protocolo</a></h3>
+      <p>Desde el servidor HTTP Apache 2.4.47, el Upgrade de protocolo
+      (tunelizaci&oacute;n) puede manejarse de extremo a extremo mediante
+      <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> usando el par&aacute;metro
+      <var><a href="#upgrade">upgrade</a></var> de <code class="directive">ProxyPass</code>.</p>
+      <p>De extremo a extremo significa que la petici&oacute;n HTTP Upgrade
+      del cliente/navegador primero la reenv&iacute;a <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>
+      al servidor de origen, y la conexi&oacute;n se actualizar&aacute; (y la
+      tunelizar&aacute; <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>) solo si el servidor
+      de origen acepta/inicia el upgrade (respuesta HTTP
+      <code>101 Switching Protocols</code>). Si el servidor de origen
+      responde con cualquier otra cosa, <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>
+      continuar&aacute; reenviando (y aplicando) el protocolo HTTP de forma
+      normal para esta conexi&oacute;n.</p>
+      <p>Consulte <a href="#wsupgrade">Upgrade de Websocket (2.4.47 y posteriores)</a>
+      para un ejemplo de configuraci&oacute;n usando
+      <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>.</p>
+      <p>Para el servidor HTTP Apache 2.4.46 y anteriores (o si
+      <code class="directive"><a href="../mod/mod_proxy_wstunnel.html#proxywebsocketfallbacktoproxyhttp">ProxyWebsocketFallbackToProxyHttp</a></code>
+      desde 2.4.48 y posteriores deshabilita el manejo de
+      <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code>), consulte la documentaci&oacute;n de
+      <code class="module"><a href="../mod/mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></code> para saber c&oacute;mo hacer proxy
+      del protocolo WebSocket.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassinherit">Directiva <span id="ProxyPassInherit">ProxyPassInherit</span> <a title="Enlace permanente" href="#proxypassinherit" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Hereda las directivas ProxyPass definidas en el servidor principal</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassInherit On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyPassInherit On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>ProxyPassInherit solo est&aacute; disponible en el servidor HTTP Apache 2.4.5 y posteriores.
+        </td></tr>
+</table>
+        <p>Esta directiva har&aacute; que el servidor/vhost actual "herede" las
+            directivas <code class="directive"><a href="#proxypass">ProxyPass</a></code>
+            definidas en el servidor principal. Esto puede causar
+            problemas y comportamiento inconsistente si se usa el
+            Balancer Manager para cambios din&aacute;micos, por lo que deber&iacute;a
+            deshabilitarse si se usa esa funcionalidad.</p>
+        <p>El valor en el servidor global define el comportamiento por
+            defecto para todos los vhosts.</p>
+        <p>Deshabilitar ProxyPassInherit tambi&eacute;n deshabilita <code class="directive"><a href="#balancerinherit">BalancerInherit</a></code>.</p>
+    
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassinterpolateenv">Directiva <span id="ProxyPassInterpolateEnv">ProxyPassInterpolateEnv</span> <a title="Enlace permanente" href="#proxypassinterpolateenv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Habilita la interpolaci&oacute;n de variables de entorno en configuraciones de proxy inverso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassInterpolateEnv On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyPassInterpolateEnv Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva, junto con el argumento <code>interpolate</code>
+    de <code class="directive">ProxyPass</code>, <code class="directive">ProxyPassReverse</code>,
+    <code class="directive">ProxyPassReverseCookieDomain</code> y
+    <code class="directive">ProxyPassReverseCookiePath</code>,
+    permite que los proxies inversos se configuren din&aacute;micamente usando
+    variables de entorno que puede establecer otro m&oacute;dulo, como
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>.
+    Afecta a las directivas <code class="directive">ProxyPass</code>,
+    <code class="directive">ProxyPassReverse</code>,
+    <code class="directive">ProxyPassReverseCookieDomain</code> y
+    <code class="directive">ProxyPassReverseCookiePath</code>,
+    y hace que sustituyan el valor de una variable de entorno
+    <code>varname</code> por la cadena <code>${varname}</code>
+    en las directivas de configuraci&oacute;n si se establece la opci&oacute;n
+    <code>interpolate</code>.</p>
+    <p>La parte de esquema/nombre de host/puerto de <code class="directive">ProxyPass</code>
+    puede contener variables, pero solo las que est&eacute;n disponibles
+    cuando se analiza la directiva (por ejemplo, usando
+    <code class="directive"><a href="../mod/core.html#define">Define</a></code>).
+    Para todos los dem&aacute;s casos de uso, considere usar
+    <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code> en su lugar.</p>
+    <div class="warning"><h3>Advertencia de rendimiento</h3>
+    <p>&iexcl;Mantenga esto desactivado a menos que lo necesite!
+    A&ntilde;adir variables a <code class="directive">ProxyPass</code>, por ejemplo,
+    puede llevar al uso de los workers por defecto configurados de
+    mod_proxy (que no permiten ning&uacute;n ajuste fino, como la reutilizaci&oacute;n
+    de conexiones, etc.).</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassmatch">Directiva <span id="ProxyPassMatch">ProxyPassMatch</span> <a title="Enlace permanente" href="#proxypassmatch" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Mapea servidores remotos en el espacio de URL del servidor local usando expresiones regulares</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassMatch [<var>regex</var>] !|<var>url</var> [<var>key=value</var>
+	<var>[key=value</var> ...]]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Desde 2.4.47 los par&aacute;metros <var>key=value</var> se respetan
+cuando el par&aacute;metro <var>url</var> contiene referencias inversas (vea la nota siguiente).
+</td></tr>
+</table>
+    <p>Esta directiva es equivalente a <code class="directive"><a href="#proxypass">ProxyPass</a></code>
+       pero usa expresiones regulares en lugar de una simple
+       coincidencia de prefijo. La expresi&oacute;n regular indicada se
+       compara con <var>url</var>, y si coincide, el servidor
+       sustituir&aacute; cualquier coincidencia entre par&eacute;ntesis en la cadena
+       dada y la usar&aacute; como nueva <var>url</var>.</p>
+
+    <div class="note">Esta directiva no puede usarse dentro de un contexto
+    <code>&lt;Directory&gt;</code>.</div>
+
+    <div class="warning"><h3>Coincidencia de worker con referencias inversas</h3>
+    <p>Cuando <code class="directive">ProxyPassMatch</code> contiene
+    referencias inversas (por ejemplo, <code>$1</code>) en la URL de
+    destino, cada petici&oacute;n produce una URL resuelta distinta. Dado que
+    los <a href="#workers">workers</a> se emparejan por URL, estas
+    peticiones no coincidir&aacute;n con el worker creado por esta directiva y
+    en su lugar usar&aacute;n el worker de proxy inverso por defecto, el cual
+    no reutiliza conexiones ni cachea b&uacute;squedas DNS. Para habilitar la
+    agrupaci&oacute;n de conexiones, defina un worker expl&iacute;cito por separado
+    para el backend:</p>
+    <pre class="prettyprint lang-config">ProxyPass        "/notused" "http://backend.example.com/" connectiontimeout=5 timeout=30
+ProxyPassMatch   "^/(.*\.gif)$" "http://backend.example.com/$1"</pre>
+
+    <p>La definici&oacute;n expl&iacute;cita del worker <code class="directive">ProxyPass</code>
+    garantiza que el pool de conexiones del backend est&eacute; disponible
+    para su uso por las peticiones de <code class="directive">ProxyPassMatch</code>.</p>
+    </div>
+
+    <p>Suponga que el servidor local tiene la direcci&oacute;n
+    <code>http://example.com/</code>; entonces</p>
+
+    <pre class="prettyprint lang-config">ProxyPassMatch "^/(.*\.gif)$" "http://backend.example.com/$1"</pre>
+
+
+    <p>har&aacute; que una petici&oacute;n local de
+    <code>http://example.com/foo/bar.gif</code> se convierta
+    internamente en una petici&oacute;n de proxy a
+    <code>http://backend.example.com/foo/bar.gif</code>.</p>
+
+    <p>La directiva <code>!</code> es &uacute;til en situaciones en las que no
+    quiere hacer proxy inverso de un subdirectorio.</p>
+
+    <p>Cuando se usa dentro de una secci&oacute;n <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>, se omite el primer argumento y la
+    expresi&oacute;n regular se obtiene de la <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>. Cuando se usa fuera de una secci&oacute;n
+    <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>, el argumento
+    <var>regex</var> es obligatorio.</p>
+
+    <p>Si necesita una configuraci&oacute;n de proxy inverso m&aacute;s flexible,
+    consulte la directiva <code class="directive"><a href="../mod/mod_rewrite.html#rewriterule">RewriteRule</a></code>
+    con el indicador <code>[P]</code>.</p>
+
+    <div class="note">
+      <h3>Sustituci&oacute;n por defecto</h3>
+      <p>Cuando el par&aacute;metro URL no usa ninguna referencia inversa a la
+      expresi&oacute;n regular, la URL original se a&ntilde;adir&aacute; al par&aacute;metro URL.
+      </p>
+    </div>
+    <div class="note">
+        <h3>Par&aacute;metros <code>key=value</code> frente a <var>url</var> con referencias inversas</h3>
+      <p>Desde el servidor HTTP Apache 2.4.47, los par&aacute;metros
+      <code>key=value</code> ya no se ignoran en un
+      <code class="directive">ProxyPassMatch</code> que use una <var>url</var>
+      con referencias inversas. Sin embargo, para mantener el
+      comportamiento existente respecto a la reutilizaci&oacute;n/keepalive de
+      las conexiones de backend (que nunca se reutilizaban antes para
+      estas URL), el par&aacute;metro <var>enablereuse</var> (o
+      <var>disablereuse</var>) toma por defecto <code>off</code> (resp.
+      <code>on</code>) en este caso. Establecer
+      <code>enablereuse=on</code> expl&iacute;citamente permite reutilizar
+      conexiones <strong>salvo</strong> que alguna referencia inversa
+      forme parte del componente <code>authority</code> (nombre de host
+      y/o puerto) de la <var>url</var> (esta condici&oacute;n se exige desde el
+      servidor HTTP Apache 2.4.55, y produce una advertencia en el
+      arranque porque estas URL no son reutilizables por s&iacute; mismas).</p>
+    </div>
+
+    <div class="warning">
+      <h3>Advertencia de seguridad</h3>
+      <p>Tenga cuidado al construir la URL de destino de la regla,
+        considerando el impacto de seguridad de permitir que el cliente
+        influya en el conjunto de URL para las que su servidor actuar&aacute;
+        como proxy. Aseg&uacute;rese de que la parte de esquema y nombre de
+        host de la URL es fija o no permite al cliente una influencia
+        indebida.</p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassreverse">Directiva <span id="ProxyPassReverse">ProxyPassReverse</span> <a title="Enlace permanente" href="#proxypassreverse" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ajusta la URL en las cabeceras de respuesta HTTP enviadas
+desde un servidor en proxy inverso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassReverse [<var>path</var>] <var>url</var>
+[interpolate]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva permite al servidor HTTP Apache ajustar la URL en
+    las cabeceras <code>Location</code>, <code>Content-Location</code>
+    y <code>URI</code> en las respuestas de redirecci&oacute;n HTTP. Esto es
+    esencial cuando el servidor HTTP Apache se usa como proxy inverso
+    (o gateway) para evitar que se evite el proxy inverso debido a
+    redirecciones HTTP en los servidores de backend que quedan detr&aacute;s
+    del proxy inverso.</p>
+
+    <p>Solo se reescribir&aacute;n las cabeceras de respuesta HTTP mencionadas
+    espec&iacute;ficamente arriba. El servidor HTTP Apache no reescribir&aacute;
+    otras cabeceras de respuesta, ni por defecto reescribir&aacute;
+    referencias de URL dentro de p&aacute;ginas HTML. Esto significa que si el
+    contenido proxied contiene referencias de URL absolutas, estas
+    evitar&aacute;n el proxy. Para reescribir contenido HTML y que coincida
+    con el proxy, debe cargar y habilitar <code class="module"><a href="../mod/mod_proxy_html.html">mod_proxy_html</a></code>.
+    </p>
+
+    <p><var>path</var> es el nombre de una ruta virtual local. Se
+    combina con el esquema, host y puerto de la petici&oacute;n para formar el
+    prefijo de sustituci&oacute;n de la cabecera de respuesta afectada.
+    Este par&aacute;metro suele ser el mismo que el primer par&aacute;metro de la
+    directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>.
+    </p>
+
+    <p><var>url</var> es una URL parcial para el servidor remoto.
+    Cuando el servidor remoto env&iacute;a las cabeceras mencionadas
+    espec&iacute;ficamente que comienzan con esta URL parcial, el prefijo del
+    servidor remoto se reemplaza por un prefijo que apunta al proxy
+    inverso.
+    Este par&aacute;metro suele ser el mismo que el segundo par&aacute;metro de la
+    directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>, pero
+    puede diferir si el servidor remoto usa un esquema, host, puerto o
+    ruta distintos en las cabeceras afectadas. En configuraciones con
+    <code class="directive"><a href="#proxypreservehost">ProxyPreserveHost</a></code>, el
+    nombre de host en la URL parcial puede ya ser el nombre de host del
+    proxy inverso, lo que impedir&aacute; la comparaci&oacute;n y sustituci&oacute;n
+    realizada por esta directiva.
+    </p>
+
+    <p>Por ejemplo, suponga que el servidor local tiene la direcci&oacute;n
+    <code>http://example.com/</code>; entonces</p>
+
+    <pre class="prettyprint lang-config">ProxyPass         "/mirror/foo/" "http://backend.example.com/"
+ProxyPassReverse  "/mirror/foo/" "http://backend.example.com/"
+ProxyPassReverseCookieDomain  backend.example.com  public.example.com
+ProxyPassReverseCookiePath  "/"  "/mirror/foo/"</pre>
+
+
+    <p>no solo har&aacute; que una petici&oacute;n local a
+    <code>http://example.com/mirror/foo/bar</code> se convierta
+    internamente en una petici&oacute;n de proxy a
+    <code>http://backend.example.com/bar</code>
+    (la funcionalidad que <code>ProxyPass</code> proporciona aqu&iacute;).
+    Tambi&eacute;n se encarga de las redirecciones que env&iacute;a el servidor
+    <code>backend.example.com</code> al redirigir
+    <code>http://backend.example.com/bar</code> a
+    <code>http://backend.example.com/quux</code>. El servidor HTTP
+    Apache ajusta esto a
+    <code>http://example.com/mirror/foo/quux</code> antes de reenviar
+    la respuesta de redirecci&oacute;n HTTP al cliente. Tenga en cuenta que el
+    nombre de host usado para construir la URL se elige en funci&oacute;n del
+    ajuste de la directiva <code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code>.</p>
+
+    <p>Tenga en cuenta que esta directiva
+    <code class="directive">ProxyPassReverse</code> tambi&eacute;n puede usarse junto
+    con la funcionalidad de proxy
+    (<code>RewriteRule ...  [P]</code>) de <code class="module"><a href="../mod/mod_rewrite.html">mod_rewrite</a></code>
+    porque no depende de una directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code> correspondiente.</p>
+
+    <p>La palabra clave opcional <code>interpolate</code>, usada junto
+    con <code class="directive"><a href="#proxypassinterpolateenv">ProxyPassInterpolateEnv</a></code>,
+    habilita la interpolaci&oacute;n de variables de entorno especificadas
+    usando el formato <var>${VARNAME}</var>. Tenga en cuenta que la
+    interpolaci&oacute;n no se admite dentro de la parte de esquema de una
+    URL.</p>
+
+    <p>Cuando se usa dentro de una secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>, se omite el primer argumento y el
+    directorio local se obtiene de la <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>. Cuando se usa fuera de una secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>, el argumento
+    <var>path</var> es obligatorio. Lo mismo ocurre dentro de una
+    secci&oacute;n <code class="directive"><a href="../mod/core.html#locationmatch">&lt;LocationMatch&gt;</a></code>, pero probablemente no
+    funcionar&aacute; como se pretende, ya que ProxyPassReverse interpretar&aacute;
+    la expresi&oacute;n regular literalmente como una ruta; si se necesita en
+    esta situaci&oacute;n, especifique ProxyPassReverse fuera de la secci&oacute;n o
+    en una secci&oacute;n <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> separada.</p>
+
+    <p>Esta directiva no est&aacute; admitida en secciones <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code> o <code class="directive"><a href="../mod/core.html#files">&lt;Files&gt;</a></code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassreversecookiedomain">Directiva <span id="ProxyPassReverseCookieDomain">ProxyPassReverseCookieDomain</span> <a title="Enlace permanente" href="#proxypassreversecookiedomain" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ajusta la cadena Domain en cabeceras Set-Cookie de un
+servidor en proxy inverso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassReverseCookieDomain <var>internal-domain</var>
+<var>public-domain</var> [interpolate]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+<p>El uso es b&aacute;sicamente similar a
+<code class="directive"><a href="#proxypassreverse">ProxyPassReverse</a></code>, pero en
+lugar de reescribir cabeceras que son una URL, reescribe la cadena
+<code>domain</code> en las cabeceras <code>Set-Cookie</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypassreversecookiepath">Directiva <span id="ProxyPassReverseCookiePath">ProxyPassReverseCookiePath</span> <a title="Enlace permanente" href="#proxypassreversecookiepath" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Ajusta la cadena Path en cabeceras Set-Cookie de un
+servidor en proxy inverso</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPassReverseCookiePath <var>internal-path</var>
+<var>public-path</var> [interpolate]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+<p>
+&Uacute;til junto con
+<code class="directive"><a href="#proxypassreverse">ProxyPassReverse</a></code>
+en situaciones en las que las rutas de URL del backend se mapean a
+rutas p&uacute;blicas en el proxy inverso. Esta directiva reescribe la cadena
+<code>path</code> en las cabeceras <code>Set-Cookie</code>. Si el
+principio de la ruta de la cookie coincide con
+<var>internal-path</var>, la ruta de la cookie se reemplazar&aacute; por
+<var>public-path</var>.
+</p><p>
+En el ejemplo dado con
+<code class="directive"><a href="#proxypassreverse">ProxyPassReverse</a></code>, la directiva:
+</p>
+    <pre class="prettyprint lang-config">ProxyPassReverseCookiePath  "/"  "/mirror/foo/"</pre>
+
+<p>
+reescribir&aacute; una cookie con ruta de backend <code>/</code> (o
+<code>/example</code> o, de hecho, cualquiera) a
+<code>/mirror/foo/</code>.
+</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxypreservehost">Directiva <span id="ProxyPreserveHost">ProxyPreserveHost</span> <a title="Enlace permanente" href="#proxypreservehost" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usa la cabecera de petici&oacute;n HTTP Host entrante para la
+petici&oacute;n de proxy</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyPreserveHost On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyPreserveHost Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Usable en contexto de directorio
+en 2.3.3 y posteriores.</td></tr>
+</table>
+    <p>Cuando est&aacute; habilitada, esta opci&oacute;n pasar&aacute; la l&iacute;nea
+    <code>Host:</code> de la petici&oacute;n entrante al host proxied, en
+    lugar del nombre de host especificado en la l&iacute;nea <code class="directive"><a href="#proxypass">ProxyPass</a></code>.</p>
+
+    <p>Esta opci&oacute;n normalmente deber&iacute;a estar desactivada
+    (<code>Off</code>). Es &uacute;til principalmente en configuraciones
+    especiales, como alojamiento virtual masivo basado en nombre a
+    trav&eacute;s de proxy, donde la cabecera Host original necesita ser
+    evaluada por el servidor de backend.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyreceivebuffersize">Directiva <span id="ProxyReceiveBufferSize">ProxyReceiveBufferSize</span> <a title="Enlace permanente" href="#proxyreceivebuffersize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tama&ntilde;o del b&uacute;fer de red para conexiones proxied HTTP y
+FTP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyReceiveBufferSize <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyReceiveBufferSize 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyReceiveBufferSize</code>
+    especifica un tama&ntilde;o de b&uacute;fer de red expl&iacute;cito (TCP/IP) para
+    conexiones proxied HTTP y FTP, para aumentar el rendimiento. Debe
+    ser mayor que <code>512</code> o establecerse en <code>0</code>
+    para indicar que debe usarse el tama&ntilde;o de b&uacute;fer por defecto del
+    sistema.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyReceiveBufferSize 2048</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyremote">Directiva <span id="ProxyRemote">ProxyRemote</span> <a title="Enlace permanente" href="#proxyremote" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proxy remoto usado para manejar ciertas peticiones</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyRemote <var>match</var> <var>remote-server</var> [<var>username:password</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer argumento opcional solo se puede usar en httpd 2.5.1 y posteriores.</td></tr>
+</table>
+    <p>Esto define proxies remotos para este proxy. <var>match</var> es
+    bien el nombre de un esquema de URL admitido por el servidor
+    remoto, bien una URL parcial para la que debe usarse el servidor
+    remoto, o <code>*</code> para indicar que el servidor debe
+    contactarse para todas las peticiones. <var>remote-server</var> es
+    una URL parcial para el servidor remoto. Sintaxis:</p>
+
+    <div class="example"><p><code>
+      <dfn>remote-server</dfn> =
+          <var>scheme</var>://<var>hostname</var>[:<var>port</var>]
+    </code></p></div>
+
+    <p><var>scheme</var> es, en la pr&aacute;ctica, el protocolo que debe
+    usarse para comunicarse con el servidor remoto; este m&oacute;dulo solo
+    admite <code>http</code> y <code>https</code>. Cuando se usa
+    <code>https</code>, las peticiones se reenv&iacute;an a trav&eacute;s del proxy
+    remoto usando el m&eacute;todo HTTP CONNECT.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">ProxyRemote http://goodguys.example.com/ http://mirrorguys.example.com:8000
+ProxyRemote * http://cleverproxy.localdomain
+ProxyRemote ftp http://ftpproxy.mydomain:8080</pre>
+</div>
+
+    <p>En el &uacute;ltimo ejemplo, el proxy reenviar&aacute; las peticiones FTP,
+    encapsuladas como otra petici&oacute;n de proxy HTTP m&aacute;s, a otro proxy que
+    pueda manejarlas.</p>
+
+    <p>Esta opci&oacute;n tambi&eacute;n admite configuraciones de proxy inverso; un
+    servidor web de backend puede incrustarse dentro del espacio de URL
+    de un virtualhost incluso si ese servidor est&aacute; oculto por otro
+    proxy directo.</p>
+
+    <p>Puede darse un tercer argumento opcional
+    <var>username:password</var>, que define las credenciales de
+    autenticaci&oacute;n Basic que se pasar&aacute;n al proxy remoto configurado.
+    Las credenciales siempre se enviar&aacute;n sin esperar primero a que el
+    proxy remoto env&iacute;e un desaf&iacute;o de autenticaci&oacute;n Basic. La variable
+    de entorno <a href="mod_proxy_http.html#env">Proxy-Chain-Auth</a> no tiene efecto
+    si se usa este argumento.</p>
+
+    <div class="note"><h3>Resoluci&oacute;n DNS y proxies directos</h3>
+    <p>Cuando se configura un proxy directo (remoto), la resoluci&oacute;n DNS
+    del nombre de host de origen/backend solo se realiza en el proxy
+    directo. Cualquier regla de <code class="directive"><a href="#proxyblock">ProxyBlock</a></code>
+    que restrinja el acceso a direcciones IP espec&iacute;ficas debe
+    configurarse en el proxy directo.</p></div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyremotematch">Directiva <span id="ProxyRemoteMatch">ProxyRemoteMatch</span> <a title="Enlace permanente" href="#proxyremotematch" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Proxy remoto usado para manejar peticiones que coinciden
+mediante expresiones regulares</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyRemoteMatch <var>regex</var> <var>remote-server</var> [<var>username:password</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>El tercer argumento opcional solo se puede usar en httpd 2.5.1 y posteriores.</td></tr>
+</table>
+    <p><code class="directive">ProxyRemoteMatch</code> es id&eacute;ntica a la
+    directiva <code class="directive"><a href="#proxyremote">ProxyRemote</a></code>,
+    salvo que el primer argumento es una coincidencia de <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>
+    contra la URL solicitada.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyrequests">Directiva <span id="ProxyRequests">ProxyRequests</span> <a title="Enlace permanente" href="#proxyrequests" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Habilita peticiones de proxy directo (est&aacute;ndar)</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyRequests On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyRequests Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esto permite o impide que el servidor HTTP Apache funcione como
+    un proxy directo. (Establecer ProxyRequests en <code>Off</code> no
+    deshabilita el uso de la directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>.)</p>
+
+    <p>En una configuraci&oacute;n t&iacute;pica de proxy inverso o gateway, esta
+    opci&oacute;n deber&iacute;a establecerse en
+    <code>Off</code>.</p>
+
+    <p>Para obtener la funcionalidad de hacer proxy de sitios HTTP o
+    FTP, tambi&eacute;n necesita que <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code> o
+    <code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code> (o ambos) est&eacute;n presentes en el
+    servidor.</p>
+
+    <p>Para obtener la funcionalidad de hacer proxy (directo) de sitios
+    HTTPS, necesita tener <code class="module"><a href="../mod/mod_proxy_connect.html">mod_proxy_connect</a></code> habilitado
+    en el servidor.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy con la directiva <code class="directive">ProxyRequests</code> hasta que haya <a href="#access">asegurado su servidor</a>. Los servidores proxy
+      abiertos son peligrosos tanto para su red como para Internet en
+      general.</p>
+    </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="#forwardreverse">Proxies directos e inversos/gateways</a></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyset">Directiva <span id="ProxySet">ProxySet</span> <a title="Enlace permanente" href="#proxyset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece varios par&aacute;metros del balanceador o miembro de Proxy</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxySet <var>url</var> <var>key=value [key=value ...]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva se usa como m&eacute;todo alternativo para establecer
+    cualquiera de los par&aacute;metros disponibles para los balanceadores y
+    workers de Proxy, normalmente realizado a trav&eacute;s de la directiva
+    <code class="directive"><a href="#proxypass">ProxyPass</a></code>. Si se usa
+    dentro de una directiva contenedora
+    <code>&lt;Proxy <var>balancer url|worker url</var>&gt;</code>, el
+    argumento <var>url</var> no es necesario. Como efecto secundario se
+    crea el balanceador o worker correspondiente. Esto puede ser &uacute;til
+    al hacer proxy inverso mediante una
+    <code class="directive"><a href="../mod/mod_rewrite.html#rewriterule">RewriteRule</a></code> en lugar de
+    una directiva <code class="directive"><a href="#proxypass">ProxyPass</a></code>.</p>
+
+    <div class="example"><pre class="prettyprint lang-config">&lt;Proxy balancer://hotcluster&gt;
+    BalancerMember http://www2.example.com:8080 loadfactor=1
+    BalancerMember http://www3.example.com:8080 loadfactor=2
+    ProxySet lbmethod=bytraffic
+&lt;/Proxy&gt;</pre>
+</div>
+
+    <pre class="prettyprint lang-config">&lt;Proxy http://backend&gt;
+    ProxySet keepalive=On
+&lt;/Proxy&gt;</pre>
+
+
+    <pre class="prettyprint lang-config">ProxySet balancer://foo lbmethod=bytraffic timeout=15</pre>
+
+
+    <pre class="prettyprint lang-config">ProxySet ajp://backend:7001 timeout=15</pre>
+
+
+   <div class="warning"><h3>Advertencia</h3>
+      <p>Tenga en cuenta que la misma clave de par&aacute;metro puede tener un
+      significado distinto dependiendo de si se aplica a un balanceador
+      o a un worker, como muestran los dos ejemplos anteriores sobre
+      timeout.</p>
+   </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxysourceaddress">Directiva <span id="ProxySourceAddress">ProxySourceAddress</span> <a title="Enlace permanente" href="#proxysourceaddress" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece la direcci&oacute;n IP local para las conexiones de proxy salientes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxySourceAddress <var>address</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.3.9 y posteriores</td></tr>
+</table>
+    <p>Esta directiva permite establecer una direcci&oacute;n local espec&iacute;fica
+    a la que enlazar al conectar con un servidor de backend.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxystatus">Directiva <span id="ProxyStatus">ProxyStatus</span> <a title="Enlace permanente" href="#proxystatus" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Muestra el estado del LoadBalancer del Proxy en mod_status</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyStatus Off|On|Full</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyStatus Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva determina si se muestran o no los datos de estado
+    del balanceador de carga del proxy a trav&eacute;s de la p&aacute;gina
+    server-status de <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>.</p>
+    <div class="note"><h3>Nota</h3>
+      <p><strong>Full</strong> es sin&oacute;nimo de <strong>On</strong></p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxytimeout">Directiva <span id="ProxyTimeout">ProxyTimeout</span> <a title="Enlace permanente" href="#proxytimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Timeout de red para peticiones proxied</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyTimeout <var>time-interval</var>[s]</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Valor de <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva permite a un usuario especificar un timeout para
+    las peticiones de proxy. Esto es &uacute;til cuando tiene un servidor de
+    aplicaciones lento/defectuoso que se cuelga, y prefiere simplemente
+    devolver un timeout y fallar de forma controlada en lugar de
+    esperar el tiempo que sea necesario hasta que el servidor
+    responda.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyvia">Directiva <span id="ProxyVia">ProxyVia</span> <a title="Enlace permanente" href="#proxyvia" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Informaci&oacute;n proporcionada en la cabecera de respuesta
+HTTP <code>Via</code> para peticiones proxied</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyVia On|Off|Full|Block</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyVia Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy</td></tr>
+</table>
+    <p>Esta directiva controla el uso de la cabecera HTTP
+    <code>Via:</code> por el proxy. Su uso previsto es controlar el
+    flujo de las peticiones de proxy a lo largo de una cadena de
+    servidores proxy. Consulte <a href="https://www.rfc-editor.org/rfc/rfc2616">RFC 2616</a> (HTTP/1.1), secci&oacute;n 14.45
+    para una explicaci&oacute;n de las l&iacute;neas de cabecera <code>Via:</code>.</p>
+
+    <ul>
+    <li>Si se establece en <code>Off</code>, que es el valor por
+    defecto, no se realiza ning&uacute;n procesamiento especial. Si una
+    petici&oacute;n o respuesta contiene una cabecera <code>Via:</code>, se
+    pasa sin cambios.</li>
+
+    <li>Si se establece en <code>On</code>, cada petici&oacute;n y respuesta
+    recibir&aacute; una l&iacute;nea de cabecera <code>Via:</code> a&ntilde;adida para el
+    host actual.</li>
+
+    <li>Si se establece en <code>Full</code>, cada l&iacute;nea de cabecera
+    <code>Via:</code> generada mostrar&aacute; adem&aacute;s la versi&oacute;n del servidor
+    HTTP Apache como un campo de comentario <code>Via:</code>.</li>
+
+    <li>Si se establece en <code>Block</code>, a cada petici&oacute;n de proxy
+    se le eliminar&aacute;n todas sus l&iacute;neas de cabecera <code>Via:</code>. No
+    se generar&aacute; ninguna cabecera <code>Via:</code> nueva.</li>
+    </ul>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_proxy.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

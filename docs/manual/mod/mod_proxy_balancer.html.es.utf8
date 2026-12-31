@@ -1,0 +1,377 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_balancer - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_balancer</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_balancer.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_balancer.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_balancer.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_proxy_balancer.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Extensi&oacute;n de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> para balanceo de carga </td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_balancer_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_balancer.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo <em>requiere</em> los servicios de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> y proporciona balanceo de carga para
+    todos los protocolos admitidos. Los m&aacute;s importantes son:</p>
+    <ul>
+        <li>HTTP, usando <code class="module"><a href="../mod/mod_proxy_http.html">mod_proxy_http</a></code></li>
+        <li>FTP, usando <code class="module"><a href="../mod/mod_proxy_ftp.html">mod_proxy_ftp</a></code></li>
+        <li>AJP13, usando <code class="module"><a href="../mod/mod_proxy_ajp.html">mod_proxy_ajp</a></code></li>
+        <li>WebSocket, usando <code class="module"><a href="../mod/mod_proxy_wstunnel.html">mod_proxy_wstunnel</a></code></li>
+    </ul>
+
+    <p>El algoritmo planificador de balanceo de carga no lo proporciona este
+    m&oacute;dulo, sino otros como:</p>
+    <ul>
+        <li><code class="module"><a href="../mod/mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></code></li>
+        <li><code class="module"><a href="../mod/mod_lbmethod_bytraffic.html">mod_lbmethod_bytraffic</a></code></li>
+        <li><code class="module"><a href="../mod/mod_lbmethod_bybusyness.html">mod_lbmethod_bybusyness</a></code></li>
+        <li><code class="module"><a href="../mod/mod_lbmethod_heartbeat.html">mod_lbmethod_heartbeat</a></code></li>
+    </ul>
+
+    <p>Por lo tanto, para obtener la capacidad de balanceo de carga,
+    <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>, <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>
+    y al menos uno de los m&oacute;dulos de algoritmo planificador de balanceo de
+    carga deben estar presentes en el servidor.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy hasta que haya <a href="mod_proxy.html#access">asegurado su servidor</a>. Los servidores
+      proxy abiertos son peligrosos tanto para su red como para Internet en
+      general.</p>
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#scheduler">Algoritmo planificador del balanceador de carga</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#stickiness">Persistencia (stickiness) del balanceador de carga</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#example">Ejemplos de configuraci&oacute;n de un balanceador</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#environment">Variables de entorno exportadas</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#balancer_manager">Activar el soporte del Balancer Manager</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#stickiness_implementation">Detalles sobre la persistencia del balanceador de carga</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#stickiness_troubleshooting">Soluci&oacute;n de problemas de persistencia del balanceador de carga</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<p>Este m&oacute;dulo no suministra ninguna
+            directiva.</p>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_balancer">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_balancer">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancergrowth">BalancerGrowth</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancerpersist">BalancerPersist</a></code></li>
+<li><code class="directive"><a href="../mod/mod_proxy.html#balancerinherit">BalancerInherit</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="scheduler">Algoritmo planificador del balanceador de carga <a title="Enlace permanente" href="#scheduler" class="permalink">&para;</a></h2>
+    
+    <p>Actualmente, hay 4 algoritmos planificadores de balanceo de carga disponibles
+    para usar: conteo de peticiones (<code class="module"><a href="../mod/mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></code>),
+    conteo de tr&aacute;fico ponderado (<code class="module"><a href="../mod/mod_lbmethod_bytraffic.html">mod_lbmethod_bytraffic</a></code>),
+    conteo de peticiones pendientes (<code class="module"><a href="../mod/mod_lbmethod_bybusyness.html">mod_lbmethod_bybusyness</a></code>) y
+    conteo de tr&aacute;fico por heartbeat (<code class="module"><a href="../mod/mod_lbmethod_heartbeat.html">mod_lbmethod_heartbeat</a></code>).
+    Estos se controlan mediante el valor <code>lbmethod</code> de
+    la definici&oacute;n del Balancer. Vea la directiva <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code>
+    para m&aacute;s informaci&oacute;n, especialmente sobre c&oacute;mo
+    configurar el Balancer y los BalancerMembers.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="stickiness">Persistencia (stickiness) del balanceador de carga <a title="Enlace permanente" href="#stickiness" class="permalink">&para;</a></h2>
+    
+    <p>El balanceador admite persistencia (stickiness). Cuando una petici&oacute;n se
+    env&iacute;a por proxy a un backend, todas las peticiones siguientes del mismo
+    usuario deber&iacute;an enviarse por proxy al mismo backend. Muchos
+    balanceadores de carga implementan esta funci&oacute;n mediante una tabla que
+    asocia direcciones IP de cliente a backends.
+    Este enfoque es transparente para clientes y backends, pero sufre
+    algunos problemas: distribuci&oacute;n desigual de la carga si los propios
+    clientes est&aacute;n ocultos detr&aacute;s de proxies, errores de persistencia cuando
+    un cliente usa una direcci&oacute;n IP din&aacute;mica que cambia durante una sesi&oacute;n, y
+    p&eacute;rdida de persistencia si la tabla de asociaci&oacute;n se desborda.</p>
+    <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code> implementa la persistencia
+    sobre dos medios alternativos: cookies y codificaci&oacute;n de URL. El
+    suministro de la cookie puede hacerlo bien el backend o bien el propio
+    servidor web Apache. La codificaci&oacute;n de URL normalmente se hace en el
+    backend.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Ejemplos de configuraci&oacute;n de un balanceador <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+    
+    <p>Antes de entrar en los detalles t&eacute;cnicos, aqu&iacute; tiene un ejemplo de
+    c&oacute;mo podr&iacute;a usar <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code> para proporcionar
+    balanceo de carga entre dos servidores backend:
+    </p>
+
+    <pre class="prettyprint lang-config">&lt;Proxy balancer://mycluster&gt;
+    BalancerMember http://192.168.1.50:80
+    BalancerMember http://192.168.1.51:80
+&lt;/Proxy&gt;
+ProxyPass        "/test" "balancer://mycluster"
+ProxyPassReverse "/test" "balancer://mycluster"</pre>
+
+
+    <p>Otro ejemplo de c&oacute;mo proporcionar balanceo de carga con persistencia
+    usando <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code>, incluso si el servidor backend
+    no establece una cookie de sesi&oacute;n adecuada:
+    </p>
+
+    <pre class="prettyprint lang-config">Header add Set-Cookie "ROUTEID=.%{BALANCER_WORKER_ROUTE}e; path=/" env=BALANCER_ROUTE_CHANGED
+&lt;Proxy balancer://mycluster&gt;
+    BalancerMember http://192.168.1.50:80 route=1
+    BalancerMember http://192.168.1.51:80 route=2
+    ProxySet stickysession=ROUTEID
+&lt;/Proxy&gt;
+ProxyPass        "/test" "balancer://mycluster"
+ProxyPassReverse "/test" "balancer://mycluster"</pre>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="environment">Variables de entorno exportadas <a title="Enlace permanente" href="#environment" class="permalink">&para;</a></h2>
+    
+    <p>Actualmente hay 6 variables de entorno exportadas:</p>
+
+    <dl>
+    
+    <dt><var><a name="balancer_session_sticky" id="balancer_session_sticky">BALANCER_SESSION_STICKY</a></var></dt>
+    <dd>
+    <p>Se le asigna el valor de <var>stickysession</var> usado para la petici&oacute;n
+    actual. Es el nombre de la cookie o par&aacute;metro de petici&oacute;n usado para las sesiones persistentes</p>
+    </dd>
+
+    
+    <dt><var><a name="balancer_session_route" id="balancer_session_route">BALANCER_SESSION_ROUTE</a></var></dt>
+    <dd>
+    <p>Se le asigna la <var>route</var> extra&iacute;da de la petici&oacute;n
+    actual.</p>
+    </dd>
+
+    
+    <dt><var><a name="balancer_name" id="balancer_name">BALANCER_NAME</a></var></dt>
+    <dd>
+    <p>Se le asigna el nombre del balanceador usado para la petici&oacute;n
+    actual. El valor es algo como <code>balancer://foo</code>.</p>
+    </dd>
+
+    
+    <dt><var><a name="balancer_worker_name" id="balancer_worker_name">BALANCER_WORKER_NAME</a></var></dt>
+    <dd>
+    <p>Se le asigna el nombre del worker usado para la petici&oacute;n actual.
+    El valor es algo como <code>http://hostA:1234</code>.</p>
+    </dd>
+
+    
+    <dt><var><a name="balancer_worker_route" id="balancer_worker_route">BALANCER_WORKER_ROUTE</a></var></dt>
+    <dd>
+    <p>Se le asigna la <var>route</var> del worker que se
+    usar&aacute; para la petici&oacute;n actual.</p>
+    </dd>
+
+    
+    <dt><var><a name="balancer_route_changed" id="balancer_route_changed">BALANCER_ROUTE_CHANGED</a></var></dt>
+    <dd>
+    <p>Se establece a 1 si la route de la sesi&oacute;n no coincide con la
+    route del worker (BALANCER_SESSION_ROUTE != BALANCER_WORKER_ROUTE) o la
+    sesi&oacute;n todav&iacute;a no tiene una route establecida. Esto puede usarse para
+    determinar cu&aacute;ndo/si es necesario enviar al cliente una route
+    actualizada cuando se usan sesiones persistentes.</p>
+    </dd>
+    </dl>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="balancer_manager">Activar el soporte del Balancer Manager <a title="Enlace permanente" href="#balancer_manager" class="permalink">&para;</a></h2>
+    
+    <p>Este m&oacute;dulo <em>requiere</em> los servicios de
+    <code class="module"><a href="../mod/mod_status.html">mod_status</a></code>.
+    El balancer manager permite la actualizaci&oacute;n din&aacute;mica de los miembros
+    del balanceador. Puede usar el balancer manager para cambiar el factor
+    de balanceo de un miembro concreto, o para ponerlo en modo
+    fuera de l&iacute;nea.
+    </p>
+
+    <p>Por lo tanto, para obtener la capacidad de gesti&oacute;n del balanceador de carga,
+    <code class="module"><a href="../mod/mod_status.html">mod_status</a></code> y <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code>
+    deben estar presentes en el servidor.</p>
+
+    <p>Para activar la gesti&oacute;n del balanceador de carga para navegadores del
+    dominio example.com a&ntilde;ada este c&oacute;digo a su archivo de configuraci&oacute;n
+    <code>httpd.conf</code></p>
+<pre class="prettyprint lang-config">&lt;Location "/balancer-manager"&gt;
+    SetHandler balancer-manager
+    Require host example.com
+&lt;/Location&gt;</pre>
+
+
+    <p>Ahora puede acceder al balancer manager usando un navegador web
+    para acceder a la p&aacute;gina
+    <code>http://your.server.name/balancer-manager</code>. Tenga en cuenta
+    que solo los Balancers definidos fuera de contenedores <code>&lt;Location ...&gt;</code>
+    pueden controlarse din&aacute;micamente desde el Manager.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="stickiness_implementation">Detalles sobre la persistencia del balanceador de carga <a title="Enlace permanente" href="#stickiness_implementation" class="permalink">&para;</a></h2>
+    
+    <p>Cuando se usa persistencia basada en cookies, es necesario configurar el
+    nombre de la cookie que contiene la informaci&oacute;n sobre qu&eacute; backend
+    usar. Esto se hace mediante el atributo <var>stickysession</var> a&ntilde;adido
+    a <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code> o
+    <code class="directive"><a href="../mod/mod_proxy.html#proxyset">ProxySet</a></code>. El nombre de
+    la cookie distingue may&uacute;sculas y min&uacute;sculas. El balanceador extrae el valor de la
+    cookie y busca un worker miembro con <var>route</var> igual
+    a ese valor. La <var>route</var> tambi&eacute;n debe establecerse en
+    <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code> o
+    <code class="directive"><a href="../mod/mod_proxy.html#proxyset">ProxySet</a></code>. La cookie puede
+    establecerla el backend, o, como se muestra en el
+    <a href="#example">ejemplo</a> anterior, el propio servidor web Apache.</p>
+    <p>Algunos backends usan una forma ligeramente distinta de cookie de
+    persistencia, por ejemplo Apache Tomcat. Tomcat a&ntilde;ade el nombre de la
+    instancia de Tomcat al final de su cookie de id de sesi&oacute;n, separado con
+    un punto (<code>.</code>) del id de sesi&oacute;n. As&iacute;, si el servidor web
+    Apache encuentra un punto en el valor de la cookie de persistencia, solo
+    usa la parte posterior al punto para buscar la route. Para que Tomcat
+    conozca el nombre de su instancia, es necesario establecer el atributo
+    <code>jvmRoute</code> dentro del archivo de configuraci&oacute;n de Tomcat
+    <code>conf/server.xml</code> al valor de la
+    <var>route</var> del worker que conecta con el Tomcat correspondiente.
+    El nombre de la cookie de sesi&oacute;n usada por Tomcat (y, de forma m&aacute;s
+    general, por las aplicaciones web Java basadas en servlets) es
+    <code>JSESSIONID</code>
+    (en may&uacute;sculas) pero puede configurarse para usar otro nombre.</p>
+    <p>La segunda forma de implementar la persistencia es la codificaci&oacute;n de URL.
+    El servidor web busca un par&aacute;metro de consulta en la URL de la petici&oacute;n.
+    El nombre del par&aacute;metro se especifica de nuevo usando <var>stickysession</var>.
+    El valor del par&aacute;metro se usa para buscar un worker miembro con <var>route</var>
+    igual a ese valor. Dado que no es f&aacute;cil extraer y manipular todos los
+    enlaces de URL contenidos en las respuestas, generalmente el trabajo de
+    a&ntilde;adir los par&aacute;metros a cada enlace lo hace el backend que genera el
+    contenido.
+    En algunos casos podr&iacute;a ser viable hacer
+    esto a trav&eacute;s del servidor web usando <code class="module"><a href="../mod/mod_substitute.html">mod_substitute</a></code> o
+    <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code>. Sin embargo, esto puede tener un impacto negativo en el rendimiento.</p>
+    <p>Los est&aacute;ndares de Java implementan la codificaci&oacute;n de URL de forma algo
+    distinta. Usan informaci&oacute;n de ruta (path info) a&ntilde;adida a la URL usando
+    un punto y coma (<code>;</code>)
+    como separador, y a&ntilde;aden el id de sesi&oacute;n a continuaci&oacute;n. Como en el caso
+    de la cookie, Apache Tomcat puede incluir el <code>jvmRoute</code>
+    configurado en esta path info. Para que Apache encuentre este tipo de
+    path info, es necesario establecer
+    <code>scolonpathdelim</code> a <code>On</code> en
+    <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code> o
+    <code class="directive"><a href="../mod/mod_proxy.html#proxyset">ProxySet</a></code>.</p>
+    <p>Por &uacute;ltimo, puede admitir cookies y codificaci&oacute;n de URL al mismo tiempo,
+    configurando el nombre de la cookie y el nombre del par&aacute;metro de URL
+    separados por una barra vertical (<code>|</code>) como en el siguiente ejemplo:</p>
+    <pre class="prettyprint lang-config">ProxyPass "/test" "balancer://mycluster" stickysession=JSESSIONID|jsessionid scolonpathdelim=On
+&lt;Proxy balancer://mycluster&gt;
+    BalancerMember http://192.168.1.50:80 route=node1
+    BalancerMember http://192.168.1.51:80 route=node2
+&lt;/Proxy&gt;</pre>
+
+    <p>Si tanto la cookie como el par&aacute;metro de petici&oacute;n proporcionan informaci&oacute;n
+    de enrutamiento para la misma petici&oacute;n, se usa la informaci&oacute;n del par&aacute;metro de petici&oacute;n.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="stickiness_troubleshooting">Soluci&oacute;n de problemas de persistencia del balanceador de carga <a title="Enlace permanente" href="#stickiness_troubleshooting" class="permalink">&para;</a></h2>
+    
+    <p>Si experimenta errores de persistencia, por ejemplo que los usuarios
+    pierden sus sesiones de aplicaci&oacute;n y necesitan volver a iniciar sesi&oacute;n,
+    primero deber&iacute;a comprobar si esto se debe a que los backends a veces no
+    est&aacute;n disponibles, o si su configuraci&oacute;n es incorrecta. Para averiguar
+    posibles problemas de estabilidad con los backends, revise su log de
+    errores de Apache en busca de mensajes de error de proxy.</p>
+    <p>Para verificar su configuraci&oacute;n, primero compruebe si la persistencia
+    se basa en una cookie o en codificaci&oacute;n de URL. El siguiente paso ser&iacute;a
+    registrar los datos apropiados en el log de acceso usando un
+    <code class="directive"><a href="../mod/mod_log_config.html#logformat">LogFormat</a></code> ampliado.
+    Los siguientes campos son &uacute;tiles:</p>
+    <dl>
+    <dt><code>%{MYCOOKIE}C</code></dt>
+    <dd>El valor contenido en la cookie con nombre <code>MYCOOKIE</code>.
+    El nombre deber&iacute;a ser el mismo que se indica en el atributo
+    <var>stickysession</var>.</dd>
+    <dt><code>%{Set-Cookie}o</code></dt>
+    <dd>Esto registra cualquier cookie establecida por el backend. Puede
+    rastrear si el backend establece la cookie de sesi&oacute;n que espera, y
+    con qu&eacute; valor.</dd>
+    <dt><code>%{BALANCER_SESSION_STICKY}e</code></dt>
+    <dd>El nombre de la cookie o par&aacute;metro de petici&oacute;n usado
+    para buscar la informaci&oacute;n de enrutamiento.</dd>
+    <dt><code>%{BALANCER_SESSION_ROUTE}e</code></dt>
+    <dd>La informaci&oacute;n de route encontrada en la petici&oacute;n.</dd>
+    <dt><code>%{BALANCER_WORKER_ROUTE}e</code></dt>
+    <dd>La route del worker elegido.</dd>
+    <dt><code>%{BALANCER_ROUTE_CHANGED}e</code></dt>
+    <dd>Se establece a <code>1</code> si la route de la petici&oacute;n
+    es distinta de la route del worker, es decir,
+    la petici&oacute;n no pudo tratarse con persistencia.</dd>
+    </dl>
+    <p>Las razones habituales de la p&eacute;rdida de sesi&oacute;n son los tiempos de
+    espera de sesi&oacute;n, que normalmente son configurables en el servidor
+    backend.</p>
+    <p>El balanceador tambi&eacute;n registra informaci&oacute;n detallada sobre el
+    tratamiento de la persistencia en el log de errores, si el nivel de
+    log se establece en <code>debug</code> o superior. Esta es una forma
+    sencilla de diagnosticar problemas de persistencia, pero el volumen de
+    log podr&iacute;a ser demasiado alto para servidores en producci&oacute;n con
+    carga alta.</p>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_balancer.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_balancer.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_balancer.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_proxy_balancer.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

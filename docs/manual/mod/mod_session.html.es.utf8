@@ -1,0 +1,584 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_session - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_session</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte de sesiones</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>session_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_session.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>Los m&oacute;dulos de sesi&oacute;n hacen uso de cookies HTTP, y como tales pueden ser
+      v&iacute;ctimas de ataques de tipo Cross Site Scripting, o exponer informaci&oacute;n
+      potencialmente privada a los clientes. Aseg&uacute;rese de haber tenido en cuenta
+      los riesgos pertinentes antes de activar la funcionalidad de sesi&oacute;n en
+      su servidor.</p>
+    </div>
+
+    <p>Este m&oacute;dulo proporciona soporte para una interfaz de sesi&oacute;n por usuario
+    a nivel de todo el servidor. Las sesiones pueden usarse para llevar el
+    control de si un usuario ha iniciado sesi&oacute;n, o para otra informaci&oacute;n por
+    usuario que deba mantenerse disponible entre peticiones.</p>
+
+    <p>Las sesiones pueden almacenarse en el servidor, o pueden almacenarse en
+    el navegador. Las sesiones tambi&eacute;n pueden cifrarse opcionalmente para mayor
+    seguridad. Estas caracter&iacute;sticas se dividen en varios m&oacute;dulos adem&aacute;s de
+    <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>; <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code>,
+    <code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code> y <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code>.
+    Seg&uacute;n los requisitos del servidor, cargue los m&oacute;dulos apropiados
+    en el servidor (ya sea de forma est&aacute;tica en tiempo de compilaci&oacute;n o
+    din&aacute;micamente mediante la directiva <code class="directive"><a href="../mod/mod_so.html#loadmodule">LoadModule</a></code>).</p>
+
+    <p>Las sesiones pueden manipularse desde otros m&oacute;dulos que dependan de la
+    sesi&oacute;n, o la sesi&oacute;n puede leerse y escribirse usando variables de entorno
+    y cabeceras HTTP, seg&uacute;n corresponda.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#whatisasession">&iquest;Qu&eacute; es una sesi&oacute;n?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#whocanuseasession">&iquest;Qui&eacute;n puede usar una sesi&oacute;n?</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#serversession">Mantener las sesiones en el servidor</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#browsersession">Mantener las sesiones en el navegador</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#basicexamples">Ejemplos b&aacute;sicos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionprivacy">Privacidad de la sesi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#cookieprivacy">Privacidad de la cookie</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authentication">Soporte de sesiones para autenticaci&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#integration">Integrar sesiones con aplicaciones externas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#session">Session</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionenv">SessionEnv</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionexclude">SessionExclude</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionexpiryupdateinterval">SessionExpiryUpdateInterval</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionheader">SessionHeader</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioninclude">SessionInclude</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessionmaxage">SessionMaxAge</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_session">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_session">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="whatisasession">&iquest;Qu&eacute; es una sesi&oacute;n? <a title="Enlace permanente" href="#whatisasession" class="permalink">&para;</a></h2>
+      <p>En el n&uacute;cleo de la interfaz de sesi&oacute;n hay una tabla de pares clave-valor
+      que son accesibles entre peticiones del navegador. Estos pares pueden
+      establecerse con cualquier cadena v&aacute;lida, seg&uacute;n lo necesite la aplicaci&oacute;n
+      que use la sesi&oacute;n.</p>
+
+      <p>La "sesi&oacute;n" es una cadena <strong>application/x-www-form-urlencoded</strong>
+      que contiene estos pares clave-valor, tal como se define en la
+      <a href="http://www.w3.org/TR/html4/">especificaci&oacute;n HTML</a>.</p>
+
+      <p>La sesi&oacute;n puede opcionalmente cifrarse y codificarse en base64 antes de
+      escribirse en el mecanismo de almacenamiento, seg&uacute;n lo defina el
+      administrador.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="whocanuseasession">&iquest;Qui&eacute;n puede usar una sesi&oacute;n? <a title="Enlace permanente" href="#whocanuseasession" class="permalink">&para;</a></h2>
+      <p>La interfaz de sesi&oacute;n se desarrolla principalmente para su uso por
+      otros m&oacute;dulos del servidor, como <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>, aunque
+      a las aplicaciones basadas en CGI se les puede conceder opcionalmente
+      acceso al contenido de la sesi&oacute;n a trav&eacute;s de la variable de entorno
+      HTTP_SESSION. Las sesiones tienen la opci&oacute;n de modificarse y/o
+      actualizarse insertando una cabecera de respuesta HTTP que contenga los
+      nuevos par&aacute;metros de la sesi&oacute;n.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="serversession">Mantener las sesiones en el servidor <a title="Enlace permanente" href="#serversession" class="permalink">&para;</a></h2>
+      <p>Apache puede configurarse para llevar el control de sesiones por
+      usuario almacenadas en un servidor concreto o grupo de servidores. Esta
+      funcionalidad es similar a las sesiones disponibles en los servidores de
+      aplicaciones habituales.</p>
+
+      <p>Si se configura as&iacute;, las sesiones se rastrean mediante el uso de un ID
+      de sesi&oacute;n que se almacena dentro de una cookie, o que se extrae de los
+      par&aacute;metros incluidos en la cadena de consulta de la URL, como se
+      encuentra en una petici&oacute;n GET t&iacute;pica.</p>
+
+      <p>Dado que el contenido de la sesi&oacute;n se almacena exclusivamente en el
+      servidor, existe una expectativa de privacidad sobre el contenido de la
+      sesi&oacute;n. Esto tiene implicaciones de rendimiento y recursos si hay un
+      gran n&uacute;mero de sesiones presentes, o cuando un gran n&uacute;mero de
+      servidores web deben compartir sesiones entre s&iacute;.</p>
+
+      <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code> permite almacenar las
+      sesiones de usuario en una base de datos SQL a trav&eacute;s de
+      <code class="module"><a href="../mod/mod_dbd.html">mod_dbd</a></code>.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="browsersession">Mantener las sesiones en el navegador <a title="Enlace permanente" href="#browsersession" class="permalink">&para;</a></h2>
+      <p>En entornos de tr&aacute;fico alto donde mantener el control de una sesi&oacute;n en
+      el servidor resulta demasiado costoso en recursos o inc&oacute;modo, existe la
+      opci&oacute;n de almacenar el contenido de la sesi&oacute;n en una cookie en el
+      navegador del cliente.</p>
+
+      <p>Esto tiene la ventaja de que se requieren recursos m&iacute;nimos en el
+      servidor para llevar el control de las sesiones, y de que varios
+      servidores dentro de una granja de servidores no necesitan compartir
+      informaci&oacute;n de sesi&oacute;n.</p>
+
+      <p>El contenido de la sesi&oacute;n, sin embargo, queda expuesto al cliente, con
+      el consiguiente riesgo de p&eacute;rdida de privacidad. El m&oacute;dulo
+      <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code> puede configurarse para cifrar el
+      contenido de la sesi&oacute;n antes de escribirla en el cliente.</p>
+
+      <p>El m&oacute;dulo <code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code> permite almacenar las
+      sesiones de usuario en el navegador dentro de una cookie HTTP.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="basicexamples">Ejemplos b&aacute;sicos <a title="Enlace permanente" href="#basicexamples" class="permalink">&para;</a></h2>
+
+      <p>Crear una sesi&oacute;n es tan sencillo como activar la sesi&oacute;n y decidir
+      d&oacute;nde se almacenar&aacute;. En este ejemplo, la sesi&oacute;n se almacenar&aacute; en el
+      navegador, en una cookie llamada <code>session</code>.</p>
+
+      <div class="example"><h3>Sesi&oacute;n basada en el navegador</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName session path=/</pre>
+</div>
+
+      <p>La sesi&oacute;n no es &uacute;til a menos que se pueda escribir en ella o leer de
+      ella. El siguiente ejemplo muestra c&oacute;mo se pueden insertar valores en la
+      sesi&oacute;n mediante el uso de una cabecera de respuesta HTTP predeterminada
+      llamada <code>X-Replace-Session</code>.</p>
+
+      <div class="example"><h3>Escribir en una sesi&oacute;n</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName session path=/
+SessionHeader X-Replace-Session</pre>
+</div>
+
+      <p>La cabecera debe contener pares de nombre y valor expresados en el
+      mismo formato que una cadena de consulta en una URL, como en el ejemplo
+      siguiente. Establecer una clave con la cadena vac&iacute;a tiene el efecto de
+      eliminar esa clave de la sesi&oacute;n.</p>
+
+      <div class="example"><h3>CGI para escribir en una sesi&oacute;n</h3><pre class="prettyprint lang-sh">#!/bin/bash
+echo "Content-Type: text/plain"
+echo "X-Replace-Session: key1=foo&amp;key2=&amp;key3=bar"
+echo
+env</pre>
+</div>
+
+      <p>Si se configura, la sesi&oacute;n puede leerse de nuevo desde la variable de
+      entorno HTTP_SESSION. Por defecto, la sesi&oacute;n se mantiene privada, por lo
+      que esto debe activarse expl&iacute;citamente con la directiva
+      <code class="directive"><a href="#sessionenv">SessionEnv</a></code>.</p>
+
+      <div class="example"><h3>Leer de una sesi&oacute;n</h3><pre class="prettyprint lang-config">Session On
+SessionEnv On
+SessionCookieName session path=/
+SessionHeader X-Replace-Session</pre>
+</div>
+
+      <p>Una vez le&iacute;da, la variable CGI <code>HTTP_SESSION</code> deber&iacute;a
+      contener el valor <code>key1=foo&amp;key3=bar</code>.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="sessionprivacy">Privacidad de la sesi&oacute;n <a title="Enlace permanente" href="#sessionprivacy" class="permalink">&para;</a></h2>
+
+      <p>Usando la funci&oacute;n "mostrar cookies" de su navegador, habr&iacute;a visto una
+      representaci&oacute;n en texto claro de la sesi&oacute;n. Esto podr&iacute;a ser un problema
+      si el usuario final necesita mantenerse al margen del contenido de la
+      sesi&oacute;n, o cuando un tercero pudiera obtener acceso no autorizado a los
+      datos dentro de la sesi&oacute;n.</p>
+
+      <p>El contenido de la sesi&oacute;n puede cifrarse opcionalmente antes de
+      colocarse en el navegador usando el m&oacute;dulo
+      <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code>.</p>
+
+      <div class="example"><h3>Sesi&oacute;n cifrada basada en el navegador</h3><pre class="prettyprint lang-config">Session On
+SessionCryptoPassphrase secret
+SessionCookieName session path=/</pre>
+</div>
+
+      <p>La sesi&oacute;n se descifrar&aacute; autom&aacute;ticamente al cargarla, y se cifrar&aacute; al
+      guardarla, por parte de Apache; la aplicaci&oacute;n subyacente que use la
+      sesi&oacute;n no necesita tener conocimiento de que se est&aacute; produciendo un
+      cifrado.</p>
+
+      <p>Las sesiones almacenadas en el servidor en lugar de en el navegador
+      tambi&eacute;n pueden cifrarse seg&uacute;n sea necesario, ofreciendo privacidad
+      cuando se comparte informaci&oacute;n potencialmente sensible entre servidores
+      web en una granja de servidores mediante el m&oacute;dulo
+      <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code>.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="cookieprivacy">Privacidad de la cookie <a title="Enlace permanente" href="#cookieprivacy" class="permalink">&para;</a></h2>
+
+      <p>El mecanismo de cookies HTTP tambi&eacute;n ofrece caracter&iacute;sticas de
+      privacidad, como la capacidad de restringir el transporte de la cookie
+      solo a p&aacute;ginas protegidas por SSL, o de impedir que el javascript del
+      navegador acceda al contenido de la cookie.</p>
+
+      <div class="warning"><h3>Advertencia</h3>
+      <p>Algunas de las caracter&iacute;sticas de privacidad de las cookies HTTP son
+      o bien no est&aacute;ndar, o no se implementan de forma coherente entre
+      navegadores. Los m&oacute;dulos de sesi&oacute;n le permiten establecer par&aacute;metros de
+      la cookie, pero no garantizan que el navegador respete la privacidad. Si
+      la seguridad es una preocupaci&oacute;n, use <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code>
+      para cifrar el contenido de la sesi&oacute;n, o almacene la sesi&oacute;n en el
+      servidor usando el m&oacute;dulo <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code>.</p>
+      </div>
+
+      <p>Los par&aacute;metros est&aacute;ndar de la cookie pueden especificarse despu&eacute;s del
+      nombre de la cookie, como en el ejemplo siguiente.</p>
+
+      <div class="example"><h3>Establecer par&aacute;metros de la cookie</h3><pre class="prettyprint lang-config">Session On
+SessionCryptoPassphrase secret
+SessionCookieName session path=/private;domain=example.com;httponly;secure;</pre>
+</div>
+
+      <p>En los casos en los que el servidor Apache forma el frontend de
+      servidores de origen backend, es posible eliminar las cookies de sesi&oacute;n
+      de las cabeceras HTTP entrantes usando la directiva
+      <code class="directive"><a href="../mod/mod_session_cookie.html#sessioncookieremove">SessionCookieRemove</a></code>.
+      Esto evita que el contenido de las cookies de sesi&oacute;n sea accesible
+      desde el servidor backend.
+      </p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="authentication">Soporte de sesiones para autenticaci&oacute;n <a title="Enlace permanente" href="#authentication" class="permalink">&para;</a></h2>
+
+      <p>Como es posible en muchos servidores de aplicaciones, los m&oacute;dulos de
+      autenticaci&oacute;n pueden usar una sesi&oacute;n para almacenar el nombre de usuario
+      y la contrase&ntilde;a tras el inicio de sesi&oacute;n. El m&oacute;dulo
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> guarda el nombre de usuario y la
+      contrase&ntilde;a de inicio de sesi&oacute;n dentro de la sesi&oacute;n.</p>
+
+      <div class="example"><h3>Autenticaci&oacute;n basada en formularios</h3><pre class="prettyprint lang-config">Session On
+SessionCryptoPassphrase secret
+SessionCookieName session path=/
+AuthFormProvider file
+AuthUserFile "conf/passwd"
+AuthType form
+AuthName "realm"
+#...</pre>
+</div>
+
+      <p>Consulte el m&oacute;dulo <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code> para la
+      documentaci&oacute;n y ejemplos completos.</p>
+
+    </div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="integration">Integrar sesiones con aplicaciones externas <a title="Enlace permanente" href="#integration" class="permalink">&para;</a></h2>
+
+      <p>Para que las sesiones sean &uacute;tiles, debe ser posible compartir el
+      contenido de una sesi&oacute;n con aplicaciones externas, y debe ser posible
+      que una aplicaci&oacute;n externa escriba una sesi&oacute;n propia.</p>
+
+      <p> Un ejemplo t&iacute;pico podr&iacute;a ser una aplicaci&oacute;n que cambia la contrase&ntilde;a
+      de un usuario establecida por <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>. Esta
+      aplicaci&oacute;n necesitar&iacute;a leer el nombre de usuario y la contrase&ntilde;a
+      actuales de la sesi&oacute;n, realizar los cambios necesarios en la contrase&ntilde;a
+      del usuario, y luego escribir la nueva contrase&ntilde;a en la sesi&oacute;n para
+      proporcionar una transici&oacute;n sin interrupciones a la nueva contrase&ntilde;a.</p>
+
+      <p>Un segundo ejemplo podr&iacute;a implicar una aplicaci&oacute;n que registra a un
+      nuevo usuario por primera vez. Cuando se completa el registro, el
+      nombre de usuario y la contrase&ntilde;a se escriben en la sesi&oacute;n,
+      proporcionando una transici&oacute;n sin interrupciones hasta quedar
+      conectado.</p>
+
+      <dl>
+      <dt>M&oacute;dulos de Apache</dt>
+      <dd>Los m&oacute;dulos dentro del servidor que necesitan acceso a la sesi&oacute;n
+      pueden usar la API de <strong>mod_session.h</strong> para leer y
+      escribir en la sesi&oacute;n. Este mecanismo es usado por m&oacute;dulos como
+      <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>.
+      </dd>
+
+      <dt>Programas CGI y lenguajes de script</dt>
+      <dd>Las aplicaciones que se ejecutan dentro del servidor web pueden
+      opcionalmente recuperar el valor de la sesi&oacute;n desde la variable de
+      entorno <strong>HTTP_SESSION</strong>. La sesi&oacute;n deber&iacute;a codificarse
+      como una cadena <strong>application/x-www-form-urlencoded</strong>
+      seg&uacute;n se describe en la
+      <a href="http://www.w3.org/TR/html4/">especificaci&oacute;n HTML</a>. La
+      variable de entorno se controla mediante el ajuste de la directiva
+      <code class="directive"><a href="#sessionenv">SessionEnv</a></code>. El script puede
+      escribir en la sesi&oacute;n devolviendo una cabecera de respuesta
+      <strong>application/x-www-form-urlencoded</strong> con un nombre
+      establecido por la directiva
+      <code class="directive"><a href="#sessionheader">SessionHeader</a></code>. En ambos
+      casos, cualquier cifrado o descifrado, y la lectura de la sesi&oacute;n desde,
+      o la escritura de la sesi&oacute;n en, el mecanismo de almacenamiento elegido
+      son gestionados por los m&oacute;dulos de <code class="module"><a href="../mod/mod_session.html">mod_session</a></code> y la
+      configuraci&oacute;n correspondiente.
+      </dd>
+
+      <dt>Aplicaciones detr&aacute;s de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></dt>
+      <dd>Si se usa la directiva
+      <code class="directive"><a href="#sessionheader">SessionHeader</a></code> para definir
+      una cabecera de petici&oacute;n HTTP, la sesi&oacute;n, codificada como una cadena
+      <strong>application/x-www-form-urlencoded</strong>, se pondr&aacute; a
+      disposici&oacute;n de la aplicaci&oacute;n. Si se proporciona la misma cabecera en la
+      respuesta, el valor de esta cabecera de respuesta se usar&aacute; para
+      reemplazar la sesi&oacute;n. Como antes, cualquier cifrado o descifrado, y la
+      lectura de la sesi&oacute;n desde, o la escritura de la sesi&oacute;n en, el
+      mecanismo de almacenamiento elegido son gestionados por los m&oacute;dulos de
+      <code class="module"><a href="../mod/mod_session.html">mod_session</a></code> y la configuraci&oacute;n correspondiente.</dd>
+
+      <dt>Aplicaciones independientes</dt>
+      <dd>Las aplicaciones pueden optar por manipular la sesi&oacute;n fuera del
+      control del servidor HTTP Apache. En este caso, es responsabilidad de
+      la aplicaci&oacute;n leer la sesi&oacute;n desde el mecanismo de almacenamiento
+      elegido, descifrar la sesi&oacute;n, actualizar la sesi&oacute;n, cifrar la sesi&oacute;n y
+      escribir la sesi&oacute;n en el mecanismo de almacenamiento elegido, seg&uacute;n
+      corresponda.</dd>
+      </dl>
+
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="session">Directiva <span id="Session">Session</span> <a title="Enlace permanente" href="#session" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa una sesi&oacute;n para el directorio o la ubicaci&oacute;n actual</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Session On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Session Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">Session</code> activa una sesi&oacute;n para el
+    contenedor de directorio o ubicaci&oacute;n. Otras directivas controlan d&oacute;nde se
+    almacenar&aacute; la sesi&oacute;n y c&oacute;mo se mantiene la privacidad.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessionenv">Directiva <span id="SessionEnv">SessionEnv</span> <a title="Enlace permanente" href="#sessionenv" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si el contenido de la sesi&oacute;n se escribe en la variable
+de entorno <var>HTTP_SESSION</var></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionEnv On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionEnv Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>Si se establece en <var>On</var>, la directiva
+    <code class="directive">SessionEnv</code> hace que el contenido de la sesi&oacute;n se
+    escriba en una variable de entorno CGI llamada <var>HTTP_SESSION</var>.</p>
+
+    <p>La cadena se escribe en el formato de cadena de consulta de la URL,
+    por ejemplo:</p>
+
+    <div class="example"><p><code>
+      <code>key1=foo&amp;key3=bar</code>
+    </code></p></div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessionexclude">Directiva <span id="SessionExclude">SessionExclude</span> <a title="Enlace permanente" href="#sessionexclude" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define los prefijos de URL para los que una sesi&oacute;n se ignora</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionExclude <var>path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionExclude</code> permite desactivar
+    las sesiones en relaci&oacute;n con determinados prefijos de URL &uacute;nicamente.
+    Esto puede usarse para hacer un sitio web m&aacute;s eficiente, dirigi&eacute;ndose a
+    un espacio de URL m&aacute;s preciso para el cual debe mantenerse una sesi&oacute;n.
+    Por defecto, todas las URL dentro del directorio o ubicaci&oacute;n se incluyen
+    en la sesi&oacute;n. La directiva
+    <code class="directive">SessionExclude</code> tiene
+    precedencia sobre la directiva
+    <code class="directive"><a href="#sessioninclude">SessionInclude</a></code>.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+    <p>Esta directiva tiene un prop&oacute;sito similar al del atributo
+    <var>path</var> en las cookies HTTP, pero no debe confundirse con dicho
+    atributo. Esta directiva no establece el atributo <var>path</var>, que
+    debe configurarse por separado.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessionexpiryupdateinterval">Directiva <span id="SessionExpiryUpdateInterval">SessionExpiryUpdateInterval</span> <a title="Enlace permanente" href="#sessionexpiryupdateinterval" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define el n&uacute;mero de segundos que puede variar la expiraci&oacute;n de
+una sesi&oacute;n sin que la sesi&oacute;n se actualice</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionExpiryUpdateInterval <var>interval</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionExpiryUpdateInterval 0 (always update)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionExpiryUpdateInterval</code>
+    permite a las sesiones evitar el coste asociado con escribir la sesi&oacute;n en
+    cada petici&oacute;n cuando solo ha cambiado el tiempo de expiraci&oacute;n. Esto puede
+    usarse para hacer un sitio web m&aacute;s eficiente o reducir la carga en una
+    base de datos cuando se usa <code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code>. La sesi&oacute;n
+    siempre se escribe si los datos almacenados en la sesi&oacute;n han cambiado o
+    si la expiraci&oacute;n ha cambiado m&aacute;s que el intervalo configurado.</p>
+
+    <p>Establecer el intervalo a cero desactiva esta directiva, y la
+    expiraci&oacute;n de la sesi&oacute;n se renueva en cada petici&oacute;n.</p>
+
+    <p>Esta directiva solo tiene efecto cuando se combina con
+    <code class="directive"><a href="#sessionmaxage">SessionMaxAge</a></code> para activar la
+    expiraci&oacute;n de la sesi&oacute;n. Las sesiones sin expiraci&oacute;n solo se escriben
+    cuando los datos almacenados en la sesi&oacute;n han cambiado.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+    <p>Debido a que la expiraci&oacute;n de la sesi&oacute;n puede no renovarse en cada
+    petici&oacute;n, es posible que las sesiones expiren hasta <var>interval</var>
+    segundos antes de tiempo. Usar un intervalo peque&ntilde;o normalmente
+    proporciona un ahorro suficiente mientras tiene un efecto m&iacute;nimo en la
+    resoluci&oacute;n de la expiraci&oacute;n.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessionheader">Directiva <span id="SessionHeader">SessionHeader</span> <a title="Enlace permanente" href="#sessionheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Importa actualizaciones de la sesi&oacute;n desde una cabecera de respuesta HTTP dada</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionHeader <var>header</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionHeader</code> define el nombre de
+    una cabecera de respuesta HTTP que, si est&aacute; presente, se analizar&aacute; y se
+    escribir&aacute; en la sesi&oacute;n actual.</p>
+
+    <p>Se espera que el valor de la cabecera est&eacute; en el formato de cadena de
+    consulta de la URL, por ejemplo:</p>
+
+    <div class="example"><p><code>
+      <code>key1=foo&amp;key2=&amp;key3=bar</code>
+    </code></p></div>
+
+    <p>Cuando una clave se establece con la cadena vac&iacute;a, esa clave se
+    eliminar&aacute; de la sesi&oacute;n.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioninclude">Directiva <span id="SessionInclude">SessionInclude</span> <a title="Enlace permanente" href="#sessioninclude" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define los prefijos de URL para los que una sesi&oacute;n es v&aacute;lida</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionInclude <var>path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>all URLs</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionInclude</code> permite que las
+    sesiones sean v&aacute;lidas solo para determinados prefijos de URL. Esto puede
+    usarse para hacer un sitio web m&aacute;s eficiente, dirigi&eacute;ndose a un espacio
+    de URL m&aacute;s preciso para el cual debe mantenerse una sesi&oacute;n. Por defecto,
+    todas las URL dentro del directorio o ubicaci&oacute;n se incluyen en la
+    sesi&oacute;n.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+    <p>Esta directiva tiene un prop&oacute;sito similar al del atributo
+    <var>path</var> en las cookies HTTP, pero no debe confundirse con dicho
+    atributo. Esta directiva no establece el atributo <var>path</var>, que
+    debe configurarse por separado.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessionmaxage">Directiva <span id="SessionMaxAge">SessionMaxAge</span> <a title="Enlace permanente" href="#sessionmaxage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Define una edad m&aacute;xima en segundos para una sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionMaxAge <var>maxage</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionMaxAge 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionMaxAge</code> define un l&iacute;mite de
+    tiempo durante el cual una sesi&oacute;n permanecer&aacute; v&aacute;lida. Cuando se guarda una
+    sesi&oacute;n, este l&iacute;mite de tiempo se reinicia y una sesi&oacute;n existente puede
+    continuar. Si una sesi&oacute;n supera este l&iacute;mite sin que se haya producido una
+    petici&oacute;n al servidor para renovarla, la sesi&oacute;n expirar&aacute; y ser&aacute; eliminada.
+    Cuando una sesi&oacute;n se usa para almacenar los datos de inicio de sesi&oacute;n de
+    un usuario, esto tiene el efecto de desconectar al usuario
+    autom&aacute;ticamente tras el tiempo indicado.</p>
+
+    <p>Establecer maxage a cero desactiva la expiraci&oacute;n de la sesi&oacute;n.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

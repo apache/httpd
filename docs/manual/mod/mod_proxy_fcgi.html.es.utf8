@@ -1,0 +1,389 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_fcgi - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_fcgi</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_fcgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_fcgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_fcgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>M&oacute;dulo de soporte de FastCGI para
+<code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_fcgi_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_fcgi.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo <em>requiere</em> los servicios de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>. Proporciona soporte para el protocolo
+    <a href="https://fastcgi-archives.github.io/">FastCGI</a>.</p>
+
+    <p>Por tanto, para poder gestionar el protocolo <code>FastCGI</code>,
+    <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> y <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code> deben estar
+    presentes en el servidor.</p>
+
+    <p>A diferencia de <a href="http://httpd.apache.org/mod_fcgid/">mod_fcgid</a>,
+    <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code> no dispone de ning&uacute;n mecanismo para
+    arrancar el proceso de la aplicaci&oacute;n; <code class="program"><a href="../programs/fcgistarter.html">fcgistarter</a></code> se
+    proporciona (en algunas plataformas) para ese prop&oacute;sito. Alternativamente,
+    el lanzamiento externo o la gesti&oacute;n de procesos puede estar disponible en
+    el framework de la aplicaci&oacute;n FastCGI que se est&eacute; usando.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>No active el proxy hasta que haya <a href="mod_proxy.html#access">asegurado su servidor</a>. Los servidores
+      proxy abiertos son peligrosos tanto para su red como para Internet en
+      general.</p>
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#env">Variables de entorno</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxyfcgibackendtype">ProxyFCGIBackendType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyfcgisetenvif">ProxyFCGISetEnvIf</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_fcgi">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_fcgi">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="program"><a href="../programs/fcgistarter.html">fcgistarter</a></code></li>
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+<li><code class="module"><a href="../mod/mod_authnz_fcgi.html">mod_authnz_fcgi</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+    <p>Recuerde que, para que los siguientes ejemplos funcionen, debe activar
+    <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code> y <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code>.</p>
+
+    <div class="example"><h3>Instancia &uacute;nica de la aplicaci&oacute;n</h3><pre class="prettyprint lang-config">ProxyPass "/myapp/" "fcgi://localhost:4000/"</pre>
+</div>
+
+    <p> <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code> desactiva la reutilizaci&oacute;n de
+    conexiones por defecto, de forma que, una vez completada una petici&oacute;n, la
+    conexi&oacute;n NO se mantendr&aacute; abierta por ese proceso hijo de httpd y no se
+    reutilizar&aacute;. Si la aplicaci&oacute;n FastCGI es capaz de gestionar conexiones
+    concurrentes desde httpd, puede optar por activar la reutilizaci&oacute;n de
+    conexiones como se muestra en el siguiente ejemplo:</p>
+
+    <div class="example"><h3>Instancia &uacute;nica de la aplicaci&oacute;n, con reutilizaci&oacute;n de conexiones (2.4.11 y posteriores)</h3><pre class="prettyprint lang-config">ProxyPass "/myapp/" "fcgi://localhost:4000/" enablereuse=on</pre>
+</div>
+
+    <div class="note"><h3>Active la reutilizaci&oacute;n de conexiones hacia un backend FCGI como PHP-FPM</h3>
+    <p>Tenga en cuenta que PHP-FPM (en el momento de escribir esto, febrero de
+    2018) usa un modelo prefork, de forma que cada uno de sus procesos
+    trabajadores puede gestionar una conexi&oacute;n a la vez.<br>
+    Por defecto, mod_proxy (configurado con <code>enablereuse=on</code>)
+    permite un pool de conexiones de
+    <code class="directive"><a href="../mod/mpm_common.html#threadsperchild">ThreadsPerChild</a></code> conexiones
+    hacia el backend por cada proceso httpd cuando se usa un mpm basado en
+    hilos (como <code class="module"><a href="../mod/worker.html">worker</a></code> o <code class="module"><a href="../mod/event.html">event</a></code>), por lo que
+    deben tenerse en cuenta los siguientes casos de uso:</p>
+    <ul>
+      <li>Bajo carga HTTP/1.1, es probable que provoque la creaci&oacute;n de hasta
+      <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>
+      conexiones hacia el backend FCGI.</li>
+      <li>Bajo carga HTTP/2, debido a c&oacute;mo est&aacute; implementado
+      <code class="module"><a href="../mod/mod_http2.html">mod_http2</a></code>, existen hilos trabajadores h2 adicionales
+      que pueden forzar la creaci&oacute;n de otras conexiones hacia el backend. El
+      n&uacute;mero total de conexiones en los pools puede superar
+      <code class="directive"><a href="../mod/mpm_common.html#maxrequestworkers">MaxRequestWorkers</a></code>.</li>
+    </ul>
+    <p>El n&uacute;mero m&aacute;ximo de procesos trabajadores de PHP-FPM debe configurarse
+    con criterio, ya que existe la posibilidad de que todos acaben "ocupados"
+    gestionando conexiones persistentes inactivas, sin margen para establecer
+    otras nuevas, de forma que la experiencia del usuario final consistir&aacute; en
+    una acumulaci&oacute;n de timeouts de petici&oacute;n HTTP.</p>
+    </div>
+
+    <p> El siguiente ejemplo pasa el URI de la petici&oacute;n como una ruta del
+    sistema de archivos para que la ejecute el demonio PHP-FPM. La URL de la
+    petici&oacute;n se a&ntilde;ade impl&iacute;citamente al segundo par&aacute;metro. El nombre de host
+    y el puerto que siguen a fcgi:// son donde est&aacute; escuchando PHP-FPM. El
+    pooling/reutilizaci&oacute;n de conexiones est&aacute; activado.</p>
+    <div class="example"><h3>PHP-FPM</h3><pre class="prettyprint lang-config">ProxyPassMatch "^/myapp/.*\.php(/.*)?$" "fcgi://localhost:9000/var/www/" enablereuse=on</pre>
+</div>
+
+    <p> El siguiente ejemplo pasa el URI de la petici&oacute;n como una ruta del
+    sistema de archivos para que la ejecute el demonio PHP-FPM. En este caso,
+    PHP-FPM est&aacute; escuchando en un socket de dominio unix (UDS). Requiere la
+    versi&oacute;n 2.4.9 o posterior. Con esta sintaxis, el nombre de host y el
+    puerto opcional que siguen a fcgi:// se ignoran.</p>
+    <div class="example"><h3>PHP-FPM con UDS</h3><pre class="prettyprint lang-config">ProxyPassMatch "^/(.*\.php(/.*)?)$" "unix:/var/run/php5-fpm.sock|fcgi://localhost/var/www/"</pre>
+</div>
+
+    <p> El siguiente ejemplo obliga al m&oacute;dulo a volcar cada fragmento de datos
+    recibido del backend FCGI en cuanto lo recibe, sin almacenarlo en b&uacute;fer.</p>
+    <div class="example"><h3>Forzar el volcado de datos FCGI sin b&uacute;fer</h3><pre class="prettyprint lang-config">ProxyPassMatch "^/myapp/.*\.php(/.*)?$" "fcgi://localhost:9000/var/www/" enablereuse=on flushpackets=on</pre>
+</div>
+
+    <p> El siguiente ejemplo est&aacute; relacionado con el anterior, con una
+    diferencia: el m&oacute;dulo espera/sondea durante un tiempo fijo antes de
+    volcar (almacenando en b&uacute;fer los datos del backend FCGI). Este m&eacute;todo es
+    &uacute;til cuando el backend FCGI emite datos en rachas cortas, ya que forzar un
+    volcado resultar&iacute;a ineficiente y costoso en cuanto a rendimiento. Tenga en
+    cuenta que este ajuste puede no ser el m&aacute;s adecuado en casos de uso en los
+    que los fragmentos de datos salientes de la aplicaci&oacute;n FCGI quedan
+    bloqueados esperando los fragmentos entrantes del cliente.
+    </p>
+    <div class="example"><h3>Forzar el volcado de datos FCGI almacenando en b&uacute;fer durante 20ms</h3><pre class="prettyprint lang-config">ProxyPassMatch "^/myapp/.*\.php(/.*)?$" "fcgi://localhost:9000/var/www/" flushpackets=on flushwait=20</pre>
+</div>
+
+    <p>La pasarela balanceada necesita <code class="module"><a href="../mod/mod_proxy_balancer.html">mod_proxy_balancer</a></code> y
+    al menos un m&oacute;dulo de algoritmo de balanceo de carga, como
+    <code class="module"><a href="../mod/mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></code>, adem&aacute;s de los m&oacute;dulos de proxy
+    indicados anteriormente. <code class="module"><a href="../mod/mod_lbmethod_byrequests.html">mod_lbmethod_byrequests</a></code> es el
+    valor por defecto, y se usar&aacute; para este ejemplo de configuraci&oacute;n.</p>
+
+    <div class="example"><h3>Pasarela balanceada a varias instancias de la aplicaci&oacute;n</h3><pre class="prettyprint lang-config">ProxyPass "/myapp/" "balancer://myappcluster/"
+&lt;Proxy "balancer://myappcluster/"&gt;
+    BalancerMember "fcgi://localhost:4000"
+    BalancerMember "fcgi://localhost:4001"
+&lt;/Proxy&gt;</pre>
+</div>
+
+      <p>Tambi&eacute;n puede forzar que una petici&oacute;n se gestione como una petici&oacute;n
+        de proxy inverso, creando un Handler de paso adecuado. El siguiente
+        ejemplo de configuraci&oacute;n pasar&aacute; todas las peticiones de scripts PHP al
+        servidor FastCGI indicado mediante proxy inverso.
+        Esta funcionalidad est&aacute; disponible en Apache HTTP Server 2.4.10 y
+        posteriores. Por motivos de rendimiento, querr&aacute; definir un
+        <a href="mod_proxy.html#workers">worker</a> que represente el mismo
+        backend fcgi://. La ventaja de esta forma es que permite que el
+        mapeo normal de URI a nombre de archivo se produzca en el servidor, y
+        el resultado del sistema de archivos local se pasa al backend. Cuando
+        FastCGI se configura de esta forma, el servidor puede calcular con
+        mayor precisi&oacute;n el <a class="glossarylink" href="../glossary.html#pathinfo" title="ver glosario">PATH_INFO</a>.
+      </p>
+    <div class="example"><h3>Proxy mediante Handler</h3><pre class="prettyprint lang-config">&lt;FilesMatch "\.php$"&gt;
+    # Nota: la &uacute;nica parte que var&iacute;a es /path/to/app.sock
+    SetHandler  "proxy:unix:/path/to/app.sock|fcgi://localhost/"
+&lt;/FilesMatch&gt;
+
+# Define un worker que coincida.
+# La parte que coincide con SetHandler es la que sigue a la
+# barra vertical. Si necesita distinguirlos, "localhost" puede
+# ser cualquier valor &uacute;nico.
+&lt;Proxy "fcgi://localhost/" enablereuse=on max=10&gt;
+&lt;/Proxy&gt;
+
+&lt;FilesMatch ...&gt;
+    SetHandler  "proxy:fcgi://localhost:9000"
+&lt;/FilesMatch&gt;
+
+&lt;FilesMatch ...&gt;
+    SetHandler  "proxy:balancer://myappcluster/"
+&lt;/FilesMatch&gt;</pre>
+</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="env">Variables de entorno <a title="Enlace permanente" href="#env" class="permalink">&para;</a></h2>
+    <p>Adem&aacute;s de las directivas de configuraci&oacute;n que controlan el
+    comportamiento de <code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code>, existen varias
+    <dfn>variables de entorno</dfn> que controlan el proveedor del protocolo
+    FCGI:</p>
+    <dl>
+        <dt>proxy-fcgi-pathinfo</dt>
+        <dd>Cuando se configura mediante <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code> o <code class="directive"><a href="../mod/mod_proxy.html#proxypassmatch">ProxyPassMatch</a></code>, <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code> no
+        establecer&aacute; la variable de entorno <var>PATH_INFO</var>. Esto permite
+        que el servidor FCGI del backend determine correctamente
+        <var>SCRIPT_NAME</var> y <var>Script-URI</var>, y cumpla con la
+        secci&oacute;n 3.3 de la RFC 3875.
+        Si en cambio necesita que <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code> genere una
+        "estimaci&oacute;n aproximada" de <var>PATH_INFO</var>, establezca esta
+        variable de entorno. Esto es una soluci&oacute;n alternativa a un fallo en
+        algunas implementaciones de FCGI. Esta variable puede establecerse con
+        varios valores para ajustar c&oacute;mo se calcula la estimaci&oacute;n aproximada
+        (solo en 2.4.11 y posteriores):
+        <dl>
+          <dt>first-dot</dt>
+          <dd>PATH_INFO se separa a partir de la barra que sigue al
+              <em>primer</em> "." de la URL.</dd>
+          <dt>last-dot</dt>
+          <dd>PATH_INFO se separa a partir de la barra que sigue al
+              <em>&uacute;ltimo</em> "." de la URL.</dd>
+          <dt>full</dt>
+          <dd>PATH_INFO se calcula intentando mapear la URL al sistema de
+              archivos local.</dd>
+          <dt>unescape</dt>
+          <dd>PATH_INFO es el componente de ruta de la URL, sin escapar /
+              decodificado.</dd>
+          <dt>cualquier otro valor</dt>
+          <dd>PATH_INFO es igual al componente de ruta de la URL.
+              Originalmente, esta era la &uacute;nica opci&oacute;n de proxy-fcgi-pathinfo.</dd>
+         </dl>
+        </dd>
+    </dl>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyfcgibackendtype">Directiva <span id="ProxyFCGIBackendType">ProxyFCGIBackendType</span> <a title="Enlace permanente" href="#proxyfcgibackendtype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica el tipo de aplicaci&oacute;n FastCGI del backend</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyFCGIBackendType FPM|GENERIC</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyFCGIBackendType FPM</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_fcgi</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.26 y posteriores</td></tr>
+</table>
+<p>Esta directiva permite especificar el tipo de aplicaci&oacute;n FastCGI del
+backend. Algunos servidores FastCGI, como PHP-FPM, usan peculiaridades
+hist&oacute;ricas de las variables de entorno para identificar el tipo de servidor
+proxy que se est&aacute; usando. Establezca esta directiva a "GENERIC" si su
+aplicaci&oacute;n que no es PHP-FPM tiene problemas interpretando variables de
+entorno como SCRIPT_FILENAME o PATH_TRANSLATED tal como las establece el
+servidor.</p>
+
+<p>Un ejemplo de valores que cambian seg&uacute;n el ajuste de esta directiva es
+SCRIPT_FILENAME. Al usar <code class="module"><a href="../mod/mod_proxy_fcgi.html">mod_proxy_fcgi</a></code>, hist&oacute;ricamente
+SCRIPT_FILENAME ten&iacute;a el prefijo "proxy:fcgi://". Esta variable es lo que
+algunas aplicaciones FastCGI gen&eacute;ricas leer&iacute;an como su entrada de script,
+pero PHP-FPM eliminaba el prefijo y recordaba que estaba hablando con
+Apache. En las versiones 2.4.21 a 2.4.25, este prefijo se eliminaba
+autom&aacute;ticamente en el servidor, rompiendo la capacidad de PHP-FPM para
+detectar e interoperar con Apache en algunos escenarios.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyfcgisetenvif">Directiva <span id="ProxyFCGISetEnvIf">ProxyFCGISetEnvIf</span> <a title="Enlace permanente" href="#proxyfcgisetenvif" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite corregir las variables enviadas a los servidores FastCGI</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyFCGISetEnvIf <var>conditional-expression</var>
+    [!]<var>environment-variable-name</var>
+    [<var>value-expression</var>]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_fcgi</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.26 y posteriores</td></tr>
+</table>
+<p>Justo antes de pasar una petici&oacute;n al servidor FastCGI configurado, el
+n&uacute;cleo del servidor web establece varias variables de entorno basadas en los
+detalles de la petici&oacute;n actual. Los programas FastCGI a menudo usan estas
+variables de entorno como entradas para determinar qu&eacute; scripts subyacentes
+van a procesar, o qu&eacute; salida producen directamente.</p>
+<p>Ejemplos de variables de entorno destacables son:</p>
+<ul>
+  <li>SCRIPT_NAME</li>
+  <li>SCRIPT_FILENAME</li>
+  <li>REQUEST_URI</li>
+  <li>PATH_INFO</li>
+  <li>PATH_TRANSLATED</li>
+</ul>
+
+<p>Esta directiva permite sobrescribir las variables de entorno anteriores, o
+cualquier otra de inter&eacute;s. Esta directiva se eval&uacute;a despu&eacute;s de establecerse
+los valores iniciales de esas variables, de modo que pueden usarse como
+entrada tanto en las expresiones de condici&oacute;n como en las expresiones de
+valor.</p>
+<p>Sintaxis de los par&aacute;metros:</p>
+<dl>
+<dt>conditional-expression</dt>
+<dd>Especifica una expresi&oacute;n que controla si se modificar&aacute; la variable de
+   entorno que sigue. Para obtener informaci&oacute;n sobre la sintaxis de la
+   expresi&oacute;n, consulte los ejemplos siguientes o la especificaci&oacute;n completa
+   en la documentaci&oacute;n de <a href="../expr.html">ap_expr</a>.
+   </dd>
+<dt>environment-variable-name</dt>
+<dd> Especifica la variable de entorno CGI que se va a cambiar,
+   como PATH_INFO. Si va precedida de un signo de exclamaci&oacute;n, la variable
+   se eliminar&aacute;.</dd>
+<dt>value-expression</dt>
+<dd>Especifica el valor de sustituci&oacute;n para la variable de entorno
+   precedente. Pueden incluirse referencias inversas, como "$1", a partir de
+   capturas de expresiones regulares en <var>conditional-expression</var>.
+   Si se omite, la variable se establece (o se sobrescribe) con una cadena
+   vac&iacute;a &mdash; pero consulte la nota siguiente.</dd>
+</dl>
+
+<div class="example"><pre class="prettyprint lang-config"># Una sobrescritura b&aacute;sica e incondicional
+ProxyFCGISetEnvIf "true" PATH_INFO "/example"
+
+# Usar una variable de entorno en el valor
+ProxyFCGISetEnvIf "true" PATH_INFO "%{reqenv:SCRIPT_NAME}"
+
+# Usar capturas en las condiciones y referencias inversas en la sustituci&oacute;n
+ProxyFCGISetEnvIf "reqenv('PATH_TRANSLATED') =~ m|(/.*prefix)(\d+)(.*)|" PATH_TRANSLATED "$1$3"</pre>
+</div>
+
+<div class="note"><h3>Nota: eliminar frente a vaciar</h3>
+  Lo siguiente eliminar&aacute; <code>VARIABLE</code>, evitando que se env&iacute;e
+  al servidor FastCGI:
+
+    <pre class="prettyprint lang-config">ProxyFCGISetEnvIf true !VARIABLE</pre>
+
+
+  Mientras que lo siguiente borrar&aacute; cualquier <em>valor</em> existente de
+  <code>VARIABLE</code> (estableci&eacute;ndola a una cadena vac&iacute;a), pero la
+  <code>VARIABLE</code> vac&iacute;a seguir&aacute; envi&aacute;ndose al servidor:
+
+    <pre class="prettyprint lang-config">ProxyFCGISetEnvIf true VARIABLE</pre>
+
+
+  La especificaci&oacute;n CGI/1.1 no distingue (<a href="https://www.rfc-editor.org/rfc/rfc3875#section-4.1">RFC 3875</a>) entre
+  una variable con un valor vac&iacute;o y una variable que no existe. Sin embargo,
+  muchas implementaciones de CGI y FastCGI distinguen (o permiten que los
+  scripts distingan) entre ambos casos. La elecci&oacute;n de cu&aacute;l usar depende de su
+  implementaci&oacute;n y del motivo por el que modifica la variable.
+</div>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_fcgi.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_fcgi.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_fcgi.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

@@ -73,6 +73,10 @@
 #define MD_OPENSSL_10x
 #endif
 
+#if OPENSSL_VERSION_NUMBER < 0x40100000L
+#define ASN1_STRING_get_length(x)  ((size_t)ASN1_STRING_length(x))
+#endif
+
 static int initialized;
 
 struct md_pkey_t {
@@ -835,13 +839,18 @@ static apr_status_t gen_rsa(md_pkey_t **ppkey, apr_pool_t *p, unsigned int bits)
     *ppkey = make_pkey(p);
     ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_RSA, NULL);
     if (ctx 
-        && EVP_PKEY_keygen_init(ctx) >= 0
-        && EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, (int)bits) >= 0
-        && EVP_PKEY_keygen(ctx, &(*ppkey)->pkey) >= 0) {
+        && EVP_PKEY_keygen_init(ctx) > 0
+        && EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, (int)bits) > 0
+        && EVP_PKEY_keygen(ctx, &(*ppkey)->pkey) > 0) {
         rv = APR_SUCCESS;
     }
     else {
-        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, 0, p, "error generate pkey RSA %d", bits); 
+        unsigned long err = ERR_get_error();
+
+        md_log_perror(MD_LOG_MARK, MD_LOG_WARNING, 0, p,
+                      APLOGNO(10730) "error generating RSA key (%d bits): %s",
+                      bits, ERR_error_string(err, NULL));
+        ERR_clear_error();
         *ppkey = NULL;
         rv = APR_EGENERAL;
     }
@@ -996,16 +1005,40 @@ leave:
 apr_status_t md_pkey_gen(md_pkey_t **ppkey, apr_pool_t *p, md_pkey_spec_t *spec)
 {
     md_pkey_type_t ptype = spec? spec->type : MD_PKEY_TYPE_DEFAULT;
+    unsigned int bits = MD_PKEY_RSA_BITS_DEF;
+    const char *name;
+    apr_time_t start;
+    apr_status_t rv;
+
     switch (ptype) {
         case MD_PKEY_TYPE_DEFAULT:
-            return gen_rsa(ppkey, p, MD_PKEY_RSA_BITS_DEF);
+            name = apr_psprintf(p, "RSA %u", bits);
+            break;
         case MD_PKEY_TYPE_RSA:
-            return gen_rsa(ppkey, p, spec->params.rsa.bits);
+            bits = spec->params.rsa.bits;
+            name = apr_psprintf(p, "RSA %u", bits);
+            break;
         case MD_PKEY_TYPE_EC:
-            return gen_ec(ppkey, p, spec->params.ec.curve);
+            name = apr_psprintf(p, "EC %s", spec->params.ec.curve);
+            break;
         default:
             return APR_ENOTIMPL;
     }
+
+    /* This can take seconds and is not interrupted by a shutdown. Log the
+     * start as well, to see it when the process is killed meanwhile. */
+    md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, 0, p, "generating %s key", name);
+    start = apr_time_now();
+    if (MD_PKEY_TYPE_EC == ptype) {
+        rv = gen_ec(ppkey, p, spec->params.ec.curve);
+    }
+    else {
+        rv = gen_rsa(ppkey, p, bits);
+    }
+    md_log_perror(MD_LOG_MARK, MD_LOG_DEBUG, rv, p,
+                  "generating %s key took %" APR_TIME_T_FMT " ms",
+                  name, apr_time_as_msec(apr_time_now() - start));
+    return rv;
 }
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000L \
@@ -1364,7 +1397,7 @@ int md_cert_covers_md(md_cert_t *cert, const md_t *md)
 
 const char *md_cert_get_issuer_name(const md_cert_t *cert, apr_pool_t *p)
 {
-    X509_NAME *xname = X509_get_issuer_name(cert->x509);
+    const X509_NAME *xname = X509_get_issuer_name(cert->x509);
     if (xname) {
       char *name, *s = X509_NAME_oneline(xname, NULL, 0);
       name = apr_pstrdup(p, s);
@@ -1413,7 +1446,7 @@ apr_status_t md_cert_get_alt_names(apr_array_header_t **pnames, const md_cert_t 
     if (xalt_names) {
         GENERAL_NAME *cval;
         const unsigned char *ip;
-        int len;
+        apr_size_t len;
         
         names = apr_array_make(p, sk_GENERAL_NAME_num(xalt_names), sizeof(char *));
         for (i = 0; i < sk_GENERAL_NAME_num(xalt_names); ++i) {
@@ -1426,7 +1459,7 @@ apr_status_t md_cert_get_alt_names(apr_array_header_t **pnames, const md_cert_t 
                     OPENSSL_free(buf);
                     break;
                 case GEN_IPADD:
-                    len = ASN1_STRING_length(cval->d.iPAddress);
+                    len = ASN1_STRING_get_length(cval->d.iPAddress);
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
                     ip = ASN1_STRING_data(cval->d.iPAddress);
 #else
@@ -2303,7 +2336,7 @@ apr_status_t md_cert_get_ari_cert_id(const char **pari_cert_id,
         rv = APR_ENOENT;
         goto out;
     }
-    akid_buf.len = (apr_size_t)ASN1_STRING_length(aki);
+    akid_buf.len = (apr_size_t)ASN1_STRING_get_length(aki);
     akid_buf.data = (const char *)ASN1_STRING_get0_data(aki);
     akid_buf.free_data = NULL;
 

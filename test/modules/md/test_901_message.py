@@ -19,7 +19,8 @@ from .md_env import MDTestEnv
 class TestMessage:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env, acme):
+    @classmethod
+    def _class_scope(cls, env, acme):
         env.APACHE_CONF_SRC = "data/test_auto"
         acme.start(config='default')
         env.check_acme()
@@ -309,6 +310,8 @@ class TestMessage:
         conf = MDConf(env)
         mcmd = os.path.join(env.test_dir, "../modules/md/msg_fail_on.py")
         conf.add(f"MDMessageCmd {mcmd} {self.mlog} challenge-setup")
+        # no retry, and with it no further messages, during the checks below
+        conf.add("MDRetryDelay 30s")
         conf.add_drive_mode("auto")
         conf.add_md(domains)
         conf.add_vhost(domains)

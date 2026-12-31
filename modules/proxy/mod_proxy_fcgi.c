@@ -15,6 +15,7 @@
  */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "util_fcgi.h"
 #include "util_script.h"
 #include "ap_expr.h"
@@ -203,6 +204,17 @@ static apr_status_t fix_cgivars(request_rec *r, fcgi_dirconf_t *dconf)
     entries = (sei_entry *) dconf->env_fixups->elts;
     for (i = 0; i < dconf->env_fixups->nelts; i++) {
         sei_entry *entry = &entries[i];
+        int n;
+
+        /* The expression only sets src/regm when a capturing regex is
+         * actually evaluated and matches; reset them first so that $N in
+         * the condition or the replacement does not pick up the
+         * backreferences of a previous entry.
+         */
+        src = NULL;
+        for (n = 0; n < AP_MAX_REG_MATCH; ++n) {
+            regm[n].rm_so = regm[n].rm_eo = -1;
+        }
 
         rc = ap_expr_exec_re(r, entry->cond, AP_MAX_REG_MATCH, regm, &src, &err);
         if (rc < 0) { 
@@ -597,7 +609,9 @@ static apr_status_t dispatch(proxy_conn_rec *conn, proxy_dir_conf *conf,
                              request_rec *r, apr_pool_t *setaside_pool,
                              apr_uint16_t request_id, const char **err,
                              int *bad_request, int *has_responded,
-                             apr_bucket_brigade *input_brigade)
+                             apr_bucket_brigade *input_brigade,
+                             apr_table_t *orig_err_headers,
+                             const apr_table_t *saved_err_headers)
 {
     apr_bucket_brigade *ib, *ob;
     int seen_end_of_headers = 0, done = 0, ignore_body = 0;
@@ -827,23 +841,26 @@ recv_again:
                                                 iobuf, readbuflen);
 
                         if (st == 1) {
+                            ap_scan_script_params_t params = { 0 };
                             int status;
                             seen_end_of_headers = 1;
 
-                            status = ap_scan_script_header_err_brigade_ex(r, ob,
-                                NULL, APLOG_MODULE_INDEX);
-
-                            /* FCGI has its own body framing mechanism which we don't
-                             * match against any provided Content-Length, so let the
-                             * core determine C-L vs T-E based on what's actually sent.
+                            /* Keep each Content-Length for ap_cgilike_setup_content_length()
                              */
-                            if (!apr_table_get(r->subprocess_env, AP_TRUST_CGILIKE_CL_ENVVAR))
-                                apr_table_unset(r->headers_out, "Content-Length");
-                            apr_table_unset(r->headers_out, "Transfer-Encoding");
+                            params.flags = AP_SCAN_SCRIPT_CGILIKE;
+                            params.module_index = APLOG_MODULE_INDEX;
+                            status = ap_scan_script_headers_brigade(r, ob, &params);
 
                             /* suck in all the rest */
                             if (status != OK) {
                                 apr_bucket *tmp_b;
+
+                                /* The script's Content-Length and Transfer-Encoding don't apply to
+                                 * an error response, which doesn't send its body.
+                                 */
+                                apr_table_unset(r->headers_out, "Content-Length");
+                                apr_table_unset(r->headers_out, "Transfer-Encoding");
+
                                 apr_brigade_cleanup(ob);
                                 tmp_b = apr_bucket_eos_create(c->bucket_alloc);
                                 APR_BRIGADE_INSERT_TAIL(ob, tmp_b);
@@ -888,6 +905,40 @@ recv_again:
                                  * recursive error, initially:
                                  */
                                 r->status = HTTP_OK;
+                            }
+                            else if (!ignore_body) {
+                                /* FCGI has its own body framing mechanism, which the provided
+                                 * Content-Length (if any) may not match: enforce it, or remove it,
+                                 * as configured, for a response that sends the script's body. An
+                                 * invalid or repeated one fails the response with this status
+                                 * (logged already, and AP_FILTER_ERROR is logged at debug level
+                                 * only), closing the connection as on any error.
+                                 */
+                                status = ap_cgilike_setup_content_length(r);
+                                if (status != OK) {
+                                    /* The 502 does not carry the backend's headers: restore the
+                                     * err_headers_out the scanner merged them into (as for any
+                                     * other failure, see fcgi_do_request()), and clear the others.
+                                     */
+                                    ap_proxy_restore_err_headers(r, orig_err_headers,
+                                                                 saved_err_headers);
+                                    apr_table_clear(r->headers_out);
+
+                                    apr_brigade_cleanup(ob);
+                                    b = apr_bucket_eos_create(c->bucket_alloc);
+                                    APR_BRIGADE_INSERT_TAIL(ob, b);
+
+                                    *has_responded = 1;
+                                    r->status = status;
+                                    rv = ap_pass_brigade(r->output_filters, ob);
+                                    if (rv != APR_SUCCESS) {
+                                        *err = "passing headers brigade to output filters";
+                                    }
+                                    else {
+                                        rv = AP_FILTER_ERROR;
+                                    }
+                                    break;
+                                }
                             }
 
                             if (script_error_status == HTTP_OK
@@ -1014,6 +1065,24 @@ recv_again:
     apr_brigade_destroy(ob);
 
     if (script_error_status != HTTP_OK) {
+        /* The scanner of the backend's headers merged them into
+         * r->err_headers_out, which would send them with the error response
+         * ProxyErrorOverride asks for: restore the table as it was before
+         * dispatch(), but for the challenge of a 401 which is meant to reach
+         * the client.
+         */
+        apr_table_t *challenges = NULL;
+
+        if (script_error_status == HTTP_UNAUTHORIZED) {
+            challenges = apr_table_make(r->pool, 1);
+            ap_proxy_table_add_all(challenges, r->err_headers_out, "WWW-Authenticate");
+        }
+        ap_proxy_restore_err_headers(r, orig_err_headers, saved_err_headers);
+        if (challenges && !apr_is_empty_table(challenges)) {
+            apr_table_unset(r->err_headers_out, "WWW-Authenticate");
+            ap_proxy_table_add_all(r->err_headers_out, challenges, NULL);
+        }
+
         ap_die(script_error_status, r); /* send ErrorDocument */
         *has_responded = 1;
     }
@@ -1029,7 +1098,7 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
                            conn_rec *origin,
                            proxy_dir_conf *conf,
                            apr_uri_t *uri,
-                           char *url, char *server_portstr,
+                           char *url,
                            apr_bucket_brigade *input_brigade)
 {
     /* Request IDs are arbitrary numbers that we assign to a
@@ -1043,12 +1112,15 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     const char *err;
     int bad_request = 0,
         has_responded = 0;
+    apr_table_t *orig_err_headers = r->err_headers_out;
+    apr_table_t *saved_err_headers;
 
     /* Step 1: Send AP_FCGI_BEGIN_REQUEST */
     rv = send_begin_request(conn, request_id);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01073)
-                      "Failed Writing Request to %s:", server_portstr);
+                      "Failed Writing Request to %pI (%s:%hu):",
+                      conn->addr, conn->hostname, conn->port);
         conn->close = 1;
         return HTTP_SERVICE_UNAVAILABLE;
     }
@@ -1060,15 +1132,17 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     rv = send_environment(conn, r, temp_pool, request_id);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01074)
-                      "Failed writing Environment to %s:", server_portstr);
+                      "Failed writing Environment to %pI (%s:%hu):",
+                      conn->addr, conn->hostname, conn->port);
         conn->close = 1;
         return HTTP_SERVICE_UNAVAILABLE;
     }
 
     /* Step 3: Read records from the back end server and handle them. */
+    saved_err_headers = apr_table_copy(r->pool, orig_err_headers);
     rv = dispatch(conn, conf, r, temp_pool, request_id,
                   &err, &bad_request, &has_responded,
-                  input_brigade);
+                  input_brigade, orig_err_headers, saved_err_headers);
     if (rv != APR_SUCCESS) {
         /* If the client aborted the connection during retrieval or (partially)
          * sending the response, don't return a HTTP_SERVICE_UNAVAILABLE, since
@@ -1080,9 +1154,10 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
             return OK;
         }
 
-        ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01075)
-                      "Error dispatching request to %s: %s%s%s",
-                      server_portstr,
+        /* AP_FILTER_ERROR means that the error was logged already */
+        ap_log_rerror(APLOG_MARK, (rv == AP_FILTER_ERROR) ? APLOG_DEBUG : APLOG_ERR, rv, r, APLOGNO(01075)
+                      "Error dispatching request to %pI (%s:%hu): %s%s%s",
+                      conn->addr, conn->hostname, conn->port,
                       err ? "(" : "",
                       err ? err : "",
                       err ? ")" : "");
@@ -1090,6 +1165,13 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
         if (has_responded) {
             return AP_FILTER_ERROR;
         }
+
+        /* The scanner of the backend's headers merges them into
+         * r->err_headers_out, which would send them with the error response:
+         * restore the table as it was before dispatch().
+         */
+        ap_proxy_restore_err_headers(r, orig_err_headers, saved_err_headers);
+
         if (bad_request) {
             return ap_map_http_request_error(rv, HTTP_BAD_REQUEST);
         }
@@ -1281,7 +1363,7 @@ static int proxy_fcgi_handler(request_rec *r, proxy_worker *worker,
 
     /* Step Three: Process the Request */
     status = fcgi_do_request(p, r, backend, origin, dconf, uri, url,
-                             server_portstr, input_brigade);
+                             input_brigade);
 
 cleanup:
     ap_proxy_release_connection(FCGI_SCHEME, backend, r->server);

@@ -1,0 +1,4 @@
+  *) mod_proxy_uwsgi: Don't fail over to another balancer member, nor put the
+     member in error, when ProxyErrorOverride handles the backend's error
+     status, and keep every WWW-Authenticate challenge of an overridden 401.
+     [Yann Ylavic]

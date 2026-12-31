@@ -1,0 +1,422 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_imagemap - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_imagemap</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_imagemap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_imagemap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_imagemap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_imagemap.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Procesamiento de mapas de imagen en el lado del servidor</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>imagemap_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_imagemap.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo procesa archivos <code>.map</code>, sustituyendo
+    as&iacute; la funcionalidad del programa CGI <code>imagemap</code>. Cualquier
+    directorio o tipo de documento configurado para usar el
+    manejador <code>imap-file</code> (usando ya sea
+    <code class="directive"><a href="../mod/mod_mime.html#addhandler">AddHandler</a></code> o
+    <code class="directive"><a href="../mod/core.html#sethandler">SetHandler</a></code>)
+    ser&aacute; procesado por este m&oacute;dulo.</p>
+
+    <p>La siguiente directiva activar&aacute; los archivos terminados en
+    <code>.map</code> como archivos de mapa de imagen:</p>
+
+    <pre class="prettyprint lang-config">AddHandler imap-file map</pre>
+
+
+    <p>Tenga en cuenta que lo siguiente todav&iacute;a es compatible:</p>
+
+    <pre class="prettyprint lang-config">AddType application/x-httpd-imap map</pre>
+
+
+    <p>Sin embargo, estamos intentando eliminar progresivamente los "tipos
+    MIME m&aacute;gicos", por lo que estamos marcando este m&eacute;todo como obsoleto.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#features">Nuevas caracter&iacute;sticas</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#imapfile">Archivo de mapa de imagen</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#example">Ejemplo de archivo de mapa</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#referencing">Haciendo referencia a su archivo de mapa</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#imapbase">ImapBase</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#imapdefault">ImapDefault</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#imapmenu">ImapMenu</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_imagemap">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_imagemap">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="features">Nuevas caracter&iacute;sticas <a title="Enlace permanente" href="#features" class="permalink">&para;</a></h2>
+
+    <p>El m&oacute;dulo imagemap a&ntilde;ade algunas caracter&iacute;sticas nuevas que no
+    eran posibles con los programas de mapas de imagen distribuidos
+    anteriormente.</p>
+
+    <ul>
+      <li>Referencias de URL relativas a la informaci&oacute;n de Referer.</li>
+
+      <li>Asignaci&oacute;n por defecto de <code>&lt;base&gt;</code> a trav&eacute;s de una nueva
+      directiva de mapa, <code>base</code>.</li>
+
+      <li>No es necesario el archivo <code>imagemap.conf</code>.</li>
+
+      <li>Referencias de puntos.</li>
+
+      <li>Generaci&oacute;n configurable de men&uacute;s de mapas de imagen.</li>
+    </ul>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="imapfile">Archivo de mapa de imagen <a title="Enlace permanente" href="#imapfile" class="permalink">&para;</a></h2>
+
+    <p>Las l&iacute;neas de los archivos de mapa de imagen pueden tener uno de
+    varios formatos:</p>
+
+    <div class="example"><p><code>
+      directiva valor [<var>x</var>,<var>y</var> ...]<br>
+      directiva valor "<var>Texto del men&uacute;</var>" [<var>x</var>,<var>y</var>
+      ...]<br>
+      directiva valor <var>x</var>,<var>y</var> ... "<var>Texto del men&uacute;</var>"
+    </code></p></div>
+
+    <p>La directiva es una de <code>base</code>,
+    <code>default</code>, <code>poly</code>, <code>circle</code>,
+    <code>rect</code> o <code>point</code>. El valor es una
+    URL absoluta o relativa, o uno de los valores especiales listados
+    a continuaci&oacute;n. Las coordenadas son pares
+    <code><var>x</var>,<var>y</var></code> separados por espacios en
+    blanco. El texto entre comillas se usa como el texto del
+    enlace si se genera un men&uacute; de mapa de imagen. Las l&iacute;neas que comienzan
+    con '#' son comentarios.</p>
+
+    <h3 id="imapfile.directives">Directivas del archivo de mapa de imagen</h3>
+      <p>Hay seis directivas permitidas en el archivo de mapa de imagen. Las
+      directivas pueden aparecer en cualquier orden, pero se procesan en el
+      orden en que se encuentran en el archivo de mapa de imagen.</p>
+
+      <dl>
+      <dt>Directiva <code>base</code></dt>
+
+      <dd><p>Tiene el efecto de <code>&lt;base href="<var>valor</var>"&gt;
+      </code>. Las URL no absolutas del archivo de mapa se toman relativas
+      a este valor. La directiva <code>base</code> tiene prioridad sobre
+      <code class="directive"><a href="#imapbase">ImapBase</a></code> tal y como se
+      establece en un archivo <code>.htaccess</code> o en los archivos de
+      configuraci&oacute;n del servidor. En ausencia de una directiva de
+      configuraci&oacute;n <code class="directive">ImapBase</code>, <code>base</code> toma
+      por defecto el valor <code>http://server_name/</code>.</p>
+      <p><code>base_uri</code> es sin&oacute;nimo de <code>base</code>.
+      Tenga en cuenta que una barra final en la URL es significativa.</p></dd>
+
+      <dt>Directiva <code>default</code></dt>
+
+      <dd>La acci&oacute;n que se lleva a cabo si las coordenadas proporcionadas no
+      encajan en ninguna de las directivas <code>poly</code>, <code>circle</code> o
+      <code>rect</code>, y no hay
+      directivas <code>point</code>. Por defecto es <code>nocontent</code>
+      en ausencia de un valor de configuraci&oacute;n <code class="directive"><a href="#imapdefault">ImapDefault</a></code>, lo que provoca que se devuelva un c&oacute;digo de
+      estado <code>204 No Content</code>. El cliente
+      deber&iacute;a mantener visualizada la misma p&aacute;gina.</dd>
+
+      <dt>Directiva <code>poly</code></dt>
+
+      <dd>Toma entre tres y cien puntos, y se obedece si las
+      coordenadas seleccionadas por el usuario caen dentro del pol&iacute;gono definido por
+      estos puntos.</dd>
+
+      <dt><code>circle</code></dt>
+
+      <dd>Toma las coordenadas del centro de un c&iacute;rculo y un punto sobre
+      el c&iacute;rculo. Se obedece si el punto seleccionado por el usuario est&aacute; dentro del
+      c&iacute;rculo.</dd>
+
+      <dt>Directiva <code>rect</code></dt>
+
+      <dd>Toma las coordenadas de dos esquinas opuestas de un
+      rect&aacute;ngulo. Se obedece si el punto seleccionado est&aacute; dentro de este
+      rect&aacute;ngulo.</dd>
+
+      <dt>Directiva <code>point</code></dt>
+
+      <dd>Toma un &uacute;nico punto. La directiva point m&aacute;s cercana al
+      punto seleccionado por el usuario se obedece si no se satisface ninguna otra
+      directiva. Tenga en cuenta que <code>default</code> no se
+      seguir&aacute; si hay presente una directiva <code>point</code> y
+      se dan coordenadas v&aacute;lidas.</dd>
+      </dl>
+    
+
+    <h3 id="imapfile.values">Valores</h3>
+
+      <p>Los valores de cada una de las directivas pueden ser cualquiera de
+      los siguientes:</p>
+
+      <dl>
+      <dt>una URL</dt>
+
+      <dd><p>La URL puede ser una URL relativa o absoluta. Las URL relativas
+      pueden contener la sintaxis '..' y se resolver&aacute;n en relaci&oacute;n a
+      el valor de <code>base</code>.</p>
+      <p><code>base</code> por s&iacute; mismo no se resolver&aacute; seg&uacute;n el
+      valor actual. Una instrucci&oacute;n <code>base mailto:</code> s&iacute;
+      funcionar&aacute; correctamente.</p></dd>
+
+      <dt><code>map</code></dt>
+
+      <dd>Equivalente a la URL del propio archivo de mapa de imagen. No
+      se env&iacute;an coordenadas con esto, por lo que se generar&aacute; un men&uacute; a menos que
+      <code class="directive"><a href="#imapmenu">ImapMenu</a></code> est&eacute; establecido en
+      <code>none</code>.</dd>
+
+      <dt><code>menu</code></dt>
+      <dd>Sin&oacute;nimo de <code>map</code>.</dd>
+
+      <dt><code>referer</code></dt>
+
+      <dd>Equivalente a la URL del documento que hace referencia. Por defecto
+      es <code>http://servername/</code> si no estaba presente ninguna cabecera
+      <code>Referer:</code>.</dd>
+
+      <dt><code>nocontent</code></dt>
+
+      <dd>Env&iacute;a un c&oacute;digo de estado <code>204 No Content</code>,
+      indicando al cliente que mantenga visualizada la misma p&aacute;gina. V&aacute;lido para
+      todo excepto <code>base</code>.</dd>
+
+      <dt><code>error</code></dt>
+
+      <dd>Falla con un <code>500 Server Error</code>. V&aacute;lido para todo
+      excepto <code>base</code>, aunque algo absurdo para cualquier cosa que no sea
+      <code>default</code>.</dd>
+      </dl>
+    
+
+    <h3 id="imapfile.coords">Coordenadas</h3>
+
+      <dl>
+      <dt><code>0,0 200,200</code></dt>
+
+      <dd>Una coordenada consiste en un valor <var>x</var> y un valor
+      <var>y</var> separados por una coma. Las coordenadas se separan
+      entre s&iacute; por espacios en blanco. Para adaptarse a la forma en que Lynx
+      gestiona los mapas de imagen, si un usuario selecciona la coordenada
+      <code>0,0</code>, se trata como si no se hubiera seleccionado
+      ninguna coordenada.</dd>
+      </dl>
+
+    
+
+    <h3 id="imapfile.quotedtext">Texto entre comillas</h3>
+
+      <dl>
+      <dt><code>"<var>Texto del men&uacute;</var>"</code></dt>
+
+      <dd><p>Despu&eacute;s del valor o despu&eacute;s de las coordenadas, la l&iacute;nea
+      opcionalmente puede contener texto entre comillas dobles. Esta cadena
+      se usa como texto del enlace si se genera un
+      men&uacute;:</p>
+
+      <div class="example"><p><code>
+        &lt;a href="http://example.com/"&gt;<var>Texto del men&uacute;</var>&lt;/a&gt;
+      </code></p></div>
+
+      <p>Si no hay presente ning&uacute;n texto entre comillas, se usar&aacute; como texto
+      el nombre del enlace:</p>
+
+      <div class="example"><p><code>
+        &lt;a href="http://example.com/"&gt;http://example.com&lt;/a&gt;
+      </code></p></div>
+
+      <p>Si quiere usar comillas dobles dentro de este texto, tiene que
+      escribirlas como <code>&amp;quot;</code>.</p></dd>
+      </dl>
+
+    
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Ejemplo de archivo de mapa <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+
+    <div class="example"><p><code>
+      #Los comentarios se imprimen en un men&uacute; 'formatted' o 'semiformatted'.<br>
+      #Y pueden contener etiquetas html. &lt;hr&gt;<br>
+      base referer<br>
+      poly map "&iquest;Puedo tener un men&uacute;, por favor?" 0,0 0,10 10,10 10,0<br>
+      rect .. 0,0 77,27 "el directorio del referer"<br>
+      circle http://www.inetnebr.example.com/lincoln/feedback/ 195,0 305,27<br>
+      rect another_file "en el mismo directorio que el referer" 306,0 419,27<br>
+      point http://www.zyzzyva.example.com/ 100,100<br>
+      point http://www.tripod.example.com/ 200,200<br>
+      rect mailto:nate@tripod.example.com 100,150 200,0 "&iquest;Errores?"<br>
+    </code></p></div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="referencing">Haciendo referencia a su archivo de mapa <a title="Enlace permanente" href="#referencing" class="permalink">&para;</a></h2>
+
+    <div class="example"><h3>Ejemplo HTML</h3><p><code>
+      &lt;a href="/maps/imagemap1.map"&gt;<br>
+      <span class="indent">
+        &lt;img ismap src="/images/imagemap1.gif"&gt;<br>
+      </span>
+      &lt;/a&gt;
+    </code></p></div>
+
+    <div class="example"><h3>Ejemplo XHTML</h3><p><code>
+      &lt;a href="/maps/imagemap1.map"&gt;<br>
+      <span class="indent">
+        &lt;img ismap="ismap" src="/images/imagemap1.gif" /&gt;<br>
+      </span>
+      &lt;/a&gt;
+    </code></p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="imapbase">Directiva <span id="ImapBase">ImapBase</span> <a title="Enlace permanente" href="#imapbase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td><code>base</code> por defecto para los archivos de mapa de imagen</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ImapBase map|referer|<var>URL</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ImapBase http://servername/</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_imagemap</td></tr>
+</table>
+    <p>La directiva <code class="directive">ImapBase</code> establece el valor
+    por defecto de <code>base</code> usado en los archivos de mapa de imagen. Su valor es
+    sobreescrito por una directiva <code>base</code> dentro del archivo de
+    mapa de imagen. Si no est&aacute; presente, <code>base</code> toma por defecto
+    el valor <code>http://<var>servername</var>/</code>.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/core.html#usecanonicalname">UseCanonicalName</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="imapdefault">Directiva <span id="ImapDefault">ImapDefault</span> <a title="Enlace permanente" href="#imapdefault" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Acci&oacute;n por defecto cuando se llama a un mapa de imagen con coordenadas
+que no est&aacute;n mapeadas expl&iacute;citamente</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ImapDefault error|nocontent|map|referer|<var>URL</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ImapDefault nocontent</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_imagemap</td></tr>
+</table>
+    <p>La directiva <code class="directive">ImapDefault</code> establece el valor
+    por defecto de <code>default</code> usado en los archivos de mapa de imagen. Su valor es
+    sobreescrito por una directiva <code>default</code> dentro del
+    archivo de mapa de imagen. Si no est&aacute; presente, la acci&oacute;n <code>default</code>
+    es <code>nocontent</code>, lo que significa que se env&iacute;a al cliente un
+    <code>204 No Content</code>. En este caso, el cliente
+    deber&iacute;a continuar mostrando la p&aacute;gina original.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="imapmenu">Directiva <span id="ImapMenu">ImapMenu</span> <a title="Enlace permanente" href="#imapmenu" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Acci&oacute;n si no se dan coordenadas al llamar a
+un mapa de imagen</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ImapMenu none|formatted|semiformatted|unformatted</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ImapMenu formatted</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Obsoleto</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_imagemap</td></tr>
+</table>
+    <p>La directiva <code class="directive">ImapMenu</code> determina la
+    acci&oacute;n que se lleva a cabo si se llama a un archivo de mapa de imagen sin
+    coordenadas v&aacute;lidas.</p>
+
+    <dl>
+      <dt><code>none</code></dt>
+      <dd>Si ImapMenu es <code>none</code>, no se genera ning&uacute;n men&uacute;,
+      y se realiza la acci&oacute;n <code>default</code>.</dd>
+
+      <dt><code>formatted</code></dt>
+      <dd>Un men&uacute; <code>formatted</code> es el men&uacute; m&aacute;s sencillo.
+      Los comentarios en el archivo de mapa de imagen se ignoran. Se imprime un
+      encabezado de nivel uno, luego una l&iacute;nea horizontal, y despu&eacute;s los enlaces cada uno en una l&iacute;nea
+      distinta. El men&uacute; tiene un aspecto consistente y sencillo, pr&oacute;ximo al de
+      un listado de directorio.</dd>
+
+      <dt><code>semiformatted</code></dt>
+      <dd>En el men&uacute; <code>semiformatted</code>, los comentarios se
+      imprimen donde aparecen en el archivo de mapa de imagen. Las l&iacute;neas en blanco
+      se convierten en saltos de l&iacute;nea HTML. No se imprime ning&uacute;n encabezado ni l&iacute;nea
+      horizontal, pero por lo dem&aacute;s el men&uacute; es igual que un men&uacute;
+      <code>formatted</code>.</dd>
+
+      <dt><code>unformatted</code></dt>
+      <dd>Los comentarios se imprimen, las l&iacute;neas en blanco se ignoran. No se
+      imprime nada que no aparezca en el archivo de mapa de imagen. Todos los saltos
+      de l&iacute;nea y encabezados deben incluirse como comentarios en el archivo de mapa
+      de imagen. Esto le da la m&aacute;xima flexibilidad sobre la apariencia
+      de sus men&uacute;s, pero requiere que trate sus archivos de mapa como
+      HTML en lugar de texto plano.</dd>
+    </dl>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_imagemap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_imagemap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_imagemap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ko/mod/mod_imagemap.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

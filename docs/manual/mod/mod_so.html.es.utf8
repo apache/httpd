@@ -1,0 +1,230 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_so - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_so</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_so.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_so.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_so.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_so.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_so.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_so.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Carga de c&oacute;digo ejecutable y
+m&oacute;dulos en el servidor en el momento de inicio o reinicio</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>so_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_so.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Este es un m&oacute;dulo Base (siempre incluido) en
+Windows</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+
+    <p>En sistemas operativos seleccionados, este m&oacute;dulo puede usarse para
+    cargar m&oacute;dulos en el servidor HTTP Apache en tiempo de ejecuci&oacute;n mediante el mecanismo <a href="../dso.html">Dynamic Shared Object</a> (DSO),
+    en lugar de requerir una recompilaci&oacute;n.</p>
+
+    <p>En Unix, el c&oacute;digo cargado normalmente procede de archivos de objeto
+    compartido (generalmente con extensi&oacute;n <code>.so</code>); en Windows
+    puede tener la extensi&oacute;n <code>.so</code> o <code>.dll</code>.</p>
+
+    <div class="warning"><h3>Advertencia</h3>
+    <p>Los m&oacute;dulos compilados para una versi&oacute;n principal del servidor HTTP Apache
+    generalmente no funcionar&aacute;n en otra. (por ejemplo, 1.3 frente a 2.0, o 2.0 frente a
+    2.2) Suele haber cambios en la API entre una versi&oacute;n principal y
+    otra que requieren que los m&oacute;dulos se modifiquen para funcionar con la nueva
+    versi&oacute;n.</p>
+    </div>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#windows">Crear m&oacute;dulos cargables para Windows</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#loadfile">LoadFile</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#loadmodule">LoadModule</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_so">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_so">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="windows">Crear m&oacute;dulos cargables para Windows <a title="Enlace permanente" href="#windows" class="permalink">&para;</a></h2>
+
+    <div class="note"><h3>Nota</h3>
+    <p>En Windows, donde los archivos cargables normalmente tienen la extensi&oacute;n
+    <code>.dll</code>, los m&oacute;dulos de httpd se llaman
+    <code>mod_whatever.so</code>, igual que en las dem&aacute;s plataformas.
+    Sin embargo, puede encontrar m&oacute;dulos de terceros, como PHP por
+    ejemplo, que siguen usando la convenci&oacute;n <code>.dll</code>.</p>
+
+    <p>Aunque <code>mod_so</code> todav&iacute;a carga m&oacute;dulos con nombres
+    <code>ApacheModuleFoo.dll</code>, se prefiere la nueva convenci&oacute;n de
+    nombres; si est&aacute; convirtiendo su m&oacute;dulo cargable para 2.0,
+    cambie el nombre a esta convenci&oacute;n de 2.0.</p></div>
+
+    <p>La API de m&oacute;dulos de httpd no cambia entre las versiones de Unix y
+    Windows. Muchos m&oacute;dulos se ejecutar&aacute;n en Windows con pocos o ning&uacute;n
+    cambio respecto a Unix, aunque otros dependen de aspectos de la
+    arquitectura Unix que no est&aacute;n presentes en Windows, y
+    no funcionar&aacute;n.</p>
+
+    <p>Cuando un m&oacute;dulo funciona, puede a&ntilde;adirse al servidor de
+    una de dos maneras. Como en Unix, puede compilarse dentro del
+    servidor. Como httpd para Windows no tiene el
+    programa <code>Configure</code> de httpd para Unix, el archivo fuente
+    del m&oacute;dulo debe a&ntilde;adirse al archivo de proyecto ApacheCore, y
+    sus s&iacute;mbolos deben a&ntilde;adirse al archivo
+    <code>os\win32\modules.c</code>.</p>
+
+    <p>La segunda manera es compilar el m&oacute;dulo como una DLL, una biblioteca
+    compartida que puede cargarse en el servidor en tiempo de ejecuci&oacute;n, usando
+    la directiva <code class="directive">LoadModule</code>. Estas DLL de m&oacute;dulo pueden
+    distribuirse y ejecutarse en cualquier instalaci&oacute;n de httpd para Windows,
+    sin recompilar el servidor.</p>
+
+    <p>Para crear una DLL de m&oacute;dulo, es necesario un peque&ntilde;o cambio en el
+    archivo fuente del m&oacute;dulo: el registro del m&oacute;dulo debe exportarse desde
+    la DLL (que se crear&aacute; m&aacute;s adelante; ver m&aacute;s abajo). Para ello,
+    a&ntilde;ada <code>AP_DECLARE_MODULE</code> (definido en los
+    archivos de cabecera de httpd) a la definici&oacute;n del registro de m&oacute;dulo de su m&oacute;dulo.
+    Por ejemplo, si su m&oacute;dulo tiene:</p>
+
+<div class="example"><p><code>
+    module foo_module;
+</code></p></div>
+
+    <p>Sustit&uacute;yalo por:</p>
+<div class="example"><p><code>
+    AP_DECLARE_MODULE(foo);
+</code></p></div>
+
+    <p>Tenga en cuenta que esto solo se activar&aacute; en Windows, de modo que el
+    m&oacute;dulo puede seguir us&aacute;ndose, sin cambios, en Unix si es necesario.
+    Adem&aacute;s, si est&aacute; familiarizado con los archivos <code>.DEF</code>, puede
+    exportar el registro del m&oacute;dulo con ese m&eacute;todo en su lugar.</p>
+
+    <p>Ahora, cree una DLL que contenga su m&oacute;dulo. Necesitar&aacute;
+    enlazarla con la biblioteca de exportaci&oacute;n libhttpd.lib que se
+    crea al compilar la biblioteca compartida libhttpd.dll. Puede
+    que tambi&eacute;n tenga que cambiar la configuraci&oacute;n del compilador para asegurarse de que
+    los archivos de cabecera de httpd se localicen correctamente. Puede encontrar
+    esta biblioteca en el directorio de m&oacute;dulos de la ra&iacute;z de su servidor. Es
+    recomendable tomar un archivo .dsp de un m&oacute;dulo existente del &aacute;rbol para
+    asegurarse de que el entorno de compilaci&oacute;n est&aacute; configurado correctamente, o
+    como alternativa, comparar las opciones de compilador y enlazado con su
+    .dsp.</p>
+
+    <p>Esto deber&iacute;a crear una versi&oacute;n DLL de su m&oacute;dulo. Ahora simplemente
+    col&oacute;quela en el directorio <code>modules</code> de la ra&iacute;z de su
+    servidor, y use la directiva <code class="directive">LoadModule</code>
+    para cargarla.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="loadfile">Directiva <span id="LoadFile">LoadFile</span> <a title="Enlace permanente" href="#loadfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Enlaza el archivo de objeto o la biblioteca indicados</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LoadFile <em>filename</em> [<em>filename</em>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_so</td></tr>
+</table>
+
+    <p>La directiva <code class="directive">LoadFile</code> enlaza los archivos de objeto o las
+    bibliotecas indicados cuando se inicia o reinicia el servidor; esto se usa
+    para cargar c&oacute;digo adicional que puede ser necesario para que alg&uacute;n m&oacute;dulo
+    funcione. <em>Filename</em> es una ruta absoluta o
+    relativa a <a href="core.html#serverroot">ServerRoot</a>.</p>
+
+    <p>Por ejemplo:</p>
+
+    <pre class="prettyprint lang-config">LoadFile "libexec/libxmlparse.so"</pre>
+
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="loadmodule">Directiva <span id="LoadModule">LoadModule</span> <a title="Enlace permanente" href="#loadmodule" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Enlaza el archivo de objeto o la biblioteca, y lo a&ntilde;ade a la lista
+de m&oacute;dulos activos</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>LoadModule <em>module filename</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_so</td></tr>
+</table>
+    <p>La directiva <code class="directive">LoadModule</code> enlaza el archivo de objeto o la biblioteca
+    <em>filename</em> y a&ntilde;ade la estructura de m&oacute;dulo llamada
+    <em>module</em> a la lista de m&oacute;dulos activos. <em>Module</em>
+    es el nombre de la variable externa de tipo
+    <code>module</code> en el archivo, y aparece listado como el <a href="module-dict.html#ModuleIdentifier">identificador de m&oacute;dulo</a>
+    en la documentaci&oacute;n del m&oacute;dulo.</p>
+
+    <p>Por ejemplo:</p>
+
+    <pre class="prettyprint lang-config">LoadModule status_module "modules/mod_status.so"</pre>
+
+
+    <p>carga el m&oacute;dulo indicado desde el subdirectorio modules de
+    ServerRoot.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_so.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_so.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_so.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_so.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_so.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_so.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

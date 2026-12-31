@@ -602,6 +602,21 @@ static int match_headers(request_rec *r)
             }
 
         }
+        else {
+            /* ap_expr_exec_re() below may point val at the string its
+             * regex matched, so the next header rule must look up its
+             * value again rather than reuse val and val_len.
+             */
+            last_name = NULL;
+            /* $N in the value must come only from a capturing regex of
+             * this expression, never from a previous rule's match.
+             */
+            val = "";
+            val_len = 0;
+            for (j = 0; j < AP_MAX_REG_MATCH; ++j) {
+                regm[j].rm_so = regm[j].rm_eo = -1;
+            }
+        }
 
         /*
          * A NULL value indicates that the header field or special entity

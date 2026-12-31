@@ -206,6 +206,7 @@ class TestH2Proxy:
 
         conf = H2Conf(env, extras={
             'base': [
+                'HttpProtocolOptions Allow0.9',
                 'ProxyPreserveHost on',
                 f'ProxyPass /test/ h2c://127.0.0.1:{env.http_port}/',
             ],

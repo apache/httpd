@@ -21,6 +21,7 @@
 
 #include "apr_strings.h"
 #include "apr_lib.h"
+#include "apr_time.h"
 
 #define APR_WANT_STRFUNC
 #include "apr_want.h"
@@ -531,6 +532,10 @@ DAV_DECLARE(void) dav_xmlns_generate(dav_xmlns_info *xi,
 **
 */
 
+/* largest value this platform's (signed) time_t can hold */
+#define DAV_TIME_T_MAX \
+    ((time_t) (((apr_uint64_t) 1 << (sizeof(time_t) * 8 - 1)) - 1))
+
 /* dav_get_timeout:  If the Timeout: header exists, return a time_t
  *    when this lock is expected to expire.  Otherwise, return
  *    a time_t of DAV_TIMEOUT_INFINITE.
@@ -560,7 +565,7 @@ DAV_DECLARE(time_t) dav_get_timeout(request_rec *r)
 DAV_DECLARE(time_t) dav_get_timeout_string(request_rec *r,
                                            const char *timeout_const)
 {
-    time_t now, expires = DAV_TIMEOUT_INFINITE;
+    apr_time_t now, expires = DAV_TIMEOUT_INFINITE;
 
     const char *timeout = apr_pstrdup(r->pool, timeout_const), *val;
 
@@ -577,13 +582,52 @@ DAV_DECLARE(time_t) dav_get_timeout_string(request_rec *r,
         }
 
         if (!strncmp(val, "Second-", 7)) {
+            char *endp;
+            apr_int64_t sec;
+
             val += 7;
-            /* ### We need to handle overflow better:
-             * ### timeout will be <= 2^32 - 1
+
+            /* atol() has no overflow detection: a long enough digit
+             * string overflows it, and "now + expires" below can then
+             * overflow time_t too, yielding a nonsensical (e.g.
+             * negative, already-expired) stored timeout instead of
+             * the large-but-finite one the client asked for. Use an
+             * overflow-checked parse, and clamp to the RFC 4918
+             * TimeOut maximum of 2^32 - 1 instead of propagating the
+             * overflow.
              */
-            expires = atol(val);
-            now     = time(NULL);
-            return now + expires;
+            errno = 0;
+            sec = apr_strtoi64(val, &endp, 10);
+            if (endp == val) {
+                /* not a number at all -- same as atol(), treat as 0
+                 * (an immediately-expired lock), not as Infinite
+                 */
+                sec = 0;
+            }
+            else if (errno == ERANGE || sec > APR_UINT32_MAX) {
+                sec = APR_UINT32_MAX;
+            }
+            else if (sec < 0) {
+                sec = 0;
+            }
+
+            /* same clock as the expiry checks and the Timeout output */
+            now = time(NULL);
+
+            /* The RFC 4918 maximum of 2^32 - 1 does not necessarily
+             * fit a time_t on platforms where time_t is 32 bits.
+             * Cap "sec" so "now + sec" cannot itself overflow time_t
+             * -- undefined behavior for a signed type, and in
+             * practice a silent wraparound to an already-expired
+             * value, i.e. exactly the bug this change fixes,
+             * reintroduced through the cast below.
+             */
+            if (sec > (apr_int64_t) (DAV_TIME_T_MAX - now)) {
+                sec = (apr_int64_t) (DAV_TIME_T_MAX - now);
+            }
+
+            expires = sec;
+            return (time_t) (now + expires);
         }
     }
 
@@ -921,7 +965,9 @@ static int dav_find_submitted_locktoken(const request_rec *r,
              state_list != NULL;
              state_list = state_list->next) {
 
-            if (state_list->type == dav_if_opaquelock) {
+            /* A locktoken given under "Not" has not been submitted. */
+            if (state_list->type == dav_if_opaquelock
+                && state_list->condition == DAV_IF_COND_NORMAL) {
                 const dav_lock *lock;
 
                 /* given state_list->locktoken, match it */

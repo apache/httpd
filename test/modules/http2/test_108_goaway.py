@@ -26,7 +26,8 @@ class TestGoaway:
     ERR_HTTP_1_1_REQUIRED = 0x0d
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         conf = H2Conf(env, extras={
             'base': [
                 "AcceptFilter http none",
@@ -86,16 +87,18 @@ class TestGoaway:
     # gracefully. The GOAWAY must carry NO_ERROR and not the APR status
     # of the timeout. (Without the change only the worker MPM and mpm_winnt
     # send that.)
-    @(not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+    @(not_backported("r1939156", "HTTP/2 error codes in GOAWAY",
+                     backported_in="2.4.72")
       if os.environ.get("MPM") == "worker" or sys.platform == "win32"
-      else pytest.mark.usefixtures())
+      else (lambda f: f))
     def test_h2_108_01_idle_timeout(self, env):
         error = self._goaway_error(env, self._tls_context())
         assert error == self.ERR_NO_ERROR, f"GOAWAY error code {error}"
 
     # A TLS connection that is not acceptable for HTTP/2 is refused with
     # INADEQUATE_SECURITY (RFC 9113, section 9.2.1).
-    @not_backported("r1939156", "HTTP/2 error codes in GOAWAY")
+    @not_backported("r1939156", "HTTP/2 error codes in GOAWAY",
+                    backported_in="2.4.72")
     def test_h2_108_02_inadequate_security(self, env):
         try:
             ctx = self._tls_context(ciphers='AES128-SHA256', tls12_only=True)

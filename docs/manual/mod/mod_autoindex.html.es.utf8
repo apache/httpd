@@ -1,0 +1,1227 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_autoindex - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_autoindex</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_autoindex.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_autoindex.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_autoindex.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_autoindex.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_autoindex.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_autoindex.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Genera &iacute;ndices de directorio autom&aacute;ticamente,
+    similar al comando Unix <code>ls</code> o al comando de shell
+    Win32 <code>dir</code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>autoindex_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_autoindex.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+      <p>El &iacute;ndice de un directorio puede proceder de una de dos
+      fuentes:</p>
+
+    <ul>
+      <li>Un archivo ubicado en ese directorio, normalmente llamado
+      <code>index.html</code>. La directiva <code class="directive"><a href="../mod/mod_dir.html#directoryindex">DirectoryIndex</a></code> establece el
+      nombre del archivo o archivos que se van a usar. Esto lo
+      controla <code class="module"><a href="../mod/mod_dir.html">mod_dir</a></code>.</li>
+
+      <li>En caso contrario, un listado generado por el servidor. Las
+      dem&aacute;s directivas controlan el formato de este listado. Las
+      directivas <code class="directive"><a href="#addicon">AddIcon</a></code>,
+      <code class="directive"><a href="#addiconbyencoding">AddIconByEncoding</a></code> y
+      <code class="directive"><a href="#addiconbytype">AddIconByType</a></code> se
+      usan para establecer una lista de iconos que se mostrar&aacute;n para
+      los distintos tipos de archivo; para cada archivo listado, se
+      muestra el primer icono de la lista que coincida con el
+      archivo. Esto lo controla
+      <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code>.</li>
+    </ul>
+    <p>Las dos funciones est&aacute;n separadas para que pueda eliminar (o
+    reemplazar) por completo la generaci&oacute;n autom&aacute;tica de &iacute;ndices si
+    as&iacute; lo desea.</p>
+
+    <p>La generaci&oacute;n autom&aacute;tica de &iacute;ndices se activa usando
+    <code>Options +Indexes</code>. Consulte la directiva
+    <code class="directive"><a href="../mod/core.html#options">Options</a></code> para m&aacute;s
+    detalles.</p>
+
+    <p>Si se indica la opci&oacute;n <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code> con la directiva <code class="directive"><a href="#indexoptions">IndexOptions</a></code>, los encabezados
+    de columna son enlaces que controlan el orden en que se muestra
+    el listado. Si selecciona el enlace de un encabezado, el listado
+    se regenerar&aacute;, ordenado por los valores de esa columna.
+    Seleccionar el mismo encabezado repetidamente alterna entre
+    orden ascendente y descendente. Estos enlaces de encabezado de
+    columna se suprimen con la opci&oacute;n
+    <code><a href="#indexoptions.suppresscolumnsorting">SuppressColumnSorting</a></code>
+    de la directiva <code class="directive"><a href="#indexoptions">IndexOptions</a></code>.</p>
+
+    <p>Tenga en cuenta que cuando el listado se ordena por "Size",
+    se usa el tama&ntilde;o <em>real</em> de los archivos, no el valor
+    mostrado, de modo que un archivo de 1010 bytes siempre se
+    mostrar&aacute; antes que uno de 1011 bytes (en orden ascendente)
+    aunque ambos se muestren como "1K".</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#query">Argumentos de consulta en las peticiones de Autoindex</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#addalt">AddAlt</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addaltbyencoding">AddAltByEncoding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addaltbytype">AddAltByType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#adddescription">AddDescription</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addicon">AddIcon</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addiconbyencoding">AddIconByEncoding</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#addiconbytype">AddIconByType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#defaulticon">DefaultIcon</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#headername">HeaderName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexforbiddenreturn404">IndexForbiddenReturn404</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexheadinsert">IndexHeadInsert</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexignore">IndexIgnore</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexignorereset">IndexIgnoreReset</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexoptions">IndexOptions</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexorderdefault">IndexOrderDefault</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#indexstylesheet">IndexStyleSheet</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#readmename">ReadmeName</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_autoindex">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_autoindex">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="query">Argumentos de consulta en las peticiones de Autoindex <a title="Enlace permanente" href="#query" class="permalink">&para;</a></h2>
+    
+
+    <p>Hay varios argumentos de cadena de consulta disponibles para
+    dar al cliente cierto control sobre el orden del listado del
+    directorio, as&iacute; como sobre qu&eacute; archivos se listan. Si no desea
+    dar este control al cliente, la opci&oacute;n <code><a href="#indexoptions.ignoreclient">IndexOptions
+    IgnoreClient</a></code> desactiva esa funcionalidad.</p>
+
+    <p>Los propios encabezados de ordenaci&oacute;n de columnas son
+    hiperenlaces autorreferenciales que a&ntilde;aden las opciones de
+    consulta de ordenaci&oacute;n que se muestran a continuaci&oacute;n. Cualquiera
+    de las opciones siguientes puede a&ntilde;adirse a cualquier petici&oacute;n
+    del recurso de directorio.</p>
+
+    <ul>
+      <li><code>C=N</code> ordena el directorio por nombre de archivo</li>
+
+      <li><code>C=M</code> ordena el directorio por fecha de &uacute;ltima
+      modificaci&oacute;n y luego por nombre de archivo</li>
+
+      <li><code>C=S</code> ordena el directorio por tama&ntilde;o y luego
+      por nombre de archivo</li>
+
+      <li class="separate"><code>C=D</code> ordena el directorio por
+      descripci&oacute;n y luego por nombre de archivo</li>
+
+      <li><code>O=A</code> ordena el listado en orden
+      ascendente</li>
+
+      <li class="separate"><code>O=D</code> ordena el listado en
+      orden descendente</li>
+
+      <li><code>F=0</code> da formato al listado como una lista
+      simple (sin FancyIndexed)</li>
+
+      <li><code>F=1</code> da formato al listado como una lista
+      FancyIndexed</li>
+
+      <li class="separate"><code>F=2</code> da formato al listado
+      como una lista FancyIndexed de tipo HTMLTable</li>
+
+      <li><code>V=0</code> desactiva la ordenaci&oacute;n por versi&oacute;n</li>
+
+      <li class="separate"><code>V=1</code> activa la ordenaci&oacute;n por
+      versi&oacute;n</li>
+
+      <li><code>P=<var>pattern</var></code> lista solo los archivos
+      que coinciden con el <var>pattern</var> indicado</li>
+    </ul>
+
+    <p>Tenga en cuenta que el argumento de consulta 'P'attern se
+    eval&uacute;a <em>despu&eacute;s</em> de que se procesen las directivas
+    habituales de <code class="directive"><a href="#indexignore">IndexIgnore</a></code>, y todos los nombres de archivo siguen
+    estando sujetos a los mismos criterios que cualquier otro listado
+    de autoindex. El analizador de argumentos de consulta de
+    <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> se detendr&aacute; abruptamente al
+    encontrar una opci&oacute;n no reconocida. Los argumentos de consulta
+    deben estar bien formados, de acuerdo con la tabla anterior.</p>
+
+    <p>El sencillo ejemplo siguiente, que puede recortarse y
+    guardarse en un archivo header.html, ilustra estas opciones de
+    consulta. Tenga en cuenta que el argumento desconocido "X",
+    correspondiente al bot&oacute;n de env&iacute;o, se coloca al final para
+    asegurar que todos los argumentos se analicen antes de que
+    <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> encuentre la entrada X=Go.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-html">&lt;form action="" method="get"&gt;
+    Show me a &lt;select name="F"&gt;
+        &lt;option value="0"&gt; Plain list&lt;/option&gt;
+        &lt;option value="1" selected="selected"&gt; Fancy list&lt;/option&gt;
+        &lt;option value="2"&gt; Table list&lt;/option&gt;
+    &lt;/select&gt;
+    Sorted by &lt;select name="C"&gt;
+        &lt;option value="N" selected="selected"&gt; Name&lt;/option&gt;
+        &lt;option value="M"&gt; Date Modified&lt;/option&gt;
+        &lt;option value="S"&gt; Size&lt;/option&gt;
+        &lt;option value="D"&gt; Description&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;select name="O"&gt;
+        &lt;option value="A" selected="selected"&gt; Ascending&lt;/option&gt;
+        &lt;option value="D"&gt; Descending&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;select name="V"&gt;
+        &lt;option value="0" selected="selected"&gt; in Normal order&lt;/option&gt;
+        &lt;option value="1"&gt; in Version order&lt;/option&gt;
+    &lt;/select&gt;
+    Matching &lt;input type="text" name="P" value="*" /&gt;
+    &lt;input type="submit" name="X" value="Go" /&gt;
+&lt;/form&gt;</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addalt">Directiva <span id="AddAlt">AddAlt</span> <a title="Enlace permanente" href="#addalt" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Texto alternativo que se muestra para un archivo, en
+lugar de un icono seleccionado por nombre de archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddAlt <var>string</var> <var>file</var> [<var>file</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p><code class="directive">AddAlt</code> proporciona el texto alternativo
+    que se muestra para un archivo, en lugar de un icono, para
+    <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. <var>File</var> es una extensi&oacute;n de
+    archivo, un nombre de archivo parcial, una expresi&oacute;n con
+    comodines o un nombre de archivo completo para los archivos que
+    se van a describir. Si <var>String</var> contiene alg&uacute;n espacio
+    en blanco, debe encerrarlo entre comillas (<code>"</code> o
+    <code>'</code>). Este texto alternativo se muestra si el cliente
+    no admite im&aacute;genes, tiene desactivada la carga de im&aacute;genes, o no
+    puede recuperar el icono.</p>
+
+    <pre class="prettyprint lang-config">AddAlt "PDF file" *.pdf
+AddAlt Compressed *.gz *.zip *.Z</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addaltbyencoding">Directiva <span id="AddAltByEncoding">AddAltByEncoding</span> <a title="Enlace permanente" href="#addaltbyencoding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Texto alternativo que se muestra para un archivo en
+lugar de un icono seleccionado por codificaci&oacute;n MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddAltByEncoding <var>string</var> <var>MIME-encoding</var>
+[<var>MIME-encoding</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p><code class="directive">AddAltByEncoding</code> proporciona el texto
+    alternativo que se muestra para un archivo, en lugar de un
+    icono, para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. <var>MIME-encoding</var> es una
+    codificaci&oacute;n de contenido v&aacute;lida, como <code>x-compress</code>.
+    Si <var>String</var> contiene alg&uacute;n espacio en blanco, debe
+    encerrarlo entre comillas (<code>"</code> o <code>'</code>).
+    Este texto alternativo se muestra si el cliente no admite
+    im&aacute;genes, tiene desactivada la carga de im&aacute;genes, o no puede
+    recuperar el icono.</p>
+
+    <pre class="prettyprint lang-config">AddAltByEncoding gzip x-gzip</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addaltbytype">Directiva <span id="AddAltByType">AddAltByType</span> <a title="Enlace permanente" href="#addaltbytype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Texto alternativo que se muestra para un archivo, en
+lugar de un icono seleccionado por tipo de contenido MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddAltByType <var>string</var> <var>MIME-type</var>
+[<var>MIME-type</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p><code class="directive">AddAltByType</code> establece el texto
+    alternativo que se muestra para un archivo, en lugar de un
+    icono, para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. <var>MIME-type</var> es un tipo de
+    contenido v&aacute;lido, como <code>text/html</code>. Si
+    <var>String</var> contiene alg&uacute;n espacio en blanco, debe
+    encerrarlo entre comillas (<code>"</code> o <code>'</code>).
+    Este texto alternativo se muestra si el cliente no admite
+    im&aacute;genes, tiene desactivada la carga de im&aacute;genes, o no puede
+    recuperar el icono.</p>
+
+    <pre class="prettyprint lang-config">AddAltByType 'plain text' text/plain</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="adddescription">Directiva <span id="AddDescription">AddDescription</span> <a title="Enlace permanente" href="#adddescription" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Descripci&oacute;n que se muestra para un archivo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddDescription <var>string file</var> [<var>file</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>Esto establece la descripci&oacute;n que se muestra para un archivo,
+    para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. <var>File</var> es una extensi&oacute;n de
+    archivo, un nombre de archivo parcial, una expresi&oacute;n con
+    comodines o un nombre de archivo completo para los archivos que
+    se van a describir. <var>String</var> se encierra entre comillas
+    dobles (<code>"</code>).</p>
+
+    <pre class="prettyprint lang-config">AddDescription "The planet Mars" mars.gif
+AddDescription "My friend Marshall" friends/mars.gif</pre>
+
+
+    <p>El campo de descripci&oacute;n habitual, por defecto, tiene un ancho
+    de 23 bytes. La opci&oacute;n <code><a href="#indexoptions.suppressicon">IndexOptions SuppressIcon</a></code> a&ntilde;ade 6 bytes m&aacute;s, la
+    opci&oacute;n <code><a href="#indexoptions.suppresssize">IndexOptions SuppressSize</a></code> a&ntilde;ade 7 bytes, y la
+    opci&oacute;n <code><a href="#indexoptions.suppresslastmodified">IndexOptions SuppressLastModified</a></code> a&ntilde;ade 19 bytes.
+    Por lo tanto, el ancho m&aacute;ximo por defecto que se puede asignar a
+    la columna de descripci&oacute;n es de 55 bytes.</p>
+
+    <p>Dado que el argumento <var>File</var> puede ser un nombre de
+    archivo parcial, recuerde que un nombre parcial demasiado corto
+    puede coincidir con archivos no deseados. Por ejemplo,
+    <code>le.html</code> coincidir&aacute; con el archivo
+    <code>le.html</code>, pero tambi&eacute;n coincidir&aacute; con el archivo
+    <code>example.html</code>. En caso de que pueda haber
+    ambig&uuml;edad, use un nombre de archivo tan completo como sea
+    posible, pero tenga en cuenta que se usar&aacute; la primera coincidencia
+    encontrada, as&iacute; que ordene en consecuencia su lista de
+    directivas <code>AddDescription</code>.</p>
+
+    <p>Consulte la palabra clave <a href="#indexoptions.descriptionwidth">DescriptionWidth</a> de la directiva <code class="directive"><a href="#indexoptions">IndexOptions</a></code> para m&aacute;s detalles sobre c&oacute;mo anular el
+    tama&ntilde;o de esta columna, o permitir descripciones de longitud
+    ilimitada.</p>
+
+    <div class="note"><h3>Precauci&oacute;n</h3>
+      <p>El texto descriptivo definido con <code class="directive">AddDescription</code>
+      puede contener marcado HTML, como etiquetas y entidades de
+      caracteres. Si el ancho de la columna de descripci&oacute;n llegara a
+      truncar un elemento etiquetado (como cortar el final de una
+      frase en negrita), el resultado puede afectar al resto del
+      listado del directorio.</p>
+    </div>
+
+    <div class="note"><h3>Argumentos con informaci&oacute;n de ruta</h3>
+      <p>Actualmente no se admiten rutas absolutas y no coinciden con
+      nada en tiempo de ejecuci&oacute;n. Los argumentos con informaci&oacute;n de
+      ruta relativa, que normalmente solo se usar&iacute;an en contexto
+      htaccess, llevan impl&iacute;citamente el prefijo '*/' para evitar que
+      coincidan con nombres de directorio parciales.</p>
+    </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addicon">Directiva <span id="AddIcon">AddIcon</span> <a title="Enlace permanente" href="#addicon" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Icono que se muestra para un archivo seleccionado por nombre</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddIcon <var>icon</var> <var>name</var> [<var>name</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>Esto establece el icono que se muestra junto a un archivo que
+    termina en <var>name</var> para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. <var>Icon</var> es, o bien una URL
+    relativa al icono (escapada con %), o bien una URL remota
+    completa, o bien tiene el formato <code>
+    (<var>alttext</var>,<var>url</var>)</code> donde <var>alttext</var>
+    es el texto que se da para un icono en navegadores no
+    gr&aacute;ficos.</p>
+
+    <p><var>Name</var> es, o bien <code>^^DIRECTORY^^</code> para
+    directorios, <code>^^BLANKICON^^</code> para l&iacute;neas en blanco
+    (para dar formato correcto a la lista), una extensi&oacute;n de
+    archivo, una expresi&oacute;n con comodines, un nombre de archivo
+    parcial o un nombre de archivo completo.</p>
+
+    <p><code>^^BLANKICON^^</code> solo se usa para dar formato, por
+    lo que no es necesario si est&aacute; usando <code>IndexOptions
+    HTMLTable</code>.</p>
+
+    <pre class="prettyprint lang-config">#Examples
+AddIcon (IMG,/icons/image.png) .gif .jpg .png
+AddIcon /icons/dir.png ^^DIRECTORY^^
+AddIcon /icons/backup.png *~</pre>
+
+
+    <p>Deber&iacute;a usarse <code class="directive"><a href="#addiconbytype">AddIconByType</a></code>
+    en preferencia a <code class="directive">AddIcon</code>, siempre que sea
+    posible.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addiconbyencoding">Directiva <span id="AddIconByEncoding">AddIconByEncoding</span> <a title="Enlace permanente" href="#addiconbyencoding" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Icono que se muestra junto a los archivos seleccionados
+por codificaci&oacute;n de contenido MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddIconByEncoding <var>icon</var> <var>MIME-encoding</var>
+[<var>MIME-encoding</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>Esto establece el icono que se muestra junto a los archivos
+    con <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>.
+    <var>Icon</var> es, o bien una URL relativa al icono (escapada
+    con %), o bien una URL remota completa,
+    o bien tiene el formato <code>(<var>alttext</var>,<var>url</var>)</code>
+    donde <var>alttext</var> es el texto que se da para un icono en
+    navegadores no gr&aacute;ficos.</p>
+
+    <p><var>MIME-encoding</var> es una codificaci&oacute;n de contenido
+    v&aacute;lida, como <code>x-compress</code>.</p>
+
+    <pre class="prettyprint lang-config">AddIconByEncoding /icons/compress.png x-compress</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="addiconbytype">Directiva <span id="AddIconByType">AddIconByType</span> <a title="Enlace permanente" href="#addiconbytype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Icono que se muestra junto a los archivos seleccionados
+por tipo de contenido MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AddIconByType <var>icon</var> <var>MIME-type</var>
+[<var>MIME-type</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>Esto establece el icono que se muestra junto a los archivos
+    de tipo <var>MIME-type</var> para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>.
+    <var>Icon</var> es, o bien una URL relativa al icono (escapada
+    con %), o bien una URL remota completa,
+    o bien tiene el formato <code>(<var>alttext</var>,<var>url</var>)</code>
+    donde <var>alttext</var> es el texto que se da para un icono en
+    navegadores no gr&aacute;ficos.</p>
+
+    <p><var>MIME-type</var> es una expresi&oacute;n con comodines que
+    coincide con los tipos MIME requeridos.</p>
+
+    <pre class="prettyprint lang-config">AddIconByType (IMG,/icons/image.png) image/*</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="defaulticon">Directiva <span id="DefaultIcon">DefaultIcon</span> <a title="Enlace permanente" href="#defaulticon" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Icono que se muestra para los archivos cuando no hay
+ning&uacute;n icono espec&iacute;fico configurado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DefaultIcon <var>url-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">DefaultIcon</code> establece el
+    icono que se muestra para los archivos cuando no se conoce
+    ning&uacute;n icono espec&iacute;fico, para <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>.
+    <var>Url-path</var> es una URL relativa al icono (escapada con
+    %), o una URL remota completa.</p>
+
+    <pre class="prettyprint lang-config">DefaultIcon /icon/unknown.png</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="headername">Directiva <span id="HeaderName">HeaderName</span> <a title="Enlace permanente" href="#headername" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre del archivo que se insertar&aacute; al principio
+del listado del &iacute;ndice</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>HeaderName <var>filename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">HeaderName</code> establece el
+    nombre del archivo que se insertar&aacute; al principio del listado
+    del &iacute;ndice. <var>Filename</var> es el nombre del archivo que se
+    va a incluir.</p>
+
+    <pre class="prettyprint lang-config">HeaderName HEADER.html</pre>
+
+
+    <div class="note">
+      <p>Tanto HeaderName como <code class="directive"><a href="#readmename">ReadmeName</a></code> tratan ahora
+      <var>Filename</var> como una ruta URI relativa a la usada para
+      acceder al directorio que se est&aacute; indexando. Si
+      <var>Filename</var> empieza por una barra, se tomar&aacute; como
+      relativa al <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code>.</p>
+
+      <pre class="prettyprint lang-config">HeaderName /include/HEADER.html</pre>
+
+
+      <p><var>Filename</var> debe resolverse a un documento cuyo
+      tipo de contenido principal sea <code>text/*</code>
+      (<em>por ejemplo</em>, <code>text/html</code>,
+      <code>text/plain</code>, etc.). Esto significa que
+      <var>filename</var> puede hacer referencia a un script CGI si
+      el tipo de archivo real del script (a diferencia de su salida)
+      est&aacute; marcado como <code>text/html</code>, como por ejemplo con
+      una directiva como:</p>
+
+      <pre class="prettyprint lang-config">AddType text/html .cgi</pre>
+
+
+      <p>Se realizar&aacute; <a href="../content-negotiation.html">negociaci&oacute;n de contenido</a> si est&aacute; en vigor <code class="directive"><a href="../mod/core.html#options">Options</a></code> <code>MultiViews</code>. Si
+      <var>filename</var> se resuelve a un documento est&aacute;tico
+      <code>text/html</code> (no un script CGI) y est&aacute; activada
+      alguna de las <code class="directive"><a href="../mod/core.html#options">options</a></code>
+      <code>Includes</code> o <code>IncludesNOEXEC</code>, el archivo
+      se procesar&aacute; para includes del lado del servidor (consulte la
+      documentaci&oacute;n de <code class="module"><a href="../mod/mod_include.html">mod_include</a></code>).</p>
+    </div>
+
+    <p>Si el archivo especificado por <code class="directive">HeaderName</code>
+    contiene el comienzo de un documento HTML (&lt;html&gt;,
+    &lt;head&gt;, etc.), probablemente querr&aacute; establecer <a href="#indexoptions.suppresshtmlpreamble"><code>IndexOptions
+    +SuppressHTMLPreamble</code></a>, para que estas etiquetas no se
+    repitan.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#readmename">ReadmeName</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexforbiddenreturn404">Directiva <span id="IndexForbiddenReturn404">IndexForbiddenReturn404</span> <a title="Enlace permanente" href="#indexforbiddenreturn404" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Devuelve un error HTTP 404 en lugar de Forbidden cuando
+las opciones no permiten el listado de directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexForbiddenReturn404 On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>A&ntilde;adido en la versi&oacute;n 2.5.1</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexForbiddenReturn404</code>
+    controla si este m&oacute;dulo devuelve un c&oacute;digo de estado HTTP 404 en
+    lugar de un c&oacute;digo de estado HTTP 403 cuando
+    <code class="directive">Options</code> no permite que se devuelvan
+    &iacute;ndices.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexheadinsert">Directiva <span id="IndexHeadInsert">IndexHeadInsert</span> <a title="Enlace permanente" href="#indexheadinsert" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Inserta texto en la secci&oacute;n HEAD de una p&aacute;gina de &iacute;ndice.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexHeadInsert <var>"markup ..."</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexHeadInsert</code> especifica
+    una cadena que se insertar&aacute; en la secci&oacute;n <var>&lt;head&gt;</var>
+    del HTML generado para la p&aacute;gina de &iacute;ndice.</p>
+    <pre class="prettyprint lang-config">IndexHeadInsert "&lt;link rel=\"sitemap\" href=\"/sitemap.html\"&gt;"</pre>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexignore">Directiva <span id="IndexIgnore">IndexIgnore</span> <a title="Enlace permanente" href="#indexignore" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade a la lista de archivos que se ocultan al listar
+un directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexIgnore <var>file</var> [<var>file</var>] ...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>IndexIgnore "."</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexIgnore</code> a&ntilde;ade a la
+    lista de archivos que se ocultan al listar un directorio.
+    <var>File</var> es un nombre de archivo o un patr&oacute;n que puede
+    contener los caracteres comod&iacute;n <code>?</code> y <code>*</code>.
+    <code>?</code> coincide con un &uacute;nico car&aacute;cter cualquiera, y
+    <code>*</code> coincide con cualquier secuencia de caracteres,
+    incluida una secuencia vac&iacute;a. Varias directivas IndexIgnore se
+    a&ntilde;aden a la lista, en lugar de sustituir la lista de archivos
+    ignorados. Por defecto, la lista contiene <code>.</code> (el
+    directorio actual).</p>
+
+    <pre class="prettyprint lang-config">IndexIgnore .??* *~ *# HEADER* README* RCS CVS *,v *,t</pre>
+
+
+    <p>Si <var>File</var> contiene un car&aacute;cter <code>/</code>, solo
+    se usa para la comparaci&oacute;n con nombres de archivo la parte
+    posterior a la &uacute;ltima <code>/</code>. Por ejemplo,
+    <code>*/.??*</code> es equivalente a <code>.??*</code>.</p>
+
+    <div class="note"><h3>Diferencias con los patrones de comodines de shell</h3>
+      <p>La comparaci&oacute;n de comodines usada aqu&iacute; <em>no</em> es la
+      misma que la comparaci&oacute;n de patrones de nombres de archivo al
+      estilo shell (glob). En particular:</p>
+      <ul>
+        <li>Las expresiones entre corchetes como <code>[abc]</code>
+        o <code>[!.]</code> no se admiten; se tratan como caracteres
+        literales.</li>
+        <li>Un <code>.</code> inicial en un nombre de archivo no se
+        trata de forma especial. Por ejemplo, <code>*~</code>
+        coincidir&aacute; con <code>.example~</code>, mientras que un glob
+        de shell no lo har&iacute;a.</li>
+      </ul>
+    </div>
+
+    <div class="note"><h3>Expresiones regulares</h3>
+      <p>Actualmente esta directiva no funciona en secciones de
+      configuraci&oacute;n que tengan argumentos de expresi&oacute;n regular,
+      como <code class="directive"><a href="../mod/core.html#directorymatch">&lt;DirectoryMatch&gt;</a></code>
+      </p>
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexignorereset">Directiva <span id="IndexIgnoreReset">IndexIgnoreReset</span> <a title="Enlace permanente" href="#indexignorereset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Vac&iacute;a la lista de archivos que se ocultan al listar
+un directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexIgnoreReset ON|OFF</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>2.3.10 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexIgnoreReset</code> elimina
+    cualquier archivo ignorado por <code class="directive"><a href="#indexignore">IndexIgnore</a></code> que de otro modo
+    se heredar&iacute;a de otras secciones de configuraci&oacute;n.</p>
+
+    <pre class="prettyprint lang-config">&lt;Directory "/var/www"&gt;
+    IndexIgnore *.bak .??* *~ *# HEADER* README* RCS CVS *,v *,t
+&lt;/Directory&gt;
+&lt;Directory "/var/www/backups"&gt;
+    IndexIgnoreReset ON
+    IndexIgnore .??* *# HEADER* README* RCS CVS *,v *,t
+&lt;/Directory&gt;</pre>
+
+
+    <div class="warning"><p> Revise la configuraci&oacute;n por defecto
+    para ver una lista de patrones que quiz&aacute;s quiera ignorar
+    expl&iacute;citamente despu&eacute;s de usar esta directiva.</p></div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexoptions">Directiva <span id="IndexOptions">IndexOptions</span> <a title="Enlace permanente" href="#indexoptions" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Varios par&aacute;metros de configuraci&oacute;n para la indexaci&oacute;n
+de directorios</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexOptions  [+|-]<var>option</var> [[+|-]<var>option</var>]
+...</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Por defecto, no hay ninguna opci&oacute;n activada.</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexOptions</code> especifica
+    el comportamiento de la indexaci&oacute;n de directorios.
+    <var>Option</var> puede ser una de las siguientes:</p>
+
+    <dl>
+      <dt><a name="indexoptions.addaltclass" id="indexoptions.addaltclass">AddAltClass</a></dt>
+      <dd>A&ntilde;ade una declaraci&oacute;n de clase CSS adicional a cada fila de
+      la tabla del listado del directorio cuando est&aacute; en vigor
+      <code>IndexOptions HTMLTable</code> y se ha definido un
+      <code>IndexStyleSheet</code>. En lugar de las clases est&aacute;ndar
+      <code>even</code> y <code>odd</code> que de otro modo se
+      aplicar&iacute;an a cada fila de la tabla, se usa una clase
+      <code>even-<em>ALT</em></code> o
+      <code>odd-<em>ALT</em></code> donde <em>ALT</em> es, o bien el
+      texto alternativo est&aacute;ndar asociado al estilo de archivo (por
+      ejemplo, <em>snd</em>, <em>txt</em>, <em>img</em>, etc.), o bien
+      el texto alternativo definido por alguna de las distintas
+      directivas <code>AddAlt*</code>.
+      </dd>
+
+      <dt><a name="indexoptions.charset" id="indexoptions.charset">Charset=<var>character-set</var></a></dt>
+
+      <dd>La palabra clave <code>Charset</code> permite especificar
+      el juego de caracteres de la p&aacute;gina generada. El valor por
+      defecto es <code>UTF-8</code> en Windows y Mac OS X, e
+      <code>ISO-8859-1</code> en el resto.
+      (Depende de si el sistema de archivos subyacente usa nombres
+      de archivo Unicode o no.)
+
+      <pre class="prettyprint lang-config">IndexOptions Charset=UTF-8</pre>
+
+      </dd>
+
+      <dt><a name="indexoptions.descriptionwidth" id="indexoptions.descriptionwidth">DescriptionWidth=[<var>n</var> | *]</a></dt>
+
+      <dd>La palabra clave <code>DescriptionWidth</code> permite
+      especificar el ancho de la columna de descripci&oacute;n en
+      caracteres.</dd>
+
+      <dt><code>-DescriptionWidth</code> (o sin establecer) permite
+      que <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> calcule el mejor ancho.</dt>
+
+      <dd><code>DescriptionWidth=<var>n</var></code> fija el ancho de
+      la columna a <var>n</var> bytes.</dd>
+
+      <dd><code>DescriptionWidth=*</code> ampl&iacute;a la columna hasta el
+      ancho necesario para acomodar la cadena de descripci&oacute;n m&aacute;s
+      larga.
+
+      <strong>Consulte la secci&oacute;n sobre <code class="directive"><a href="#adddescription">AddDescription</a></code> para conocer
+      los peligros inherentes al truncamiento de
+      descripciones.</strong></dd>
+
+      <dd>Este ancho se mide en bytes, no en caracteres; consulte la
+      nota en <code><a href="#indexoptions.namewidth">NameWidth</a></code> sobre c&oacute;mo
+      esto puede afectar a la visualizaci&oacute;n de descripciones con
+      caracteres multibyte o de ancho doble.</dd>
+
+      <dt><a name="indexoptions.fancyindexing" id="indexoptions.fancyindexing">FancyIndexing</a></dt>
+
+      <dd>Esto activa el indexado elegante de directorios.</dd>
+
+      <dt><a name="indexoptions.foldersfirst" id="indexoptions.foldersfirst">FoldersFirst</a></dt>
+
+      <dd>Si esta opci&oacute;n est&aacute; activada, los listados de
+      subdirectorios aparecer&aacute;n <em>siempre</em> primero, seguidos
+      de los archivos normales del directorio. El listado se divide
+      b&aacute;sicamente en dos componentes, los archivos y los
+      subdirectorios, y cada uno se ordena por separado y se muestra
+      con los subdirectorios primero. Por ejemplo, si el orden de
+      clasificaci&oacute;n es descendente por nombre, y
+      <code>FoldersFirst</code> est&aacute; activado, el subdirectorio
+      <code>Zed</code> se listar&aacute; antes que el subdirectorio
+      <code>Beta</code>, que se listar&aacute; antes que los archivos
+      normales <code>Gamma</code> y <code>Alpha</code>.
+      <strong>Esta opci&oacute;n solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a>
+      tambi&eacute;n est&aacute; activada.</strong>
+      </dd>
+
+      <dt><a name="indexoptions.htmltable" id="indexoptions.htmltable">HTMLTable</a></dt>
+
+      <dd>Esta opci&oacute;n, junto con <code>FancyIndexing</code>,
+      construye una tabla sencilla para el listado elegante del
+      directorio. Es necesaria en plataformas con utf-8 activado, o
+      si los nombres de archivo o el texto de descripci&oacute;n van a
+      alternar entre orden de lectura de izquierda a derecha y de
+      derecha a izquierda.</dd>
+
+      <dt><a name="indexoptions.iconsarelinks" id="indexoptions.iconsarelinks">IconsAreLinks</a></dt>
+
+      <dd>Esto hace que los iconos formen parte del enlace del
+      nombre de archivo, para el indexado elegante.</dd>
+
+      <dt><a name="indexoptions.iconheight" id="indexoptions.iconheight">IconHeight[=<var>pixels</var>]</a></dt>
+
+      <dd>La presencia de esta opci&oacute;n, cuando se usa junto con
+      <code>IconWidth</code>, har&aacute; que el servidor incluya los
+      atributos <code>height</code> y <code>width</code> en la
+      etiqueta <code>img</code> del icono del archivo. Esto permite
+      que el navegador precalcule la disposici&oacute;n de la p&aacute;gina sin
+      tener que esperar a que se carguen todas las im&aacute;genes. Si no se
+      da ning&uacute;n valor para la opci&oacute;n, se usa por defecto la altura
+      est&aacute;ndar de los iconos suministrados con el software Apache
+      httpd.
+
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+
+      </dd>
+
+      <dt><a name="indexoptions.iconwidth" id="indexoptions.iconwidth">IconWidth[=<var>pixels</var>]</a></dt>
+
+      <dd>La presencia de esta opci&oacute;n, cuando se usa junto con
+      <code>IconHeight</code>, har&aacute; que el servidor incluya los
+      atributos <code>height</code> y <code>width</code> en la
+      etiqueta <code>img</code> del icono del archivo. Esto permite
+      que el navegador precalcule la disposici&oacute;n de la p&aacute;gina sin
+      tener que esperar a que se carguen todas las im&aacute;genes. Si no se
+      da ning&uacute;n valor para la opci&oacute;n, se usa por defecto el ancho
+      est&aacute;ndar de los iconos suministrados con el software Apache
+      httpd.</dd>
+
+      <dt><a name="indexoptions.ignorecase" id="indexoptions.ignorecase">IgnoreCase</a></dt>
+
+      <dd>Si esta opci&oacute;n est&aacute; activada, los nombres se ordenan sin
+      distinguir may&uacute;sculas y min&uacute;sculas. Por ejemplo, si el orden de
+      clasificaci&oacute;n es ascendente por nombre, y <code>IgnoreCase</code>
+      est&aacute; activado, el archivo Zeta se listar&aacute; despu&eacute;s del archivo
+      alfa (Nota: el archivo GAMMA siempre se listar&aacute; antes que el
+      archivo gamma).
+      </dd>
+
+      <dt><a name="indexoptions.ignoreclient" id="indexoptions.ignoreclient">IgnoreClient</a></dt>
+
+      <dd>Esta opci&oacute;n hace que <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> ignore
+      todas las variables de consulta del cliente, incluido el orden
+      de clasificaci&oacute;n (implica <code><a href="#indexoptions.suppresscolumnsorting">SuppressColumnSorting</a></code>.)</dd>
+
+      <dt><a name="indexoptions.namewidth" id="indexoptions.namewidth">NameWidth=[<var>n</var>
+               | *]</a></dt>
+
+      <dd>La palabra clave <code>NameWidth</code> permite especificar
+      el ancho de la columna de nombre de archivo en bytes. El valor
+      debe ser mayor que 5, o <code>*</code> para ancho autom&aacute;tico.
+      Si no se establece, o se prefija con <code>-</code>, se usa el
+      valor por defecto de 20 bytes.</dd>
+
+      <dd>Cuando no se establece, permite que <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> calcule el mejor ancho, pero solo
+      hasta un m&aacute;ximo de 20 bytes.</dd>
+
+      <dd><code>NameWidth=<var>n</var></code> fija el ancho de la
+      columna a <var>n</var> bytes.</dd>
+
+      <dd><code>NameWidth=*</code> ampl&iacute;a la columna hasta el ancho
+      necesario.</dd>
+
+      <dd>Dado que este ancho se mide en bytes, un nombre que
+      contenga caracteres UTF-8 multibyte, o caracteres de escrituras
+      Unicode "anchas" como CJK, ocupa m&aacute;s bytes, o menos columnas
+      de terminal, que el mismo n&uacute;mero de bytes ASCII. El relleno
+      resultante puede, por tanto, desalinear las columnas que siguen
+      al nombre. Esto se aplica igualmente a <code><a href="#indexoptions.descriptionwidth">DescriptionWidth</a></code>.
+      Los directorios con ese tipo de contenido deber&iacute;an usar en su
+      lugar <code><a href="#indexoptions.htmltable">HTMLTable</a></code>, que
+      presenta el listado como una tabla HTML en lugar de rellenarlo
+      con espacios en blanco.</dd>
+
+      <dt><a name="indexoptions.scanhtmltitles" id="indexoptions.scanhtmltitles">ScanHTMLTitles</a></dt>
+
+      <dd>Esto activa la extracci&oacute;n del t&iacute;tulo de los documentos
+      HTML para el indexado elegante. Si el archivo no tiene una
+      descripci&oacute;n dada por <code class="directive"><a href="#adddescription">AddDescription</a></code>, httpd leer&aacute; el documento para
+      obtener el valor del elemento <code>title</code>. Esto consume
+      muchos recursos de CPU y disco.</dd>
+
+      <dt><a name="indexoptions.showforbidden" id="indexoptions.showforbidden">ShowForbidden</a></dt>
+
+      <dd>Si se especifica, Apache httpd mostrar&aacute; los archivos
+      normalmente ocultos porque la subpetici&oacute;n devolvi&oacute;
+      <code>HTTP_UNAUTHORIZED</code> o
+      <code>HTTP_FORBIDDEN</code></dd>
+
+      <dt><a name="indexoptions.suppresscolumnsorting" id="indexoptions.suppresscolumnsorting">SuppressColumnSorting</a></dt>
+
+      <dd>Si se especifica, Apache httpd no convertir&aacute; los
+      encabezados de columna de un listado de directorio FancyIndexed
+      en enlaces de ordenaci&oacute;n. El comportamiento por defecto es que
+      sean enlaces; al seleccionar el encabezado de columna se
+      ordenar&aacute; el listado del directorio por los valores de esa
+      columna. No obstante, los argumentos de cadena de consulta que
+      se a&ntilde;adan a la URL seguir&aacute;n siendo respetados. Ese
+      comportamiento se controla con <a href="#indexoptions.ignoreclient"><code>IndexOptions
+      IgnoreClient</code></a>.</dd>
+
+      <dt><a name="indexoptions.suppressdescription" id="indexoptions.suppressdescription">SuppressDescription</a></dt>
+
+      <dd>Esto suprimir&aacute; la descripci&oacute;n del archivo en los listados
+      de indexado elegante. Por defecto, no se define ninguna
+      descripci&oacute;n de archivo, as&iacute; que el uso de esta opci&oacute;n
+      recuperar&aacute; 23 caracteres de espacio en pantalla para usarlos
+      para otra cosa. Consulte <code class="directive"><a href="#adddescription">AddDescription</a></code> para obtener informaci&oacute;n sobre
+      c&oacute;mo establecer la descripci&oacute;n del archivo. Consulte tambi&eacute;n
+      la opci&oacute;n de &iacute;ndice <code><a href="#indexoptions.descriptionwidth">DescriptionWidth</a></code>
+      para limitar el tama&ntilde;o de la columna de descripci&oacute;n.
+
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+      </dd>
+
+      <dt><a name="indexoptions.suppresshtmlpreamble" id="indexoptions.suppresshtmlpreamble">SuppressHTMLPreamble</a></dt>
+
+      <dd>Si el directorio contiene realmente un archivo especificado
+      por la directiva <code class="directive"><a href="#headername">HeaderName</a></code>, el m&oacute;dulo normalmente incluye el
+      contenido del archivo despu&eacute;s de un pre&aacute;mbulo HTML est&aacute;ndar
+      (<code>&lt;html&gt;</code>, <code>&lt;head&gt;</code>,
+      <em>etc&eacute;tera</em>). La opci&oacute;n <code>SuppressHTMLPreamble</code>
+      desactiva este comportamiento, haciendo que el m&oacute;dulo empiece
+      a mostrar directamente el contenido del archivo de cabecera. En
+      este caso, el archivo de cabecera debe contener las
+      instrucciones HTML adecuadas. Si no hay archivo de cabecera, el
+      pre&aacute;mbulo se genera como de costumbre. Si adem&aacute;s se especifica
+      un <code class="directive"><a href="#readmename">ReadmeName</a></code>, y ese archivo
+      existe, tambi&eacute;n se omiten de la salida las etiquetas de cierre
+      &lt;/body&gt;&lt;/html&gt;, suponiendo que probablemente
+      incluir&aacute; esas etiquetas de cierre en ese archivo.</dd>
+
+      <dt><a name="indexoptions.suppressicon" id="indexoptions.suppressicon">SuppressIcon</a></dt>
+
+      <dd>Esto suprimir&aacute; el icono en los listados de indexado
+      elegante. Combinar <code>SuppressIcon</code> y
+      <code>SuppressRules</code> produce una salida HTML 3.2
+      correcta, que seg&uacute;n la especificaci&oacute;n final proh&iacute;be los
+      elementos <code>img</code> y <code>hr</code> dentro del bloque
+      <code>pre</code> (usado para dar formato a los listados
+      FancyIndexed.)</dd>
+
+      <dt><a name="indexoptions.suppresslastmodified" id="indexoptions.suppresslastmodified">SuppressLastModified</a></dt>
+
+      <dd>Esto suprimir&aacute; la visualizaci&oacute;n de la fecha de &uacute;ltima
+      modificaci&oacute;n, en los listados de indexado elegante.
+
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+      </dd>
+
+      <dt><a name="indexoptions.suppressrules" id="indexoptions.suppressrules">SuppressRules</a>
+      </dt>
+
+      <dd>Esto suprimir&aacute; las l&iacute;neas de regla horizontal (elementos
+      <code>hr</code>) en los listados de directorio. Combinar
+      <code>SuppressIcon</code> y
+      <code>SuppressRules</code> produce una salida HTML 3.2
+      correcta, que seg&uacute;n la especificaci&oacute;n final proh&iacute;be los
+      elementos <code>img</code> y <code>hr</code> dentro del bloque
+      <code>pre</code> (usado para dar formato a los listados
+      FancyIndexed.)
+
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+
+      </dd>
+
+      <dt><a name="indexoptions.suppresssize" id="indexoptions.suppresssize">SuppressSize</a></dt>
+
+      <dd>Esto suprimir&aacute; el tama&ntilde;o del archivo en los listados de
+      indexado elegante.
+
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+      </dd>
+
+      <dt><a name="indexoptions.trackmodified" id="indexoptions.trackmodified">TrackModified</a></dt>
+
+      <dd>Esto devuelve los valores <code>Last-Modified</code> y
+      <code>ETag</code> del directorio listado en la cabecera HTTP.
+      Solo es v&aacute;lido si el sistema operativo y el sistema de archivos
+      devuelven resultados stat() apropiados. Algunos sistemas Unix
+      lo hacen, igual que los vol&uacute;menes JFS de OS2 y NTFS de Win32.
+      Los vol&uacute;menes FAT de OS2 y Win32, por ejemplo, no lo hacen. Una
+      vez activada esta funcionalidad, el cliente o el proxy pueden
+      seguir los cambios en la lista de archivos cuando realizan una
+      petici&oacute;n <code>HEAD</code>. Tenga en cuenta que algunos
+      sistemas operativos siguen correctamente los archivos nuevos y
+      eliminados, pero no siguen los cambios de tama&ntilde;o o fecha de los
+      archivos dentro del directorio. <strong>Los cambios en el
+      tama&ntilde;o o la fecha de un archivo existente no actualizar&aacute;n la
+      cabecera <code>Last-Modified</code> en todas las plataformas
+      Unix.</strong> Si esto le preocupa, deje esta opci&oacute;n
+      desactivada.</dd>
+
+      <dt><a name="indexoptions.type" id="indexoptions.type">Type=<var>MIME content-type</var></a></dt>
+
+      <dd>La palabra clave <code>Type</code> permite especificar el
+      tipo de contenido MIME de la p&aacute;gina generada. El valor por
+      defecto es <var>text/html</var>.
+
+      <pre class="prettyprint lang-config">IndexOptions Type=text/plain</pre>
+
+      </dd>
+
+      <dt><a name="indexoptions.useolddateformat" id="indexoptions.useolddateformat">UseOldDateFormat</a>
+      (<em>Apache HTTP Server 2.4.26 y posteriores</em>)</dt>
+
+      <dd>El formato de fecha usado para el campo <code>Last
+      Modified</code> se cambi&oacute; involuntariamente a
+      <code>"%Y-%m-%d %H:%M"</code> desde
+      <code>"%d-%b-%Y %H:%M"</code> en la versi&oacute;n 2.4.0. Al activar
+      esta opci&oacute;n se restaura el formato de fecha de la versi&oacute;n 2.2 y
+      anteriores.</dd>
+
+      <dt><a name="indexoptions.versionsort" id="indexoptions.versionsort">VersionSort</a></dt>
+
+      <dd>La palabra clave <code>VersionSort</code> hace que los
+      archivos que contienen n&uacute;meros de versi&oacute;n se ordenen de forma
+      natural. Las cadenas se ordenan como de costumbre, salvo que
+      las subcadenas de d&iacute;gitos en el nombre y la descripci&oacute;n se
+      comparan seg&uacute;n su valor num&eacute;rico.
+
+      <div class="example"><h3>Ejemplo:</h3><p><code>
+        foo-1.7<br>
+        foo-1.7.2<br>
+        foo-1.7.12<br>
+        foo-1.8.2<br>
+        foo-1.8.2a<br>
+        foo-1.12
+      </code></p></div>
+
+      <p>Si el n&uacute;mero empieza por cero, entonces se considera una
+      fracci&oacute;n:</p>
+
+      <div class="example"><p><code>
+        foo-1.001<br>
+        foo-1.002<br>
+        foo-1.030<br>
+        foo-1.04
+      </code></p></div>
+      </dd>
+
+      <dt><a name="indexoptions.xhtml" id="indexoptions.xhtml">XHTML</a></dt>
+
+      <dd>La palabra clave <code>XHTML</code> fuerza a
+      <code class="module"><a href="../mod/mod_autoindex.html">mod_autoindex</a></code> a emitir c&oacute;digo XHTML 1.0 en
+      lugar de HTML 3.2.
+      <strong>Esta opci&oacute;n
+      solo tiene efecto si <a href="#indexoptions.fancyindexing"><code>FancyIndexing</code></a> tambi&eacute;n est&aacute; activada.</strong>
+      </dd>
+
+      <dt><a name="indexoptions.none" id="indexoptions.none">None</a></dt>
+
+      <dd>La palabra clave <code>None</code> desactiva todas las
+      opciones de indexado para el directorio. No se activar&aacute;
+      ninguna funcionalidad de indexado elegante.
+      <div class="note"><code>None</code> no puede prefijarse con <code>+</code>
+      ni con <code>-</code>, y no puede combinarse con ninguna otra
+      palabra clave de <code class="directive">IndexOptions</code>. Si se
+      especifica <code>None</code>, debe ser la &uacute;nica opci&oacute;n
+      dada.</div>
+      </dd>
+
+    </dl>
+
+
+   
+   <dl><dt>IndexOptions incrementales</dt>
+   <dd>
+     <p>Tenga en cuenta c&oacute;mo se gestionan varias directivas
+     <code class="directive">IndexOptions</code>.</p>
+
+     <ul>
+     <li>Varias directivas <code class="directive">IndexOptions</code> para
+     un &uacute;nico directorio ahora se combinan entre s&iacute;. El resultado
+     de:
+
+     <pre class="prettyprint lang-config">&lt;Directory "/foo"&gt;
+    IndexOptions HTMLTable
+    IndexOptions SuppressColumnsorting
+&lt;/Directory&gt;</pre>
+
+
+     <p>ser&aacute; equivalente a</p>
+
+     <pre class="prettyprint lang-config">IndexOptions HTMLTable SuppressColumnsorting</pre>
+
+     </li>
+
+     <li>La incorporaci&oacute;n de la sintaxis incremental (<em>es
+     decir</em>, prefijar las palabras clave con <code>+</code> o
+     <code>-</code>).</li>
+     </ul>
+
+     <p>Cada vez que se encuentra una palabra clave prefijada con
+     '+' o '-', se aplica a la configuraci&oacute;n actual de
+     <code class="directive">IndexOptions</code> (que puede haberse heredado
+     de un directorio de nivel superior). Sin embargo, cada vez que
+     se procesa una palabra clave sin prefijo, se borran todas las
+     opciones heredadas y cualquier configuraci&oacute;n incremental
+     encontrada hasta ese momento, excepto las opciones que toman un
+     valor
+     (<code>Charset</code>, <code>Type</code>,
+     <code>DescriptionWidth</code>, <code>NameWidth</code>,
+     <code>IconWidth</code>, <code>IconHeight</code>),
+     que se heredan de forma independiente.
+     Considere el siguiente ejemplo:</p>
+
+     <pre class="prettyprint lang-config">IndexOptions +ScanHTMLTitles -IconsAreLinks FancyIndexing
+IndexOptions +SuppressSize</pre>
+
+
+     <p>El efecto neto es equivalente a <code>IndexOptions
+     FancyIndexing +SuppressSize</code>, porque el
+     <code>FancyIndexing</code> sin prefijo descart&oacute; las palabras
+     clave incrementales anteriores a &eacute;l, pero permiti&oacute; que volvieran
+     a acumularse despu&eacute;s.</p>
+
+     <p>Para establecer incondicionalmente las
+     <code class="directive">IndexOptions</code> de un directorio concreto,
+     borrando la configuraci&oacute;n heredada, especifique las palabras
+     clave sin ning&uacute;n prefijo <code>+</code> o <code>-</code>.</p>
+
+     <p>Tenga en cuenta que los prefijos <code>+</code> y
+     <code>-</code> no se pueden usar con opciones que toman un
+     valor, como
+     <code>IconWidth</code>, <code>IconHeight</code>,
+     <code>NameWidth</code>, o <code>DescriptionWidth</code>.</p>
+   </dd>
+   </dl>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexorderdefault">Directiva <span id="IndexOrderDefault">IndexOrderDefault</span> <a title="Enlace permanente" href="#indexorderdefault" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el orden por defecto del &iacute;ndice de directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexOrderDefault Ascending|Descending
+Name|Date|Size|Description</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>IndexOrderDefault Ascending Name</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexOrderDefault</code> se usa
+    en combinaci&oacute;n con la opci&oacute;n de &iacute;ndice <code><a href="#indexoptions.fancyindexing">FancyIndexing</a></code>. Por
+    defecto, los listados de directorio con indexado elegante se
+    muestran en orden ascendente por nombre de archivo; la directiva
+    <code class="directive">IndexOrderDefault</code> permite cambiar este
+    orden de visualizaci&oacute;n inicial.</p>
+
+    <p><code class="directive">IndexOrderDefault</code> toma dos
+    argumentos. El primero debe ser <code>Ascending</code> o
+    <code>Descending</code>, indicando la direcci&oacute;n de la
+    ordenaci&oacute;n. El segundo argumento debe ser una de las palabras
+    clave <code>Name</code>,
+    <code>Date</code>, <code>Size</code>, o <code>Description</code>,
+    e identifica la clave principal. La clave secundaria es
+    <em>siempre</em> el nombre de archivo en orden ascendente.</p>
+
+    <p>Si lo desea, puede evitar que el cliente reordene la lista
+    a&ntilde;adiendo tambi&eacute;n la opci&oacute;n de &iacute;ndice <code><a href="#indexoptions.suppresscolumnsorting">SuppressColumnSorting</a></code>
+    para eliminar el enlace de ordenaci&oacute;n de la parte superior de la
+    columna, junto con la opci&oacute;n de &iacute;ndice <code><a href="#indexoptions.ignoreclient">IgnoreClient</a></code> para
+    evitar que a&ntilde;adan manualmente opciones de ordenaci&oacute;n a la cadena
+    de consulta con el fin de anular sus preferencias de
+    ordenaci&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="indexstylesheet">Directiva <span id="IndexStyleSheet">IndexStyleSheet</span> <a title="Enlace permanente" href="#indexstylesheet" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>A&ntilde;ade una hoja de estilo CSS al &iacute;ndice de directorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>IndexStyleSheet <var>url-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">IndexStyleSheet</code> establece
+    el nombre del archivo que se usar&aacute; como CSS para el listado del
+    &iacute;ndice.
+    </p>
+    <pre class="prettyprint lang-config">IndexStyleSheet "/css/style.css"</pre>
+
+
+    <p>Usar esta directiva junto con <code>IndexOptions
+    HTMLTable</code> a&ntilde;ade una serie de clases CSS al HTML
+    resultante. A toda la tabla se le asigna un id CSS de
+    <code>indexlist</code>, y las siguientes clases se asocian a las
+    distintas partes del listado:</p>
+
+    <table class="bordered"><tr class="header"><th>Clase</th><th>Definici&oacute;n</th></tr>
+<tr><td>tr.indexhead</td><td>Fila de encabezado del listado</td></tr>
+<tr class="odd"><td>th.indexcolicon y td.indexcolicon</td> <td>Columna de icono</td></tr>
+<tr><td>th.indexcolname y td.indexcolname</td> <td>Columna de nombre de archivo</td></tr>
+<tr class="odd"><td>th.indexcollastmod y td.indexcollastmod</td> <td>Columna de &uacute;ltima modificaci&oacute;n</td></tr>
+<tr><td>th.indexcolsize y td.indexcolsize</td> <td>Columna de tama&ntilde;o de archivo</td></tr>
+<tr class="odd"><td>th.indexcoldesc y td.indexcoldesc</td> <td>Columna de descripci&oacute;n</td></tr>
+<tr><td>tr.breakrow</td> <td>Regla horizontal en la parte inferior de la tabla</td></tr>
+<tr class="odd"><td>tr.odd y tr.even</td> <td>Filas pares e impares alternas</td></tr>
+</table>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="readmename">Directiva <span id="ReadmeName">ReadmeName</span> <a title="Enlace permanente" href="#readmename" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre del archivo que se insertar&aacute; al final
+del listado del &iacute;ndice</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ReadmeName <var>filename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_autoindex</td></tr>
+</table>
+    <p>La directiva <code class="directive">ReadmeName</code> establece el
+    nombre del archivo que se a&ntilde;adir&aacute; al final del listado del
+    &iacute;ndice. <var>Filename</var> es el nombre del archivo que se va a
+    incluir, y se toma como relativo a la ubicaci&oacute;n que se est&aacute;
+    indexando. Si
+    <var>Filename</var> empieza por una barra, como en el ejemplo 2,
+    se tomar&aacute; como relativo al <code class="directive"><a href="../mod/core.html#documentroot">DocumentRoot</a></code>.
+    </p>
+
+    <pre class="prettyprint lang-config"># Example 1
+ReadmeName FOOTER.html</pre>
+
+
+    <pre class="prettyprint lang-config"># Example 2
+ReadmeName /include/FOOTER.html</pre>
+
+
+    <p>Consulte tambi&eacute;n <code class="directive"><a href="#headername">HeaderName</a></code>, donde este comportamiento se describe
+    con mayor detalle.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_autoindex.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_autoindex.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_autoindex.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_autoindex.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_autoindex.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
+<a href="../tr/mod/mod_autoindex.html" hreflang="tr" rel="alternate" title="T&uuml;rk&ccedil;e">&nbsp;tr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

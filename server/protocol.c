@@ -42,6 +42,7 @@
 #include "http_main.h"
 #include "http_request.h"
 #include "http_vhost.h"
+#include "http_ssl.h"
 #include "http_log.h"           /* For errors detected in basic auth common
                                  * support code... */
 #include "mod_core.h"
@@ -1215,7 +1216,7 @@ AP_DECLARE(int) ap_assign_request_line(request_rec *r,
                   "parsed uri: r->status=%d, error=%d", r->status, error);
     /* With the request understood, we can consider HTTP/0.9 specific errors */
     if (r->proto_num == HTTP_VERSION(0, 9) && error == http_error_none) {
-        if (conf->http09_enable == AP_HTTP09_DISABLE)
+        if (conf->http09_enable != AP_HTTP09_ENABLE)
             error = http_error_reject09;
         else if (strict && (r->method_number != M_GET || r->header_only))
             error = http_error_badmethod09;
@@ -1355,7 +1356,7 @@ AP_DECLARE(request_rec *) ap_read_request(conn_rec *conn)
     if (breq) {
         /* If there is a request, we always process it, as it defines
          * the context in which a potential error bucket is handled. */
-        if (apr_pool_is_ancestor(r->pool, breq->pool)) {
+        if (apr_pool_is_ancestor(breq->pool, r->pool)) {
             method = breq->method;
             uri = breq->uri;
             protocol = breq->protocol;
@@ -2396,6 +2397,12 @@ AP_DECLARE(apr_status_t) ap_get_protocol_upgrades(conn_rec *c, request_rec *r,
                                       sizeof(char *));
             for (i = 0; i < conf->protocols->nelts; i++) {
                 const char *p = APR_ARRAY_IDX(conf->protocols, i, char *);
+                /* RFC 9113, Section 3.3: HTTP/2 over TLS is negotiated
+                 * exclusively via ALPN; 'h2' must never be offered through
+                 * the HTTP/1.1 Upgrade mechanism on a TLS connection. */
+                if (!strcmp("h2", p) && ap_ssl_conn_is_ssl(c)) {
+                    continue;
+                }
                 if (strcmp(existing, p)) {
                     /* not the one we have and possible, add in this order */
                     APR_ARRAY_PUSH(upgrades, const char*) = p;

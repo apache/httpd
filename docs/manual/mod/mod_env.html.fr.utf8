@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_env.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_env.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |
@@ -153,12 +154,35 @@ shell</td></tr>
     une controblique (<code>\</code>) continue &agrave; la ligne suivante, comme dans
     les fichiers de configuration principaux.</p>
 
-    <div class="example"><h3>Exemple</h3><pre class="prettyprint lang-config">SetEnvFromFile conf/app.env</pre>
+    <p>Une valeur commen&ccedil;ant par un guillemet droit simple ou double (apr&egrave;s une
+    espace suivant <code>=</code>) est trait&eacute;e en tant que valeur entre
+    guillemets, comme avec la directive <code class="directive"><a href="#setenv">SetEnv</a></code>. Les guillemets qui entourent la valeur
+    sont supprim&eacute;s et les espaces qu&rsquo;elle contient sont pr&eacute;serv&eacute;es. Les espaces
+    avant le guillemet ouvrant ou apr&egrave;s le guillemet fermant sont ignor&eacute;es. Dans
+    une valeur entre guillemets, une controblique &eacute;chappe une autre controblique
+    ou le caract&egrave;re guillemet correspondant&nbsp;; les autres controbliques sont
+    pr&eacute;serv&eacute;es. Pour inclure un guillemet litt&eacute;ral, &eacute;chappez le &agrave; l&rsquo;int&eacute;rieur
+    d&rsquo;une valeur entre guillemets ou utilisez l&rsquo;autre caract&egrave;re guillemet pour
+    entourer la valeur. Les valeurs non d&eacute;limit&eacute;es par des guillemets peuvent
+    contenir des espaces et ne font pas l&rsquo;objet d&rsquo;une suppression des caract&egrave;res
+    d&rsquo;&eacute;chappement. Une valeur entre guillemets non termin&eacute;e ou la pr&eacute;sence de
+    texte inattendu apr&egrave;s le guillemet fermant provoque une erreur de
+    configuration.</p>
+
+    <p>Si le fichier ne peut pas &ecirc;tre lu, y compris &agrave; cause d&rsquo;une ligne trop
+    longue (apr&egrave;s jointure d&rsquo;une ligne continu&eacute;e), l&rsquo;analyse de la configuration
+    &eacute;choue avec une erreur qui identifie le fichier et le num&eacute;ro de la ligne.</p>
+
+    <div class="example"><h3>Exemple d&rsquo;utilisation de valeurs entre guillemets</h3><pre class="prettyprint lang-config">SetEnvFromFile "conf/app.env"</pre>
 </div>
 
     <div class="example"><h3>Exemple de fichier (<code>conf/app.env</code>)</h3><pre class="prettyprint lang-config">      # Application settings
       APP_MODE=production
-      SPECIAL_PATH=/foo/bin</pre>
+      SPECIAL_PATH=/foo/bin
+      PADDED_VALUE=" value with surrounding spaces "
+      EMPTY_VALUE=""
+      LITERAL_QUOTE="'value"
+      ESCAPED_QUOTE='\'value'</pre>
 </div>
 
     <div class="note"><p>Comme pour la directive <code class="directive"><a href="#setenv">SetEnv</a></code>, les variables sont d&eacute;finies
@@ -206,6 +230,7 @@ shell</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_env.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_env.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_env.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
 <a href="../ja/mod/mod_env.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
 <a href="../ko/mod/mod_env.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a> |

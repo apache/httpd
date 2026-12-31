@@ -1,0 +1,932 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>&Iacute;ndice de clases de anulaci&oacute;n para .htaccess - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body id="override-index">
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a></div>
+
+<div id="page-content"><div id="preamble"><h1>&Iacute;ndice de clases de anulaci&oacute;n para .htaccess</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/overrides.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/overrides.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/overrides.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+
+    <p>
+      Este es un &iacute;ndice de las directivas permitidas en archivos .htaccess para
+      los distintos valores de <code class="directive"><a href="../mod/core.html#allowoverride">AllowOverride</a></code>,
+      organizado por clase. Su prop&oacute;sito es ayudar a los administradores del servidor a
+      verificar los privilegios que est&aacute;n concediendo a los usuarios de .htaccess. Para una
+      descripci&oacute;n general de c&oacute;mo funciona .htaccess, consulte el
+      <a href="../howto/htaccess.html">tutorial de .htaccess</a>.
+    </p>
+
+    <p>
+      Para determinar el conjunto de directivas que la configuraci&oacute;n de su servidor permite
+      usar a los usuarios de .htaccess:
+    </p>
+
+    <ol>
+      <li>Empiece con el conjunto de directivas de <code>AllowOverrideList</code>
+      para el directorio en cuesti&oacute;n. (Por defecto, est&aacute; establecido en
+      <code>None</code>.)</li>
+      <li>Busque el valor de <code>AllowOverride</code> para el directorio en
+      cuesti&oacute;n. (Por defecto, est&aacute; establecido en <code>None</code>.) Hay dos
+      casos especiales:
+        <ol>
+          <li>Si su valor de <code>AllowOverride</code> es <code>All</code>,
+          a&ntilde;ada a la lista todas las directivas listadas en esta p&aacute;gina.</li>
+          <li>Si su valor de <code>AllowOverride</code> es <code>None</code>,
+          ha terminado. Solo se permitir&aacute;n las directivas de <code>AllowOverrideList</code>
+          (si hay alguna).</li>
+        </ol>
+      </li>
+      <li>Para cada clase de anulaci&oacute;n listada en <code>AllowOverride</code>, busque
+      el conjunto de directivas correspondiente m&aacute;s abajo y a&ntilde;&aacute;dalas a la lista.</li>
+      <li>Por &uacute;ltimo, a&ntilde;ada el conjunto de directivas que siempre se permiten
+      en .htaccess (est&aacute;n listadas en la
+      <a href="#override-all">secci&oacute;n All</a>, a continuaci&oacute;n).</li>
+    </ol>
+
+    <p>
+      Varias de las clases de anulaci&oacute;n son muy potentes y dan a los usuarios
+      de .htaccess un gran control sobre el servidor. Para un enfoque m&aacute;s estricto,
+      establezca <code>AllowOverride None</code> y use
+      <code class="directive"><a href="../mod/core.html#allowoverridelist">AllowOverrideList</a></code> para especificar
+      la lista exacta de directivas que los usuarios de .htaccess pueden usar.
+    </p>
+  </div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#override-all">All</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#override-authconfig">AuthConfig</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#override-fileinfo">FileInfo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#override-indexes">Indexes</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#override-limit">Limit</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#override-options">Options</a></li>
+</ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+</ul></div>
+<div id="override-list"><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-all">All</a></h2>
+    <p>
+      Las siguientes directivas se permiten en cualquier archivo .htaccess, siempre que
+      las anulaciones est&eacute;n activadas en la configuraci&oacute;n del servidor.
+    </p>
+  <table class="qref"><tr><td><a href="mod_deflate.html#deflateinflatelimitrequestbody">DeflateInflateLimitRequestBody</a></td><td class="module"><a href="mod_deflate.html">mod_deflate</a></td></tr>
+<tr><td colspan="2" class="descr">Tama&ntilde;o m&aacute;ximo de los cuerpos de petici&oacute;n inflados</td></tr>
+<tr class="odd"><td><a href="mod_deflate.html#deflateinflateratioburst">DeflateInflateRatioBurst</a></td><td class="module"><a href="mod_deflate.html">mod_deflate</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">N&uacute;mero m&aacute;ximo de veces que puede sobrepasarse el ratio de inflado
+             para los cuerpos de petici&oacute;n</td></tr>
+<tr><td><a href="mod_deflate.html#deflateinflateratiolimit">DeflateInflateRatioLimit</a></td><td class="module"><a href="mod_deflate.html">mod_deflate</a></td></tr>
+<tr><td colspan="2" class="descr">Ratio m&aacute;ximo de inflado para los cuerpos de petici&oacute;n</td></tr>
+<tr class="odd"><td><a href="core.html#else">&lt;Else&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Contiene directivas que se aplican solo si la condici&oacute;n de
+una secci&oacute;n <code class="directive"><a href="../mod/core.html#if">&lt;If&gt;</a></code> o
+<code class="directive"><a href="../mod/core.html#elseif">&lt;ElseIf&gt;</a></code> anterior no
+se cumple en una petici&oacute;n en tiempo de ejecuci&oacute;n</td></tr>
+<tr><td><a href="core.html#elseif">&lt;ElseIf&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Contiene directivas que se aplican solo si se cumple una
+condici&oacute;n en una petici&oacute;n en tiempo de ejecuci&oacute;n, mientras que la
+condici&oacute;n de una secci&oacute;n <code class="directive"><a href="../mod/core.html#if">&lt;If&gt;</a></code>
+o <code class="directive"><a href="../mod/core.html#elseif">&lt;ElseIf&gt;</a></code> anterior no
+se cumple</td></tr>
+<tr class="odd"><td><a href="core.html#error">Error</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Interrumpe el procesamiento de la configuraci&oacute;n con un
+mensaje de error personalizado</td></tr>
+<tr><td><a href="core.html#files">&lt;Files&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Contains directives that apply to matched
+filenames</td></tr>
+<tr class="odd"><td><a href="core.html#filesmatch">&lt;FilesMatch&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Contains directives that apply to regular-expression matched
+filenames</td></tr>
+<tr><td><a href="core.html#if">&lt;If&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Contiene directivas que se aplican solo si se cumple una
+condici&oacute;n en una petici&oacute;n en tiempo de ejecuci&oacute;n</td></tr>
+<tr class="odd"><td><a href="core.html#ifdefine">&lt;IfDefine&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Encierra directivas que solo se procesar&aacute;n si una
+condici&oacute;n es verdadera en el arranque</td></tr>
+<tr><td><a href="core.html#ifdirective">&lt;IfDirective&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Encierra directivas que se procesan condicionadas a la
+presencia o ausencia de una directiva concreta</td></tr>
+<tr class="odd"><td><a href="core.html#iffile">&lt;IfFile&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Encierra directivas que solo se procesar&aacute;n si el fichero
+existe en el arranque</td></tr>
+<tr><td><a href="core.html#ifmodule">&lt;IfModule&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Encierra directivas que se procesan condicionadas a la
+presencia o ausencia de un m&oacute;dulo concreto</td></tr>
+<tr class="odd"><td><a href="core.html#ifsection">&lt;IfSection&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Encierra directivas que se procesan condicionadas a la
+presencia o ausencia de una directiva de secci&oacute;n concreta</td></tr>
+<tr><td><a href="mod_version.html#ifversion">&lt;IfVersion&gt;</a></td><td class="module"><a href="mod_version.html">mod_version</a></td></tr>
+<tr><td colspan="2" class="descr">contiene configuraci&oacute;n dependiente de la versi&oacute;n</td></tr>
+<tr class="odd"><td><a href="core.html#limitrequestbody">LimitRequestBody</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Restricts the total size of the HTTP request body sent
+from the client</td></tr>
+<tr><td><a href="core.html#limitxmlrequestbody">LimitXMLRequestBody</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Limits the size of an XML-based request body</td></tr>
+<tr class="odd"><td><a href="mod_logio.html#logiotrackttfb">LogIOTrackTTFB</a></td><td class="module"><a href="mod_logio.html">mod_logio</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa el seguimiento del tiempo hasta el primer byte (TTFB = time to first byte)
+</td></tr>
+<tr><td><a href="mod_logio.html#logiotrackttfu">LogIOTrackTTFU</a></td><td class="module"><a href="mod_logio.html">mod_logio</a></td></tr>
+<tr><td colspan="2" class="descr">Activa el seguimiento del tiempo hasta el &uacute;ltimo byte de la petici&oacute;n (TTFU = time to
+finish upload)</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luacodecache">LuaCodeCache</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura la cach&eacute; de c&oacute;digo compilado.</td></tr>
+<tr><td><a href="mod_lua.html#luahookaccesschecker">LuaHookAccessChecker</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para la fase access_checker del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luahookauthchecker">LuaHookAuthChecker</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona un hook para la fase auth_checker del procesamiento de peticiones</td></tr>
+<tr><td><a href="mod_lua.html#luahookcheckuserid">LuaHookCheckUserID</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para la fase check_user_id del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luahookfixups">LuaHookFixups</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona un hook para la fase fixups del
+procesamiento de peticiones</td></tr>
+<tr><td><a href="mod_lua.html#luahookinsertfilter">LuaHookInsertFilter</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para la fase insert_filter del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luahooklog">LuaHookLog</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona un hook para la fase de log de acceso del
+procesamiento de peticiones</td></tr>
+<tr><td><a href="mod_lua.html#luahookmaptostorage">LuaHookMapToStorage</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para la fase map_to_storage del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luahookpretranslate">LuaHookPreTranslate</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona un hook para la fase pre_translate del
+procesamiento de peticiones</td></tr>
+<tr><td><a href="mod_lua.html#luahooktranslatename">LuaHookTranslateName</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para la fase de traducci&oacute;n de nombres del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luahooktypechecker">LuaHookTypeChecker</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona un hook para la fase type_checker del procesamiento de peticiones</td></tr>
+<tr><td><a href="mod_lua.html#luainherit">LuaInherit</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Controla c&oacute;mo se combinan las secciones de configuraci&oacute;n del padre en las de los hijos</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luainputfilter">LuaInputFilter</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona una funci&oacute;n Lua para el filtrado de entrada de contenido</td></tr>
+<tr><td><a href="mod_lua.html#luamaphandler">LuaMapHandler</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Asocia una ruta a un handler de lua</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luaoutputfilter">LuaOutputFilter</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Proporciona una funci&oacute;n Lua para el filtrado de salida de contenido</td></tr>
+<tr><td><a href="mod_lua.html#luapackagecpath">LuaPackageCPath</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">A&ntilde;ade un directorio al package.cpath de lua</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luapackagepath">LuaPackagePath</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">A&ntilde;ade un directorio al package.path de lua</td></tr>
+<tr><td><a href="mod_lua.html#luaquickhandler">LuaQuickHandler</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Proporciona un hook para el quick handler del procesamiento de peticiones</td></tr>
+<tr class="odd"><td><a href="mod_lua.html#luaroot">LuaRoot</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Especifica la ruta base para resolver rutas relativas en las directivas de <code class="module"><a href="../mod/mod_lua.html">mod_lua</a></code></td></tr>
+<tr><td><a href="mod_lua.html#luascope">LuaScope</a></td><td class="module"><a href="mod_lua.html">mod_lua</a></td></tr>
+<tr><td colspan="2" class="descr">Uno de once, request, conn, thread -- el valor predeterminado es once</td></tr>
+<tr class="odd"><td><a href="mod_macro.html#macro">&lt;Macro&gt;</a></td><td class="module"><a href="mod_macro.html">mod_macro</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define una macro de archivo de configuraci&oacute;n</td></tr>
+<tr><td><a href="mod_macro.html#macroignorebadnesting">MacroIgnoreBadNesting</a></td><td class="module"><a href="mod_macro.html">mod_macro</a></td></tr>
+<tr><td colspan="2" class="descr">Ignora las advertencias, y no las registra, sobre un anidamiento incorrecto de Macros</td></tr>
+<tr class="odd"><td><a href="mod_macro.html#macroignoreemptyargs">MacroIgnoreEmptyArgs</a></td><td class="module"><a href="mod_macro.html">mod_macro</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Ignora las advertencias, y no las registra, sobre argumento(s) vac&iacute;o(s) de Macro</td></tr>
+<tr><td><a href="core.html#rlimitcpu">RLimitCPU</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Limita el consumo de CPU de los procesos lanzados por
+los procesos hijos de Apache httpd</td></tr>
+<tr class="odd"><td><a href="core.html#rlimitmem">RLimitMEM</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Limita el consumo de memoria de los procesos lanzados
+por los procesos hijos de Apache httpd</td></tr>
+<tr><td><a href="core.html#rlimitnproc">RLimitNPROC</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Limita el n&uacute;mero de procesos que pueden ser lanzados por
+los procesos lanzados por los procesos hijos de Apache httpd</td></tr>
+<tr class="odd"><td><a href="core.html#serversignature">ServerSignature</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura el pie de p&aacute;gina de los documentos generados
+por el servidor</td></tr>
+<tr><td><a href="mod_include.html#ssierrormsg">SSIErrorMsg</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr><td colspan="2" class="descr">Mensaje de error que se muestra cuando se produce un error de SSI</td></tr>
+<tr class="odd"><td><a href="mod_include.html#ssitimeformat">SSITimeFormat</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura el formato en el que se muestran las cadenas de
+fecha</td></tr>
+<tr><td><a href="mod_include.html#ssiundefinedecho">SSIUndefinedEcho</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr><td colspan="2" class="descr">Cadena que se muestra cuando se ejecuta echo sobre una variable no definida</td></tr>
+<tr class="odd"><td><a href="mod_macro.html#undefmacro">UndefMacro</a></td><td class="module"><a href="mod_macro.html">mod_macro</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina la definici&oacute;n de una macro</td></tr>
+<tr><td><a href="mod_macro.html#use">Use</a></td><td class="module"><a href="mod_macro.html">mod_macro</a></td></tr>
+<tr><td colspan="2" class="descr">Usa una macro</td></tr>
+<tr class="odd"><td><a href="core.html#warning">Warning</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Avisa durante el an&aacute;lisis de la configuraci&oacute;n con un
+mensaje personalizado</td></tr>
+<tr><td><a href="mod_xml2enc.html#xml2encdefault">xml2EncDefault</a></td><td class="module"><a href="mod_xml2enc.html">mod_xml2enc</a></td></tr>
+<tr><td colspan="2" class="descr">Establece una codificaci&oacute;n por defecto que asumir cuando no se pueda
+<a href="#sniffing">detectar autom&aacute;ticamente</a> absolutamente ninguna informaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_xml2enc.html#xml2startparse">xml2StartParse</a></td><td class="module"><a href="mod_xml2enc.html">mod_xml2enc</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Indica al analizador que omita la basura inicial.</td></tr>
+</table></div><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-authconfig">AuthConfig</a></h2>
+    <p>
+      Las siguientes directivas se permiten en archivos .htaccess cuando est&aacute; vigente
+      <code>AllowOverride AuthConfig</code>. Dan a los usuarios de .htaccess
+      control sobre los m&eacute;todos de autenticaci&oacute;n y autorizaci&oacute;n que se
+      aplican a sus sub&aacute;rboles de directorios, incluidas varias directivas de utilidad
+      relacionadas con el manejo de sesiones y la configuraci&oacute;n de TLS.
+    </p>
+  <table class="qref"><tr><td><a href="mod_authn_anon.html#anonymous">Anonymous</a></td><td class="module"><a href="mod_authn_anon.html">mod_authn_anon</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica los userIDs a los que se les permite el acceso sin
+verificaci&oacute;n de contrase&ntilde;a</td></tr>
+<tr class="odd"><td><a href="mod_authn_anon.html#anonymous_logemail">Anonymous_LogEmail</a></td><td class="module"><a href="mod_authn_anon.html">mod_authn_anon</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece si la contrase&ntilde;a introducida se registrar&aacute; en el
+log de errores</td></tr>
+<tr><td><a href="mod_authn_anon.html#anonymous_mustgiveemail">Anonymous_MustGiveEmail</a></td><td class="module"><a href="mod_authn_anon.html">mod_authn_anon</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica si se permiten contrase&ntilde;as en blanco</td></tr>
+<tr class="odd"><td><a href="mod_authn_anon.html#anonymous_nouserid">Anonymous_NoUserID</a></td><td class="module"><a href="mod_authn_anon.html">mod_authn_anon</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece si el campo userID puede estar vac&iacute;o</td></tr>
+<tr><td><a href="mod_authn_anon.html#anonymous_verifyemail">Anonymous_VerifyEmail</a></td><td class="module"><a href="mod_authn_anon.html">mod_authn_anon</a></td></tr>
+<tr><td colspan="2" class="descr">Establece si se debe comprobar que el campo de la contrase&ntilde;a
+contiene una direcci&oacute;n de correo electr&oacute;nico con el formato correcto</td></tr>
+<tr class="odd"><td><a href="mod_auth_basic.html#authbasicauthoritative">AuthBasicAuthoritative</a></td><td class="module"><a href="mod_auth_basic.html">mod_auth_basic</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura si se pasan autorizaci&oacute;n o autenticaci&oacute;n a los m&oacute;dulos de m&aacute;s bajo nivel</td></tr>
+<tr><td><a href="mod_auth_basic.html#authbasicfake">AuthBasicFake</a></td><td class="module"><a href="mod_auth_basic.html">mod_auth_basic</a></td></tr>
+<tr><td colspan="2" class="descr">Autenticaci&oacute;n b&aacute;sica falsa usando las expresiones facilitadas para usario y contrase&ntilde;a</td></tr>
+<tr class="odd"><td><a href="mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></td><td class="module"><a href="mod_auth_basic.html">mod_auth_basic</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura el/los proveedor/es de autenticaci&oacute;n para esta 
+ubicaci&oacute;n</td></tr>
+<tr><td><a href="mod_auth_basic.html#authbasicusedigestalgorithm">AuthBasicUseDigestAlgorithm</a></td><td class="module"><a href="mod_auth_basic.html">mod_auth_basic</a></td></tr>
+<tr><td colspan="2" class="descr">Comprueba contrase&ntilde;as en proveedores de autenticaci&oacute;n como si la Autenticaci&oacute;n Digest estuviera en uso en lugar de la Autenticaci&oacute;n B&aacute;sica.
+</td></tr>
+<tr class="odd"><td><a href="mod_auth_bearer.html#authbearerauthoritative">AuthBearerAuthoritative</a></td><td class="module"><a href="mod_auth_bearer.html">mod_auth_bearer</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece si la verificaci&oacute;n del token se pasa a m&oacute;dulos de
+nivel inferior</td></tr>
+<tr><td><a href="mod_auth_bearer.html#authbearerprovider">AuthBearerProvider</a></td><td class="module"><a href="mod_auth_bearer.html">mod_auth_bearer</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el proveedor o proveedores de autenticaci&oacute;n para esta ubicaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_auth_bearer.html#authbearerproxy">AuthBearerProxy</a></td><td class="module"><a href="mod_auth_bearer.html">mod_auth_bearer</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Pasa un token de autenticaci&oacute;n bearer a trav&eacute;s de una conexi&oacute;n proxy
+generado usando la expresi&oacute;n indicada</td></tr>
+<tr><td><a href="mod_authz_dbm.html#authdbmgroupfile">AuthDBMGroupFile</a></td><td class="module"><a href="mod_authz_dbm.html">mod_authz_dbm</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el nombre del archivo de base de datos que contiene la lista
+de grupos de usuarios para la autorizaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authn_dbm.html#authdbmtype">AuthDBMType</a></td><td class="module"><a href="mod_authn_dbm.html">mod_authn_dbm</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece el tipo de archivo de base de datos que se usa para
+almacenar las contrase&ntilde;as</td></tr>
+<tr><td><a href="mod_authn_dbm.html#authdbmuserfile">AuthDBMUserFile</a></td><td class="module"><a href="mod_authn_dbm.html">mod_authn_dbm</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el nombre de un archivo de base de datos que contiene la lista de usuarios y
+contrase&ntilde;as para la autenticaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_auth_digest.html#authdigestalgorithm">AuthDigestAlgorithm</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Selecciona el algoritmo usado para calcular los hashes de
+desaf&iacute;o y respuesta en la autenticaci&oacute;n Digest</td></tr>
+<tr><td><a href="mod_auth_digest.html#authdigestdomain">AuthDigestDomain</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr><td colspan="2" class="descr">URIs que est&aacute;n en el mismo espacio de protecci&oacute;n para la
+autenticaci&oacute;n Digest</td></tr>
+<tr class="odd"><td><a href="mod_auth_digest.html#authdigestnccheck">AuthDigestNcCheck</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa o desactiva la comprobaci&oacute;n del nonce-count enviado por
+el cliente</td></tr>
+<tr><td><a href="mod_auth_digest.html#authdigestnoncelifetime">AuthDigestNonceLifetime</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr><td colspan="2" class="descr">Cu&aacute;nto tiempo es v&aacute;lido el nonce del servidor</td></tr>
+<tr class="odd"><td><a href="mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece el proveedor(es) de autenticaci&oacute;n para esta ubicaci&oacute;n</td></tr>
+<tr><td><a href="mod_auth_digest.html#authdigestqop">AuthDigestQop</a></td><td class="module"><a href="mod_auth_digest.html">mod_auth_digest</a></td></tr>
+<tr><td colspan="2" class="descr">Determina la calidad de protecci&oacute;n a usar en la autenticaci&oacute;n
+Digest</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformauthoritative">AuthFormAuthoritative</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece si la autorizaci&oacute;n y la autenticaci&oacute;n se pasan a
+m&oacute;dulos de nivel inferior</td></tr>
+<tr><td><a href="mod_auth_form.html#authformbody">AuthFormBody</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">El nombre de un campo del formulario que contiene el cuerpo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformdisablenostore">AuthFormDisableNoStore</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Desactiva la cabecera CacheControl no-store en la p&aacute;gina de inicio de sesi&oacute;n</td></tr>
+<tr><td><a href="mod_auth_form.html#authformfakebasicauth">AuthFormFakeBasicAuth</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">Simular una cabecera de autenticaci&oacute;n b&aacute;sica</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformlocation">AuthFormLocation</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El nombre de un campo del formulario que contiene una URL a la que redirigir tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><td><a href="mod_auth_form.html#authformloginrequiredlocation">AuthFormLoginRequiredLocation</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">La URL de la p&aacute;gina a la que redirigir si se requiere iniciar sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformloginsuccesslocation">AuthFormLoginSuccessLocation</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">La URL de la p&aacute;gina a la que redirigir si el inicio de sesi&oacute;n tiene &eacute;xito</td></tr>
+<tr><td><a href="mod_auth_form.html#authformlogoutlocation">AuthFormLogoutLocation</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">La URL a la que redirigir despu&eacute;s de que un usuario haya cerrado sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformmethod">AuthFormMethod</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El nombre de un campo del formulario que contiene el m&eacute;todo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr><td><a href="mod_auth_form.html#authformmimetype">AuthFormMimetype</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">El nombre de un campo del formulario que contiene el tipo MIME del cuerpo de la petici&oacute;n a intentar tras un inicio de sesi&oacute;n correcto</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformpassword">AuthFormPassword</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El nombre de un campo del formulario que contiene la contrase&ntilde;a de inicio de sesi&oacute;n</td></tr>
+<tr><td><a href="mod_auth_form.html#authformprovider">AuthFormProvider</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">Establece los proveedores de autenticaci&oacute;n para esta ubicaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_auth_form.html#authformsitepassphrase">AuthFormSitePassphrase</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Omitir las comprobaciones de autenticaci&oacute;n para sitios de alto tr&aacute;fico</td></tr>
+<tr><td><a href="mod_auth_form.html#authformusername">AuthFormUsername</a></td><td class="module"><a href="mod_auth_form.html">mod_auth_form</a></td></tr>
+<tr><td colspan="2" class="descr">El nombre de un campo del formulario que contiene el nombre de usuario de inicio de sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authz_groupfile.html#authgroupfile">AuthGroupFile</a></td><td class="module"><a href="mod_authz_groupfile.html">mod_authz_groupfile</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece el nombre de un archivo de texto que contiene la lista
+de grupos de usuarios para la autorizaci&oacute;n</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapauthorizeprefix">AuthLDAPAuthorizePrefix</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica el prefijo para las variables de entorno
+establecidas durante la autorizaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapbindauthoritative">AuthLDAPBindAuthoritative</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Determina si se usan otros proveedores de autenticaci&oacute;n
+cuando un usuario puede asociarse a un DN pero el servidor no puede
+vincularse correctamente con las credenciales del usuario.</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapbinddn">AuthLDAPBindDN</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">DN opcional a usar para vincularse al servidor LDAP</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapbindpassword">AuthLDAPBindPassword</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Contrase&ntilde;a usada junto con el bind DN</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapcompareasuser">AuthLDAPCompareAsUser</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Usar las credenciales del usuario autenticado para realizar
+las comparaciones de autorizaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapcomparednonserver">AuthLDAPCompareDNOnServer</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Usar el servidor LDAP para comparar los DNs</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapdereferencealiases">AuthLDAPDereferenceAliases</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Cu&aacute;ndo el m&oacute;dulo deber&aacute; resolver los alias</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapgroupattribute">AuthLDAPGroupAttribute</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Atributos LDAP usados para identificar a los usuarios
+miembros de los grupos.</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapgroupattributeisdn">AuthLDAPGroupAttributeIsDN</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Usar el DN del nombre de usuario del cliente al comprobar
+la pertenencia a un grupo</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Determina si el servidor realiza la b&uacute;squeda inicial de DN
+usando el propio nombre de usuario de la autenticaci&oacute;n basic del usuario,
+en lugar de hacerlo de forma an&oacute;nima o con credenciales fijas para el
+servidor</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapinitialbindpattern">AuthLDAPInitialBindPattern</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica la transformaci&oacute;n del nombre de usuario de la
+autenticaci&oacute;n basic que se usar&aacute; al vincularse al servidor LDAP para
+realizar una b&uacute;squeda de DN</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapmaxsubgroupdepth">AuthLDAPMaxSubGroupDepth</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Especifica la profundidad m&aacute;xima de anidamiento de
+subgrupos que se evaluar&aacute; antes de interrumpir la b&uacute;squeda del
+usuario.</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapremoteuserattribute">AuthLDAPRemoteUserAttribute</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Usar el valor del atributo devuelto durante la consulta de
+usuario para establecer la variable de entorno REMOTE_USER</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapremoteuserisdn">AuthLDAPRemoteUserIsDN</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Usar el DN del nombre de usuario del cliente para
+establecer la variable de entorno REMOTE_USER</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapsearchasuser">AuthLDAPSearchAsUser</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Usar las credenciales del usuario autenticado para realizar
+las b&uacute;squedas de autorizaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapsubgroupattribute">AuthLDAPSubGroupAttribute</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Especifica las etiquetas de atributo, un valor por l&iacute;nea de
+directiva, usadas para distinguir los miembros del grupo actual que son
+grupos.</td></tr>
+<tr><td><a href="mod_authnz_ldap.html#authldapsubgroupclass">AuthLDAPSubGroupClass</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica qu&eacute; valores objectClass de LDAP identifican
+objetos de directorio que son grupos durante el procesamiento de
+subgrupos.</td></tr>
+<tr class="odd"><td><a href="mod_authnz_ldap.html#authldapurl">AuthLDAPURL</a></td><td class="module"><a href="mod_authnz_ldap.html">mod_authnz_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">URL que especifica los par&aacute;metros de b&uacute;squeda LDAP</td></tr>
+<tr><td><a href="mod_authz_core.html#authmerging">AuthMerging</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr><td colspan="2" class="descr">Controla la manera en que la l&oacute;gica de autorizaci&oacute;n de
+cada secci&oacute;n de configuraci&oacute;n se combina con la de las secciones de
+configuraci&oacute;n precedentes.</td></tr>
+<tr class="odd"><td><a href="mod_authn_core.html#authname">AuthName</a></td><td class="module"><a href="mod_authn_core.html">mod_authn_core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Dominio de autorizaci&oacute;n que se usar&aacute; en la autenticaci&oacute;n
+HTTP</td></tr>
+<tr><td><a href="mod_authn_socache.html#authncacheprovidefor">AuthnCacheProvideFor</a></td><td class="module"><a href="mod_authn_socache.html">mod_authn_socache</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica para qu&eacute; proveedor(es) de authn se debe usar la cach&eacute;</td></tr>
+<tr class="odd"><td><a href="mod_authn_socache.html#authncachetimeout">AuthnCacheTimeout</a></td><td class="module"><a href="mod_authn_socache.html">mod_authn_socache</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece un tiempo de expiraci&oacute;n para las entradas de la cach&eacute;</td></tr>
+<tr><td><a href="mod_autht_jwt.html#authtjwtclaim">AuthtJwtClaim</a></td><td class="module"><a href="mod_autht_jwt.html">mod_autht_jwt</a></td></tr>
+<tr><td colspan="2" class="descr">Establece una claim con el nombre y la expresi&oacute;n dados, o elimina la claim con el nombre dado</td></tr>
+<tr class="odd"><td><a href="mod_autht_jwt.html#authtjwtsign">AuthtJwtSign</a></td><td class="module"><a href="mod_autht_jwt.html">mod_autht_jwt</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El algoritmo de firma JWS y la frase de paso/clave para firmar un
+token JWT saliente</td></tr>
+<tr><td><a href="mod_autht_jwt.html#authtjwtverify">AuthtJwtVerify</a></td><td class="module"><a href="mod_autht_jwt.html">mod_autht_jwt</a></td></tr>
+<tr><td colspan="2" class="descr">El algoritmo de firma JWS y la frase de paso/clave para verificar un
+token JWT entrante</td></tr>
+<tr class="odd"><td><a href="mod_authn_core.html#authtype">AuthType</a></td><td class="module"><a href="mod_authn_core.html">mod_authn_core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Tipo de autenticaci&oacute;n de usuario</td></tr>
+<tr><td><a href="mod_authn_file.html#authuserfile">AuthUserFile</a></td><td class="module"><a href="mod_authn_file.html">mod_authn_file</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el nombre de un archivo de texto que contiene la lista de usuarios y
+contrase&ntilde;as para la autenticaci&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_authz_dbm.html#authzdbmtype">AuthzDBMType</a></td><td class="module"><a href="mod_authz_dbm.html">mod_authz_dbm</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece el tipo de archivo de base de datos que se usa para
+almacenar la lista de grupos de usuarios</td></tr>
+<tr><td><a href="mod_authz_core.html#authzsendforbiddenonfailure">AuthzSendForbiddenOnFailure</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr><td colspan="2" class="descr">Env&iacute;a '403 FORBIDDEN' en lugar de '401 UNAUTHORIZED' si la
+autenticaci&oacute;n tiene &eacute;xito pero la autorizaci&oacute;n falla
+</td></tr>
+<tr class="odd"><td><a href="core.html#cgipassauth">CGIPassAuth</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Permite pasar las cabeceras HTTP de autorizaci&oacute;n a los scripts
+como variables CGI</td></tr>
+<tr><td><a href="mod_ldap.html#ldapreferralhoplimit">LDAPReferralHopLimit</a></td><td class="module"><a href="mod_ldap.html">mod_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">El n&uacute;mero m&aacute;ximo de saltos de referencia (referral) a seguir antes de terminar una consulta LDAP.</td></tr>
+<tr class="odd"><td><a href="mod_ldap.html#ldapreferrals">LDAPReferrals</a></td><td class="module"><a href="mod_ldap.html">mod_ldap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa el seguimiento de referencias (referrals) durante las consultas al servidor LDAP.</td></tr>
+<tr><td><a href="mod_ldap.html#ldaptrustedclientcert">LDAPTrustedClientCert</a></td><td class="module"><a href="mod_ldap.html">mod_ldap</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el archivo que contiene, o el nickname que hace referencia a, un
+certificado de cliente por conexi&oacute;n. No todos los toolkits LDAP soportan certificados
+de cliente por conexi&oacute;n.</td></tr>
+<tr class="odd"><td><a href="core.html#limit">&lt;Limit&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Restringe los controles de acceso que contiene a solo
+ciertos m&eacute;todos HTTP</td></tr>
+<tr><td><a href="core.html#limitexcept">&lt;LimitExcept&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Restringe los controles de acceso a todos los m&eacute;todos
+HTTP excepto a los indicados</td></tr>
+<tr class="odd"><td><a href="mod_authz_core.html#require">Require</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Comprueba si un usuario autenticado est&aacute; autorizado por
+un proveedor de autorizaci&oacute;n.</td></tr>
+<tr><td><a href="mod_authz_core.html#requireall">&lt;RequireAll&gt;</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr><td colspan="2" class="descr">Encierra un grupo de directivas de autorizaci&oacute;n, de las
+cuales ninguna debe fallar y al menos una debe tener &eacute;xito para que la
+directiva contenedora tenga &eacute;xito.</td></tr>
+<tr class="odd"><td><a href="mod_authz_core.html#requireany">&lt;RequireAny&gt;</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Encierra un grupo de directivas de autorizaci&oacute;n, de las
+cuales una debe tener &eacute;xito para que la directiva contenedora tenga
+&eacute;xito.</td></tr>
+<tr><td><a href="mod_authz_core.html#requirenone">&lt;RequireNone&gt;</a></td><td class="module"><a href="mod_authz_core.html">mod_authz_core</a></td></tr>
+<tr><td colspan="2" class="descr">Encierra un grupo de directivas de autorizaci&oacute;n, de las
+cuales ninguna debe tener &eacute;xito para que la directiva contenedora no
+falle.</td></tr>
+<tr class="odd"><td><a href="mod_access_compat.html#satisfy">Satisfy</a></td><td class="module"><a href="mod_access_compat.html">mod_access_compat</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Interacci&oacute;n entre control de acceso a nivel-de-hostess y autenticaci&oacute;n de usuario</td></tr>
+<tr><td><a href="mod_session.html#session">Session</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr><td colspan="2" class="descr">Activa una sesi&oacute;n para el directorio o la ubicaci&oacute;n actual</td></tr>
+<tr class="odd"><td><a href="mod_session_cookie.html#sessioncookiemaxage">SessionCookieMaxAge</a></td><td class="module"><a href="mod_session_cookie.html">mod_session_cookie</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Controla si las cookies de sesi&oacute;n transmiten Max-Age al cliente</td></tr>
+<tr><td><a href="mod_session_cookie.html#sessioncookiename">SessionCookieName</a></td><td class="module"><a href="mod_session_cookie.html">mod_session_cookie</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre y atributos de la cookie RFC2109 que almacena la sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_session_cookie.html#sessioncookiename2">SessionCookieName2</a></td><td class="module"><a href="mod_session_cookie.html">mod_session_cookie</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Nombre y atributos de la cookie RFC2965 que almacena la sesi&oacute;n</td></tr>
+<tr><td><a href="mod_session_cookie.html#sessioncookieremove">SessionCookieRemove</a></td><td class="module"><a href="mod_session_cookie.html">mod_session_cookie</a></td></tr>
+<tr><td colspan="2" class="descr">Control de si las cookies de sesi&oacute;n deben eliminarse de las cabeceras HTTP entrantes</td></tr>
+<tr class="odd"><td><a href="mod_session_crypto.html#sessioncryptocipher">SessionCryptoCipher</a></td><td class="module"><a href="mod_session_crypto.html">mod_session_crypto</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El cifrador criptogr&aacute;fico que se usar&aacute; para cifrar la sesi&oacute;n</td></tr>
+<tr><td><a href="mod_session_crypto.html#sessioncryptopassphrase">SessionCryptoPassphrase</a></td><td class="module"><a href="mod_session_crypto.html">mod_session_crypto</a></td></tr>
+<tr><td colspan="2" class="descr">La clave usada para cifrar la sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_session_dbd.html#sessiondbdcookiename">SessionDBDCookieName</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Nombre y atributos de la cookie RFC2109 que almacena el ID de sesi&oacute;n</td></tr>
+<tr><td><a href="mod_session_dbd.html#sessiondbdcookiename2">SessionDBDCookieName2</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre y atributos de la cookie RFC2965 que almacena el ID de sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_session_dbd.html#sessiondbdcookieremove">SessionDBDCookieRemove</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Control de si las cookies con el ID de sesi&oacute;n deben eliminarse de las cabeceras HTTP entrantes</td></tr>
+<tr><td><a href="mod_session_dbd.html#sessiondbddeletelabel">SessionDBDDeleteLabel</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr><td colspan="2" class="descr">La consulta SQL a usar para eliminar sesiones de la base de datos</td></tr>
+<tr class="odd"><td><a href="mod_session_dbd.html#sessiondbdinsertlabel">SessionDBDInsertLabel</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">La consulta SQL a usar para insertar sesiones en la base de datos</td></tr>
+<tr><td><a href="mod_session_dbd.html#sessiondbdperuser">SessionDBDPerUser</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr><td colspan="2" class="descr">Activa una sesi&oacute;n por usuario</td></tr>
+<tr class="odd"><td><a href="mod_session_dbd.html#sessiondbdselectlabel">SessionDBDSelectLabel</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">La consulta SQL a usar para seleccionar sesiones de la base de datos</td></tr>
+<tr><td><a href="mod_session_dbd.html#sessiondbdupdatelabel">SessionDBDUpdateLabel</a></td><td class="module"><a href="mod_session_dbd.html">mod_session_dbd</a></td></tr>
+<tr><td colspan="2" class="descr">La consulta SQL a usar para actualizar sesiones existentes en la base de datos</td></tr>
+<tr class="odd"><td><a href="mod_session.html#sessionenv">SessionEnv</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Controla si el contenido de la sesi&oacute;n se escribe en la variable
+de entorno <var>HTTP_SESSION</var></td></tr>
+<tr><td><a href="mod_session.html#sessionexclude">SessionExclude</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr><td colspan="2" class="descr">Define los prefijos de URL para los que una sesi&oacute;n se ignora</td></tr>
+<tr class="odd"><td><a href="mod_session.html#sessionexpiryupdateinterval">SessionExpiryUpdateInterval</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define el n&uacute;mero de segundos que puede variar la expiraci&oacute;n de
+una sesi&oacute;n sin que la sesi&oacute;n se actualice</td></tr>
+<tr><td><a href="mod_session.html#sessionheader">SessionHeader</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr><td colspan="2" class="descr">Importa actualizaciones de la sesi&oacute;n desde una cabecera de respuesta HTTP dada</td></tr>
+<tr class="odd"><td><a href="mod_session.html#sessioninclude">SessionInclude</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define los prefijos de URL para los que una sesi&oacute;n es v&aacute;lida</td></tr>
+<tr><td><a href="mod_session.html#sessionmaxage">SessionMaxAge</a></td><td class="module"><a href="mod_session.html">mod_session</a></td></tr>
+<tr><td colspan="2" class="descr">Define una edad m&aacute;xima en segundos para una sesi&oacute;n</td></tr>
+<tr class="odd"><td><a href="mod_ssl.html#sslcacertificatefile">SSLCACertificateFile</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Fichero de Certificados CA concatenados y codificados en PEM para
+la Autenticaci&oacute;n de Cliente</td></tr>
+<tr><td><a href="mod_ssl.html#sslcacertificatepath">SSLCACertificatePath</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Directorio de certificados CA codificados en PEM para la 
+autenticaci&oacute;n de Cliente</td></tr>
+<tr class="odd"><td><a href="mod_ssl.html#sslciphersuite">SSLCipherSuite</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Conjunto de Cifrados disponibles para negociaci&oacute;n en el saludo SSL
+</td></tr>
+<tr><td><a href="mod_ssl.html#sslrenegbuffersize">SSLRenegBufferSize</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Configure el tama&ntilde;o para el b&uacute;fer de renegociaci&oacute;n 
+  SSL</td></tr>
+<tr class="odd"><td><a href="mod_ssl.html#sslrequire">SSLRequire</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Permite acceso s&oacute;lo cuando una compleja expresi&oacute;n booleana 
+  arbitrar&iacute;a es cierta</td></tr>
+<tr><td><a href="mod_ssl.html#sslrequiressl">SSLRequireSSL</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Denegar el acceso cuando no se usa SSL para la petici&oacute;n 
+  HTTP</td></tr>
+<tr class="odd"><td><a href="mod_ssl.html#ssltrusturi">SSLTrustURI</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Almac&eacute;n de certificados CA del servidor para la Autenticaci&oacute;n
+de Cliente</td></tr>
+<tr><td><a href="mod_ssl.html#sslusername">SSLUserName</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre de variable para determinar el nombre de usuario</td></tr>
+<tr class="odd"><td><a href="mod_ssl.html#sslverifyclient">SSLVerifyClient</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Tipo de verificaci&oacute;n de Certificado Cliente</td></tr>
+<tr><td><a href="mod_ssl.html#sslverifydepth">SSLVerifyDepth</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Profundidad m&aacute;xima de Certificados CA en la verificaci&oacute;n de 
+Certificado Cliente</td></tr>
+</table></div><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-fileinfo">FileInfo</a></h2>
+    <p>
+      Las siguientes directivas se permiten en archivos .htaccess cuando est&aacute; vigente
+      <code>AllowOverride FileInfo</code>. Dan a los usuarios de .htaccess
+      un amplio control sobre las respuestas y los metadatos proporcionados por el
+      servidor.
+    </p>
+  <table class="qref"><tr><td><a href="core.html#acceptpathinfo">AcceptPathInfo</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Los recursos aceptan informaci&oacute;n sobre su ruta</td></tr>
+<tr class="odd"><td><a href="mod_actions.html#action">Action</a></td><td class="module"><a href="mod_actions.html">mod_actions</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa un script CGI para un handler concreto o content-type</td></tr>
+<tr><td><a href="mod_mime.html#addcharset">AddCharset</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Relaciona las extensiones de archivo indicadas con el charset de
+contenido especificado</td></tr>
+<tr class="odd"><td><a href="core.html#adddefaultcharset">AddDefaultCharset</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Juego de casr&aacute;cteres que se le a&ntilde;ade por defecto a una respuesta del tipo
+	contenido "content-type" es <code>text/plain</code> o <code>text/html</code></td></tr>
+<tr><td><a href="mod_mime.html#addencoding">AddEncoding</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Relaciona las extensiones de archivo indicadas con el tipo de
+codificaci&oacute;n especificado</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#addhandler">AddHandler</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Relaciona las extensiones de archivo con el handler
+indicado</td></tr>
+<tr><td><a href="mod_mime.html#addinputfilter">AddInputFilter</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Relaciona extensiones de archivo con los filtros que procesar&aacute;n
+las peticiones de los clientes</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#addlanguage">AddLanguage</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Relaciona la extensi&oacute;n de archivo indicada con el idioma de
+contenido especificado</td></tr>
+<tr><td><a href="mod_mime.html#addoutputfilter">AddOutputFilter</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Relaciona extensiones de archivo con los filtros que procesar&aacute;n
+las respuestas del servidor</td></tr>
+<tr class="odd"><td><a href="mod_filter.html#addoutputfilterbytype">AddOutputFilterByType</a></td><td class="module"><a href="mod_filter.html">mod_filter</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">asigna un filtro de salida a un tipo de medio concreto</td></tr>
+<tr><td><a href="mod_mime.html#addtype">AddType</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Relaciona las extensiones de archivo indicadas con el tipo de
+contenido especificado</td></tr>
+<tr class="odd"><td><a href="mod_authnz_fcgi.html#authnzfcgicheckauthnprovider">AuthnzFcgiCheckAuthnProvider</a></td><td class="module"><a href="mod_authnz_fcgi.html">mod_authnz_fcgi</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Permite que una aplicaci&oacute;n FastCGI gestione el hook de
+autenticaci&oacute;n check_authn.</td></tr>
+<tr><td><a href="mod_setenvif.html#browsermatch">BrowserMatch</a></td><td class="module"><a href="mod_setenvif.html">mod_setenvif</a></td></tr>
+<tr><td colspan="2" class="descr">Establece variables de entorno condicionadas por la
+cabecera HTTP User-Agent
+</td></tr>
+<tr class="odd"><td><a href="mod_setenvif.html#browsermatchnocase">BrowserMatchNoCase</a></td><td class="module"><a href="mod_setenvif.html">mod_setenvif</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece variables de entorno condicionadas por User-Agent sin
+distinguir may&uacute;sculas y min&uacute;sculas</td></tr>
+<tr><td><a href="core.html#cgimapextension">CGIMapExtension</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Technique for locating the interpreter for CGI
+scripts</td></tr>
+<tr class="odd"><td><a href="core.html#cgivar">CGIVar</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Controla c&oacute;mo se establecen algunas variables CGI</td></tr>
+<tr><td><a href="mod_charset_lite.html#charsetdefault">CharsetDefault</a></td><td class="module"><a href="mod_charset_lite.html">mod_charset_lite</a></td></tr>
+<tr><td colspan="2" class="descr">Juego de caracteres al que traducir</td></tr>
+<tr class="odd"><td><a href="mod_charset_lite.html#charsetoptions">CharsetOptions</a></td><td class="module"><a href="mod_charset_lite.html">mod_charset_lite</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura el comportamiento de la traducci&oacute;n de juegos de
+caracteres</td></tr>
+<tr><td><a href="mod_charset_lite.html#charsetsourceenc">CharsetSourceEnc</a></td><td class="module"><a href="mod_charset_lite.html">mod_charset_lite</a></td></tr>
+<tr><td colspan="2" class="descr">Juego de caracteres de origen de los archivos</td></tr>
+<tr class="odd"><td><a href="mod_usertrack.html#cookiedomain">CookieDomain</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">El dominio al que se aplica la cookie de seguimiento</td></tr>
+<tr><td><a href="mod_usertrack.html#cookieexpires">CookieExpires</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr><td colspan="2" class="descr">Tiempo de caducidad de la cookie de seguimiento</td></tr>
+<tr class="odd"><td><a href="mod_usertrack.html#cookiehttponly">CookieHTTPOnly</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">A&ntilde;ade el atributo 'HTTPOnly' a la cookie</td></tr>
+<tr><td><a href="mod_usertrack.html#cookiename">CookieName</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre de la cookie de seguimiento</td></tr>
+<tr class="odd"><td><a href="mod_usertrack.html#cookiesamesite">CookieSameSite</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">A&ntilde;ade el atributo 'SameSite' a la cookie</td></tr>
+<tr><td><a href="mod_usertrack.html#cookiesecure">CookieSecure</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr><td colspan="2" class="descr">A&ntilde;ade el atributo 'Secure' a la cookie</td></tr>
+<tr class="odd"><td><a href="mod_usertrack.html#cookiestyle">CookieStyle</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Formato del campo de cabecera de la cookie</td></tr>
+<tr><td><a href="mod_usertrack.html#cookietracking">CookieTracking</a></td><td class="module"><a href="mod_usertrack.html">mod_usertrack</a></td></tr>
+<tr><td colspan="2" class="descr">Activa la cookie de seguimiento</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#defaultlanguage">DefaultLanguage</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define un language-tag por defecto que se enviar&aacute; en el campo de cabecera
+Content-Language para todos los recursos en el contexto actual a los que no se
+haya asignado un language-tag por otros medios.</td></tr>
+<tr><td><a href="core.html#defaulttype">DefaultType</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Esta directiva no tiene otro efecto que emitir avisos
+si el valor no es <code>none</code>. En versiones anteriores,
+DefaultType permit&iacute;a especificar un tipo de medio por defecto para
+asignar al contenido de las respuestas para las que no se encontrara
+ninguna otra configuraci&oacute;n de tipo de medio.
+</td></tr>
+<tr class="odd"><td><a href="core.html#enablemmap">EnableMMAP</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Usa mapeo en memoria para leer los ficheros durante su
+env&iacute;o</td></tr>
+<tr><td><a href="core.html#enablesendfile">EnableSendfile</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Usa el soporte sendfile del n&uacute;cleo para enviar los
+ficheros al cliente</td></tr>
+<tr class="odd"><td><a href="core.html#errordocument">ErrorDocument</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">What the server will return to the client
+in case of an error</td></tr>
+<tr><td><a href="core.html#fileetag">FileETag</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Atributos de fichero usados para crear la cabecera de
+respuesta HTTP ETag en ficheros est&aacute;ticos</td></tr>
+<tr class="odd"><td><a href="mod_negotiation.html#forcelanguagepriority">ForceLanguagePriority</a></td><td class="module"><a href="mod_negotiation.html">mod_negotiation</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Acci&oacute;n a tomar si no se encuentra un &uacute;nico documento
+aceptable</td></tr>
+<tr><td><a href="core.html#forcetype">ForceType</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Fuerza a que todos los ficheros coincidentes se sirvan
+con el tipo de medio especificado en el campo de cabecera HTTP
+Content-Type</td></tr>
+<tr class="odd"><td><a href="mod_http2.html#h2copyfiles">H2CopyFiles</a></td><td class="module"><a href="mod_http2.html">mod_http2</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Determina la gesti&oacute;n de archivos en las respuestas</td></tr>
+<tr><td><a href="mod_http2.html#h2pushresource">H2PushResource</a></td><td class="module"><a href="mod_http2.html">mod_http2</a></td></tr>
+<tr><td colspan="2" class="descr">Declara recursos para enviarlos mediante PUSH de forma temprana al cliente</td></tr>
+<tr class="odd"><td><a href="mod_headers.html#header">Header</a></td><td class="module"><a href="mod_headers.html">mod_headers</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Configura las cabeceras de respuesta HTTP</td></tr>
+<tr><td><a href="mod_isapi.html#isapiappendlogtoerrors">ISAPIAppendLogToErrors</a></td><td class="module"><a href="mod_isapi.html">mod_isapi</a></td></tr>
+<tr><td colspan="2" class="descr">Registra en el log de errores las peticiones <code>HSE_APPEND_LOG_PARAMETER</code>
+de las extensiones ISAPI</td></tr>
+<tr class="odd"><td><a href="mod_isapi.html#isapiappendlogtoquery">ISAPIAppendLogToQuery</a></td><td class="module"><a href="mod_isapi.html">mod_isapi</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Registra en el campo de consulta las peticiones <code>HSE_APPEND_LOG_PARAMETER</code>
+de las extensiones ISAPI</td></tr>
+<tr><td><a href="mod_isapi.html#isapifakeasync">ISAPIFakeAsync</a></td><td class="module"><a href="mod_isapi.html">mod_isapi</a></td></tr>
+<tr><td colspan="2" class="descr">Simula soporte as&iacute;ncrono para las llamadas de retorno de ISAPI</td></tr>
+<tr class="odd"><td><a href="mod_isapi.html#isapilognotsupported">ISAPILogNotSupported</a></td><td class="module"><a href="mod_isapi.html">mod_isapi</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Registra las peticiones de funciones no admitidas por parte de
+las extensiones ISAPI</td></tr>
+<tr><td><a href="mod_isapi.html#isapireadaheadbuffer">ISAPIReadAheadBuffer</a></td><td class="module"><a href="mod_isapi.html">mod_isapi</a></td></tr>
+<tr><td colspan="2" class="descr">Tama&ntilde;o del b&uacute;fer de lectura anticipada enviado a las extensiones
+ISAPI</td></tr>
+<tr class="odd"><td><a href="mod_negotiation.html#languagepriority">LanguagePriority</a></td><td class="module"><a href="mod_negotiation.html">mod_negotiation</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">La precedencia de las variantes de idioma para los casos
+en los que el cliente no expresa una preferencia</td></tr>
+<tr><td><a href="mod_mime.html#mimeoptions">MimeOptions</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Configura el comportamiento de mod_mime</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#multiviewsmatch">MultiviewsMatch</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Los tipos de archivo que se incluir&aacute;n al buscar
+un archivo coincidente con MultiViews</td></tr>
+<tr><td><a href="mod_env.html#passenv">PassEnv</a></td><td class="module"><a href="mod_env.html">mod_env</a></td></tr>
+<tr><td colspan="2" class="descr">Pasa variables de entorno desde el shell</td></tr>
+<tr class="odd"><td><a href="mod_proxy_express.html#proxyexpressdbmfile">ProxyExpressDBMFile</a></td><td class="module"><a href="mod_proxy_express.html">mod_proxy_express</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Ruta al archivo DBM.</td></tr>
+<tr><td><a href="mod_proxy_express.html#proxyexpressdbmtype">ProxyExpressDBMType</a></td><td class="module"><a href="mod_proxy_express.html">mod_proxy_express</a></td></tr>
+<tr><td colspan="2" class="descr">Tipo DBM del archivo.</td></tr>
+<tr class="odd"><td><a href="mod_proxy_express.html#proxyexpressenable">ProxyExpressEnable</a></td><td class="module"><a href="mod_proxy_express.html">mod_proxy_express</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa la funcionalidad del m&oacute;dulo.</td></tr>
+<tr><td><a href="mod_proxy_fcgi.html#proxyfcgibackendtype">ProxyFCGIBackendType</a></td><td class="module"><a href="mod_proxy_fcgi.html">mod_proxy_fcgi</a></td></tr>
+<tr><td colspan="2" class="descr">Especifica el tipo de aplicaci&oacute;n FastCGI del backend</td></tr>
+<tr class="odd"><td><a href="mod_proxy_fcgi.html#proxyfcgisetenvif">ProxyFCGISetEnvIf</a></td><td class="module"><a href="mod_proxy_fcgi.html">mod_proxy_fcgi</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Permite corregir las variables enviadas a los servidores FastCGI</td></tr>
+<tr><td><a href="mod_proxy_hcheck.html#proxyhcexpr">ProxyHCExpr</a></td><td class="module"><a href="mod_proxy_hcheck.html">mod_proxy_hcheck</a></td></tr>
+<tr><td colspan="2" class="descr">Crea una expresi&oacute;n de condici&oacute;n con nombre para determinar el estado del backend en funci&oacute;n de su respuesta</td></tr>
+<tr class="odd"><td><a href="mod_proxy_hcheck.html#proxyhctemplate">ProxyHCTemplate</a></td><td class="module"><a href="mod_proxy_hcheck.html">mod_proxy_hcheck</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Crea una plantilla con nombre para establecer varios par&aacute;metros de comprobaci&oacute;n del estado</td></tr>
+<tr><td><a href="core.html#qualifyredirecturl">QualifyRedirectURL</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Controla si la variable de entorno REDIRECT_URL se
+             cualifica completamente</td></tr>
+<tr class="odd"><td><a href="mod_alias.html#redirect">Redirect</a></td><td class="module"><a href="mod_alias.html">mod_alias</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Env&iacute;a una redirecci&oacute;n externa indicando al cliente que solicite una URL distinta</td></tr>
+<tr><td><a href="mod_alias.html#redirectmatch">RedirectMatch</a></td><td class="module"><a href="mod_alias.html">mod_alias</a></td></tr>
+<tr><td colspan="2" class="descr">Env&iacute;a una redirecci&oacute;n externa basada en una coincidencia de expresi&oacute;n regular con la URL actual
+</td></tr>
+<tr class="odd"><td><a href="mod_alias.html#redirectpermanent">RedirectPermanent</a></td><td class="module"><a href="mod_alias.html">mod_alias</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Env&iacute;a una redirecci&oacute;n externa permanente indicando al cliente que solicite una URL diferente</td></tr>
+<tr><td><a href="mod_alias.html#redirecttemp">RedirectTemp</a></td><td class="module"><a href="mod_alias.html">mod_alias</a></td></tr>
+<tr><td colspan="2" class="descr">Env&iacute;a una redirecci&oacute;n externa temporal indicando al cliente que solicite una URL diferente</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#removecharset">RemoveCharset</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de conjunto de caracteres para un conjunto de
+extensiones de archivo</td></tr>
+<tr><td><a href="mod_mime.html#removeencoding">RemoveEncoding</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de codificaci&oacute;n de contenido para un conjunto de
+extensiones de archivo</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#removehandler">RemoveHandler</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de handler para un conjunto de
+extensiones de archivo</td></tr>
+<tr><td><a href="mod_mime.html#removeinputfilter">RemoveInputFilter</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de filtro de entrada para un conjunto de
+extensiones de archivo</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#removelanguage">RemoveLanguage</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de idioma para un conjunto de
+extensiones de archivo</td></tr>
+<tr><td><a href="mod_mime.html#removeoutputfilter">RemoveOutputFilter</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de filtro de salida para un conjunto de
+extensiones de archivo</td></tr>
+<tr class="odd"><td><a href="mod_mime.html#removetype">RemoveType</a></td><td class="module"><a href="mod_mime.html">mod_mime</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina cualquier asociaci&oacute;n de tipo de contenido para un conjunto de
+extensiones de archivo</td></tr>
+<tr><td><a href="mod_headers.html#requestheader">RequestHeader</a></td><td class="module"><a href="mod_headers.html">mod_headers</a></td></tr>
+<tr><td colspan="2" class="descr">Configura las cabeceras de petici&oacute;n HTTP</td></tr>
+<tr class="odd"><td><a href="mod_rewrite.html#rewritebase">RewriteBase</a></td><td class="module"><a href="mod_rewrite.html">mod_rewrite</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece la URL base para las reescrituras por directorio</td></tr>
+<tr><td><a href="mod_rewrite.html#rewritecond">RewriteCond</a></td><td class="module"><a href="mod_rewrite.html">mod_rewrite</a></td></tr>
+<tr><td colspan="2" class="descr">Define una condici&oacute;n bajo la cual se realizar&aacute; la reescritura
+</td></tr>
+<tr class="odd"><td><a href="mod_rewrite.html#rewriteengine">RewriteEngine</a></td><td class="module"><a href="mod_rewrite.html">mod_rewrite</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa o desactiva el motor de reescritura en tiempo de ejecuci&oacute;n</td></tr>
+<tr><td><a href="mod_rewrite.html#rewriteoptions">RewriteOptions</a></td><td class="module"><a href="mod_rewrite.html">mod_rewrite</a></td></tr>
+<tr><td colspan="2" class="descr">Establece algunas opciones especiales para el motor de reescritura</td></tr>
+<tr class="odd"><td><a href="mod_rewrite.html#rewriterule">RewriteRule</a></td><td class="module"><a href="mod_rewrite.html">mod_rewrite</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define reglas para el motor de reescritura</td></tr>
+<tr><td><a href="core.html#scriptinterpretersource">ScriptInterpreterSource</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">T&eacute;cnica para localizar el interpretador para los
+scripts CGI</td></tr>
+<tr class="odd"><td><a href="mod_env.html#setenv">SetEnv</a></td><td class="module"><a href="mod_env.html">mod_env</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define variables de entorno</td></tr>
+<tr><td><a href="mod_setenvif.html#setenvif">SetEnvIf</a></td><td class="module"><a href="mod_setenvif.html">mod_setenvif</a></td></tr>
+<tr><td colspan="2" class="descr">Establece variables de entorno en funci&oacute;n de los atributos de
+la petici&oacute;n
+</td></tr>
+<tr class="odd"><td><a href="mod_setenvif.html#setenvifexpr">SetEnvIfExpr</a></td><td class="module"><a href="mod_setenvif.html">mod_setenvif</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece variables de entorno bas&aacute;ndose en una expresi&oacute;n ap_expr</td></tr>
+<tr><td><a href="mod_setenvif.html#setenvifnocase">SetEnvIfNoCase</a></td><td class="module"><a href="mod_setenvif.html">mod_setenvif</a></td></tr>
+<tr><td colspan="2" class="descr">Establece variables de entorno en funci&oacute;n de los atributos de
+la petici&oacute;n sin distinguir may&uacute;sculas y min&uacute;sculas</td></tr>
+<tr class="odd"><td><a href="core.html#sethandler">SetHandler</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Fuerza a que todos los ficheros coincidentes sean
+procesados por un manejador</td></tr>
+<tr><td><a href="core.html#setinputfilter">SetInputFilter</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Establece los filtros que procesar&aacute;n las peticiones del
+cliente y los datos POST</td></tr>
+<tr class="odd"><td><a href="core.html#setoutputfilter">SetOutputFilter</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece los filtros que procesar&aacute;n las respuestas del
+servidor</td></tr>
+<tr><td><a href="mod_substitute.html#substitute">Substitute</a></td><td class="module"><a href="mod_substitute.html">mod_substitute</a></td></tr>
+<tr><td colspan="2" class="descr">Patr&oacute;n para filtrar el contenido de la respuesta</td></tr>
+<tr class="odd"><td><a href="mod_substitute.html#substituteinheritbefore">SubstituteInheritBefore</a></td><td class="module"><a href="mod_substitute.html">mod_substitute</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Cambia el orden de fusi&oacute;n de los patrones heredados</td></tr>
+<tr><td><a href="mod_substitute.html#substitutemaxlinelength">SubstituteMaxLineLength</a></td><td class="module"><a href="mod_substitute.html">mod_substitute</a></td></tr>
+<tr><td colspan="2" class="descr">Establece el tama&ntilde;o m&aacute;ximo de l&iacute;nea</td></tr>
+<tr class="odd"><td><a href="mod_env.html#unsetenv">UnsetEnv</a></td><td class="module"><a href="mod_env.html">mod_env</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Elimina variables del entorno</td></tr>
+</table></div><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-indexes">Indexes</a></h2>
+    <p>
+      Las siguientes directivas se permiten en archivos .htaccess cuando est&aacute; vigente
+      <code>AllowOverride Indexes</code>. Permiten a los usuarios de .htaccess
+      controlar aspectos de las p&aacute;ginas de &iacute;ndice de directorio proporcionadas por el
+      servidor, incluida la generaci&oacute;n de autoindex.
+    </p>
+  <table class="qref"><tr><td><a href="mod_autoindex.html#addalt">AddAlt</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Texto alternativo que se muestra para un archivo, en
+lugar de un icono seleccionado por nombre de archivo</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#addaltbyencoding">AddAltByEncoding</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Texto alternativo que se muestra para un archivo en
+lugar de un icono seleccionado por codificaci&oacute;n MIME</td></tr>
+<tr><td><a href="mod_autoindex.html#addaltbytype">AddAltByType</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Texto alternativo que se muestra para un archivo, en
+lugar de un icono seleccionado por tipo de contenido MIME</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#adddescription">AddDescription</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Descripci&oacute;n que se muestra para un archivo</td></tr>
+<tr><td><a href="mod_autoindex.html#addicon">AddIcon</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Icono que se muestra para un archivo seleccionado por nombre</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#addiconbyencoding">AddIconByEncoding</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Icono que se muestra junto a los archivos seleccionados
+por codificaci&oacute;n de contenido MIME</td></tr>
+<tr><td><a href="mod_autoindex.html#addiconbytype">AddIconByType</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Icono que se muestra junto a los archivos seleccionados
+por tipo de contenido MIME</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#defaulticon">DefaultIcon</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Icono que se muestra para los archivos cuando no hay
+ning&uacute;n icono espec&iacute;fico configurado</td></tr>
+<tr><td><a href="mod_dir.html#directorycheckhandler">DirectoryCheckHandler</a></td><td class="module"><a href="mod_dir.html">mod_dir</a></td></tr>
+<tr><td colspan="2" class="descr">Activa o desactiva c&oacute;mo responde este m&oacute;dulo cuando hay otro gestor configurado</td></tr>
+<tr class="odd"><td><a href="mod_dir.html#directoryindex">DirectoryIndex</a></td><td class="module"><a href="mod_dir.html">mod_dir</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Lista de recursos a buscar cuando el cliente solicita
+un directorio</td></tr>
+<tr><td><a href="mod_dir.html#directoryindexredirect">DirectoryIndexRedirect</a></td><td class="module"><a href="mod_dir.html">mod_dir</a></td></tr>
+<tr><td colspan="2" class="descr">Configura una redirecci&oacute;n externa para los &iacute;ndices de directorio.
+</td></tr>
+<tr class="odd"><td><a href="mod_dir.html#directoryslash">DirectorySlash</a></td><td class="module"><a href="mod_dir.html">mod_dir</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa o desactiva las redirecciones de barra final</td></tr>
+<tr><td><a href="mod_expires.html#expiresactive">ExpiresActive</a></td><td class="module"><a href="mod_expires.html">mod_expires</a></td></tr>
+<tr><td colspan="2" class="descr">Activa la generaci&oacute;n de cabeceras
+<code>Expires</code></td></tr>
+<tr class="odd"><td><a href="mod_expires.html#expiresbytype">ExpiresByType</a></td><td class="module"><a href="mod_expires.html">mod_expires</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Valor de la cabecera <code>Expires</code> configurado
+por tipo MIME</td></tr>
+<tr><td><a href="mod_expires.html#expiresdefault">ExpiresDefault</a></td><td class="module"><a href="mod_expires.html">mod_expires</a></td></tr>
+<tr><td colspan="2" class="descr">Algoritmo por defecto para calcular el tiempo de caducidad</td></tr>
+<tr class="odd"><td><a href="mod_dir.html#fallbackresource">FallbackResource</a></td><td class="module"><a href="mod_dir.html">mod_dir</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Define una URL por defecto para las peticiones que no corresponden a un archivo o gestor</td></tr>
+<tr><td><a href="mod_autoindex.html#headername">HeaderName</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre del archivo que se insertar&aacute; al principio
+del listado del &iacute;ndice</td></tr>
+<tr class="odd"><td><a href="mod_imagemap.html#imapbase">ImapBase</a></td><td class="module"><a href="mod_imagemap.html">mod_imagemap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr"><code>base</code> por defecto para los archivos de mapa de imagen</td></tr>
+<tr><td><a href="mod_imagemap.html#imapdefault">ImapDefault</a></td><td class="module"><a href="mod_imagemap.html">mod_imagemap</a></td></tr>
+<tr><td colspan="2" class="descr">Acci&oacute;n por defecto cuando se llama a un mapa de imagen con coordenadas
+que no est&aacute;n mapeadas expl&iacute;citamente</td></tr>
+<tr class="odd"><td><a href="mod_imagemap.html#imapmenu">ImapMenu</a></td><td class="module"><a href="mod_imagemap.html">mod_imagemap</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Acci&oacute;n si no se dan coordenadas al llamar a
+un mapa de imagen</td></tr>
+<tr><td><a href="mod_autoindex.html#indexforbiddenreturn404">IndexForbiddenReturn404</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Devuelve un error HTTP 404 en lugar de Forbidden cuando
+las opciones no permiten el listado de directorio</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#indexheadinsert">IndexHeadInsert</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Inserta texto en la secci&oacute;n HEAD de una p&aacute;gina de &iacute;ndice.</td></tr>
+<tr><td><a href="mod_autoindex.html#indexignore">IndexIgnore</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">A&ntilde;ade a la lista de archivos que se ocultan al listar
+un directorio</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#indexignorereset">IndexIgnoreReset</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Vac&iacute;a la lista de archivos que se ocultan al listar
+un directorio</td></tr>
+<tr><td><a href="mod_autoindex.html#indexoptions">IndexOptions</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Varios par&aacute;metros de configuraci&oacute;n para la indexaci&oacute;n
+de directorios</td></tr>
+<tr class="odd"><td><a href="mod_autoindex.html#indexorderdefault">IndexOrderDefault</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Establece el orden por defecto del &iacute;ndice de directorio</td></tr>
+<tr><td><a href="mod_autoindex.html#indexstylesheet">IndexStyleSheet</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">A&ntilde;ade una hoja de estilo CSS al &iacute;ndice de directorio</td></tr>
+<tr class="odd"><td><a href="mod_cern_meta.html#metadir">MetaDir</a></td><td class="module"><a href="mod_cern_meta.html">mod_cern_meta</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Nombre del directorio en el que se encuentra la informaci&oacute;n de
+metaarchivos al estilo de CERN</td></tr>
+<tr><td><a href="mod_cern_meta.html#metafiles">MetaFiles</a></td><td class="module"><a href="mod_cern_meta.html">mod_cern_meta</a></td></tr>
+<tr><td colspan="2" class="descr">Activa el procesamiento de metaarchivos de CERN</td></tr>
+<tr class="odd"><td><a href="mod_cern_meta.html#metasuffix">MetaSuffix</a></td><td class="module"><a href="mod_cern_meta.html">mod_cern_meta</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Sufijo del nombre del archivo que contiene la
+informaci&oacute;n de meta al estilo de CERN</td></tr>
+<tr><td><a href="mod_autoindex.html#readmename">ReadmeName</a></td><td class="module"><a href="mod_autoindex.html">mod_autoindex</a></td></tr>
+<tr><td colspan="2" class="descr">Nombre del archivo que se insertar&aacute; al final
+del listado del &iacute;ndice</td></tr>
+</table></div><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-limit">Limit</a></h2>
+    <p>
+      Las siguientes directivas se permiten en archivos .htaccess cuando est&aacute; vigente
+      <code>AllowOverride Limit</code>. Esta clase de anulaci&oacute;n, extremadamente limitada,
+      permite principalmente el uso de las directivas de autorizaci&oacute;n heredadas
+      proporcionadas por <code class="module"><a href="../mod/mod_access_compat.html">mod_access_compat</a></code>.
+    </p>
+  <table class="qref"><tr><td><a href="mod_access_compat.html#allow">Allow</a></td><td class="module"><a href="mod_access_compat.html">mod_access_compat</a></td></tr>
+<tr><td colspan="2" class="descr">Controla qu&eacute; hosts pueden acceder a un &aacute;rea del servidor</td></tr>
+<tr class="odd"><td><a href="mod_access_compat.html#deny">Deny</a></td><td class="module"><a href="mod_access_compat.html">mod_access_compat</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Controla a qu&eacute; hosts se les deniega el acceso al servidor</td></tr>
+<tr><td><a href="core.html#limit">&lt;Limit&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Restringe los controles de acceso que contiene a solo
+ciertos m&eacute;todos HTTP</td></tr>
+<tr class="odd"><td><a href="core.html#limitexcept">&lt;LimitExcept&gt;</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Restringe los controles de acceso a todos los m&eacute;todos
+HTTP excepto a los indicados</td></tr>
+<tr><td><a href="mod_access_compat.html#order">Order</a></td><td class="module"><a href="mod_access_compat.html">mod_access_compat</a></td></tr>
+<tr><td colspan="2" class="descr">Controla el estado por defecto del acceso y el orden en que se eval&uacute;an 
+  <code class="directive">Allow</code> y 
+<code class="directive">Deny</code>.</td></tr>
+<tr class="odd"><td><a href="mod_include.html#ssietag">SSIETag</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Controla si el servidor genera ETags.</td></tr>
+<tr><td><a href="mod_include.html#ssilastmodified">SSILastModified</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr><td colspan="2" class="descr">Controla si el servidor genera cabeceras
+<code>Last-Modified</code>.</td></tr>
+<tr class="odd"><td><a href="mod_include.html#ssilegacyexprparser">SSILegacyExprParser</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Activa el modo de compatibilidad para expresiones condicionales.</td></tr>
+</table></div><div class="top"><a href="#page-header"><img src="../images/up.gif" alt="top"></a></div><div class="section"><h2><a name="override-options">Options</a></h2>
+    <p>
+      Las siguientes directivas se permiten en archivos .htaccess cuando est&aacute; vigente
+      <code>AllowOverride Options</code>. Dan a los usuarios de .htaccess
+      acceso a <code>Options</code> y directivas similares, as&iacute; como a
+      directivas que controlan la cadena de filtros.
+    </p>
+  <table class="qref"><tr><td><a href="mod_speling.html#checkbasenamematch">CheckBasenameMatch</a></td><td class="module"><a href="mod_speling.html">mod_speling</a></td></tr>
+<tr><td colspan="2" class="descr">Hace coincidir tambi&eacute;n archivos con distinta extensi&oacute;n de nombre de archivo.</td></tr>
+<tr class="odd"><td><a href="mod_speling.html#checkcaseonly">CheckCaseOnly</a></td><td class="module"><a href="mod_speling.html">mod_speling</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Limita la acci&oacute;n del m&oacute;dulo speling a correcciones de may&uacute;sculas/min&uacute;sculas</td></tr>
+<tr><td><a href="mod_speling.html#checkspelling">CheckSpelling</a></td><td class="module"><a href="mod_speling.html">mod_speling</a></td></tr>
+<tr><td colspan="2" class="descr">Activa el m&oacute;dulo de
+correcci&oacute;n ortogr&aacute;fica</td></tr>
+<tr class="odd"><td><a href="mod_example_hooks.html#example">Example</a></td><td class="module"><a href="mod_example_hooks.html">mod_example_hooks</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Directiva de demostraci&oacute;n para ilustrar la API de m&oacute;dulos de
+Apache</td></tr>
+<tr><td><a href="mod_filter.html#filterchain">FilterChain</a></td><td class="module"><a href="mod_filter.html">mod_filter</a></td></tr>
+<tr><td colspan="2" class="descr">Configura la cadena de filtros</td></tr>
+<tr class="odd"><td><a href="mod_filter.html#filterdeclare">FilterDeclare</a></td><td class="module"><a href="mod_filter.html">mod_filter</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Declara un filtro inteligente</td></tr>
+<tr><td><a href="mod_filter.html#filterprotocol">FilterProtocol</a></td><td class="module"><a href="mod_filter.html">mod_filter</a></td></tr>
+<tr><td colspan="2" class="descr">Se ocupa del manejo correcto del protocolo HTTP</td></tr>
+<tr class="odd"><td><a href="mod_filter.html#filterprovider">FilterProvider</a></td><td class="module"><a href="mod_filter.html">mod_filter</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Registra un filtro de contenido</td></tr>
+<tr><td><a href="core.html#options">Options</a></td><td class="module"><a href="core.html">core</a></td></tr>
+<tr><td colspan="2" class="descr">Configura qu&eacute; caracter&iacute;sticas est&aacute;n disponibles en un
+directorio concreto</td></tr>
+<tr class="odd"><td><a href="mod_reflector.html#reflectorheader">ReflectorHeader</a></td><td class="module"><a href="mod_reflector.html">mod_reflector</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Refleja una cabecera de entrada en las cabeceras de salida</td></tr>
+<tr><td><a href="mod_ssl.html#ssloptions">SSLOptions</a></td><td class="module"><a href="mod_ssl.html">mod_ssl</a></td></tr>
+<tr><td colspan="2" class="descr">Configurar varias opciones del motor SSL en tiempo 
+  real</td></tr>
+<tr class="odd"><td><a href="mod_include.html#xbithack">XBitHack</a></td><td class="module"><a href="mod_include.html">mod_include</a></td></tr>
+<tr class="odd"><td colspan="2" class="descr">Analiza las directivas SSI en ficheros con el bit de ejecuci&oacute;n
+activado</td></tr>
+</table></div></div></div><div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/overrides.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/overrides.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/overrides.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

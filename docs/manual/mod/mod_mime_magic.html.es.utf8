@@ -1,0 +1,370 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_mime_magic - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_mime_magic</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_mime_magic.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime_magic.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime_magic.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina el tipo MIME de un archivo
+    examinando unos pocos bytes de su contenido</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>mime_magic_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_mime_magic.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo determina el <a class="glossarylink" href="../glossary.html#mime-type" title="ver glosario">tipo
+    MIME</a> de los archivos del mismo modo que lo hace el comando
+    Unix <code>file(1)</code>: examina los primeros bytes del archivo.
+    Est&aacute; pensado como una "segunda l&iacute;nea de defensa" para los casos que
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> no puede resolver.</p>
+
+    <p>Este m&oacute;dulo se deriva de una versi&oacute;n libre del comando
+    <code>file(1)</code> para Unix, que usa "n&uacute;meros m&aacute;gicos"
+    y otras pistas del contenido de un archivo para determinar
+    qu&eacute; es ese contenido. Este m&oacute;dulo solo est&aacute; activo si el archivo
+    "magic" se especifica mediante la directiva <code class="directive"><a href="#mimemagicfile">MimeMagicFile</a></code>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#format">Formato del archivo "magic"</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#performance">Cuestiones de rendimiento</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#notes">Notas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#mimemagicdecompression">MimeMagicDecompression</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mimemagicfile">MimeMagicFile</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_mime_magic">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_mime_magic">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="format">Formato del archivo "magic" <a title="Enlace permanente" href="#format" class="permalink">&para;</a></h2>
+
+    <p>El contenido del archivo es texto ASCII plano en 4-5
+    columnas. Se permiten l&iacute;neas en blanco, pero se ignoran. Las l&iacute;neas
+    comentadas usan el car&aacute;cter almohadilla (<code>#</code>). El resto de las
+    l&iacute;neas se analiza buscando las siguientes columnas:</p>
+
+    <table class="bordered"><tr class="header"><th>Columna</th><th>Descripci&oacute;n</th></tr>
+<tr><td>1</td>
+        <td>n&uacute;mero de byte desde el que empezar a comprobar<br>
+         "<code>&gt;</code>" indica una dependencia de la l&iacute;nea anterior que
+         no es "<code>&gt;</code>"</td></tr>
+<tr class="odd"><td>2</td>
+        <td><p>tipo de datos a comparar</p>
+        <table class="bordered">
+        
+        <tr><td><code>byte</code></td>
+            <td>car&aacute;cter &uacute;nico</td></tr>
+        <tr><td><code>short</code></td>
+            <td>entero de 16 bits en el orden de la m&aacute;quina</td></tr>
+        <tr><td><code>long</code></td>
+            <td>entero de 32 bits en el orden de la m&aacute;quina</td></tr>
+        <tr><td><code>string</code></td>
+            <td>cadena de longitud arbitraria</td></tr>
+        <tr><td><code>date</code></td>
+            <td>entero largo que representa una fecha (segundos desde el epoch de Unix/1970)</td></tr>
+        <tr><td><code>beshort</code></td>
+            <td>entero de 16 bits big-endian</td></tr>
+        <tr><td><code>belong</code></td>
+            <td>entero de 32 bits big-endian</td></tr>
+        <tr><td><code>bedate</code></td>
+            <td>fecha en entero de 32 bits big-endian</td></tr>
+        <tr><td><code>leshort</code></td>
+            <td>entero de 16 bits little-endian</td></tr>
+        <tr><td><code>lelong</code></td>
+            <td>entero de 32 bits little-endian</td></tr>
+        <tr><td><code>ledate</code></td>
+            <td>fecha en entero de 32 bits little-endian</td></tr>
+        </table></td></tr>
+<tr><td>3</td>
+        <td>contenido de los datos a comparar</td></tr>
+<tr class="odd"><td>4</td>
+        <td>tipo MIME si hay coincidencia</td></tr>
+<tr><td>5</td>
+        <td>codificaci&oacute;n MIME si hay coincidencia (opcional)</td></tr>
+</table>
+
+    <p>Por ejemplo, las siguientes l&iacute;neas del archivo "magic" reconocer&iacute;an
+    algunos formatos de audio:</p>
+
+    <div class="example"><pre># Sun/NeXT audio data
+0      string      .snd
+&gt;12    belong      1       audio/basic
+&gt;12    belong      2       audio/basic
+&gt;12    belong      3       audio/basic
+&gt;12    belong      4       audio/basic
+&gt;12    belong      5       audio/basic
+&gt;12    belong      6       audio/basic
+&gt;12    belong      7       audio/basic
+&gt;12    belong     23       audio/x-adpcm</pre></div>
+
+    <p>O estas reconocer&iacute;an la diferencia entre archivos <code>*.doc</code>
+    que contienen documentos de Microsoft Word o de FrameMaker. (Son
+    formatos de archivo incompatibles que usan el mismo sufijo de archivo.)</p>
+
+    <div class="example"><pre># Frame
+0  string  \&lt;MakerFile        application/x-frame
+0  string  \&lt;MIFFile          application/x-frame
+0  string  \&lt;MakerDictionary  application/x-frame
+0  string  \&lt;MakerScreenFon   application/x-frame
+0  string  \&lt;MML              application/x-frame
+0  string  \&lt;Book             application/x-frame
+0  string  \&lt;Maker            application/x-frame
+
+# MS-Word
+0  string  \376\067\0\043            application/msword
+0  string  \320\317\021\340\241\261  application/msword
+0  string  \333\245-\0\0\0           application/msword</pre></div>
+
+    <p>Se puede incluir una codificaci&oacute;n MIME opcional como quinta columna.
+    Por ejemplo, esto permite reconocer archivos comprimidos con gzip y
+    establecer su codificaci&oacute;n.</p>
+
+    <div class="example"><pre># gzip (GNU zip, not to be confused with
+#       [Info-ZIP/PKWARE] zip archiver)
+
+0  string  \037\213  application/octet-stream  x-gzip</pre></div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="performance">Cuestiones de rendimiento <a title="Enlace permanente" href="#performance" class="permalink">&para;</a></h2>
+    <p>Este m&oacute;dulo no es adecuado para todos los sistemas. Si su sistema
+    apenas llega a cumplir con su carga o si est&aacute; realizando pruebas de
+    rendimiento de un servidor web, puede que no quiera activarlo porque
+    el procesamiento no es gratuito.</p>
+
+    <p>Sin embargo, se hizo un esfuerzo por mejorar el rendimiento del
+    c&oacute;digo original de <code>file(1)</code> para que fuera adecuado en un
+    servidor web con mucha carga. Se dise&ntilde;&oacute; para un servidor en el que miles
+    de usuarios publican sus propios documentos. Esto es probablemente muy
+    habitual en intranets. Muchas veces resulta &uacute;til que el servidor pueda
+    tomar decisiones m&aacute;s inteligentes sobre el contenido de un archivo de
+    lo que permite el nombre del archivo... aunque solo sea para reducir las
+    llamadas de "por qu&eacute; no funciona mi p&aacute;gina" cuando los usuarios nombran
+    incorrectamente sus propios archivos. Debe decidir si el trabajo extra
+    conviene a su entorno.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="notes">Notas <a title="Enlace permanente" href="#notes" class="permalink">&para;</a></h2>
+    <p>Las siguientes notas se aplican al m&oacute;dulo <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code>
+    y se incluyen aqu&iacute; para cumplir con las restricciones de copyright de los
+    colaboradores que exigen su reconocimiento.</p>
+
+    <div class="note">
+      <p>mod_mime_magic: b&uacute;squeda de tipo MIME mediante n&uacute;meros m&aacute;gicos de archivo<br>
+      Copyright (c) 1996-1997 Cisco Systems, Inc.</p>
+
+      <p>Este software fue presentado por Cisco Systems al Apache Group
+      en julio de 1997. Las revisiones y derivados futuros de este c&oacute;digo fuente
+      deben reconocer a Cisco Systems como el colaborador original de este
+      m&oacute;dulo. El resto de las condiciones de licencia y uso son las del
+      Apache Group.</p>
+
+      <p>Parte de este c&oacute;digo se deriva de la versi&oacute;n libre del comando file
+      publicada originalmente en comp.sources.unix. A continuaci&oacute;n se incluye,
+      seg&uacute;n se requiere, la informaci&oacute;n de copyright de ese programa.</p>
+    </div>
+
+    <div class="note">
+      <p> - Copyright (c) Ian F. Darwin, 1987. Written by Ian F. Darwin.</p>
+
+      <p>This software is not subject to any license of the American
+      Telephone and Telegraph Company or of the Regents of the University
+      of California.</p>
+
+      <p>Permission is granted to anyone to use this software for any
+      purpose on any computer system, and to alter it and redistribute it
+      freely, subject to the following restrictions:</p>
+
+      <ol>
+        <li>The author is not responsible for the consequences of use of
+        this software, no matter how awful, even if they arise from flaws
+        in it.</li>
+
+        <li>The origin of this software must not be misrepresented, either
+        by explicit claim or by omission. Since few users ever read
+        sources, credits must appear in the documentation.</li>
+
+        <li>Altered versions must be plainly marked as such, and must not
+        be misrepresented as being the original software. Since few users
+        ever read sources, credits must appear in the documentation.</li>
+
+        <li>This notice may not be removed or altered.</li>
+      </ol>
+    </div>
+
+    <div class="note">
+      <p>Para cumplir con las condiciones del Sr. Darwin: esto se ha
+      modificado de forma muy significativa respecto al comando "file" libre.</p>
+
+      <ul>
+        <li>archivo &uacute;nico (all-in-one) por conveniencia de compilaci&oacute;n al pasar
+        de una versi&oacute;n de Apache a la siguiente.</li>
+
+        <li>La asignaci&oacute;n de memoria se realiza a trav&eacute;s de la estructura de pool
+        de la API de Apache.</li>
+
+        <li>A todas las funciones se les han pasado las estructuras de petici&oacute;n o
+        de servidor necesarias de la API de Apache donde era necesario para llamar
+        a otras rutinas de la API de Apache. (<em>p. ej.</em>, normalmente para
+        registro, archivos, o asignaci&oacute;n de memoria en s&iacute; misma o en una funci&oacute;n
+        llamada.)</li>
+
+        <li>struct magic se ha convertido de un array a una lista enlazada simple
+        porque solo crece un registro cada vez, solo se accede a ella secuencialmente,
+        y la API de Apache no tiene un equivalente de
+        <code>realloc()</code>.</li>
+
+        <li>Se han modificado las funciones para que obtengan sus par&aacute;metros de la
+        configuraci&oacute;n del servidor en lugar de variables globales. (Deber&iacute;a ser
+        reentrante ahora, pero no se ha probado en un entorno con hilos.)</li>
+
+        <li>Los lugares donde antes se imprim&iacute;an resultados en stdout ahora los
+        guardan en una lista donde se usan para establecer el tipo MIME en el
+        registro de petici&oacute;n de Apache.</li>
+
+        <li>Se han eliminado las opciones de l&iacute;nea de comandos, ya que nunca se
+        usar&aacute;n aqu&iacute;.</li>
+      </ul>
+    </div>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimemagicdecompression">Directiva <span id="MimeMagicDecompression">MimeMagicDecompression</span> <a title="Enlace permanente" href="#mimemagicdecompression" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la descompresi&oacute;n de archivos comprimidos para la detecci&oacute;n del tipo MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MimeMagicDecompression On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>MimeMagicDecompression Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime_magic</td></tr>
+</table>
+    <p>La directiva <code class="directive">MimeMagicDecompression</code> controla
+    si <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code> intentar&aacute; descomprimir archivos que
+    parezcan estar comprimidos (gzip, compress, etc.) para determinar
+    el tipo MIME del contenido descomprimido. Esta funci&oacute;n est&aacute; <strong>desactivada
+    por defecto</strong> y solo deber&iacute;a activarse si comprende sus
+    importantes inconvenientes. Existe para mantener la compatibilidad con
+    versiones anteriores de httpd, pero se desaconseja su uso.</p>
+
+    <div class="warning"><h3>Cuestiones de seguridad y compatibilidad</h3>
+    <p>Esta funci&oacute;n tiene varios defectos graves y est&aacute; desactivada por defecto:</p>
+    <ol>
+    <li><strong>No cumple con las RFC:</strong> los documentos de est&aacute;ndares
+    recomiendan sistem&aacute;ticamente no establecer Content-Encoding en archivos
+    que ya est&aacute;n comprimidos (como los archivos .zip o .gz). Consulte
+    <a href="https://www.rfc-editor.org/rfc/rfc9110#name-content-encoding">RFC 9110</a>.</li>
+
+    <li><strong>Rompe la integridad del contenido:</strong> cuando se establece
+    Content-Encoding, la mayor&iacute;a de los clientes HTTP descomprimir&aacute;n el archivo
+    antes de escribirlo en disco. Esto hace que el archivo descargado tenga un
+    tama&ntilde;o y una suma de comprobaci&oacute;n distintos de los originales, rompiendo la
+    verificaci&oacute;n de firmas y la validaci&oacute;n de sumas de comprobaci&oacute;n. A los sitios
+    de distribuci&oacute;n de software esto les resultar&aacute; especialmente problem&aacute;tico.</li>
+
+    <li><strong>Comportamiento impredecible:</strong> esta funci&oacute;n solo se aplica
+    a archivos que no coinciden con un tipo MIME mediante la extensi&oacute;n de archivo.
+    Esto puede dar lugar a un comportamiento incoherente en el que algunos archivos
+    de un directorio se vean afectados y otros no, lo que dificulta diagnosticar
+    problemas.</li>
+
+    <li><strong>Impacto en el rendimiento:</strong> la descompresi&oacute;n requiere
+    bifurcar y ejecutar un proceso externo <code>gzip</code> para cada archivo
+    comprimido, lo que a&ntilde;ade una sobrecarga considerable.</li>
+
+    <li><strong>Riesgo de seguridad:</strong> pasar datos de archivos subidos no
+    confiables a un binario externo (<code>gzip</code>) podr&iacute;a potencialmente
+    exponer al servidor a bombas de compresi&oacute;n, agotamiento de recursos o
+    vulnerabilidades de ejecuci&oacute;n remota de c&oacute;digo en la herramienta de
+    descompresi&oacute;n.</li>
+    </ol>
+    </div>
+
+    <div class="example"><h3>Ejemplo (no recomendado)</h3><pre class="prettyprint lang-config"># Active esto solo si comprende plenamente los riesgos
+MimeMagicDecompression On</pre>
+</div>
+
+    <p>En la mayor&iacute;a de los casos, es mejor asegurarse de que los archivos
+    tengan extensiones apropiadas que se puedan asignar mediante
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> en lugar de depender de esta funci&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimemagicfile">Directiva <span id="MimeMagicFile">MimeMagicFile</span> <a title="Enlace permanente" href="#mimemagicfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la determinaci&oacute;n del tipo MIME basada en el contenido del archivo
+usando el archivo "magic" especificado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>MimeMagicFile <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_mime_magic</td></tr>
+</table>
+    <p>La directiva <code class="directive">MimeMagicFile</code> puede usarse para
+    activar este m&oacute;dulo; el archivo por defecto se distribuye en
+    <code>conf/magic</code>. Las rutas no absolutas son relativas a la
+    <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>. Los hosts virtuales
+    usar&aacute;n el mismo archivo que el servidor principal a menos que se use un
+    ajuste m&aacute;s espec&iacute;fico, en cuyo caso el ajuste m&aacute;s espec&iacute;fico anula el
+    archivo del servidor principal.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">MimeMagicFile conf/magic</pre>
+</div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_mime_magic.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime_magic.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime_magic.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

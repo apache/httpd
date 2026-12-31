@@ -1,0 +1,2 @@
+  *) mod_proxy_http2: When a backend breaks off a response, do not let the
+     part received be cached as a complete response.  [Eric Covener]

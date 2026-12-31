@@ -1,0 +1,179 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_sed - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_sed</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_sed.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_sed.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_sed.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Filtra el contenido de entrada (petici&oacute;n) y de salida (respuesta) usando la sintaxis de <code>sed</code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>sed_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_sed.c sed0.c sed1.c regexp.c regexp.h sed.h</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+<p>
+<code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> es un filtro de contenido en proceso. El filtro <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> implementa los comandos de edici&oacute;n
+de <code>sed</code> implementados por el programa <code>sed</code> de
+Solaris 10, tal como se describe en la <a href="http://www.gnu.org/software/sed/manual/sed.txt">p&aacute;gina de
+manual</a>. Sin embargo, a diferencia de <code>sed</code>, <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> no toma los datos de la
+entrada est&aacute;ndar. En su lugar, el filtro act&uacute;a sobre los datos de la entidad enviados entre el cliente y el
+servidor. <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> puede usarse como filtro de entrada o de salida. <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> es un
+filtro de contenido, lo que significa que no puede usarse para modificar las cabeceras http del cliente o del
+servidor.
+</p>
+<p>
+El filtro de salida de <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> acepta un bloque de datos, ejecuta los scripts de <code>sed</code> sobre esos datos y genera la salida que se pasa al siguiente filtro de la cadena.
+</p>
+
+<p>
+El filtro de entrada de <code class="module"><a href="../mod/mod_sed.html">mod_sed</a></code> lee los datos del siguiente filtro de la cadena, ejecuta los scripts de <code>sed</code> y devuelve los datos generados al filtro que lo invoc&oacute; en la cadena de filtros.
+</p>
+
+<p>
+Tanto el filtro de entrada como el de salida solo procesan los datos si se detectan caracteres de salto de l&iacute;nea en el contenido. Al final de los datos, el resto se trata como la &uacute;ltima l&iacute;nea. Las l&iacute;neas de m&aacute;s de 8 MB de longitud provocan un error.
+</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#sampleconf">Configuraci&oacute;n de ejemplo</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sed_commands">Comandos de Sed</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#inputsed">InputSed</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#outputsed">OutputSed</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_sed">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_sed">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="sampleconf">Configuraci&oacute;n de ejemplo <a title="Enlace permanente" href="#sampleconf" class="permalink">&para;</a></h2>
+    <div class="example"><h3>A&ntilde;adir un filtro de salida</h3><pre class="prettyprint lang-config"># En el siguiente ejemplo, el filtro sed cambiar&aacute; la cadena
+# "monday" por "MON" y la cadena "sunday" por "SUN" en los documentos html
+# antes de enviarlos al cliente.
+&lt;Directory "/var/www/docs/sed"&gt;
+    AddOutputFilter Sed html
+    OutputSed "s/monday/MON/g"
+    OutputSed "s/sunday/SUN/g"
+&lt;/Directory&gt;</pre>
+</div>
+
+    <div class="example"><h3>A&ntilde;adir un filtro de entrada</h3><pre class="prettyprint lang-config"># En el siguiente ejemplo, el filtro sed cambiar&aacute; la cadena
+# "monday" por "MON" y la cadena "sunday" por "SUN" en los datos POST
+# enviados a PHP.
+&lt;Directory "/var/www/docs/sed"&gt;
+    AddInputFilter Sed php
+    InputSed "s/monday/MON/g"
+    InputSed "s/sunday/SUN/g"
+&lt;/Directory&gt;</pre>
+</div>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="sed_commands">Comandos de Sed <a title="Enlace permanente" href="#sed_commands" class="permalink">&para;</a></h2>
+    <p>
+    Puede encontrar los detalles completos del comando <code>sed</code> en la
+   <a href="http://www.gnu.org/software/sed/manual/sed.txt">p&aacute;gina de manual
+de sed</a>.
+    </p>
+    <dl>
+        <dt><code>b</code></dt>
+        <dd>Salta a la etiqueta especificada (similar a un goto).</dd>
+        <dt><code>h</code></dt>
+        <dd>Copia la l&iacute;nea actual al b&uacute;fer de retenci&oacute;n (hold buffer).</dd>
+        <dt><code>H</code></dt>
+        <dd>A&ntilde;ade la l&iacute;nea actual al b&uacute;fer de retenci&oacute;n.</dd>
+        <dt><code>g</code></dt>
+        <dd>Copia el b&uacute;fer de retenci&oacute;n a la l&iacute;nea actual.</dd>
+        <dt><code>G</code></dt>
+        <dd>A&ntilde;ade el b&uacute;fer de retenci&oacute;n a la l&iacute;nea actual.</dd>
+        <dt><code>x</code></dt>
+        <dd>Intercambia el contenido del b&uacute;fer de retenci&oacute;n y de la l&iacute;nea actual.</dd>
+    </dl>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="inputsed">Directiva <span id="InputSed">InputSed</span> <a title="Enlace permanente" href="#inputsed" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Comando sed para filtrar los datos de la petici&oacute;n (normalmente datos <code>POST</code>)</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>InputSed <var>sed-command</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_sed</td></tr>
+</table>
+    <p>La directiva <code class="directive">InputSed</code> especifica el comando <code>sed</code>
+    que se ejecutar&aacute; sobre los datos de la petici&oacute;n, por ejemplo, los datos <code>POST</code>.
+    </p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="outputsed">Directiva <span id="OutputSed">OutputSed</span> <a title="Enlace permanente" href="#outputsed" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Comando sed para filtrar el contenido de la respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>OutputSed <var>sed-command</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_sed</td></tr>
+</table>
+    <p>La directiva <code class="directive">OutputSed</code> especifica el comando
+    <code>sed</code> que se ejecutar&aacute; sobre la respuesta.
+    </p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_sed.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_sed.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_sed.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

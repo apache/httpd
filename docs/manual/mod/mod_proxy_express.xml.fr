@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE modulesynopsis SYSTEM "../style/modulesynopsis.dtd">
 <?xml-stylesheet type="text/xsl" href="../style/manual.fr.xsl"?>
-<!-- English Revision: 1852270 -->
 <!-- French translation : Lucien GENTIS -->
+<!-- $LastChangedRevision$ -->
 
 <!--
  Licensed to the Apache Software Foundation (ASF) under one or more
@@ -94,7 +94,6 @@ dynamique inverse de masse</description>
 <default>ProxyExpressEnable off</default>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>La directive <directive>ProxyExpressEnable</directive> permet
@@ -108,7 +107,6 @@ dynamique inverse de masse</description>
 <syntax>ProxyExpressDBMFile <var>pathname</var></syntax>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>La directive <directive>ProxyExpressDBMFile</directive> permet de
@@ -152,7 +150,6 @@ ProxyExpressDBMFile emap
 <default>ProxyExpressDBMType default</default>
 <contextlist><context>server config</context><context>virtual host</context>
   </contextlist>
-<override>FileInfo</override>
 
 <usage>
   <p>La directive <directive>ProxyExpressDBMType</directive> permet de

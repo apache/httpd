@@ -1,0 +1,662 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_headers - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_headers</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_headers.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_headers.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_headers.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_headers.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_headers.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Personalizaci&oacute;n de las cabeceras de petici&oacute;n y de
+respuesta HTTP</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>headers_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_headers.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona directivas para controlar y modificar
+    las cabeceras de petici&oacute;n y de respuesta HTTP. Las cabeceras se
+    pueden combinar, reemplazar o eliminar.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#order">Orden de procesamiento</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#early">Procesamiento temprano y tard&iacute;o</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#header">Header</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#requestheader">RequestHeader</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_headers">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_headers">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="order">Orden de procesamiento <a title="Enlace permanente" href="#order" class="permalink">&para;</a></h2>
+
+    <p>Las directivas proporcionadas por <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code>
+    pueden aparecer en casi cualquier parte de la configuraci&oacute;n del
+    servidor, y su &aacute;mbito puede limitarse encerr&aacute;ndolas en <a href="../sections.html">secciones de configuraci&oacute;n</a>.</p>
+
+    <p>El orden de procesamiento es importante y se ve afectado tanto
+    por el orden en el archivo de configuraci&oacute;n como por su posici&oacute;n
+    en las <a href="../sections.html#merging">secciones de
+    configuraci&oacute;n</a>. Estas dos directivas tienen un efecto
+    diferente si se invierten:</p>
+
+    <pre class="prettyprint lang-config">RequestHeader append MirrorID "mirror 12"
+RequestHeader unset MirrorID</pre>
+
+
+    <p>De esta forma, la cabecera <code>MirrorID</code> no se
+    establece. Si se invierten, la cabecera MirrorID se establece con
+    el valor "mirror 12".</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="early">Procesamiento temprano y tard&iacute;o <a title="Enlace permanente" href="#early" class="permalink">&para;</a></h2>
+    <p><code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code> puede aplicarse de forma temprana
+    o tard&iacute;a en la petici&oacute;n. El modo normal es el tard&iacute;o, en el que
+    las cabeceras de <em>petici&oacute;n</em> se establecen justo antes de
+    ejecutar el generador de contenido, y las cabeceras de
+    <em>respuesta</em> justo cuando la respuesta se env&iacute;a por la red.
+    Use siempre el modo tard&iacute;o en un servidor en producci&oacute;n.</p>
+
+    <p>El modo temprano est&aacute; dise&ntilde;ado como ayuda de pruebas/depuraci&oacute;n
+    para desarrolladores. Las directivas definidas con la palabra
+    clave <code>early</code> se establecen justo al principio del
+    procesamiento de la petici&oacute;n. Esto significa que pueden usarse
+    para simular distintas peticiones y preparar casos de prueba,
+    pero tambi&eacute;n significa que las cabeceras pueden ser modificadas
+    en cualquier momento por otros m&oacute;dulos antes de generar una
+    respuesta.</p>
+
+    <p>Dado que las directivas tempranas se procesan antes de recorrer
+    la configuraci&oacute;n de la ruta de la petici&oacute;n, las cabeceras
+    tempranas solo pueden establecerse en el contexto de un servidor
+    principal o de un host virtual. Las directivas tempranas no
+    pueden depender de una ruta de petici&oacute;n, por lo que fallar&aacute;n en
+    contextos como <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code>
+    o <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+    <ol>
+      <li>
+        Copiar todas las cabeceras de petici&oacute;n que comiencen por "TS"
+        a las cabeceras de respuesta:
+
+        <pre class="prettyprint lang-config">Header echo ^TS</pre>
+
+      </li>
+
+      <li>
+        A&ntilde;adir una cabecera, <code>MyHeader</code>, a la respuesta
+        que incluya una marca de tiempo de cu&aacute;ndo se recibi&oacute; la
+        petici&oacute;n y cu&aacute;nto tard&oacute; en empezar a servirse. Esta cabecera
+        puede usarla el cliente para deducir la carga del servidor o
+        para aislar cuellos de botella entre el cliente y el
+        servidor.
+
+        <pre class="prettyprint lang-config">Header set MyHeader "%D %t"</pre>
+
+
+        <p>da como resultado que se a&ntilde;ada esta cabecera a la respuesta:</p>
+
+        <div class="example"><p><code>
+          MyHeader: D=3775428 t=991424704447256
+        </code></p></div>
+      </li>
+
+      <li>
+        Saludar a Joe
+
+        <pre class="prettyprint lang-config">Header set MyHeader "Hello Joe. It took %D microseconds for Apache to serve this request."</pre>
+
+
+        <p>da como resultado que se a&ntilde;ada esta cabecera a la respuesta:</p>
+
+        <div class="example"><p><code>
+          MyHeader: Hello Joe. It took D=3775428 microseconds for Apache
+          to serve this request.
+        </code></p></div>
+      </li>
+
+      <li>
+        Enviar <code>MyHeader</code> en la respuesta de forma
+        condicional, solo si la cabecera <code>MyRequestHeader</code>
+        est&aacute; presente en la petici&oacute;n. Esto es &uacute;til para construir
+        cabeceras en respuesta a alg&uacute;n est&iacute;mulo del cliente. Tenga en
+        cuenta que este ejemplo requiere los servicios del m&oacute;dulo
+        <code class="module"><a href="../mod/mod_setenvif.html">mod_setenvif</a></code>.
+
+        <pre class="prettyprint lang-config">SetEnvIf MyRequestHeader myvalue HAVE_MyRequestHeader
+Header set MyHeader "%D %t mytext" env=HAVE_MyRequestHeader</pre>
+
+
+        <p>Si la cabecera <code>MyRequestHeader: myvalue</code> est&aacute;
+        presente en la petici&oacute;n HTTP, la respuesta contendr&aacute; la
+        siguiente cabecera:</p>
+
+        <div class="example"><p><code>
+          MyHeader: D=3775428 t=991424704447256 mytext
+        </code></p></div>
+      </li>
+
+      <li>
+        Habilitar que DAV funcione con Apache ejecutando HTTP a
+        trav&eacute;s de hardware SSL (<a href="http://svn.haxx.se/users/archive-2006-03/0549.shtml">descripci&oacute;n
+        del problema</a>) reemplazando <var>https:</var> por
+        <var>http:</var> en la cabecera <var>Destination</var>:
+
+        <pre class="prettyprint lang-config">RequestHeader edit Destination ^https: http: early</pre>
+
+      </li>
+
+      <li>
+        Establecer el mismo valor de cabecera bajo m&uacute;ltiples
+        condiciones no exclusivas, pero sin duplicar el valor en la
+        cabecera final. Si todas las condiciones siguientes se
+        aplicaran a una petici&oacute;n (es decir, si las variables de
+        entorno <code>CGI</code>, <code>NO_CACHE</code> y
+        <code>NO_STORE</code> existieran todas para la petici&oacute;n):
+
+        <pre class="prettyprint lang-config">Header merge Cache-Control no-cache env=CGI
+Header merge Cache-Control no-cache env=NO_CACHE
+Header merge Cache-Control no-store env=NO_STORE</pre>
+
+
+        <p>entonces la respuesta contendr&iacute;a la siguiente cabecera:</p>
+
+        <div class="example"><p><code>
+          Cache-Control: no-cache, no-store
+        </code></p></div>
+
+        <p>Si se hubiera usado <code>append</code> en lugar de
+        <code>merge</code>, la respuesta contendr&iacute;a la siguiente
+        cabecera:</p>
+
+        <div class="example"><p><code>
+          Cache-Control: no-cache, no-cache, no-store
+        </code></p></div>
+      </li>
+      <li>
+        Establecer una cookie de prueba solo si el cliente no nos
+        envi&oacute; una cookie
+        <pre class="prettyprint lang-config">Header set Set-Cookie testcookie "expr=-z %{req:Cookie}"</pre>
+
+      </li>
+      <li>
+        A&ntilde;adir una cabecera de cach&eacute; para las respuestas con c&oacute;digo
+        de estado HTTP 200
+        <pre class="prettyprint lang-config">Header append Cache-Control s-maxage=600 "expr=%{REQUEST_STATUS} == 200"</pre>
+
+      </li>
+
+    </ol>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="header">Directiva <span id="Header">Header</span> <a title="Enlace permanente" href="#header" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura las cabeceras de respuesta HTTP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Header [<var>condition</var>] add|append|echo|edit|edit*|merge|set|setifempty|unset|note
+<var>header</var> [[expr=]<var>value</var> [<var>replacement</var>]
+[early|env=[!]<var>varname</var>|expr=<var>expression</var>]]
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_headers</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>SetIfEmpty disponible en la versi&oacute;n 2.4.7 y posteriores, expr=value
+disponible en la versi&oacute;n 2.4.10 y posteriores</td></tr>
+</table>
+    <p>Esta directiva puede reemplazar, combinar o eliminar cabeceras
+    de respuesta HTTP. La cabecera se modifica justo despu&eacute;s de que
+    se ejecuten el manejador de contenido y los filtros de salida, lo
+    que permite modificar las cabeceras salientes.</p>
+
+    <p> El argumento opcional <var>condition</var> determina contra
+    qu&eacute; tabla interna de cabeceras de respuesta operar&aacute; esta
+    directiva: <code>onsuccess</code> (por defecto, puede omitirse) o
+    <code>always</code>. Para cada acci&oacute;n, a continuaci&oacute;n se indica
+    orientaci&oacute;n sobre cu&aacute;ndo especificar <code>always</code>. </p>
+
+    <div class="warning"><h3>Advertencia</h3>
+        <p>Lea atentamente la diferencia entre <code>always</code>
+        y <code>onsuccess</code> para cada una de las acciones
+        indicadas a continuaci&oacute;n, ya que el comportamiento puede no
+        ser intuitivo y es una fuente frecuente de confusi&oacute;n. Cuando
+        la orientaci&oacute;n sugiera repetir las condiciones, es seguro
+        probar cada una experimentalmente y usar la que le resulte
+        efectiva para que coincida con la cabecera preexistente.</p>
+    </div>
+
+    <dl>
+    <dt><code>add</code></dt>
+    <dd>La cabecera de respuesta se a&ntilde;ade al conjunto existente de
+    cabeceras, incluso si esa cabecera ya existe. Esto puede dar
+    lugar a que haya dos (o m&aacute;s) cabeceras con el mismo nombre. Esto
+    puede provocar consecuencias imprevistas, y en general deber&iacute;an
+    usarse <code>set</code>, <code>append</code> o <code>merge</code>
+    en su lugar.
+    <br><br><p>Elegir una <var>condition</var>: Especifique la condici&oacute;n <code>always</code> si desea que la cabecera
+    se incluya en respuestas que no sean 2xx (como redirecciones o errores)</p>
+    </dd>
+
+    <dt><code>append</code></dt>
+    <dd>La cabecera de respuesta se a&ntilde;ade a cualquier cabecera
+    existente con el mismo nombre. Cuando se combina un valor nuevo
+    con una cabecera existente, se separa de la cabecera existente
+    con una coma. Esta es la forma est&aacute;ndar en HTTP de dar varios
+    valores a una cabecera. Tenga en cuenta que la cabecera
+    <code>Set-Cookie</code> es una excepci&oacute;n: <a href="https://www.rfc-editor.org/rfc/rfc6265">RFC 6265</a> exige
+    varias cabeceras <code>Set-Cookie</code> en lugar de combinar los
+    valores con comas. Use <code>add</code> en lugar de
+    <code>append</code> para <code>Set-Cookie</code>.
+    <br><br><p>Elegir una <var>condition</var>: Si la cabecera existente a la que se va a a&ntilde;adir fue creada por este m&oacute;dulo, debe coincidir con el par&aacute;metro
+    condition que se us&oacute; originalmente. En caso contrario, deber&aacute; determinar por prueba y
+    error si debe especificarse <code>always</code>, porque no puede saber con certeza en qu&eacute;
+    tabla interna est&aacute; presente el valor existente.</p>
+    </dd>
+
+    <dt><code>echo</code></dt>
+    <dd>Las cabeceras de petici&oacute;n con este nombre se repiten en las
+    cabeceras de respuesta. <var>header</var> puede ser una
+    <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>.
+    <var>value</var> debe omitirse.
+    <br><br><p>Elegir una <var>condition</var>: Especifique la condici&oacute;n <code>always</code> si desea que la cabecera
+    se incluya en respuestas que no sean 2xx (como redirecciones o errores).</p>
+    </dd>
+
+    <dt><code>edit</code></dt>
+    <dt><code>edit*</code></dt>
+    <dd>Si esta cabecera de respuesta existe, su valor se transforma
+    seg&uacute;n una operaci&oacute;n de b&uacute;squeda y sustituci&oacute;n con una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>. El argumento
+    <var>value</var> es una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n
+    regular</a>, y <var>replacement</var> es una cadena de
+    sustituci&oacute;n, que puede contener referencias inversas o
+    especificadores de formato. La forma <code>edit</code>
+    coincidir&aacute; y sustituir&aacute; exactamente una vez en un valor de
+    cabecera, mientras que la forma <code>edit*</code> sustituir&aacute;
+    <em>todas</em> las apariciones del patr&oacute;n de b&uacute;squeda si aparece
+    m&aacute;s de una vez.
+    <br><br><p>Elegir una <var>condition</var>: Dependiendo del origen de la cabecera que se va a editar,
+    puede que tenga que repetir su directiva edit/edit* tanto con <code>always</code> como con
+    <code>onsuccess</code>. Alternativamente, determine experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+    </dd>
+
+    <dt><code>merge</code></dt>
+    <dd>La cabecera de respuesta se a&ntilde;ade a cualquier cabecera
+    existente con el mismo nombre, a menos que el valor que se va a
+    a&ntilde;adir ya aparezca en la lista de valores separados por comas de
+    la cabecera. Cuando se combina un valor nuevo con una cabecera
+    existente, se separa de la cabecera existente con una coma. Esta
+    es la forma est&aacute;ndar en HTTP de dar varios valores a una
+    cabecera. Los valores se comparan distinguiendo may&uacute;sculas y
+    min&uacute;sculas, y despu&eacute;s de haber procesado todos los
+    especificadores de formato. Los valores entre comillas dobles se
+    consideran distintos de valores id&eacute;nticos sin comillas.
+    <br><br><p>Elegir una <var>condition</var>: Si la cabecera de destino a combinar fue a&ntilde;adida por este m&oacute;dulo, debe coincidir con el par&aacute;metro
+    condition que se us&oacute; originalmente. En caso contrario, deber&aacute; determinar experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+    </dd>
+
+
+    <dt><code>set</code></dt>
+    <dd>La cabecera de respuesta se establece, reemplazando cualquier
+    cabecera anterior con este nombre. El <var>value</var> puede ser
+    una cadena de formato.
+    <br><br><p>Elegir una <var>condition</var>: Si la cabecera de destino a reemplazar fue a&ntilde;adida por este m&oacute;dulo, debe coincidir con el par&aacute;metro
+    condition que se us&oacute; originalmente. En caso contrario, deber&aacute; determinar experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+    </dd>
+
+
+    <dt><code>setifempty</code></dt>
+    <dd>La cabecera de petici&oacute;n se establece, pero solo si no hay
+    ninguna cabecera anterior con este nombre.
+    <br><br><p>Elegir una <var>condition</var>: Si la cabecera de destino a establecer condicionalmente fue a&ntilde;adida por este m&oacute;dulo, debe coincidir con el par&aacute;metro
+    condition que se us&oacute; originalmente. En caso contrario, deber&aacute; determinar experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+
+    <div class="note">
+    La cabecera Content-Type es un caso especial, ya que puede ocurrir
+    que su valor ya se haya determinado pero la cabecera todav&iacute;a no
+    forme parte de la respuesta cuando se eval&uacute;a
+    <code>setifempty</code>. Es m&aacute;s seguro usar <code>set</code> para
+    este caso, como en el siguiente ejemplo:
+    <pre class="prettyprint lang-config">Header set Content-Type "text/plain" "expr=-z %{CONTENT_TYPE}"</pre>
+
+    </div></dd>
+
+
+    <dt><code>unset</code></dt>
+    <dd>Se elimina la cabecera de respuesta con este nombre, si
+    existe. Si hay varias cabeceras con el mismo nombre, se
+    eliminar&aacute;n todas. <var>value</var> debe omitirse.
+    <br><br><p>Elegir una <var>condition</var>: Repita esta directiva tanto con <code>always</code> como con
+    <code>onsuccess</code> para asegurarse de que la cabecera se elimina, o determine experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+    </dd>
+
+    <dt><code>note</code></dt>
+    <dd>El valor de la <var>header</var> de respuesta indicada se
+    copia en una nota interna cuyo nombre viene dado por
+    <var>value</var>. Esto es &uacute;til si una cabecera enviada por un CGI
+    o un recurso proxied se configura para eliminarse, pero tambi&eacute;n
+    deber&iacute;a registrarse.<br>
+    Disponible en la versi&oacute;n 2.4.7 y posteriores.
+    <br><br><p>Elegir una <var>condition</var>: Si la cabecera de destino fue a&ntilde;adida por este m&oacute;dulo, debe coincidir con el par&aacute;metro
+    condition que se us&oacute; originalmente. En caso contrario, deber&aacute; determinar experimentalmente
+    si es necesaria la condici&oacute;n <code>always</code>.</p>
+    </dd>
+
+    </dl>
+
+    <p>A este argumento le sigue un nombre de <var>header</var>, que
+    puede incluir los dos puntos finales, aunque no es obligatorio.
+    No se distingue entre may&uacute;sculas y min&uacute;sculas para
+    <code>set</code>, <code>append</code>, <code>merge</code>,
+    <code>add</code>, <code>unset</code> y <code>edit</code>. El
+    nombre de <var>header</var> para <code>echo</code> distingue
+    entre may&uacute;sculas y min&uacute;sculas y puede ser una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>.</p>
+
+    <p>Para <code>set</code>, <code>append</code>, <code>merge</code>
+    y <code>add</code> se especifica un <var>value</var> como
+    siguiente argumento. Si <var>value</var> contiene espacios, debe
+    ir entre comillas dobles. <var>value</var> puede ser una cadena
+    de caracteres, una cadena que contenga especificadores de
+    formato propios de <code class="module"><a href="../mod/mod_headers.html">mod_headers</a></code> (y literales de
+    caracteres), o una expresi&oacute;n de <a href="../expr.html">ap_expr</a>
+    precedida de <em>expr=</em></p>
+
+    <p> Se admiten los siguientes especificadores de formato en <var>value</var>:</p>
+
+    <table class="bordered"><tr class="header"><th>Formato</th><th>Descripci&oacute;n</th></tr>
+<tr><td><code>%%</code></td>
+        <td>El signo de porcentaje</td></tr>
+<tr class="odd"><td><code>%t</code></td>
+        <td>El momento en que se recibi&oacute; la petici&oacute;n en tiempo
+        universal coordinado desde la &eacute;poca (1 de enero de 1970),
+        medido en microsegundos. El valor va precedido de
+        <code>t=</code>.</td></tr>
+<tr><td><code>%D</code></td>
+        <td>El tiempo transcurrido desde que se recibi&oacute; la petici&oacute;n
+        hasta que las cabeceras se env&iacute;an por la red. Esto es una
+        medida de la duraci&oacute;n de la petici&oacute;n. El valor va precedido
+        de <code>D=</code>. El valor se mide en microsegundos.</td></tr>
+<tr class="odd"><td><code>%l</code></td>
+        <td>Las cargas medias actuales del propio servidor. Est&aacute;
+        dise&ntilde;ado para exponer los valores obtenidos mediante
+        <code>getloadavg()</code>, y representa la carga media
+        actual, la media de 5 minutos y la media de 15 minutos. El
+        valor va precedido de <code>l=</code>, separando cada media
+        con <code>/</code>.<br>
+        Disponible en la versi&oacute;n 2.4.4 y posteriores.
+        </td></tr>
+<tr><td><code>%i</code></td>
+        <td>El porcentaje actual de inactividad de httpd (de 0 a 100)
+        seg&uacute;n los procesos e hilos disponibles. El valor va precedido
+        de <code>i=</code>.<br>
+        Disponible en la versi&oacute;n 2.4.4 y posteriores.
+        </td></tr>
+<tr class="odd"><td><code>%b</code></td>
+        <td>El porcentaje actual de ocupaci&oacute;n de httpd (de 0 a 100)
+        seg&uacute;n los procesos e hilos disponibles. El valor va precedido
+        de <code>b=</code>.<br>
+        Disponible en la versi&oacute;n 2.4.4 y posteriores.
+        </td></tr>
+<tr><td><code>%{VARNAME}e</code></td>
+        <td>El contenido de la <a href="../env.html">variable de
+        entorno</a> <code>VARNAME</code>.</td></tr>
+<tr class="odd"><td><code>%{VARNAME}s</code></td>
+        <td>El contenido de la <a href="mod_ssl.html#envvars">variable
+        de entorno SSL</a> <code>VARNAME</code>, si
+        <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code> est&aacute; habilitado.</td></tr>
+</table>
+
+    <div class="note"><h3>Nota</h3>
+      <p>El especificador de formato <code>%s</code> solo est&aacute;
+      disponible en Apache 2.1 y posteriores; puede usarse en lugar
+      de <code>%e</code> para evitar la sobrecarga de habilitar
+      <code>SSLOptions +StdEnvVars</code>. Si de todos modos debe
+      habilitarse <code>SSLOptions +StdEnvVars</code> por alg&uacute;n otro
+      motivo, <code>%e</code> ser&aacute; m&aacute;s eficiente que
+      <code>%s</code>.</p>
+    </div>
+
+    <div class="note"><h3>Nota sobre los valores de expresi&oacute;n</h3>
+    <p> Cuando el par&aacute;metro value usa el analizador de <a href="../expr.html">ap_expr</a>,
+    parte de la sintaxis de expresi&oacute;n difiere de los ejemplos que
+    eval&uacute;an expresiones <em>booleanas</em>, como &lt;If&gt;:</p>
+    <ul>
+      <li>El punto de partida de la gram&aacute;tica es 'string' en lugar de 'expr'.</li>
+      <li>Las llamadas a funci&oacute;n usan la sintaxis %{nombrefuncion:arg}
+          en lugar de nombrefuncion(arg).</li>
+      <li>Las funciones con m&uacute;ltiples argumentos no son actualmente
+          accesibles desde este punto de partida</li>
+      <li>Encierre entre comillas todo el par&aacute;metro, como en
+          <pre class="prettyprint lang-config">Header set foo-checksum "expr=%{md5:foo}"</pre>
+
+       </li>
+
+    </ul>
+    </div>
+
+    <p>Para <code>edit</code> existen tanto un argumento
+    <var>value</var>, que es una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n
+    regular</a>, como una cadena <var>replacement</var>
+    adicional. A partir de la versi&oacute;n 2.4.7 la cadena de sustituci&oacute;n
+    tambi&eacute;n puede contener especificadores de formato.</p>
+
+    <p>A la directiva <code class="directive">Header</code> puede seguirle un
+    argumento adicional, que puede ser cualquiera de estos:</p>
+    <dl>
+    <dt><code>early</code></dt>
+    <dd>Especifica el <a href="#early">procesamiento temprano</a>.</dd>
+    <dt><code>env=[!]<var>varname</var></code></dt>
+    <dd>La directiva se aplica solo si la <a href="../env.html">variable de entorno</a> <code>varname</code> existe.
+        Un <code>!</code> delante de <code>varname</code> invierte la
+        comprobaci&oacute;n, de modo que la directiva se aplica solo si
+        <code>varname</code> no est&aacute; definida.</dd>
+    <dt><code>expr=<var>expression</var></code></dt>
+    <dd>La directiva se aplica solo si <var>expression</var> eval&uacute;a a
+        verdadero. Los detalles de la sintaxis y evaluaci&oacute;n de
+        expresiones se documentan en <a href="../expr.html">ap_expr</a>.
+        <pre class="prettyprint lang-config"># Esto retrasa la evaluaci&oacute;n de la cl&aacute;usula de condici&oacute;n en comparaci&oacute;n con &lt;If&gt;
+Header always set CustomHeader my-value "expr=%{REQUEST_URI} =~ m#^/special_path.php$#"</pre>
+
+        </dd>
+    </dl>
+
+    <p>Excepto en modo <a href="#early">early</a>, las directivas
+    <code class="directive">Header</code> se procesan justo antes de que la
+    respuesta se env&iacute;e a la red. Esto significa que es posible
+    establecer y/o sobrescribir la mayor&iacute;a de las cabeceras, excepto
+    algunas cabeceras a&ntilde;adidas por el filtro de cabeceras HTTP. Antes
+    de la versi&oacute;n 2.2.12, no era posible cambiar la cabecera
+    Content-Type con esta directiva.</p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="requestheader">Directiva <span id="RequestHeader">RequestHeader</span> <a title="Enlace permanente" href="#requestheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura las cabeceras de petici&oacute;n HTTP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>RequestHeader add|append|edit|edit*|merge|set|setifempty|unset
+<var>header</var> [[expr=]<var>value</var> [<var>replacement</var>]
+[early|env=[!]<var>varname</var>|expr=<var>expression</var>]]
+</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_headers</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>SetIfEmpty disponible en la versi&oacute;n 2.4.7 y posteriores, expr=value
+disponible en la versi&oacute;n 2.4.10 y posteriores</td></tr>
+</table>
+    <p>Esta directiva puede reemplazar, combinar, cambiar o eliminar
+    cabeceras de petici&oacute;n HTTP. La cabecera se modifica justo antes
+    de que se ejecute el manejador de contenido, lo que permite
+    modificar las cabeceras entrantes. La acci&oacute;n que realiza viene
+    determinada por el primer argumento. Puede ser uno de los
+    siguientes valores:</p>
+
+    <dl>
+
+    <dt><code>add</code></dt>
+    <dd>La cabecera de petici&oacute;n se a&ntilde;ade al conjunto existente de
+    cabeceras, incluso si esa cabecera ya existe. Esto puede dar
+    lugar a que haya dos (o m&aacute;s) cabeceras con el mismo nombre. Esto
+    puede provocar consecuencias imprevistas, y en general deber&iacute;an
+    usarse <code>set</code>, <code>append</code> o <code>merge</code>
+    en su lugar.</dd>
+
+    <dt><code>append</code></dt>
+    <dd>La cabecera de petici&oacute;n se a&ntilde;ade a cualquier cabecera
+    existente con el mismo nombre. Cuando se combina un valor nuevo
+    con una cabecera existente, se separa de la cabecera existente
+    con una coma. Esta es la forma est&aacute;ndar en HTTP de dar varios
+    valores a una cabecera.</dd>
+
+    <dt><code>edit</code></dt>
+    <dt><code>edit*</code></dt>
+    <dd>Si esta cabecera de petici&oacute;n existe, su valor se transforma
+    seg&uacute;n una operaci&oacute;n de b&uacute;squeda y sustituci&oacute;n con una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a>. El argumento
+    <var>value</var> es una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n
+    regular</a>, y <var>replacement</var> es una cadena de
+    sustituci&oacute;n, que puede contener referencias inversas o
+    especificadores de formato. La forma <code>edit</code>
+    coincidir&aacute; y sustituir&aacute; exactamente una vez en un valor de
+    cabecera, mientras que la forma <code>edit*</code> sustituir&aacute;
+    <em>todas</em> las apariciones del patr&oacute;n de b&uacute;squeda si aparece
+    m&aacute;s de una vez.</dd>
+
+    <dt><code>merge</code></dt>
+    <dd>La cabecera de petici&oacute;n se a&ntilde;ade a cualquier cabecera
+    existente con el mismo nombre, a menos que el valor que se va a
+    a&ntilde;adir ya aparezca en la lista de valores separados por comas de
+    la cabecera existente. Cuando se combina un valor nuevo con una
+    cabecera existente, se separa de la cabecera existente con una
+    coma. Esta es la forma est&aacute;ndar en HTTP de dar varios valores a
+    una cabecera. Los valores se comparan distinguiendo may&uacute;sculas y
+    min&uacute;sculas, y despu&eacute;s de haber procesado todos los
+    especificadores de formato. Los valores entre comillas dobles se
+    consideran distintos de valores id&eacute;nticos sin comillas.</dd>
+
+    <dt><code>set</code></dt>
+    <dd>La cabecera de petici&oacute;n se establece, reemplazando cualquier
+    cabecera anterior con este nombre</dd>
+
+    <dt><code>setifempty</code></dt>
+    <dd>La cabecera de petici&oacute;n se establece, pero solo si no hay
+    ninguna cabecera anterior con este nombre.<br>
+    Disponible en la versi&oacute;n 2.4.7 y posteriores.</dd>
+
+    <dt><code>unset</code></dt>
+    <dd>Se elimina la cabecera de petici&oacute;n con este nombre, si
+    existe. Si hay varias cabeceras con el mismo nombre, se
+    eliminar&aacute;n todas. <var>value</var> debe omitirse.</dd>
+    </dl>
+
+    <p>A este argumento le sigue un nombre de cabecera, que puede
+    incluir los dos puntos finales, aunque no es obligatorio. No se
+    distingue entre may&uacute;sculas y min&uacute;sculas. Para <code>set</code>,
+    <code>append</code>, <code>merge</code> y <code>add</code> se da
+    un <var>value</var> como tercer argumento. Si un <var>value</var>
+    contiene espacios, debe ir entre comillas dobles. Para
+    <code>unset</code>, no debe darse ning&uacute;n <var>value</var>.
+    <var>value</var> puede ser una cadena de caracteres, una cadena
+    que contenga especificadores de formato, o una combinaci&oacute;n de
+    ambos. Los especificadores de formato admitidos son los mismos
+    que para <code class="directive"><a href="#header">Header</a></code>;
+    consulte esa directiva para m&aacute;s detalles. Para <code>edit</code>
+    se requieren tanto un <var>value</var> como un
+    <var>replacement</var>, que son respectivamente una <a class="glossarylink" href="../glossary.html#regex" title="ver glosario">expresi&oacute;n regular</a> y una cadena de
+    sustituci&oacute;n.</p>
+
+    <p>A la directiva <code class="directive">RequestHeader</code> puede
+    seguirle un argumento adicional, que puede ser cualquiera de
+    estos:</p>
+    <dl>
+    <dt><code>early</code></dt>
+    <dd>Especifica el <a href="#early">procesamiento temprano</a>.</dd>
+    <dt><code>env=[!]<var>varname</var></code></dt>
+    <dd>La directiva se aplica solo si la <a href="../env.html">variable de entorno</a> <code>varname</code> existe.
+        Un <code>!</code> delante de <code>varname</code> invierte la
+        comprobaci&oacute;n, de modo que la directiva se aplica solo si
+        <code>varname</code> no est&aacute; definida.</dd>
+    <dt><code>expr=<var>expression</var></code></dt>
+    <dd>La directiva se aplica solo si <var>expression</var> eval&uacute;a a
+        verdadero. Los detalles de la sintaxis y evaluaci&oacute;n de
+        expresiones se documentan en <a href="../expr.html">ap_expr</a>.</dd>
+    </dl>
+
+    <p>Excepto en modo <a href="#early">early</a>, la directiva
+    <code class="directive">RequestHeader</code> se procesa justo antes de
+    que la petici&oacute;n sea ejecutada por su manejador en la fase de
+    fixup. Esto deber&iacute;a permitir que las cabeceras generadas por el
+    navegador, o por los filtros de entrada de Apache, puedan ser
+    sobrescritas o modificadas.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_headers.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_headers.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_headers.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_headers.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_headers.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

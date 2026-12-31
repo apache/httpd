@@ -1,0 +1,312 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_proxy_hcheck - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_proxy_hcheck</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_hcheck.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_hcheck.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_hcheck.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Comprobaci&oacute;n din&aacute;mica del estado de los miembros del balanceador (workers) para
+<code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>proxy_hcheck_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_proxy_hcheck.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.4.21 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo permite la comprobaci&oacute;n din&aacute;mica del estado de los miembros
+    	del balanceador (workers). Esto puede activarse worker a worker.
+    	La comprobaci&oacute;n del estado se realiza de forma independiente a las
+    	peticiones del proxy inverso en s&iacute;.</p>
+
+    <p>Este m&oacute;dulo <em>requiere</em> el servicio de <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code>.</p>
+
+<div class="note"><h3>Par&aacute;metros</h3>
+  <p>El mecanismo de comprobaci&oacute;n del estado se activa usando par&aacute;metros
+     adicionales de <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code>, que se configuran
+     de la forma habitual mediante <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code>:</p>
+
+  <p>Este m&oacute;dulo define un nuevo <a href="mod_proxy.html#status_table">estado</a> (flag)
+     de BalancerMember: "<code>C</code>".
+     Cuando el worker se pone fuera de l&iacute;nea por fallos detectados por el m&oacute;dulo
+     de comprobaci&oacute;n del estado, se activa este flag, que puede verse (y modificarse)
+     a trav&eacute;s de <code>balancer-manager</code>.</p>
+
+    <table>
+    <tr><th>Par&aacute;metro</th>
+        <th>Por defecto</th>
+        <th>Descripci&oacute;n</th></tr>
+    <tr><td>hcmethod</td>
+        <td>None</td>
+        <td>No se realiza ninguna comprobaci&oacute;n din&aacute;mica del estado. Las opciones son:
+        	<table>
+        		<tr><th>M&eacute;todo</th><th>Descripci&oacute;n</th><th>Nota</th></tr>
+        		<tr><td>None</td><td>No se realiza ninguna comprobaci&oacute;n din&aacute;mica del estado</td><td></td></tr>
+        		<tr><td>TCP</td><td>Comprueba que se pueda crear un socket hacia el backend: por ejemplo, "&iquest;est&aacute;s arriba?"</td><td></td></tr>
+        		<tr><td>OPTIONS</td><td>Env&iacute;a una petici&oacute;n <code>HTTP OPTIONS</code> al backend mediante <code>HTTP/1.0</code></td><td>*</td></tr>
+        		<tr><td>HEAD</td><td>Env&iacute;a una petici&oacute;n <code>HTTP HEAD</code> al backend mediante <code>HTTP/1.0</code></td><td>*</td></tr>
+        		<tr><td>GET</td><td>Env&iacute;a una petici&oacute;n <code>HTTP GET</code> al backend mediante <code>HTTP/1.0</code></td><td>*</td></tr>
+        		<tr><td>OPTIONS11</td><td>Env&iacute;a una petici&oacute;n <code>HTTP OPTIONS</code> al backend mediante <code>HTTP/1.1</code></td><td>*</td></tr>
+        		<tr><td>HEAD11</td><td>Env&iacute;a una petici&oacute;n <code>HTTP HEAD</code> al backend mediante <code>HTTP/1.1</code></td><td>*</td></tr>
+        		<tr><td>GET11</td><td>Env&iacute;a una petici&oacute;n <code>HTTP GET</code> al backend mediante <code>HTTP/1.1</code></td><td>*</td></tr>
+
+					<tr><td colspan="3"></td></tr>
+					<tr><td colspan="3">*: A menos que se use <code>hcexpr</code>, un c&oacute;digo de estado HTTP 2xx o 3xx se interpretar&aacute; como que <em>pasa</em> la comprobaci&oacute;n del estado</td></tr>
+        	</table>
+        </td></tr>
+    <tr><td>hcpasses</td>
+        <td>1</td>
+        <td>N&uacute;mero de comprobaciones del estado correctas antes de que el worker se reactive
+        (un n&uacute;mero entero, 0 o m&aacute;s)</td></tr>
+    <tr><td>hcfails</td>
+        <td>1</td>
+        <td>N&uacute;mero de comprobaciones del estado fallidas antes de que el worker se desactive
+        (un n&uacute;mero entero, 0 o m&aacute;s)</td></tr>
+    <tr><td>hcinterval</td>
+        <td>30</td>
+        <td>Periodo de las comprobaciones del estado en segundos (por ejemplo, se realiza cada 30 segundos).
+        Usa la sintaxis de directiva <a href="directive-dict.html#Syntax">time-interval</a>.</td></tr>
+    <tr><td>hcuri</td>
+        <td>&nbsp;</td>
+        <td>URI adicional que se a&ntilde;ade a la URL del worker para la comprobaci&oacute;n del estado.
+        Se une a la ruta de la URL del worker, si la tiene, con una &uacute;nica barra,
+        de modo que <code>ping</code> y <code>/ping</code> son lo mismo. Un cambio hecho
+        en <code>balancer-manager</code> se usa en la siguiente comprobaci&oacute;n.</td></tr>
+    <tr><td>hctemplate</td>
+        <td>&nbsp;</td>
+        <td>Nombre de la plantilla, creada mediante <code class="directive"><a href="#proxyhctemplate">ProxyHCTemplate</a></code>,
+            que se usa para establecer los par&aacute;metros de comprobaci&oacute;n del estado de este worker</td></tr>
+    <tr><td>hcexpr</td>
+        <td>&nbsp;</td>
+        <td>Nombre de la expresi&oacute;n, creada mediante <code class="directive"><a href="#proxyhcexpr">ProxyHCExpr</a></code>,
+            usada para comprobar las cabeceras de la respuesta en busca de estado.<br>
+            <em>Si no se usa, los c&oacute;digos de estado 2xx a 3xx implican &eacute;xito</em></td></tr>
+    </table>
+</div>
+
+<div class="note"><h3>Qu&eacute; acepta una comprobaci&oacute;n del estado</h3>
+  <p>No se conf&iacute;a en que el backend se comporte correctamente. Una comprobaci&oacute;n falla si la
+     respuesta no est&aacute; completa (sus cabeceras deben terminar con la l&iacute;nea en blanco, no al
+     final de la conexi&oacute;n), tiene m&aacute;s de 100 campos de cabecera o una l&iacute;nea de cabecera
+     demasiado larga, o si todo el intercambio tarda m&aacute;s que el <code>timeout</code> del
+     worker (el <code class="directive"><a href="../mod/core.html#timeout">Timeout</a></code> del servidor
+     si el worker no tiene uno); un backend que sigue enviando datos no puede mantener
+     abierta una comprobaci&oacute;n. Para los workers <code>https</code> la comprobaci&oacute;n env&iacute;a
+     el nombre del servidor (SNI) y verifica el nombre del certificado igual que lo
+     har&iacute;a una petici&oacute;n proxificada al mismo worker, seg&uacute;n las directivas
+     <code>SSLProxy*</code> de <code class="module"><a href="../mod/mod_ssl.html">mod_ssl</a></code>.</p>
+</div>
+
+<div class="note"><h3>Compatibilidad:</h3>
+    <p><code>OPTIONS11</code>, <code>HEAD11</code> y <code>GET11</code> est&aacute;n
+       disponibles en la versi&oacute;n 2.4.55 y posteriores.</p>
+</div>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos de uso</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhcexpr">ProxyHCExpr</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhctemplate">ProxyHCTemplate</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#proxyhctpsize">ProxyHCTPsize</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_proxy_hcheck">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_proxy_hcheck">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_proxy.html">mod_proxy</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos de uso <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+	
+    <p>El siguiente ejemplo muestra c&oacute;mo se podr&iacute;a configurar la comprobaci&oacute;n del estado
+    	para varios servidores backend:</p>
+
+	
+	<pre class="prettyprint lang-config">ProxyHCExpr ok234 {%{REQUEST_STATUS} =~ /^[234]/}
+ProxyHCExpr gdown {%{REQUEST_STATUS} =~ /^[5]/}
+ProxyHCExpr in_maint {hc('body') !~ /Under maintenance/}
+
+&lt;Proxy balancer://foo&gt;
+  BalancerMember http://www.example.com/  hcmethod=GET hcexpr=in_maint hcuri=/status.php
+  BalancerMember http://www2.example.com/ hcmethod=HEAD hcexpr=ok234 hcinterval=10
+  BalancerMember http://www3.example.com/ hcmethod=TCP hcinterval=5 hcpasses=2 hcfails=3
+  BalancerMember http://www4.example.com/
+&lt;/Proxy&gt;
+
+ProxyPass "/" "balancer://foo"
+ProxyPassReverse "/" "balancer://foo"</pre>
+
+
+<p>En este escenario, el estado de <code>http://www.example.com/</code> se comprueba enviando una petici&oacute;n
+<code>GET /status.php</code> a ese servidor y comprobando que la p&aacute;gina devuelta no incluye la cadena <em>Under maintenance</em>. Si
+la incluye, ese servidor se pone en modo de fallo de comprobaci&oacute;n del estado, y se desactiva. Esta comprobaci&oacute;n din&aacute;mica se realiza
+cada 30 segundos, que es el valor por defecto.</p>
+
+<p>El estado de <code>http://www2.example.com/</code> se comprueba enviando una simple petici&oacute;n <code>HEAD</code> cada
+10 segundos y asegur&aacute;ndose de que el estado de la respuesta es 2xx, 3xx o 4xx. El estado de <code>http://www3.example.com/</code> se comprueba
+cada 5 segundos simplemente asegur&aacute;ndose de que el socket hacia ese servidor est&aacute; activo. Si el backend est&aacute; marcado como
+"ca&iacute;do" y pasa 2 comprobaciones del estado, se reactivar&aacute; y se a&ntilde;adir&aacute; de nuevo al balanceador de carga.
+Se necesitan 3 fallos consecutivos de la comprobaci&oacute;n del estado para desactivar el servidor y sacarlo
+de la rotaci&oacute;n. Por &uacute;ltimo, el estado de <code>http://www4.example.com/</code>
+no se comprueba din&aacute;micamente en absoluto.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhcexpr">Directiva <span id="ProxyHCExpr">ProxyHCExpr</span> <a title="Enlace permanente" href="#proxyhcexpr" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Crea una expresi&oacute;n de condici&oacute;n con nombre para determinar el estado del backend en funci&oacute;n de su respuesta</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHCExpr <em>name</em> {<em>ap_expr expression</em>}</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_hcheck</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyHCExpr</code> permite
+       crear una expresi&oacute;n de condici&oacute;n con nombre que comprueba las cabeceras
+       de respuesta del servidor backend para determinar su estado. Esta condici&oacute;n
+       con nombre se puede asignar despu&eacute;s a los miembros del balanceador mediante el
+       par&aacute;metro <code>hcexpr</code>.</p>
+
+    <div class="example"><h3>ProxyHCExpr: Permitir 2xx/3xx/4xx como correcto</h3><pre class="prettyprint lang-config">ProxyHCExpr ok234 {%{REQUEST_STATUS} =~ /^[234]/}
+ProxyPass "/apps"     "balancer://foo"
+
+&lt;Proxy balancer://foo&gt;
+  BalancerMember http://www2.example.com/  hcmethod=HEAD hcexpr=ok234 hcinterval=10
+&lt;/Proxy&gt;</pre>
+</div>
+
+    <div class="note">
+    La <a href="../expr.html">expresi&oacute;n</a> puede usar llaves ("{}") como
+    delimitadores de cita adem&aacute;s de las comillas normales.
+    </div>
+
+    <p>Si se usa un m&eacute;todo de comprobaci&oacute;n del estado (por ejemplo: <code>GET</code>) que produce un cuerpo
+    de respuesta, ese cuerpo se puede comprobar mediante <code>ap_expr</code> usando la funci&oacute;n de expresi&oacute;n
+    <code>hc()</code>, exclusiva de este m&oacute;dulo. El cuerpo solo se lee en
+    memoria para un worker que tenga un <code>hcexpr</code>, y como m&aacute;ximo 1 MB de &eacute;l: un
+    cuerpo mayor hace fallar la comprobaci&oacute;n. Sin un <code>hcexpr</code> el cuerpo se lee y
+    se descarta.</p>
+
+    <p>En el siguiente ejemplo, enviamos al backend una petici&oacute;n <code>GET</code>
+    y si el cuerpo de la respuesta contiene la frase <em>Under maintenance</em>,
+    queremos desactivar el backend.</p>
+
+    <div class="example"><h3>ProxyHCExpr: Comprobaci&oacute;n del cuerpo de la respuesta</h3><pre class="prettyprint lang-config">ProxyHCExpr in_maint {hc('body') !~ /Under maintenance/}
+ProxyPass "/apps"     "balancer://foo"
+
+&lt;Proxy balancer://foo&gt;
+  BalancerMember http://www.example.com/ hcexpr=in_maint hcmethod=get hcuri=/status.php
+&lt;/Proxy&gt;</pre>
+</div>
+
+    <p><em>NOTA:</em> Dado que el cuerpo de la respuesta puede ser bastante grande, es mejor usarlo con p&aacute;ginas de estado espec&iacute;ficas.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhctemplate">Directiva <span id="ProxyHCTemplate">ProxyHCTemplate</span> <a title="Enlace permanente" href="#proxyhctemplate" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Crea una plantilla con nombre para establecer varios par&aacute;metros de comprobaci&oacute;n del estado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHCTemplate <em>name</em> <em>parameter</em>=<em>setting</em> [...]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>FileInfo</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_hcheck</td></tr>
+</table>
+    <p>La directiva <code class="directive">ProxyHCTemplate</code> permite
+       crear un conjunto con nombre (plantilla) de par&aacute;metros de comprobaci&oacute;n del estado
+       que luego se puede asignar a los miembros del balanceador mediante el
+       par&aacute;metro <code>hctemplate</code>.</p>
+
+    <div class="example"><h3>ProxyHCTemplate</h3><pre class="prettyprint lang-config">ProxyHCTemplate tcp5 hcmethod=tcp hcinterval=5
+ProxyPass "/apps"     "balancer://foo"
+
+&lt;Proxy balancer://foo&gt;
+  BalancerMember http://www2.example.com/ hctemplate=tcp5
+&lt;/Proxy&gt;</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="proxyhctpsize">Directiva <span id="ProxyHCTPsize">ProxyHCTPsize</span> <a title="Enlace permanente" href="#proxyhctpsize" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Establece el tama&ntilde;o total, a nivel de servidor, del pool de hilos usado por los workers de comprobaci&oacute;n del estado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ProxyHCTPsize <em>size</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ProxyHCTPsize 16</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_proxy_hcheck</td></tr>
+</table>
+    <p>Si Apache httpd y APR se compilan con soporte de hilos, el m&oacute;dulo de
+       comprobaci&oacute;n del estado delegar&aacute; el trabajo de la comprobaci&oacute;n real a un pool
+       de hilos asociado al proceso Watchdog, lo que permite comprobaciones en paralelo.
+       La directiva <code class="directive">ProxyHCTPsize</code>
+       determina el tama&ntilde;o de este pool de hilos. Si se establece a <code>0</code>, no se usa
+       ning&uacute;n pool de hilos, lo que da lugar a comprobaciones del estado serializadas.</p>
+
+    <div class="example"><h3>ProxyHCTPsize</h3><pre class="prettyprint lang-config">ProxyHCTPsize 32</pre>
+</div>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_proxy_hcheck.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_hcheck.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_proxy_hcheck.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

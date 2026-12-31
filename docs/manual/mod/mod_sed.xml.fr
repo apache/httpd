@@ -70,24 +70,24 @@ taille supérieure à 8 Mo provoquent une erreur.
 
 <section id="sampleconf"><title>Exemple de configuration</title>
     <example><title>Ajout d'un filtre en sortie</title>
-	    <highlight language="config">
+	<highlight language="config">
 # Dans l'exemple suivant, le filtre sed va remplacer la chaîne
-	 # "monday" par "MON" et la chaîne "sunday" par "SUN" dans les
-	 # documents html avant de les envoyer au client.
+# "monday" par "MON" et la chaîne "sunday" par "SUN" dans les
+# documents html avant de les envoyer au client.
 &lt;Directory "/var/www/docs/sed"&gt;
     AddOutputFilter Sed html
     OutputSed "s/monday/MON/g"
     OutputSed "s/sunday/SUN/g"
 &lt;/Directory&gt;
-    </highlight>
+        </highlight>
     </example>
 
     <example><title>Ajout d'un filtre en entrée</title>
-    <highlight language="config">
-         # Dans l'exemple suivant, le filtre sed va remplacer la chaîne
-	 # "monday" par "MON" et la chaîne "sunday" par "SUN" dans les
-	 # données POST envoyées à PHP.
-        &lt;Directory "/var/www/docs/sed"&gt;
+        <highlight language="config">
+# Dans l'exemple suivant, le filtre sed va remplacer la chaîne
+# "monday" par "MON" et la chaîne "sunday" par "SUN" dans les
+# données POST envoyées à PHP.
+&lt;Directory "/var/www/docs/sed"&gt;
     AddInputFilter Sed php
     InputSed "s/monday/MON/g"
     InputSed "s/sunday/SUN/g"

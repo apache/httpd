@@ -1,0 +1,7 @@
+  *) core, mod_cgi, mod_cgid, mod_proxy_fcgi, mod_proxy_scgi, mod_proxy_ajp,
+     mod_proxy_uwsgi: Decode a chunked response body supplied by a script
+     with "Transfer-Encoding: chunked", rather than refusing it (mod_cgi,
+     mod_cgid) or sending it as is (other modules), and fail a response
+     with another Transfer-Encoding or a body that is not validly chunked.
+     The new ap_cgilike_drop_te variable can be set to send the body as is
+     whatever the Transfer-Encoding. PR 68970.  [Yann Ylavic]

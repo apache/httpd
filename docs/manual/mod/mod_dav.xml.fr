@@ -131,6 +131,65 @@ href="http://www.webdav.org/">WebDAV</a>)</description>
     des fichiers de très grande taille. Etant donné qu'il n'existe aucun
     moyen direct d'éviter ce genre d'attaque dans Apache, vous ne devez
     accorder des accès DAV qu'à des utilisateurs de confiance.</p>
+
+    <section id="security-collections"><title>Contrôle d’accès et collections</title>
+
+    <p>Le contrôle d’accès s’applique à la ressource indiquée par l’URI de la
+    requête et, pour <code>COPY</code> et <code>MOVE</code>, à la ressource
+    indiquée par l’en-tête <code>Destination</code> qui est consulté en
+    utilisant la méthode de la requête. Cet en-tête est toujours résolu au sein
+    du serveur virtuel qui a reçu la requête ; un nom d’hôte différent dans cet
+    en-tête ne sélectionne pas un autre serveur virtuel.</p>
+
+    <p>Le contrôle d’accès ne s’applique <em>pas</em> séparément à chaque membre
+    d’une collection. La <code>COPY</code>, <code>MOVE</code> ou
+    <code>DELETE</code> d’une collection, et un <code>PROPFIND</code> avec une
+    <code>Depth</code> (profondeur) différente de <code>0</code>, agissent sur
+    chaque ressource descendant de cette collection sans évaluer les
+    authentification et autorisation configurées pour ces ressources. Un
+    utilisateur autorisé à utiliser ces méthodes sur une collection pourra
+    donc :</p>
+
+    <ul>
+      <li>lister les noms et propriétés de tous ses membres en utilisant
+      <code>PROPFIND</code> ;</li>
+      <li>lire le contenu de tous les membres en copiant ou déplaçant la
+      collection vers un emplacement qu’il pourra lire ;</li>
+      <li>remplacer ou supprimer tout membre en copiant ou déplaçant une autre
+      collection sur lui, ou en le supprimant.</li>
+    </ul>
+
+    <p>Cela s’applique quelle que soit la manière dont la restriction imposée au
+    membre est configurée : une section <directive module="core"
+    type="section">Directory</directive>, <directive module="core"
+    type="section">Location</directive> ou <directive module="core"
+    type="section">Files</directive> imbriquée, ou un fichier
+    <code>.htaccess</code>. Une telle restriction ne concerne que les requêtes
+    qui indiquent le membre lui-même.</p>
+
+    <p>L’accès à une collection doit par conséquent être géré de la même manière
+    que l’accès à tous ses descendants. Ne placez pas de contenu qui nécessite
+    une protection plus stricte dans une collection à laquelle des utilisateurs
+    non autorisés pourront accéder avec les méthodes DAV. Placez plutôt de tels
+    contenus dans des arborescences de répertoires séparées, et configurez le
+    contrôle d’accès au sommet de chacune de ces arborescences, comme dans
+    l’exemple suivant :</p>
+
+    <highlight language="config">
+# Les membres de « staff » peuvent utiliser les méthodes DAV sur
+# tous les descendants de /shared/
+&lt;Directory "/usr/local/apache2/dav/shared"&gt;
+    Dav On
+    Require group staff
+&lt;/Directory&gt;
+
+# Un jumeau de /shared/ qui n’est pas un de ses sous-répertoires
+&lt;Directory "/usr/local/apache2/dav/private"&gt;
+    Dav On
+    Require user admin
+&lt;/Directory&gt;
+    </highlight>
+    </section>
 </section>
 
 <section id="complex"><title>Configurations complexes</title>

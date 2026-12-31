@@ -1,0 +1,3 @@
+  *) mod_ssl: Fix TLS connections failing after a read timeout when built
+     against OpenSSL 4.0, which broke uploads proxied by mod_proxy_http2.
+     [Joe Orton]

@@ -1,0 +1,3 @@
+  *) mod_proxy: Restore the response headers of a backend that failed before
+     trying the next balancer member or ProxyRemote, or before sending the
+     error response. [Yann Ylavic]

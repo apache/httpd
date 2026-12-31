@@ -609,6 +609,14 @@ static int resolve_symlink(char *d, apr_finfo_t *lfi, int opts, apr_pool_t *p)
     return OK;
 }
 
+/* Record a filesystem Forbidden for core_map_to_storage() to pick up;
+ * this changes nothing about what ap_directory_walk() itself returns.
+ */
+static void note_dirwalk_forbidden(request_rec *r, int status)
+{
+    apr_table_setn(r->notes, AP_DIRWALK_FORBIDDEN_NOTE,
+                   apr_itoa(r->pool, status));
+}
 
 /*
  * As we walk the directory configuration, the merged config won't
@@ -680,6 +688,7 @@ static void core_opts_merge(const ap_conf_vector_t *sec, core_opts_t *opts)
 AP_DECLARE(int) ap_directory_walk(request_rec *r)
 {
     ap_conf_vector_t *now_merged = NULL;
+    int pending_forbidden = 0;
     core_server_config *sconf =
         ap_get_core_module_config(r->server->module_config);
     ap_conf_vector_t **sec_ent = (ap_conf_vector_t **) sconf->sec_dir->elts;
@@ -825,6 +834,7 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                     ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(00031)
                                   "access to %s failed; stat of '%s' failed.",
                                   r->uri, r->filename);
+                    note_dirwalk_forbidden(r, HTTP_FORBIDDEN);
                     return r->status = HTTP_FORBIDDEN;
                 }
                 if (thisinfo.filetype == APR_LNK) {
@@ -835,6 +845,7 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                                       "Symbolic link not allowed "
                                       "or link target not accessible: %s",
                                       r->filename);
+                        note_dirwalk_forbidden(r, res);
                         return r->status = res;
                     }
                 }
@@ -1103,6 +1114,18 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                 res = ap_parse_htaccess(&htaccess_conf, r, opts.override,
                                         opts.override_opts, opts.override_list,
                                         r->filename, sconf->access_name);
+                if (res == HTTP_FORBIDDEN) {
+                    pending_forbidden = res;
+                    thisinfo.filetype = APR_NOFILE;
+                    /* Drop the temporary trailing slash (see below) before
+                     * leaving the loop, so the <DirectoryMatch> regex pass
+                     * sees the same r->filename it would on any other exit.
+                     */
+                    if (temp_slash) {
+                        r->filename[--filename_len] = '\0';
+                    }
+                    goto walk_done;
+                }
                 if (res) {
                     return res;
                 }
@@ -1237,7 +1260,9 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                               "access to %s denied (filesystem path '%s') "
                               "because search permissions are missing on a "
                               "component of the path", r->uri, r->filename);
-                return r->status = HTTP_FORBIDDEN;
+                pending_forbidden = HTTP_FORBIDDEN;
+                thisinfo.filetype = APR_NOFILE;
+                goto walk_done;
             }
             else if ((rv != APR_SUCCESS && rv != APR_INCOMPLETE)
                      || !(thisinfo.valid & APR_FINFO_TYPE)) {
@@ -1247,7 +1272,9 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                 ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(00036)
                               "access to %s failed (filesystem path '%s')", 
                               r->uri, r->filename);
-                return r->status = HTTP_FORBIDDEN;
+                pending_forbidden = HTTP_FORBIDDEN;
+                thisinfo.filetype = APR_NOFILE;
+                goto walk_done;
             }
 
             /* Fix up the path now if we have a name, and they don't agree
@@ -1287,7 +1314,9 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                                   "Symbolic link not allowed "
                                   "or link target not accessible: %s",
                                   r->filename);
-                    return r->status = res;
+                    pending_forbidden = res;
+                    thisinfo.filetype = APR_NOFILE;
+                    goto walk_done;
                 }
             }
 
@@ -1304,11 +1333,14 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
                               "Forbidden: %s doesn't point to "
                               "a file or directory",
                               r->filename);
-                return r->status = HTTP_FORBIDDEN;
+                pending_forbidden = HTTP_FORBIDDEN;
+                thisinfo.filetype = APR_NOFILE;
+                goto walk_done;
             }
 
             ++seg;
         } while (thisinfo.filetype == APR_DIR);
+walk_done:
 
         /* If we have _not_ optimized, this is the time to recover
          * the final stat result.
@@ -1464,21 +1496,26 @@ AP_DECLARE(int) ap_directory_walk(request_rec *r)
     if (cached
         && r->per_dir_config == cache->dir_conf_merged) {
         r->per_dir_config = cache->per_dir_result;
-        return OK;
+    }
+    else {
+        cache->dir_conf_tested = sec_ent;
+        cache->dir_conf_merged = r->per_dir_config;
+
+        /* Merge our cache->dir_conf_merged construct with the r->per_dir_configs,
+         * and note the end result to (potentially) skip this step next time.
+         */
+        if (now_merged) {
+            r->per_dir_config = ap_merge_per_dir_configs(r->pool,
+                                                         r->per_dir_config,
+                                                         now_merged);
+        }
+        cache->per_dir_result = r->per_dir_config;
     }
 
-    cache->dir_conf_tested = sec_ent;
-    cache->dir_conf_merged = r->per_dir_config;
-
-    /* Merge our cache->dir_conf_merged construct with the r->per_dir_configs,
-     * and note the end result to (potentially) skip this step next time.
-     */
-    if (now_merged) {
-        r->per_dir_config = ap_merge_per_dir_configs(r->pool,
-                                                     r->per_dir_config,
-                                                     now_merged);
+    if (pending_forbidden) {
+        note_dirwalk_forbidden(r, pending_forbidden);
+        return r->status = pending_forbidden;
     }
-    cache->per_dir_result = r->per_dir_config;
 
     return OK;
 }

@@ -570,12 +570,11 @@ static apr_status_t handle_response(const fcgi_provider_conf *conf,
                                       "parsing -> %d/%d",
                                       fn, status, r->status);
 
-                        /* FCGI has its own body framing mechanism which we don't
-                         * match against any provided Content-Length, so let the
-                         * core determine C-L vs T-E based on what's actually sent.
+                        /* The authorizer's body is never sent as is (at most as a custom error
+                         * document, whose length is the server's), so its Content-Length must not
+                         * apply to the response sent.
                          */
-                        if (!apr_table_get(r->subprocess_env, AP_TRUST_CGILIKE_CL_ENVVAR))
-                            apr_table_unset(r->headers_out, "Content-Length");
+                        apr_table_unset(r->headers_out, "Content-Length");
                         apr_table_unset(r->headers_out, "Transfer-Encoding");
 
                         if (rspbuf) { /* caller wants to see response body,

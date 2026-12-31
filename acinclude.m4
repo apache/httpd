@@ -82,7 +82,7 @@ AC_DEFUN([APACHE_GEN_CONFIG_VARS],[
   APACHE_SUBST(LIBTOOL)
   APACHE_SUBST(SHELL)
   APACHE_SUBST(RSYNC)
-  APACHE_SUBST(SVN)
+  APACHE_SUBST(GIT)
   APACHE_SUBST(MODULE_DIRS)
   APACHE_SUBST(MODULE_CLEANDIRS)
   APACHE_SUBST(PORT)
@@ -107,8 +107,6 @@ AC_DEFUN([APACHE_GEN_CONFIG_VARS],[
   APACHE_SUBST(APU_INCLUDEDIR)
   APACHE_SUBST(APU_VERSION)
   APACHE_SUBST(APU_CONFIG)
-  APACHE_SUBST(APREQ_MAJOR_VERSION)
-  APACHE_SUBST(APREQ_LIBTOOL_VERSION)
 
   abs_srcdir="`(cd $srcdir && pwd)`"
 
@@ -804,7 +802,7 @@ case $host in
          break
       fi
    done
-   if test -n "$SYSTEMD_LIBS"; then
+   if test -z "$SYSTEMD_LIBS"; then
       AC_CHECK_LIB(systemd-daemon, sd_notify, SYSTEMD_LIBS="-lsystemd-daemon")
    fi
    if test -n "$SYSTEMD_LIBS"; then
@@ -813,6 +811,11 @@ case $host in
         AC_MSG_WARN([Your system does not support systemd.])
       else
         AC_DEFINE(HAVE_SYSTEMD, 1, [Define if systemd is supported])
+        dnl sd_watchdog_enabled() is new in systemd 209.
+        saved_LIBS="$LIBS"
+        LIBS="$LIBS $SYSTEMD_LIBS"
+        AC_CHECK_FUNCS([sd_watchdog_enabled])
+        LIBS="$saved_LIBS"
         if test -n "$SYSTEMD_VERS" -a "$SYSTEMD_VERS" -gt 0; then
            AC_DEFINE_UNQUOTED([AP_SYSTEMD_VERSION], [$SYSTEMD_VERS],
               [Define to the systemd version if available])

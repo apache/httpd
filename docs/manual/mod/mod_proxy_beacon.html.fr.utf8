@@ -18,7 +18,7 @@
 <div id="page-header">
 <p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
 <p class="apache">Serveur HTTP Apache Version 2.5</p>
-<img alt="" src="../images/feather.png"></div>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
 <div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
 <div id="path">
 <a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
@@ -27,6 +27,7 @@
 <button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
 <div class="toplang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_proxy_beacon.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_beacon.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div>
 <table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>Inscription dynamique comme membre d&rsquo;un r&eacute;partiteur de charge o&ugrave;
@@ -111,6 +112,11 @@ datagrammes UDP unicast</td></tr>
 <div id="quickview"><h3>Sujets</h3>
 <ul id="topics">
 <li><img alt="" src="../images/down.gif"> <a href="#examples">Exemple d&rsquo;utilisation</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#identity">Identit&eacute; de membre</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#ownership">Transfert de propri&eacute;t&eacute; et de surveillance</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#operator">Contr&ocirc;le des membres par l&rsquo;administrateur</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#limits">Validation de message et limites</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#envelope">&Agrave; quoi sert ce module ?</a></li>
 </ul><h3 class="directives">Directives</h3>
 <ul id="toc">
 <li><img alt="" src="../images/down.gif"> <a href="#proxybeaconaddress">ProxyBeaconAddress</a></li>
@@ -143,7 +149,7 @@ datagrammes UDP unicast</td></tr>
     <pre class="prettyprint lang-config"># R&eacute;ception des annonces des serveurs dorsaux sur
 # l&rsquo;interface r&eacute;seau de cluster (UDP).
 ProxyBeaconListen 0.0.0.0:5555
-ProxyBeaconSecret    "une_grande_phrase_secr&egrave;te_partag&eacute;e_al&eacute;atoire_de_cluster"
+ProxyBeaconSecret    "hex:00112233445566778899aabbccddeeff"
 ProxyBeaconBalancer  cluster
 
 # Un serveur dorsal est &eacute;ject&eacute; de la rotation s&rsquo;il ne
@@ -164,7 +170,7 @@ ProxyPassReverse "/" "balancer://cluster/"</pre>
 # toutes les 10&nbsp;secondes (UDP).
 ProxyBeaconAddress   proxy.example.com:5555
 ProxyBeaconAdvertise http://10.0.0.5:8080
-ProxyBeaconSecret    "une_grande_phrase_secr&egrave;te_partag&eacute;e_al&eacute;atoire_de_cluster"
+ProxyBeaconSecret    "hex:00112233445566778899aabbccddeeff"
 ProxyBeaconInterval  10</pre>
 
 
@@ -186,6 +192,248 @@ ProxyBeaconInterval  10</pre>
     <code>augmente</code> jusqu&rsquo;au nombre maximal de serveurs dorsaux que vous
     souhaitez enregistrer.</p>
     </div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="identity">Identit&eacute; de membre <a title="Lien permanent" href="#identity" class="permalink">&para;</a></h2>
+
+    <p>Un URL annonc&eacute; identifie un dorsal <em>origine</em>:
+    <code>protocole://h&ocirc;te[:port]</code>, et rien d&rsquo;autre. Le mandataire utilise
+    partout la m&ecirc;me cha&icirc;ne de caract&egrave;res pour repr&eacute;senter l'identit&eacute; du membre :
+    elle sert &agrave; la fois de cl&eacute; pour assurer le suivi du bail (&laquo; lease &raquo;) et de
+    l'&eacute;tat de rejeu (&laquo; replay state &raquo;) du dorsal, et de nom pour le membre actif
+    (&laquo; worker &raquo;) qu'il cr&eacute;e au sein du r&eacute;partiteur de charge. Pour que ces
+    identit&eacute;s restent &eacute;gales, le mandataire :</p>
+    <ul>
+      <li><strong>rend canoniques</strong> tous les URL annonc&eacute;s&nbsp;: les protocole
+      et h&ocirc;te sont mis en minuscules, le port par d&eacute;faut du protocole est
+      supprim&eacute; (<code>HTTP://Backend.Example.com:80</code> et
+      <code>http://backend.example.com</code> d&eacute;signent le m&ecirc;me membre), et un
+      <code>/</code> unique en fin d&rsquo;URL est ignor&eacute;&nbsp;;</li>
+      <li><strong>rejette</strong> toute annonce qui ne correspond pas &agrave; une
+      origine&nbsp;: comportant un chemin (autre que <code>/</code>), une cha&icirc;ne de
+      param&egrave;tres, un fragment, des informations utilisateur, un port non valable
+      (tel que <code>0</code>), qui utilise un format de socket
+      <code>unix:</code>, un protocole trop long pour &ecirc;tre stock&eacute; en tant que
+      partie d&rsquo;un thread de travail ou un nom d&rsquo;h&ocirc;te trop long pour &ecirc;tre stock&eacute;.
+      Le rejet est journalis&eacute; (avec limitation de d&eacute;bit) en tant qu'<code>URL
+      inacceptable</code> et le dorsal n&rsquo;est pas ajout&eacute;.</li>
+    </ul>
+
+    <p>Les erreurs qu&rsquo;aucune modification ult&eacute;rieure du r&eacute;seau ne peut corriger
+    sont signal&eacute;es par <code>httpd -t</code> ainsi qu&rsquo;au d&eacute;marrage&nbsp;: une
+    directive <code class="directive">ProxyBeaconSecret</code> manquante, une
+    <code class="directive">ProxyBeaconAddress</code> qui n&rsquo;est pas sous la forme
+    <code>host:port</code>, une adresse <code class="directive">ProxyBeaconListen</code>
+    mal form&eacute;e et un <code class="directive">ProxyBeaconBalancer</code> qui n&rsquo;est pas
+    d&eacute;fini pour le serveur. Qu&rsquo;une adresse puisse &ecirc;tre r&eacute;solue ou qu&rsquo;un port
+    puisse &ecirc;tre li&eacute; n&rsquo;est alors plus v&eacute;rifi&eacute;&nbsp;; le mandataire continue de les
+    essayer.</p>
+
+    <p>Les chemins sont refus&eacute;s, car le r&eacute;partiteur de charge trouve un membre
+    en recherchant une correspondance avec le pr&eacute;fixe le plus long. Des annonces
+    pour <code>http://10.0.0.5:8080/one</code> et
+    <code>http://10.0.0.5:8080/one/two</code> seraient consid&eacute;r&eacute;es comme deux
+    membres avec des baux diff&eacute;rents, mais correspondraient &agrave; un seul membre
+    actif, si bien que l&rsquo;&eacute;ch&eacute;ance d&rsquo;un bail pourrait d&eacute;sactiver un membre actif
+    poss&eacute;dant un autre bail encore en cours. Choisissez des chemins de requ&ecirc;te
+    sur le mandataire avec <code class="directive"><a href="../mod/mod_proxy.html#proxypass">ProxyPass</a></code>,
+    pas &agrave; travers l&rsquo;URL promu.</p>
+
+    <p>Un dorsal qui s&rsquo;est annonc&eacute; avec succ&egrave;s est consid&eacute;r&eacute; comme existant dans
+    le r&eacute;partiteur de charge avant qu&rsquo;il soit signal&eacute; comme ajout&eacute;, activ&eacute; ou
+    &eacute;vinc&eacute;&nbsp;; une annonce que le mandataire ne peut pas promouvoir en membre est
+    journalis&eacute;e et r&eacute;essay&eacute;e apr&egrave;s un certain d&eacute;lai plut&ocirc;t que d&rsquo;&ecirc;tre signal&eacute;e
+    comme r&eacute;ussie.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="ownership">Transfert de propri&eacute;t&eacute; et de surveillance <a title="Lien permanent" href="#ownership" class="permalink">&para;</a></h2>
+
+    <p>Chaque membre actif cr&eacute;&eacute; par <code class="module"><a href="../mod/mod_proxy_beacon.html">mod_proxy_beacon</a></code> est marqu&eacute;
+    avec le statut <code>Bcn</code> (indicateur <code>B</code>) ; cette
+    information est stock&eacute;e dans l'&eacute;tat partag&eacute; du membre actif et affich&eacute;e par
+    <code>balancer-manager</code>. Le module n'active ou ne supprime que les
+    membres actifs portant ce marquage. Un membre actif portant le m&ecirc;me nom mais
+    d&eacute;pourvu de ce marquage &mdash; qu'il s'agisse d'une directive <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code> d&eacute;finie dans la configuration
+    ou d'un &eacute;l&eacute;ment ajout&eacute; par un administrateur &mdash; n'est pas affect&eacute; ; l'annonce
+    le concernant est ignor&eacute;e et consign&eacute;e sous la mention <code>member not managed by beacon</code>.</p>
+
+    <p>Les annonces sont re&ccedil;ues et les baux sont conserv&eacute;s par un unique
+    processus enfant de <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code>. Si ce processus se
+    termine ou est tu&eacute;, le singleton &laquo; watchdog &raquo; est transf&eacute;r&eacute; &agrave; un autre
+    processus enfant ; celui-ci d&eacute;marre alors sans aucune information sur les
+    membres qu'il n'a pas lui-m&ecirc;me ajout&eacute;s. Lorsqu'un processus enfant devient
+    le responsable, il prend en charge (<em>takes over</em>) tous les membres du
+    r&eacute;partiteur de charge portant la marque <code>Bcn</code> (ce qui est
+    consign&eacute; dans les journaux sous la forme <code>took over <var>N</var>
+    existing member(s)</code>) :</p>
+    <ul>
+      <li>chaque membre pris en charge obtient un nouveau bail qui d&eacute;marre au
+      m&ecirc;me moment, si bien qu&rsquo;un membre qui est depuis devenu silencieux est
+      &eacute;vinc&eacute; au bout d&rsquo;un temps (&eacute;gal &agrave; la valeur de la directive
+      <code class="directive">ProxyBeaconTimeout</code>) apr&egrave;s le transfert de
+      responsabilit&eacute;, au lieu de rest&eacute; actif ind&eacute;finiment;</li>
+      <li>un membre d&eacute;j&agrave; d&eacute;sactiv&eacute; est trait&eacute; comme &eacute;vinc&eacute; et sa prochaine
+      annonce le r&eacute;activera.</li>
+    </ul>
+
+    <div class="note">
+    <p>Un dorsal inactif peut donc rester en rotation pendant une dur&eacute;e allant
+    jusqu'&agrave; un <code class="directive">ProxyBeaconTimeout</code> apr&egrave;s un transfert de
+    responsabilit&eacute; (&laquo; hand-off &raquo;). Le seuil maximal de rejeu (&laquo; high-water mark
+    &raquo;) propre &agrave; chaque membre n'est lui non plus pas conserv&eacute; : lors du
+    transfert, une annonce captur&eacute;e &mdash; si elle se situe toujours dans la fen&ecirc;tre
+    de validit&eacute; d&eacute;finie par <code class="directive">ProxyBeaconMaxSkew</code> &mdash; peut
+    &ecirc;tre rejou&eacute;e une fois par membre, ce qui prolonge le bail de ce membre pour
+    une dur&eacute;e &eacute;quivalente &agrave; un d&eacute;lai d'expiration (&laquo; timeout &raquo;). Cela ne permet
+    pas pour autant d'ajouter un nouveau membre sans disposer du secret partag&eacute;.</p>
+    </div>
+
+    <p>Un nouveau propri&eacute;taire ne peut prendre le relais qu'une fois le mutex de
+    rappel (&laquo; callback &raquo;) du processus de surveillance (&laquo; watchdog &raquo;) lib&eacute;r&eacute; par
+    le processus qui le d&eacute;tenait. La lib&eacute;ration du m&eacute;canisme de mutex par
+    d&eacute;faut, en cas de terminaison brutale de son d&eacute;tenteur, d&eacute;pend de la
+    plateforme ; si une reprise rapide apr&egrave;s un plantage est n&eacute;cessaire,
+    choisissez un m&eacute;canisme qui est lib&eacute;r&eacute; lors de la disparition du processus
+    pour le mutex <code>watchdog-callback</code>, via la directive <code class="directive"><a href="../mod/core.html#mutex">Mutex</a></code> (par exemple : <code>Mutex sysvsem
+    watchdog-callback</code>).</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="operator">Contr&ocirc;le des membres par l&rsquo;administrateur <a title="Lien permanent" href="#operator" class="permalink">&para;</a></h2>
+
+    <p>Beacon utilise le drapeau d&rsquo;&eacute;tat <code>Disabled</code> pour maintenir un
+    membre en dehors de la rotation lorsque son bail a expir&eacute;, et l&rsquo;efface
+    lorsque le membre s&rsquo;annonce &agrave; nouveau&nbsp;; il est responsable de ce drapeau
+    pour les membres qu&rsquo;il g&egrave;re. Un administrateur qui d&eacute;sactive un tel membre
+    dans le <code>r&eacute;partiteur de charge</code> sera par cons&eacute;quent outrepass&eacute;
+    par une annonce suivant une &eacute;viction.</p>
+
+    <p>Pour maintenir un membre en dehors de la rotation quoi qu&rsquo;il annonce,
+    d&eacute;finissez le &agrave; <code>Stopped</code> ou &agrave; <code>Drain</code>. Beacon ne
+    modifie jamais ces drapeaux, ni le drapeau d&eacute;fini par un contr&ocirc;le sanitaire
+    actif (<code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code>)&nbsp;; ils se combinent avec l&rsquo;&eacute;tat du
+    bail, si bien qu&rsquo;un membre <code>Stopped</code> le restera quel que soit le
+    nombre d&rsquo;&eacute;victions et de r&eacute;activations.</p>
+
+    <p>Beacon active les membres avec le m&ecirc;me code que le <code>r&eacute;partiteur de
+    charge</code>, et comme lui, il n&rsquo;attend pas que les requ&ecirc;tes en cours de
+    r&eacute;partition soient trait&eacute;es. Un membre r&eacute;activ&eacute; pendant que cela se produit
+    peut manquer la r&eacute;initialisation des compteurs de la r&eacute;partition de charge
+    qui suit normalement, et les requ&ecirc;tes pourront alors &ecirc;tre r&eacute;parties de
+    mani&egrave;re non &eacute;quitable entre les membres jusqu&rsquo;&agrave; ce que les compteurs se
+    stabilisent.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="limits">Validation de message et limites <a title="Lien permanent" href="#limits" class="permalink">&para;</a></h2>
+
+    <p>Le r&eacute;cepteur v&eacute;rifie la validit&eacute; de chaque datagramme avant d&rsquo;agir sur ce
+    dernier&nbsp;:</p>
+    <ul>
+      <li>le datagramme doit avoir une taille maximale de 2048&nbsp;octets et ne doit
+      pas contenir d&rsquo;octet NUL&nbsp;; un datagramme dont la taille est sup&eacute;rieure &agrave;
+      la taille maximale ne sera pas tronqu&eacute; mais supprim&eacute;&nbsp;;</li>
+      <li>le MAC est v&eacute;rifi&eacute;, que la directive
+      <code class="directive">ProxyBeaconBalancer</code> soit d&eacute;finie ou non ; ainsi,
+      m&ecirc;me en mode journalisation seule (log-only), seules les annonces
+      authentifi&eacute;es sont consign&eacute;es ;</li>
+      <li>le message authentifi&eacute; doit &ecirc;tre exactement de la forme <code>BEACON
+      cl&eacute;=valeur cl&eacute;=valeur ... mac=...</code> (espaces simples, champs connus
+      non r&eacute;p&eacute;t&eacute;s), et <code>ts=</code> doit &ecirc;tre un entier d&eacute;cimal de
+      18&nbsp;chiffres maximum&nbsp;;</li>
+      <li>l&rsquo;URL doit &ecirc;tre constitu&eacute; de caract&egrave;res ASCII imprimables. (voir <a href="#identity">Member identity</a>).</li>
+    </ul>
+
+    <p>Le proxy suit au maximum 256 URL annonc&eacute;s. Un enregistrement est supprim&eacute;
+    lorsqu'il correspond &agrave; un membre exclu, ou &agrave; un ajout ayant &eacute;chou&eacute;, et qu'il
+    est rest&eacute; inactif pendant une dur&eacute;e sup&eacute;rieure au double de la valeur de la
+    directive <code class="directive">ProxyBeaconMaxSkew</code> (&agrave; ce stade, une
+    &eacute;ventuelle r&eacute;&eacute;mission de son dernier message serait de toute fa&ccedil;on obsol&egrave;te
+    ; aucune protection contre les rejeux n'est donc perdue). Jusqu'&agrave; ce
+    moment-l&agrave;, un afflux d'URL distincts, provenant d'un d&eacute;tenteur du secret,
+    peut saturer la table et emp&ecirc;cher l'ajout de nouveaux serveurs dorsaux ; les
+    membres eux-m&ecirc;mes restent pr&eacute;sents dans le r&eacute;partiteur de charge, et un
+    serveur dorsal qui effectue une nouvelle annonce apr&egrave;s la suppression de son
+    enregistrement est r&eacute;int&eacute;gr&eacute;. La limite propre au r&eacute;partiteur de charge
+    (param&egrave;tre <code>growth</code>, plafonn&eacute; &agrave; 100) restreint le nombre total de
+    membres pouvant &ecirc;tre ajout&eacute;s.</p>
+
+    <p>Si l'ouverture du socket UDP &eacute;choue (par exemple en raison d'une adresse
+    impossible &agrave; r&eacute;soudre ou d'un port d&eacute;j&agrave; utilis&eacute;), une nouvelle tentative est
+    effectu&eacute;e apr&egrave;s un d&eacute;lai initial de 30 secondes ; ce d&eacute;lai double &agrave; chaque
+    essai, jusqu'&agrave; atteindre un maximum de 10 minutes. La m&ecirc;me chose se produit
+    apr&egrave;s cinq &eacute;checs d&rsquo;envoi ou de r&eacute;ception &agrave; la suite. Un serveur dorsal
+    recherche &agrave; nouveau l&rsquo;adresse du mandataire toutes les cinq minutes et
+    conserve celle qu&rsquo;il conna&icirc;t si cette recherche &eacute;choue&nbsp;; un mandataire qui
+    s&rsquo;est d&eacute;plac&eacute; sera donc trouv&eacute; sans avoir &agrave; red&eacute;marrer. La r&eacute;solution de
+    noms est synchrone et s'ex&eacute;cute au sein de l'unique thread du module
+    <code class="module"><a href="../mod/mod_watchdog.html">mod_watchdog</a></code> qui g&egrave;re toutes les configurations de &laquo; beacon
+    &raquo; du serveur ; par cons&eacute;quent, un nom qui ne peut &ecirc;tre r&eacute;solu risque de
+    bloquer ces op&eacute;rations pendant toute la dur&eacute;e n&eacute;cessaire au m&eacute;canisme de
+    r&eacute;solution pour abandonner. Il est donc pr&eacute;f&eacute;rable d'utiliser une adresse IP
+    dans les directives <code class="directive">ProxyBeaconAddress</code> et
+    <code class="directive">ProxyBeaconListen</code>.</p>
+
+    <p>&Agrave; chaque ex&eacute;cution de watchdog, le mandataire lit des datagrammes pendant
+    au plus 50&nbsp;millisecondes (et pour un nombre maximal de&nbsp;1024), de sorte
+    qu&rsquo;une submersion ne puisse pas l&rsquo;emp&ecirc;cher d&rsquo;&eacute;vincer des membres&nbsp;; ce qu&rsquo;il
+    ne lit pas pendant ce temps est mis en attente dans le tampon du socket ou
+    supprim&eacute; par le syst&egrave;me d&rsquo;exploitation. Au plus vingt lignes
+    <code>received:</code> par seconde sont consign&eacute;es pour chaque
+    configuration&nbsp;; le nombre de lignes omises est enregistr&eacute; lorsque l&rsquo;annonce
+    suivante survient apr&egrave;s cette seconde.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="envelope">&Agrave; quoi sert ce module ? <a title="Lien permanent" href="#envelope" class="permalink">&para;</a></h2>
+
+    <p>Ce module fournit une <em>adh&eacute;sion fond&eacute;e sur l&rsquo;activit&eacute;</em> pour un
+    ensemble de serveurs dorsaux que vous contr&ocirc;lez. Utilisez-le dans le respect
+    de ces limites, qui rel&egrave;vent des caract&eacute;ristiques de la conception et non de
+    d&eacute;fauts auxquels il faudrait trouver une parade :</p>
+
+    <ul>
+      <li><strong>Identit&eacute;s d&rsquo;origine stables.</strong> Un membre qui est arr&ecirc;t&eacute;
+      est d&eacute;sactiv&eacute;, pas supprim&eacute;, et conserve son emplacement dans le
+      r&eacute;partiteur pour la dur&eacute;e de vie du serveur (voir <a href="#operator">Contr&ocirc;le des membres par l&rsquo;administrateur</a>). Une flotte de serveurs dorsaux qui changent
+      d&rsquo;adresse ou de port au court du temps consomme une partie du quota
+      <code>growth</code> avec chaque
+      nouvelle origine, m&ecirc;me lorsque les anciennes sont parties&nbsp;; lorsque ce
+      quota est &eacute;puis&eacute;, les nouveaux arrivants sont rejet&eacute;s. D&eacute;finissez le
+      param&egrave;tre <code>growth</code> en fonction du nombre d&rsquo;<em>origines
+      distinctes</em> susceptibles d&rsquo;effectuer des annonces entre deux
+      red&eacute;marrages, et surveillez les journaux pour d&eacute;tecter tout refus d&rsquo;ajout.
+      Il n&rsquo;est pas appropri&eacute; d&rsquo;effectuer une rotation arbitraire des adresses.</li>
+      <li><strong>Un seul domaine de confiance.</strong> Le secret est une
+      accr&eacute;ditation d&rsquo;adh&eacute;sion&nbsp;: chaque d&eacute;tenteur peut annoncer une origine
+      accessible, y compris &agrave; la place d&rsquo;un autre serveur dorsal. Ne le partagez
+      pas entre des charges de travail qui ne se font pas confiance (voir
+      <code class="directive"><a href="#proxybeaconsecret">ProxyBeaconSecret</a></code>).</li>
+      <li><strong>Activit&eacute;, non lisibilit&eacute;.</strong> Un serveur dorsal s&rsquo;annonce
+      pendant que son watchdog s&rsquo;ex&eacute;cute. Cela ne veut pas dire qu&rsquo;il peut
+      traiter une requ&ecirc;te. Un nouveau membre est activ&eacute; d&egrave;s lors que sa premi&egrave;re
+      annonce a &eacute;t&eacute; accept&eacute;e&nbsp;; combinez le module avec
+      <code class="module"><a href="../mod/mod_proxy_hcheck.html">mod_proxy_hcheck</a></code>, ou bien g&eacute;rez, au niveau des serveurs
+      dorsaux eux-m&ecirc;mes, le moment o&ugrave; ils commencent &agrave; se signaler comme
+      disponibles, si cela a une importance.</li>
+      <li><strong>La protection contre le rejeu appartient au
+      propri&eacute;taire.</strong> L&rsquo;enregistrement du dernier horodatage accept&eacute; de
+      chaque membre est conserv&eacute; par le processus qui poss&egrave;de le watchdog. Si le
+      propri&eacute;taire change, ou que le serveur red&eacute;marre, une annonce captur&eacute;e qui
+      se trouve encore dans la fen&ecirc;tre <code class="directive">ProxyBeaconMaxSkew</code>
+      peut &ecirc;tre accept&eacute;e &agrave; nouveau (voir <a href="#ownership">Transfert de
+      propri&eacute;t&eacute; et de watchdog</a>). Gardez le port de r&eacute;ception sur un r&eacute;seau
+      que les h&ocirc;tes non fiables ne peuvent pas atteindre, car le secret ne
+      constitue pas une protection contre le rejeu.</li>
+      <li><strong>Un seul r&eacute;cepteur par serveur dorsal.</strong> Un serveur
+      dorsal s&rsquo;annonce &agrave; une seule adresse
+      (<code class="directive">ProxyBeaconAddress</code>). S&rsquo;annoncer &agrave; plusieurs
+      mandataires n&rsquo;est pas pris en charge par le module.</li>
+      <li><strong>Unicast, m&ecirc;me r&eacute;seau.</strong> Les datagrammes ne sont ni
+      chiffr&eacute;s ni acquitt&eacute;s.</li>
+    </ul>
 
 </div>
 <div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
@@ -230,7 +478,11 @@ ses annonces</td></tr>
     tant que membre <code class="directive"><a href="../mod/mod_proxy.html#balancermember">BalancerMember</a></code>.
     Il doit s&rsquo;agir d&rsquo;un URL complet comme <code>scheme://host[:port]</code> que
     le mandataire pourra atteindre &mdash; pas l&rsquo;adresse d&rsquo;&eacute;coute locale &mdash;
-    et qui sera valid&eacute; lors de l&rsquo;analyse de la configuration.</p>
+    et qui sera valid&eacute; lors de l&rsquo;analyse de la configuration. L&rsquo;URL ne r&eacute;f&eacute;rence
+    qu&rsquo;une <em>origine</em>&nbsp;: un chemin, une cha&icirc;ne de param&egrave;tres, un fragment
+    ou des informations utilisateur seront rejet&eacute;s en g&eacute;n&eacute;rant une erreur de
+    configuration (voir <a href="#identity">Member identity</a>). L&rsquo;URL est
+    annonc&eacute; sous sa forme canonique).</p>
 
     <p>Cette directive est utilis&eacute;e sur un serveur dorsal avec la directive
     <code class="directive">ProxyBeaconAddress</code>. Si elle est omise, le serveur
@@ -342,11 +594,12 @@ serveurs dorsaux</td></tr>
     Cette directive utilise la syntaxe de la directive <a href="directive-dict.html#Syntax">time-interval</a> et sa valeur s&rsquo;exprime
     par d&eacute;faut en secondes.</p>
 
-    <p>Si elle n&rsquo;est pas d&eacute;finie, sa valeur par d&eacute;faut est de 30&nbsp;secondes. Une
-    fen&ecirc;tre plus large tol&egrave;re des &eacute;carts d&rsquo;horloge plus grands entre les h&ocirc;tes&nbsp;;
-    une fen&ecirc;tre plus petite restreint la tol&eacute;rance sur la v&eacute;rification de
-    fra&icirc;cheur. Notez que la v&eacute;rification de la croissance stricte des
-    horodatages d&rsquo;un m&ecirc;me serveur (voir la directive
+    <p>Si elle n&rsquo;est pas d&eacute;finie, sa valeur par d&eacute;faut est de 30&nbsp;secondes. Des
+    valeurs inf&eacute;rieures &agrave; la seconde sont accept&eacute;es (par exemple
+    <code>500ms</code>). Une fen&ecirc;tre plus large tol&egrave;re des &eacute;carts d&rsquo;horloge plus
+    grands entre les h&ocirc;tes&nbsp;; une fen&ecirc;tre plus petite restreint la tol&eacute;rance sur
+    la v&eacute;rification de fra&icirc;cheur. Notez que la v&eacute;rification de la croissance
+    stricte des horodatages d&rsquo;un m&ecirc;me serveur (voir la directive
     <code class="directive">ProxyBeaconSecret</code>) bloque les r&eacute;&eacute;missions, quelle que
     soit la valeur de cette fen&ecirc;tre. Cette directive est utilis&eacute;e au niveau du
     mandataire.</p>
@@ -357,7 +610,7 @@ serveurs dorsaux</td></tr>
 <table class="directive">
 <tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Phrase secr&egrave;te partag&eacute;e &agrave; l&rsquo;avance pour authentifier les annonces
 des serveurs dorsaux</td></tr>
-<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ProxyBeaconSecret <em>secret</em></code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>ProxyBeaconSecret <em>secret</em>|hex:<em>key</em></code></td></tr>
 <tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
 <tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
 <tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_proxy_beacon</td></tr>
@@ -389,6 +642,37 @@ des serveurs dorsaux</td></tr>
     annonces de ce dernier seront rejet&eacute;es silencieusement (et journalis&eacute;es), ce
     qui donne l&rsquo;impression que le serveur dorsal n&rsquo;a jamais atteint le
     r&eacute;partiteur de charge.</p>
+
+    <p>Utilisez une cl&eacute; al&eacute;atoire. G&eacute;n&eacute;rez-en une &agrave; l'aide de la commande
+    <code>openssl rand -hex 16</code> et configurez-la en utilisant le pr&eacute;fixe
+    <code>hex:</code> suivi des 32 chiffres hexad&eacute;cimaux ; cette valeur est
+    utilis&eacute;e directement comme cl&eacute; MAC de 128 bits, ne laissant ainsi aucune
+    chance de la deviner.  Toute autre valeur est trait&eacute;e comme une phrase
+    secr&egrave;te : elle doit comporter au moins 16 caract&egrave;res, et la cl&eacute; MAC en est
+    d&eacute;riv&eacute;e au moyen d'une fonction de hachage rapide. &Eacute;tant donn&eacute; que le jeton
+    d'authentification est de 64 bits, quiconque intercepte une seule annonce
+    peut tester des hypoth&egrave;ses de phrases secr&egrave;tes hors ligne et &agrave; pleine
+    vitesse ; la protection offerte par une phrase secr&egrave;te d&eacute;pend donc
+    uniquement de son caract&egrave;re al&eacute;atoire et de sa longueur. Une valeur
+    commen&ccedil;ant par <code>hex:</code> est toujours interpr&eacute;t&eacute;e comme une cl&eacute; et
+    sera rejet&eacute;e si elle ne se compose pas exactement de 32 chiffres
+    hexad&eacute;cimaux.</p>
+
+    
+
+    <div class="warning"><h3>Le secret consiste en un identifiant d&rsquo;adh&eacute;sion.</h3>
+    <p>Un MAC valide prouve uniquement que l'exp&eacute;diteur d&eacute;tient le secret. Il ne
+    prouve pas que l'exp&eacute;diteur poss&egrave;de l'URL qu'il annonce, qu'il est habilit&eacute;
+    &agrave; agir au nom d'un autre serveur dorsal, ou qu'il est pr&ecirc;t &agrave; traiter des
+    requ&ecirc;tes. Tout d&eacute;tenteur peut donc enregistrer n'importe quelle origine
+    dorsale accessible par le proxy, effectuer des annonces pour le compte
+    d'autres membres (en maintenant leurs baux actifs), et saturer les
+    emplacements d'extension du r&eacute;partiteur ainsi que la table de suivi.
+    Consid&eacute;rez ce secret comme un identifiant d'administrateur du r&eacute;partiteur,
+    et ne le partagez qu'avec des h&ocirc;tes en qui vous avez une confiance totale.
+    Il ne constitue pas une fronti&egrave;re entre des charges de travail auxquelles
+    vous n'accordez qu'une confiance partielle.</p>
+    </div>
 
     <p>&Eacute;tant donn&eacute; que la phrase secr&egrave;te est stock&eacute;e dans le fichier de
     configuration, d&eacute;finissez les permissions de ce dernier comme s&rsquo;il
@@ -434,6 +718,7 @@ de laquelle le mandataire enl&egrave;ve ce dernier de la rotation</td></tr>
 </div>
 <div class="bottomlang">
 <p><span>Langues Disponibles: </span><a href="../en/mod/mod_proxy_beacon.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_proxy_beacon.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
 <a href="../fr/mod/mod_proxy_beacon.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
 </div><div id="footer">
 <p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>

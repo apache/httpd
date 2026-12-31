@@ -19,7 +19,8 @@ from .md_conf import MDConf
 class TestAutov2:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env, acme):
+    @classmethod
+    def _class_scope(cls, env, acme):
         env.APACHE_CONF_SRC = "data/test_auto"
         acme.start(config='default')
         env.check_acme()
@@ -303,6 +304,15 @@ class TestAutov2:
         assert env.await_completion([domain])
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md_complete(domain)
+        #
+        # curl may close its connection to the proxy without waiting for the
+        # ACME server's TLS close_notify. The CONNECT tunnel then fails to
+        # forward those last bytes, which does not affect the renewal.
+        env.httpd_error_log.ignore_recent(
+            lognos = [
+                "AH03307"   # proxy_transfer: can't pass bytes from origin
+            ]
+        )
 
     # Specify a valid http proxy for a single MDomain
     def test_md_702_008b(self, env):
@@ -323,6 +333,15 @@ class TestAutov2:
         assert env.await_completion([domain])
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md_complete(domain)
+        #
+        # curl may close its connection to the proxy without waiting for the
+        # ACME server's TLS close_notify. The CONNECT tunnel then fails to
+        # forward those last bytes, which does not affect the renewal.
+        env.httpd_error_log.ignore_recent(
+            lognos = [
+                "AH03307"   # proxy_transfer: can't pass bytes from origin
+            ]
+        )
 
     # Specify a non-working http proxy for MDomain A and a valid http proxy for MDomain B
     def test_md_702_008c(self, env):
@@ -331,6 +350,9 @@ class TestAutov2:
         domain_a = f"a{self.test_domain}"
         domain_b = f"b{self.test_domain}"
         conf = MDConf(env, admin=f"admin@{domain_a}", proxy=True)
+        # One thread renews both domains, so with a short delay the retry for
+        # A is overdue when B completes and runs during the checks below.
+        conf.add("MDRetryDelay 30s")
         conf.start_md([domain_a])
         conf.add(f"    MDHttpProxy http://localhost:1")
         conf.end_md()
@@ -350,7 +372,8 @@ class TestAutov2:
         #
         env.httpd_error_log.ignore_recent(
             lognos = [
-                "AH10056"   # Unsuccessful in contacting ACME server
+                "AH10056",  # Unsuccessful in contacting ACME server
+                "AH03307"   # proxy_transfer: can't pass bytes from origin, see 008a
             ],
             matches = [
                 r'.*Unsuccessful in contacting ACME server at .*'
@@ -389,7 +412,8 @@ class TestAutov2:
         assert env.await_completion([domain], must_renew=True)
         stat = env.get_certificate_status(domain)
         assert creds.certificate.serial_number != int(stat['rsa']['serial'], 16)
-        env.httpd_error_log.clear_log()
+        # skip what was logged so far, but keep it for looking into failures
+        env.httpd_error_log.start_at(env.httpd_error_log.current_pos())
 
     # test case: drive with an unsupported challenge due to port availability 
     def test_md_702_010(self, env):
@@ -635,7 +659,8 @@ class TestAutov2:
         #
         # generate 1 MD and 1 vhost
         conf = MDConf(env, admin="admin@" + domain)
-        conf.add("LogLevel core:debug")
+        # md:debug shows what a renewal that delays a stop (AH00045) is doing
+        conf.add("LogLevel core:debug md:debug")
         conf.add("Protocols http/1.1 acme-tls/1")
         conf.add_drive_mode("auto")
         conf.add("MDCAChallenges tls-alpn-01")
@@ -662,28 +687,21 @@ class TestAutov2:
         domains = [domain, "www." + domain]
         #
         # generate 1 MD and 1 vhost
+        # No renewal needed: this only checks the protocols found at startup.
         conf = MDConf(env, admin="admin@" + domain)
         conf.add("LogLevel core:debug")
-        conf.add_drive_mode("auto")
+        conf.add_drive_mode("manual")
         conf.add("MDCAChallenges tls-alpn-01")
         conf.add_md(domains)
         conf.add_vhost(domains)
         conf.install()
         #
-        # restart (-> drive), check that MD job shows errors 
-        # and that missing proto is detected
+        # restart, check that missing proto is detected
         assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
         env.check_md(domains)
         # check that acme-tls/1 is available for none of the domains
         stat = env.get_md_status(domain)
         assert stat["proto"]["acme-tls/1"] == []
-        MDConf(env).install()
-        assert env.apache_restart() == 0, f'{env.apachectl_stderr}'
-        env.httpd_error_log.ignore_recent(matches=[
-            r'.*None of offered challenge types for domain.*',
-        ], lognos=[
-            "AH10056"  # challenges not available
-        ])
 
     # test case: 2.4.40 mod_ssl stumbles over a SSLCertificateChainFile when installing
     # a fallback certificate

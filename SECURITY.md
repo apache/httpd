@@ -97,7 +97,9 @@ server is at worst proportional to the volume of network traffic.
 Memory consumption by a single request should be capped, with
 configurable limits; e.g. LimitRequestFields limits the RAM
 consumption by HTTP headers, LimitXMLRequestBody limits the RAM
-consumption by parsing XML request documents.
+consumption by parsing XML request documents (see the
+[mod_dav](#mod_dav-mod_dav_fs) section for the costs of XML processing
+within that limit).
 
 Example vulnerabilities which violated the model: CVE-2004-0942.
 
@@ -339,10 +341,13 @@ scope.
 ### mod_ssl, mod_md
 
 Certificate, key, CA, CRL and OpenSSL configuration files and
-`SSLOpenSSLConfCmd` are trusted. Client certificate data is untrusted
-input; identity derived from it is meaningful only when verification
-succeeds against a configured CA, and `SSLVerifyClient optional_no_ca`
-provides no authentication. TLS to backends authenticates the backend
+`SSLOpenSSLConfCmd` are trusted. A client certificate which verifies
+against a configured CA was issued by a trusted party, and its
+contents (subject, extensions, etc.) are trusted data. A certificate
+which has not been verified is untrusted client input: in particular
+`SSLVerifyClient optional_no_ca` accepts any certificate, so its
+contents are client-controlled and provide no authentication. TLS to
+backends authenticates the backend
 only with `SSLProxyVerify require`. In `mod_md`, requests to the ACME
 challenge paths, `acme-tls/1` handshakes and the public
 `certificate-status` handler are untrusted client input; the ACME
@@ -362,12 +367,32 @@ each request; the documented risks of inline login forms and of the
 
 ### mod_dav, mod_dav_fs
 
-The DAV repository, lock database and property databases are private to
-the server; modification outside httpd is unsupported. Authorized DAV
-users are untrusted for protocol parsing, memory safety and path
+The DAV repository, lock database and property databases are private
+to the server; modification outside httpd is unsupported. Authorized
+DAV users are untrusted for protocol parsing, memory safety and path
 confinement, but the documented denial-of-service possibilities open
 to authorized users (filling the disk, `DavDepthInfinity`,
-`DavHonorMtimeHeader`) are out of scope.
+`DavHonorMtimeHeader`) are out of scope. Locks are not a security
+feature, issues in the locking model are out of scope.
+
+Access control is applied to the request URI and to the `Destination`
+of a `COPY` or `MOVE`; a failure to apply it to either is in scope.
+It is not applied to each member of a collection. Operations on a
+collection (`COPY`, `MOVE`, `DELETE`, `PROPFIND` with a non-zero
+`Depth`) act on all of its members, so access to a collection is
+access to everything below it, as documented for `mod_dav`.
+Stricter access control configured for a member and not enforced
+during such an operation is out of scope. The host and port of the
+`Destination` are ignored and the path is resolved in the virtual
+host of the request; reaching another virtual host's content or
+configuration this way would be in scope, the ignored authority
+itself is not.
+
+Processing of XML request bodies (as used by e.g. `PROPFIND`,
+`PROPPATCH`, `LOCK` and `REPORT`) may have non-linear processing or
+memory costs relative to the size of the body. The body size is
+capped by `LimitXMLRequestBody`; computational costs of XML processing
+within that limit are outside the model.
 
 ### mod_cache, mod_cache_disk
 
@@ -385,6 +410,16 @@ examined may be untrusted (for example uploaded files) and the built-in
 matcher MUST handle it safely. The risks of `MimeMagicDecompression`
 (off by default) are documented and out of scope; defects in libmagic
 itself are third-party.
+
+### mod_negotiation, mod_imagemap, mod_asis, mod_cern_meta
+
+The content files these modules read from the filesystem are trusted
+site-author input: type-map (`.var`) and MultiViews variants
+(`mod_negotiation`), imagemap (`.map`) files (`mod_imagemap`), the raw
+header section of `.asis` files, and `.meta` sidecars (`mod_cern_meta`).
+Defects in parsing them, including emitting arbitrary response headers,
+are out of scope. Client-supplied request data remains in scope, such
+as the `Accept*` negotiation headers and imagemap `x,y` coordinates.
 
 ### mod_ident, DNS
 

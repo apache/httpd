@@ -1,0 +1,2 @@
+  *) mod_autoindex: Skip an HTML HeaderName or ReadmeName file, with a warning,
+     when the listing is a subrequest, instead of hanging.  [Eric Covener]

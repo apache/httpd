@@ -1,0 +1,375 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_dav - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_dav</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dav.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dav.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dav.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_dav.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_dav.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Funcionalidad de Distributed Authoring and Versioning
+(<a href="http://www.webdav.org/">WebDAV</a>)</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>dav_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_dav.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona funcionalidad <a href="http://www.webdav.org">WebDAV</a> ('Web-based Distributed
+    Authoring and Versioning') de clase 1 y clase 2 para Apache. Esta
+    extensi&oacute;n del protocolo HTTP permite crear, mover,
+    copiar y eliminar recursos y colecciones en un servidor web
+    remoto.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#example">Activar WebDAV</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#security">Cuestiones de seguridad</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#complex">Configuraciones complejas</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#dav">Dav</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#davbasepath">DavBasePath</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#davdepthinfinity">DavDepthInfinity</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#davhonormtimeheader">DavHonorMtimeHeader</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#davmintimeout">DavMinTimeout</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#davmsext">DavMSext</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_dav">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_dav">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_dav_fs.html">mod_dav_fs</a></code></li>
+<li><code class="directive"><a href="../mod/core.html#limitxmlrequestbody">LimitXMLRequestBody</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="example">Activar WebDAV <a title="Enlace permanente" href="#example" class="permalink">&para;</a></h2>
+    <p>Para activar <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code>, a&ntilde;ada lo siguiente a un
+    contenedor de su archivo <code>httpd.conf</code>:</p>
+
+    <pre class="prettyprint lang-config">Dav On</pre>
+
+
+    <p>Esto activa el proveedor del sistema de archivos DAV, que implementa
+    el m&oacute;dulo <code class="module"><a href="../mod/mod_dav_fs.html">mod_dav_fs</a></code>. Por lo tanto, ese m&oacute;dulo
+    debe estar compilado en el servidor o cargarse en tiempo de ejecuci&oacute;n mediante
+    la directiva <code class="directive"><a href="../mod/mod_so.html#loadmodule">LoadModule</a></code>.</p>
+
+    <p>En el ejemplo siguiente, se usa <code class="directive"><a href="../mod/mod_authz_core.html#requireany">&lt;RequireAny&gt;</a></code> para asegurarse de que los
+    m&eacute;todos espec&iacute;ficos de DAV (es decir, m&eacute;todos distintos de <code>GET</code>,
+    <code>POST</code> y <code>OPTIONS</code>) se limiten al usuario
+    autenticado.</p>
+
+    <p>Si quiere establecer la cantidad m&aacute;xima de
+    bytes que un cliente DAV puede enviar en una petici&oacute;n, tiene que usar
+    la directiva <code class="directive"><a href="../mod/core.html#limitxmlrequestbody">LimitXMLRequestBody</a></code>.
+    La directiva "normal" <code class="directive"><a href="../mod/core.html#limitrequestbody">LimitRequestBody</a></code> no tiene efecto en las peticiones
+    DAV.</p>
+
+    <div class="example"><h3>Ejemplo completo</h3><pre class="prettyprint lang-config">&lt;Directory "/usr/local/apache2/htdocs/foo"&gt;
+    Dav On
+
+    AuthType Basic
+    AuthName "DAV"
+    AuthUserFile "user.passwd"
+
+    &lt;RequireAny&gt;
+        Require method GET POST OPTIONS
+        Require user admin
+    &lt;/RequireAny&gt;
+&lt;/Directory&gt;</pre>
+</div>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="security">Cuestiones de seguridad <a title="Enlace permanente" href="#security" class="permalink">&para;</a></h2>
+
+    <p>Dado que los m&eacute;todos de acceso DAV permiten a los clientes remotos manipular
+    archivos en el servidor, debe tener especial cuidado en asegurarse de que
+    su servidor sea seguro antes de activar <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code>.</p>
+
+    <p>Cualquier ubicaci&oacute;n del servidor en la que est&eacute; activado DAV deber&iacute;a estar
+    protegida mediante autenticaci&oacute;n. No se recomienda el uso de autenticaci&oacute;n
+    b&aacute;sica HTTP. Deber&iacute;a usar al menos la autenticaci&oacute;n Digest HTTP, que
+    proporciona el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>. Casi todos los clientes WebDAV
+    admiten este m&eacute;todo de autenticaci&oacute;n. Una alternativa es la autenticaci&oacute;n
+    Basic sobre una conexi&oacute;n con <a href="../ssl/">SSL</a>
+    activado.</p>
+
+    <p>Para que <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code> pueda gestionar archivos, debe
+    poder escribir en los directorios y archivos bajo su control
+    usando el <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> y
+    <code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code> con los que
+    se est&aacute; ejecutando Apache. Los archivos nuevos creados tambi&eacute;n pertenecer&aacute;n a este
+    <code class="directive"><a href="../mod/mod_unixd.html#user">User</a></code> y <code class="directive"><a href="../mod/mod_unixd.html#group">Group</a></code>. Por esta raz&oacute;n, es
+    importante controlar el acceso a esta cuenta. El repositorio DAV
+    se considera privado de Apache; no se deber&iacute;a permitir modificar archivos
+    fuera de Apache (por ejemplo usando FTP o herramientas a nivel de sistema
+    de archivos).</p>
+
+    <p><code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code> puede ser objeto de varios tipos de
+    ataques de denegaci&oacute;n de servicio. La directiva <code class="directive"><a href="../mod/core.html#limitxmlrequestbody">LimitXMLRequestBody</a></code> puede
+    usarse para limitar la cantidad de memoria consumida al analizar peticiones
+    DAV grandes. La directiva <code class="directive"><a href="#davdepthinfinity">DavDepthInfinity</a></code> puede
+    usarse para evitar que las peticiones <code>PROPFIND</code> sobre un
+    repositorio muy grande consuman grandes cantidades de memoria. Otro
+    posible ataque de denegaci&oacute;n de servicio consiste en que un cliente simplemente
+    llene todo el espacio disponible en disco con muchos archivos grandes. No hay
+    una forma directa de evitar esto en Apache, por lo que deber&iacute;a evitar dar
+    acceso DAV a usuarios no confiables.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="complex">Configuraciones complejas <a title="Enlace permanente" href="#complex" class="permalink">&para;</a></h2>
+
+    <p>Una petici&oacute;n com&uacute;n es usar <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code> para
+    manipular archivos din&aacute;micos (scripts PHP, scripts CGI, etc.). Esto es
+    dif&iacute;cil porque una petici&oacute;n <code>GET</code> siempre ejecutar&aacute; el
+    script, en lugar de descargar su contenido. Una forma de evitar
+    esto es asignar dos URLs diferentes al contenido, una de las cuales
+    ejecutar&aacute; el script, y otra que permitir&aacute; descargarlo
+    y manipularlo con DAV.</p>
+
+<pre class="prettyprint lang-config">Alias "/phparea" "/home/gstein/php_files"
+Alias "/php-source" "/home/gstein/php_files"
+&lt;Location "/php-source"&gt;
+    Dav On
+    ForceType text/plain
+&lt;/Location&gt;</pre>
+
+
+    <p>Con esta configuraci&oacute;n, <code>http://example.com/phparea</code> puede
+    usarse para acceder a la salida de los scripts PHP, y
+    <code>http://example.com/php-source</code> puede usarse con un cliente
+    DAV para manipularlos.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="dav">Directiva <span id="Dav">Dav</span> <a title="Enlace permanente" href="#dav" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa los m&eacute;todos HTTP de WebDAV</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>Dav On|Off|<var>provider-name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>Dav Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+</table>
+    <p>Use la directiva <code class="directive">Dav</code> para activar los
+    m&eacute;todos HTTP de WebDAV para el contenedor indicado:</p>
+
+    <pre class="prettyprint lang-config">&lt;Location "/foo"&gt;
+    Dav On
+&lt;/Location&gt;</pre>
+
+
+    <p>El valor <code>On</code> es en realidad un alias del proveedor
+    por defecto <code>filesystem</code>, que es servido por el m&oacute;dulo <code class="module"><a href="../mod/mod_dav_fs.html">mod_dav_fs</a></code>. Tenga en cuenta que, una vez que ha activado DAV
+    para una ubicaci&oacute;n, <em>no se puede</em> desactivar para sububicaciones.
+    Para ver un ejemplo de configuraci&oacute;n completo, consulte la <a href="#example">secci&oacute;n anterior</a>.</p>
+
+    <div class="warning">
+      No active WebDAV hasta que haya protegido su servidor. De otro modo
+      cualquiera podr&aacute; distribuir archivos en su sistema.
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="davbasepath">Directiva <span id="DavBasePath">DavBasePath</span> <a title="Enlace permanente" href="#davbasepath" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Configura la ruta ra&iacute;z del repositorio</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DavBasePath <var>root-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en la versi&oacute;n 2.4.58 y posteriores</td></tr>
+</table>
+  <p>Si un repositorio DAV se configura usando una coincidencia por
+  expresi&oacute;n regular (como <code class="directive"><a href="../mod/core.html#locationmatch">LocationMatch</a></code>)
+  entonces <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code> no podr&aacute; encontrar la ra&iacute;z del
+  repositorio solo a partir del nombre de ruta. Los proveedores de terceros (por
+  ejemplo, <a href="https://svnbook.red-bean.com/en/1.7/svn.ref.mod_dav_svn.conf.html">mod_dav_svn</a>
+  de Subversion) pueden no gestionar correctamente las peticiones sin la ra&iacute;z de
+  repositorio correcta.</p>
+
+  <p>Para que los proveedores funcionen correctamente en tal configuraci&oacute;n,
+  debe usarse <code class="directive">DavBasePath</code>.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;LocationMatch "^/repos/"&gt;
+    Dav svn
+    DavBasePath /repos
+    SVNParentPath /var/svn
+&lt;/LocationMatch&gt;</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="davdepthinfinity">Directiva <span id="DavDepthInfinity">DavDepthInfinity</span> <a title="Enlace permanente" href="#davdepthinfinity" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite las peticiones PROPFIND con Depth: Infinity</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DavDepthInfinity on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DavDepthInfinity off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+</table>
+    <p>Use la directiva <code class="directive">DavDepthInfinity</code> para
+    permitir el procesamiento de peticiones <code>PROPFIND</code> que contengan la
+    cabecera 'Depth: Infinity'. Como este tipo de petici&oacute;n podr&iacute;a constituir
+    un ataque de denegaci&oacute;n de servicio, no se permite por defecto.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="davhonormtimeheader">Directiva <span id="DavHonorMtimeHeader">DavHonorMtimeHeader</span> <a title="Enlace permanente" href="#davhonormtimeheader" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite a los clientes establecer la hora de modificaci&oacute;n de los recursos
+mediante la cabecera de petici&oacute;n X-OC-Mtime</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DavHonorMtimeHeader on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DavHonorMtimeHeader off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+</table>
+    <p>La directiva <code class="directive">DavHonorMtimeHeader</code> controla
+    si <code class="module"><a href="../mod/mod_dav.html">mod_dav</a></code> respetar&aacute; la cabecera de petici&oacute;n
+    <code>X-OC-Mtime</code> al procesar peticiones
+    <code>PUT</code> y <code>MKCOL</code>. Esta cabecera
+    la usan algunos clientes de sincronizaci&oacute;n WebDAV para conservar el
+    tiempo de modificaci&oacute;n original de los archivos subidos.</p>
+
+    <p>Cuando est&aacute; activada, si un cliente env&iacute;a una petici&oacute;n <code>PUT</code> o
+    <code>MKCOL</code> con una cabecera <code>X-OC-Mtime</code>,
+    el servidor establecer&aacute; el tiempo de modificaci&oacute;n del recurso al
+    valor especificado en esa cabecera. El valor de la cabecera debe ser una
+    marca de tiempo Unix (segundos desde epoch), expresada como un entero
+    decimal.</p>
+
+    <p>Si la cabecera est&aacute; presente pero mal formada (contiene caracteres que
+    no son d&iacute;gitos), el servidor responder&aacute; con un error 400 Bad
+    Request.</p>
+
+    <div class="warning">
+    <p>Activar esta directiva permite a los clientes manipular los tiempos de
+    modificaci&oacute;n de los archivos en el servidor. Act&iacute;vela solo en ubicaciones
+    donde los clientes sean de confianza, y proteja siempre el acceso con
+    autenticaci&oacute;n.</p>
+    </div>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Directory "/var/www/dav/sync"&gt;
+    Dav On
+    DavHonorMtimeHeader on
+&lt;/Directory&gt;</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="davmintimeout">Directiva <span id="DavMinTimeout">DavMinTimeout</span> <a title="Enlace permanente" href="#davmintimeout" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cantidad m&iacute;nima de tiempo que el servidor mantiene un bloqueo
+sobre un recurso DAV</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DavMinTimeout <var>seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DavMinTimeout 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+</table>
+    <p>Cuando un cliente solicita un bloqueo sobre un recurso DAV, tambi&eacute;n puede
+    especificar un momento en el que el servidor eliminar&aacute; autom&aacute;ticamente
+    el bloqueo. Este valor es solo una petici&oacute;n, y el servidor puede
+    ignorarlo o informar al cliente de un valor arbitrario.</p>
+
+    <p>Use la directiva <code class="directive">DavMinTimeout</code> para especificar, en
+    segundos, el tiempo de espera m&iacute;nimo de bloqueo que se devolver&aacute; a un cliente.
+    Microsoft Web Folders usa por defecto un tiempo de espera de 120 segundos; la
+    directiva <code class="directive">DavMinTimeout</code> puede aumentar este valor
+    (por ejemplo, a 600 segundos) para reducir la posibilidad de que el cliente pierda
+    el bloqueo debido a la latencia de la red.</p>
+
+    <div class="example"><h3>Ejemplo</h3><pre class="prettyprint lang-config">&lt;Location "/MSWord"&gt;
+    DavMinTimeout 600
+&lt;/Location&gt;</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="davmsext">Directiva <span id="DavMSext">DavMSext</span> <a title="Enlace permanente" href="#davmsext" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa el soporte para extensiones de Microsoft</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>DavMSext None | [+|-]WDV | All</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>DavMSext None</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_dav</td></tr>
+</table>
+    <p>La directiva <code class="directive">DavMSext</code> activa el soporte
+    para extensiones de Microsoft. Los valores posibles son:</p>
+        <ul>
+            <li><code>None</code> No se activa ninguna extensi&oacute;n de Microsoft.</li>
+            <li><code>WDV</code> Activa el soporte para
+            <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wdv">MS-WDV</a>.
+            </li>
+            <li><code>All</code> Se activan todas las extensiones de Microsoft
+            implementadas. Actualmente, esto significa <code>WDV</code>, ya
+            que es la &uacute;nica extensi&oacute;n de Microsoft implementada.</li>
+        </ul>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_dav.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_dav.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_dav.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_dav.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_dav.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

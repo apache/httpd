@@ -1,0 +1,274 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_session_crypto - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_session_crypto</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_crypto.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_crypto.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_crypto.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte de cifrado de sesiones</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>session_crypto_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_session_crypto.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>Los m&oacute;dulos de sesi&oacute;n hacen uso de cookies HTTP, y por ello pueden ser
+      v&iacute;ctimas de ataques de Cross Site Scripting, o exponer a los clientes informaci&oacute;n
+      potencialmente privada. Aseg&uacute;rese de haber tenido en cuenta los
+      riesgos relevantes antes de activar la funcionalidad de sesi&oacute;n en
+      su servidor.</p>
+    </div>
+
+    <p>Este subm&oacute;dulo de <code class="module"><a href="../mod/mod_session.html">mod_session</a></code> proporciona soporte para el
+    cifrado de sesiones de usuario antes de escribirlas en una base de datos local, o
+    de escribirlas en un navegador remoto mediante una cookie HTTP.</p>
+
+    <p>Esto puede ayudar a proporcionar privacidad a las sesiones de usuario cuando el
+    contenido de la sesi&oacute;n deba mantenerse privado respecto al usuario, o cuando se necesite
+    protecci&oacute;n frente a los efectos de los ataques de cross site scripting.</p>
+
+    <p>Para m&aacute;s detalles sobre la interfaz de sesi&oacute;n, consulte la documentaci&oacute;n de
+    el m&oacute;dulo <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#basicusage">Uso b&aacute;sico</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncryptocipher">SessionCryptoCipher</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncryptodriver">SessionCryptoDriver</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncryptopassphrase">SessionCryptoPassphrase</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncryptopassphrasefile">SessionCryptoPassphraseFile</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_session_crypto">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_session_crypto">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_session.html">mod_session</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_cookie.html">mod_session_cookie</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="basicusage">Uso b&aacute;sico <a title="Enlace permanente" href="#basicusage" class="permalink">&para;</a></h2>
+
+      <p>Para crear una sesi&oacute;n cifrada sencilla y almacenarla en una cookie llamada
+      <var>session</var>, configure la sesi&oacute;n de la siguiente manera:</p>
+
+      <div class="example"><h3>Sesi&oacute;n cifrada basada en el navegador</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName session path=/
+SessionCryptoPassphrase secret</pre>
+</div>
+
+      <p>La sesi&oacute;n se cifrar&aacute; con la clave indicada. Pueden configurarse distintos servidores
+      para compartir sesiones asegur&aacute;ndose de que se use la misma clave de cifrado
+      en cada servidor.</p>
+
+      <p>Si se cambia la clave de cifrado, las sesiones se invalidar&aacute;n
+      autom&aacute;ticamente.</p>
+
+      <p>Para documentaci&oacute;n sobre c&oacute;mo puede usarse la sesi&oacute;n para almacenar el nombre
+      de usuario y la contrase&ntilde;a, consulte el m&oacute;dulo <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>.</p>
+
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncryptocipher">Directiva <span id="SessionCryptoCipher">SessionCryptoCipher</span> <a title="Enlace permanente" href="#sessioncryptocipher" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El cifrador criptogr&aacute;fico que se usar&aacute; para cifrar la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCryptoCipher <var>name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionCryptoCipher aes256</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_crypto</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCryptoCipher</code> permite indicar el cifrador que
+    se usar&aacute; durante el cifrado. Si no se especifica, el cifrador recurre por defecto a
+    <code>aes256</code>.</p>
+
+    <p>Los valores posibles dependen del driver criptogr&aacute;fico en uso, y pueden ser uno de:</p>
+
+    <ul><li>3des192</li><li>aes128</li><li>aes192</li><li>aes256</li></ul>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncryptodriver">Directiva <span id="SessionCryptoDriver">SessionCryptoDriver</span> <a title="Enlace permanente" href="#sessioncryptodriver" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>El driver criptogr&aacute;fico que se usar&aacute; para cifrar la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCryptoDriver <var>name</var> <var>[param[=value]]</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_crypto</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCryptoDriver</code> especifica el nombre del
+    driver criptogr&aacute;fico que se usar&aacute; para el cifrado. Si no se especifica, el driver recurre por defecto
+    al driver recomendado compilado en APR-util.</p>
+
+    <p>El driver criptogr&aacute;fico <var>NSS</var> requiere algunos par&aacute;metros de configuraci&oacute;n,
+    que se especifican como par&aacute;metros con valores opcionales despu&eacute;s del nombre del driver.</p>
+
+    <div class="example"><h3>NSS sin base de datos de certificados</h3><pre class="prettyprint lang-config">SessionCryptoDriver nss</pre>
+</div>
+
+    <div class="example"><h3>NSS con base de datos de certificados</h3><pre class="prettyprint lang-config">SessionCryptoDriver nss dir=certs</pre>
+</div>
+
+    <div class="example"><h3>NSS con base de datos de certificados y par&aacute;metros</h3><pre class="prettyprint lang-config">SessionCryptoDriver nss dir=certs key3=key3.db cert7=cert7.db secmod=secmod</pre>
+</div>
+
+    <div class="example"><h3>NSS con rutas que contienen espacios</h3><pre class="prettyprint lang-config">SessionCryptoDriver nss "dir=My Certs" key3=key3.db cert7=cert7.db secmod=secmod</pre>
+</div>
+
+    <p>Es posible que el driver criptogr&aacute;fico <var>NSS</var> ya haya sido
+    configurado por otra parte del servidor, por ejemplo desde
+    <code>mod_nss</code> o <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>. Si se detecta que
+    ya estaba configurado, se registrar&aacute; una advertencia, y la
+    configuraci&oacute;n existente surtir&aacute; efecto. Para evitar esta
+    advertencia, use el par&aacute;metro noinit como se muestra a continuaci&oacute;n.</p>
+
+    <div class="example"><h3>NSS con base de datos de certificados</h3><pre class="prettyprint lang-config">SessionCryptoDriver nss noinit</pre>
+</div>
+
+    <p>Para evitar confusiones, aseg&uacute;rese de que todos los m&oacute;dulos que requieren NSS est&eacute;n configurados con
+    par&aacute;metros id&eacute;nticos.</p>
+
+    <p>El driver criptogr&aacute;fico <var>openssl</var> admite un par&aacute;metro opcional para especificar
+    el motor que se usar&aacute; para el cifrado.</p>
+
+    <div class="example"><h3>OpenSSL con soporte de motor</h3><pre class="prettyprint lang-config">SessionCryptoDriver openssl engine=name</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncryptopassphrase">Directiva <span id="SessionCryptoPassphrase">SessionCryptoPassphrase</span> <a title="Enlace permanente" href="#sessioncryptopassphrase" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>La clave usada para cifrar la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCryptoPassphrase <var>secret</var> [ <var>secret</var> ... ] </code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_crypto</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCryptoPassphrase</code> especifica las claves
+    que se usar&aacute;n para activar el cifrado sim&eacute;trico del contenido de la sesi&oacute;n antes de
+    escribirla, o para descifrar el contenido de la sesi&oacute;n tras leerla.</p>
+
+    <p>Las claves son m&aacute;s seguras cuando son largas y est&aacute;n formadas por caracteres verdaderamente aleatorios.
+    Cambiar la clave en un servidor tiene el efecto de invalidar todas las sesiones
+    existentes.</p>
+
+    <p>Pueden especificarse varias claves para permitir la rotaci&oacute;n de claves. La primera clave
+    de la lista se usar&aacute; para el cifrado, mientras que se intentar&aacute; usar todas las claves listadas para el
+    descifrado. Para rotar claves entre varios servidores a lo largo del tiempo, a&ntilde;ada un nuevo
+    secreto al final de la lista, y una vez desplegado por completo en todos los servidores, elimine
+    la primera clave del principio de la lista.</p>
+
+    <p>A partir de la versi&oacute;n 2.4.7, si el valor empieza por <var>exec:</var> se ejecutar&aacute; el
+    comando resultante y se usar&aacute; como clave la primera l&iacute;nea que el programa devuelva en la
+    salida est&aacute;ndar.</p>
+<div class="example"><pre class="prettyprint lang-config">#clave usada tal cual
+SessionCryptoPassphrase secret
+
+#Ejecutar /ruta/al/programa para obtener la clave
+SessionCryptoPassphrase exec:/path/to/program
+
+#Ejecutar /ruta/a/otroPrograma y proporcionar argumentos
+SessionCryptoPassphrase "exec:/path/to/otherProgram argument1"</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncryptopassphrasefile">Directiva <span id="SessionCryptoPassphraseFile">SessionCryptoPassphraseFile</span> <a title="Enlace permanente" href="#sessioncryptopassphrasefile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Archivo que contiene las claves usadas para cifrar la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCryptoPassphraseFile <var>filename</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Experimental</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_crypto</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3.0 y posteriores</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCryptoPassphraseFile</code> especifica el
+    nombre de un archivo de configuraci&oacute;n que contiene las claves que se usar&aacute;n para cifrar o descifrar
+    la sesi&oacute;n, especificadas una por l&iacute;nea. El archivo se lee al arrancar el servidor, y ser&aacute;
+    necesario un reinicio ordenado (graceful) para que httpd detecte los cambios en las claves.</p>
+
+    <p>A diferencia de la directiva <code class="directive"><a href="#sessioncryptopassphrase">SessionCryptoPassphrase</a></code>, las claves
+    no quedan expuestas en la configuraci&oacute;n de httpd y pueden ocultarse protegiendo el archivo
+    adecuadamente.</p>
+
+    <p>Pueden especificarse varias claves para permitir la rotaci&oacute;n de claves. La primera clave
+    de la lista se usar&aacute; para el cifrado, mientras que se intentar&aacute; usar todas las claves listadas para el
+    descifrado. Para rotar claves entre varios servidores a lo largo del tiempo, a&ntilde;ada un nuevo
+    secreto al final de la lista, y una vez desplegado por completo en todos los servidores, elimine
+    la primera clave del principio de la lista.</p>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_crypto.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_crypto.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_crypto.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

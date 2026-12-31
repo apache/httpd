@@ -74,18 +74,27 @@
 <directivesynopsis>
 <name>BufferSize</name>
 <description>Maximum size in bytes to buffer by the buffer filter</description>
-<syntax>BufferSize integer</syntax>
+<syntax>BufferSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>BufferSize 131072</default>
 <contextlist>
 <context>directory</context>
 <context>.htaccess</context>
 </contextlist>
 
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in 2.4.72 and later</compatibility>
+
 <usage>
     <p>The <directive module="mod_buffer">BufferSize</directive>
     directive specifies the amount of data in bytes that will be
     buffered before being read from or written to each request.
     The default is 128 kilobytes.</p>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024; <code>B</code> is
+    also accepted, for bytes. For example, <code>128K</code> is the same
+    as <code>131072</code>.</p>
 </usage>
 </directivesynopsis>
 

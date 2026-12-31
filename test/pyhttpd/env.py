@@ -1,10 +1,12 @@
 import importlib
+import contextlib
 import inspect
 import logging
 import re
 import os
 import signal
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -68,7 +70,6 @@ class HttpdTestSetup:
         "dir",
         "alias",
         "rewrite",
-        "deflate",
         "proxy",
         "proxy_http",
     ]
@@ -79,7 +80,9 @@ class HttpdTestSetup:
         self.env = env
         self._source_dirs = [os.path.dirname(inspect.getfile(HttpdTestSetup))]
         self._modules = HttpdTestSetup.MODULES.copy()
-        self._optional_modules = []
+        # loaded when the build has them; tests which need one check
+        # for it with env.require(env.has_shared_module(...), ...)
+        self._optional_modules = ["deflate"]
 
     def add_source_dir(self, source_dir):
         self._source_dirs.append(source_dir)
@@ -333,19 +336,6 @@ class HttpdTestEnv:
         that needs mod_ssl to be installed at all has a real dependency.
         """
         return cls.has_shared_module("ssl")
-
-    _directives = None
-
-    def has_directive(self, name: str) -> bool:
-        if HttpdTestEnv._directives is None:
-            httpd_bin = os.path.join(self._bin_dir, 'httpd')
-            try:
-                p = subprocess.run([httpd_bin, '-L'],
-                                   capture_output=True, text=True)
-                HttpdTestEnv._directives = p.stdout
-            except Exception:
-                HttpdTestEnv._directives = ""
-        return name in HttpdTestEnv._directives
 
     _nghttp_gate = {}
 
@@ -1034,8 +1024,9 @@ class HttpdTestEnv:
         port = self.https_port if scheme == 'https' else self.http_port
         return f"{scheme}://{hostname}.{self.http_tld}:{port}{path}"
 
-    def install_test_conf(self, lines: List[str]):
-        self.apache_stop()
+    def install_test_conf(self, lines: List[str], stop: bool = True):
+        if stop:
+            self.apache_stop()
         with open(self._test_conf, 'w') as fd:
             fd.write('\n'.join(self._httpd_base_conf))
             fd.write('\n')
@@ -1166,14 +1157,31 @@ class HttpdTestEnv:
         self._apachectl_stderr = None
         # tests change the environment of the server between starts
         self.instance.env = self._server_env()
+        log_pos = self._error_log.current_pos()
         try:
             self.instance.start()
         except HttpdStartError as e:
             self._apachectl_stderr = e.stderr
-            log.debug(f"httpd did not start: {e}")
+            self._log_start_failure(str(e), log_pos)
             return e.returncode if e.returncode else -1
         self._apachectl_stderr = self.instance.stderr_text()
-        return 0 if self.is_live(self._http_base, timeout=timedelta(seconds=10)) else -1
+        if self.is_live(self._http_base, timeout=timedelta(seconds=10)):
+            return 0
+        self._log_start_failure(f"started, but {self._http_base} does not answer",
+                                log_pos)
+        return -1
+
+    def _log_start_failure(self, reason: str, log_pos: int):
+        """Log why the server did not start, as an error so that pytest shows
+        it with the "assert env.apache_restart() == 0" which then fails."""
+        errors = ""
+        with contextlib.suppress(OSError):
+            with open(self._error_log.path, errors='replace') as fd:
+                fd.seek(log_pos)
+                errors = ''.join(fd.readlines()[-50:])
+        log.error(f"httpd did not start: {reason}\n"
+                  f"---- stderr:\n{self._apachectl_stderr}\n"
+                  f"---- {self._error_log.path}:\n{errors}")
 
     def apache_reload(self):
         return 0 if self.instance.restart(graceful=True) else -1
@@ -1181,6 +1189,23 @@ class HttpdTestEnv:
     def apache_restart(self):
         self.apache_stop()
         return self._start_instance()
+
+    def apache_restart_fast(self):
+        """Have the running server reread its configuration with a
+        non-graceful restart (SIGHUP) instead of stopping it and starting a
+        new one, which takes longer. Falls back to apache_restart()
+        when no server is running or the restart does not complete, e.g.
+        because the new configuration is rejected.
+
+        The server keeps the environment it was started with: a test that
+        changes what _server_env() returns needs apache_restart()."""
+        if self.instance.is_running():
+            self._apachectl_stderr = None
+            if self.instance.restart(graceful=False) and \
+                    self.is_live(self._http_base, timeout=timedelta(seconds=10)):
+                return 0
+            log.debug("fast restart failed, doing a full one")
+        return self.apache_restart()
 
     def apache_stop(self):
         return 0 if self.instance.stop() else -1
@@ -1342,6 +1367,23 @@ class HttpdTestEnv:
 
         fin_response(response)
         return r
+
+    def raw_request(self, data, timeout=10):
+        """Send *data* on a raw socket to the http port and return the whole
+        response, so tests needing a raw request do not each hand-roll one.
+        A str is sent UTF-8 encoded; the sending side is closed, so not for
+        keep-alive."""
+        with socket.create_connection((self.http_addr, self.http_port),
+                                      timeout=timeout) as sock:
+            sock.sendall(data.encode() if isinstance(data, str) else data)
+            sock.shutdown(socket.SHUT_WR)
+            buf = b''
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+        return buf
 
     def curl_raw(self, urls, timeout=10, options=None, insecure=False,
                  force_resolve=True, no_stdout_list=False):

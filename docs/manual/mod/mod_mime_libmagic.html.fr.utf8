@@ -1,0 +1,230 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="fr"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_mime_libmagic - Serveur HTTP Apache Version 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p>
+<p class="apache">Serveur HTTP Apache Version 2.5</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Serveur HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentation</a> &gt; <a href="../">Version 2.5</a> &gt; <a href="./">Modules</a></div>
+<div id="page-content">
+<div id="preamble"><h1>Module Apache mod_mime_libmagic</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Langues Disponibles: </span><a href="../en/mod/mod_mime_libmagic.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime_libmagic.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime_libmagic.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Description:</a></th><td>D&eacute;termine le type Mime d&rsquo;un fichier &agrave; partir de son contenu en
+utilisant libmagic</td></tr>
+<tr><th><a href="module-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificateur&nbsp;de&nbsp;Module:</a></th><td>mime_libmagic_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichier&nbsp;Source:</a></th><td>mod_mime_libmagic.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilit&eacute;:</a></th><td>Disponible &agrave; partir de la version 2.5.1 du serveur HTTP Apache</td></tr></table>
+<h3>Sommaire</h3>
+
+    <p>Ce module d&eacute;termine le <a class="glossarylink" href="../glossary.html#mime-type" title="voir glossaire">type MIME</a>
+    d&rsquo;un fichier en examinant son contenu, comme le fait la commande
+    <code>file(1)</code>. Il est con&ccedil;u comme une &laquo;&nbsp;seconde ligne de d&eacute;fense&nbsp;&raquo;
+    pour les fichiers dont <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> ne peut pas d&eacute;terminer le
+    type &agrave; partir de leur extension&nbsp;: il s&rsquo;ex&eacute;cute apr&egrave;s
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> et ne fait rien si ce dernier a d&eacute;j&agrave; d&eacute;termin&eacute; le
+    type du fichier.</p>
+
+    <p>&Agrave; la diff&eacute;rence de <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code>, qui poss&egrave;de sa propre
+    copie du moteur <code>file(1)</code> et sa propre base de donn&eacute;es magique,
+    ce module utilise la biblioth&egrave;que <code>libmagic(3)</code> du syst&egrave;me et la
+    base de donn&eacute;es magique du paquet <code>file</code>&nbsp;; les types qu&rsquo;il
+    indique sont donc ceux qu&rsquo;indiquerait la commande <code>file
+    --mime-type</code>. Il n&rsquo;est construit que si libmagic est trouv&eacute;e &agrave;
+    l&rsquo;ex&eacute;cution du script configure, et n&rsquo;est actif pour la globalit&eacute; d&rsquo;un
+    serveur ou pour un serveur virtuel que si la directive <code class="directive"><a href="#mimelibmagic">MimeLibmagic</a></code> est &agrave; <code>On</code>.</p>
+
+    <p>Si libmagic indique <code>application/octet-stream</code>, ce module ne
+    d&eacute;finit aucun type, laissant la r&eacute;ponse sans en-t&ecirc;te
+    <code>Content-Type</code>, comme le fait <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code>
+    pour les types de contenu non reconnus. Le type des r&eacute;pertoires est
+    <code>httpd/unix-directory</code> et celui des fichiers vides
+    <code>text/plain</code>.</p>
+
+    <p>Ce module n&rsquo;examine pas le contenu des fichiers compress&eacute;s et ne d&eacute;finit
+    jamais d&rsquo;en-t&ecirc;te <code>Content-Encoding</code>&nbsp;: un fichier gzip se voit
+    affect&eacute; le type <code>application/gzip</code>, &agrave; la diff&eacute;rence de
+    <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code> qui indique l&rsquo;encodage du fichier
+    compress&eacute;.</p>
+</div>
+<div id="quickview"><h3>Sujets</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#threads">Performances et surcharge m&eacute;moire</a></li>
+</ul><h3 class="directives">Directives</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#mimelibmagic">MimeLibmagic</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mimelibmagicbytes">MimeLibmagicBytes</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mimelibmagiccharset">MimeLibmagicCharset</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#mimelibmagicfile">MimeLibmagicFile</a></li>
+</ul>
+<h3>Traitement des bugs</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">Journal des modifications de httpd</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_mime_libmagic">Probl&egrave;mes connus</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_mime_libmagic">Signaler un bug</a></li></ul><h3>Voir aussi</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code></li>
+<li><code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="threads">Performances et surcharge m&eacute;moire <a title="Lien permanent" href="#threads" class="permalink">&para;</a></h2>
+
+    <p>Un gestionnaire libmagic est cr&eacute;&eacute;, charg&eacute; avec la base de donn&eacute;es
+    magique, puis d&eacute;truit &agrave; chaque examen de requ&ecirc;te. Le chargement d'une base
+    de donn&eacute;es compil&eacute;e (<code>magic.mgc</code>) projette le fichier en m&eacute;moire
+    au lieu de l'analyser ; comme les pages projet&eacute;es sont partag&eacute;es entre tous
+    les processus du serveur, cette op&eacute;ration est peu co&ucirc;teuse. Si la base de
+    donn&eacute;es est un fichier texte au lieu d&rsquo;une base de donn&eacute;es compil&eacute;e, elle
+    est analys&eacute;e &agrave; chaque requ&ecirc;te.</p>
+
+    <p>Seuls les <code class="directive"><a href="#mimelibmagicbytes">MimeLibmagicBytes</a></code> premiers octets d&rsquo;un fichier sont lus et
+    examin&eacute;s, quelle que soit sa taille.</p>
+
+    <p>L'examen d&rsquo;un contenu textuel, en particulier, peut entra&icirc;ner
+    l'allocation temporaire de quelques m&eacute;gaoctets de m&eacute;moire. Avec un MPM
+    multithread&eacute; et une biblioth&egrave;que C g&eacute;rant un tas (heap) distinct par thread,
+    chaque thread serveur conserve son allocation maximale ; par cons&eacute;quent, la
+    taille r&eacute;sidente en m&eacute;moire d'un processus enfant tr&egrave;s sollicit&eacute; peut
+    augmenter d'autant pour chaque thread avant de se stabiliser. Il ne s'agit
+    pas d'une fuite de m&eacute;moire.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimelibmagic">Directive <span id="MimeLibmagic">MimeLibmagic</span> <a title="Lien permanent" href="#mimelibmagic" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Activer la d&eacute;termination du type MIME &agrave; partir du contenu des
+fichiers</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>MimeLibmagic On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>MimeLibmagic Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
+<tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_mime_libmagic</td></tr>
+</table>
+    <p>La directive <code class="directive">MimeLibmagic</code> permet d&rsquo;activer le
+    module pour un serveur global ou un serveur virtuel. Les fichiers dont
+    <code class="module"><a href="../mod/mod_mime.html">mod_mime</a></code> ne peut pas d&eacute;terminer le type, en g&eacute;n&eacute;ral ceux
+    dont l&rsquo;extension n&rsquo;est pas reconnue, voient leur contenu examin&eacute; par
+    libmagic.</p>
+
+    <div class="example"><h3>Exemple</h3><pre class="prettyprint lang-config">MimeLibmagic On</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimelibmagicbytes">Directive <span id="MimeLibmagicBytes">MimeLibmagicBytes</span> <a title="Lien permanent" href="#mimelibmagicbytes" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Le nombre d&rsquo;octets &agrave; examiner dans un fichier</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>MimeLibmagicBytes <var>bytes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>MimeLibmagicBytes 16384</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
+<tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_mime_libmagic</td></tr>
+</table>
+    <p>La directive <code class="directive">MimeLibmagicBytes</code> permet de d&eacute;finir
+    le nombre d&rsquo;octets &agrave; partir du d&eacute;but d&rsquo;un fichier qui doivent &ecirc;tre lus et
+    examin&eacute;s. Des valeurs sup&eacute;rieures permettent d&rsquo;utiliser des r&egrave;gles magiques
+    qui examinent le fichier plus en profondeur, au prix de devoir lire une
+    partie plus importante de chaque fichier &agrave; examiner. La valeur maximale
+    est&nbsp;1048576.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimelibmagiccharset">Directive <span id="MimeLibmagicCharset">MimeLibmagicCharset</span> <a title="Lien permanent" href="#mimelibmagiccharset" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>Ajouter un param&egrave;tre &laquo;&nbsp;charset&nbsp;&raquo; aux types texte</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>MimeLibmagicCharset On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>MimeLibmagicCharset Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
+<tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_mime_libmagic</td></tr>
+</table>
+    <p>Si la directive <code class="directive">MimeLibmagicCharset</code> est &agrave;
+    <code>On</code>, l&rsquo;encodage des caract&egrave;res que d&eacute;tecte libmagic (tel que
+    <code>us-ascii</code>, <code>utf-8</code> ou <code>iso-8859-1</code>) est
+    ajout&eacute; en tant que param&egrave;tre <code>charset</code> aux types
+    <code>text/*</code>, comme dans <code>text/plain; charset=utf-8</code>. Les
+    autres types ne sont pas concern&eacute;s. Comme avec la directive <code class="directive"><a href="../mod/core.html#adddefaultcharset">AddDefaultCharset</a></code>, l&rsquo;encodage d&eacute;tect&eacute; ne doit &ecirc;tre consid&eacute;r&eacute;
+    comme fiable que lorsque le contenu est connu pour &ecirc;tre encod&eacute; de mani&egrave;re
+    coh&eacute;rente.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="mimelibmagicfile">Directive <span id="MimeLibmagicFile">MimeLibmagicFile</span> <a title="Lien permanent" href="#mimelibmagicfile" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Description:</a></th><td>La base de donn&eacute;es magique &agrave; utiliser</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Syntaxe:</a></th><td><code>MimeLibmagicFile <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">D&eacute;faut:</a></th><td><code>La base de donn&eacute;es par d&eacute;faut de la biblioth&egrave;que libmagic install&eacute;e</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexte:</a></th><td>configuration globale, serveur virtuel</td></tr>
+<tr><th><a href="directive-dict.html#Status">Statut:</a></th><td>Extension</td></tr>
+<tr><th><a href="directive-dict.html#Module">Module:</a></th><td>mod_mime_libmagic</td></tr>
+</table>
+    <p>La directive <code class="directive">MimeLibmagicFile</code> permet de sp&eacute;cifier
+    une base de donn&eacute;es magique alternative &agrave; la place de la base de donn&eacute;es par
+    d&eacute;faut compil&eacute;e avec libmagic (en g&eacute;n&eacute;ral
+    <code>/usr/share/misc/magic</code>, pour lequel le fichier compil&eacute;
+    <code>magic.mgc</code> qui l&rsquo;accompagne est charg&eacute;). La base de donn&eacute;es doit
+    &ecirc;tre au format d&eacute;crit dans <code>magic(5)</code>&nbsp;; le fichier distribu&eacute; avec
+    <code class="module"><a href="../mod/mod_mime_magic.html">mod_mime_magic</a></code> ne convient pas. Un chemin relatif sera
+    consid&eacute;r&eacute; par rapport &agrave; la valeur de la directive <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>. Si la base de donn&eacute;es ne peut pas &ecirc;tre charg&eacute;e, une
+    erreur est enregistr&eacute;e dans le journal pour chaque requ&ecirc;te examin&eacute;e et le
+    fichier demeure non typ&eacute;.</p>
+
+    <p>Notez que la variable d&rsquo;environnement <code>MAGIC</code>, si elle est
+    d&eacute;finie au d&eacute;marrage du serveur, outrepasse la d&eacute;finition par d&eacute;faut de la
+    biblioth&egrave;que, mais pas une base de donn&eacute;es d&eacute;finie par cette directive.</p>
+
+    <div class="example"><h3>Exemple</h3><pre class="prettyprint lang-config">MimeLibmagicFile /usr/share/misc/magic.mgc</pre>
+</div>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Langues Disponibles: </span><a href="../en/mod/mod_mime_libmagic.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_mime_libmagic.html" hreflang="es" rel="alternate" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_mime_libmagic.html" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Autoris&eacute; sous <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">Modules</a> | <a href="../mod/quickreference.html">Directives</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">FAQ</a> | <a href="../glossary.html">Glossaire</a> | <a href="../sitemap.html">Plan du site</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Signaler un bug</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

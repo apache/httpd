@@ -1,0 +1,292 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_expires - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_expires</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_expires.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_expires.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_expires.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_expires.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_expires.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Generaci&oacute;n de las cabeceras HTTP <code>Expires</code> y
+<code>Cache-Control</code> seg&uacute;n criterios especificados por el
+usuario</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>expires_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_expires.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo controla el establecimiento de la cabecera HTTP
+    <code>Expires</code> y de la directiva <code>max-age</code> de la
+    cabecera HTTP <code>Cache-Control</code> en las respuestas del servidor. La
+    fecha de caducidad puede establecerse en relaci&oacute;n con la hora en que
+    se modific&oacute; por &uacute;ltima vez el archivo de origen, o con la hora del
+    acceso del cliente.</p>
+
+    <p>Estas cabeceras HTTP son una instrucci&oacute;n para el cliente sobre la
+    validez y la persistencia del documento. Si est&aacute; en cach&eacute;, el documento puede
+    obtenerse de la cach&eacute; en lugar de la fuente hasta que haya transcurrido ese
+    tiempo. Despu&eacute;s de eso, la copia en cach&eacute; se considera
+    "caducada" e inv&aacute;lida, y debe obtenerse una copia nueva de la
+    fuente.</p>
+
+    <p>Para modificar directivas de <code>Cache-Control</code> distintas de
+    <code>max-age</code> (vea <a href="https://www.rfc-editor.org/rfc/rfc2616#section-14.9">RFC 2616</a>,
+    secci&oacute;n 14.9), puede usar la directiva
+    <code class="directive"><a href="../mod/mod_headers.html#header">Header</a></code>.</p>
+
+    <p>Cuando la cabecera <code>Expires</code> ya forma parte de la respuesta
+    generada por el servidor, por ejemplo cuando la genera un script CGI o
+    proviene de un servidor de origen a trav&eacute;s de un proxy, este m&oacute;dulo no cambia ni a&ntilde;ade
+    una cabecera <code>Expires</code> o <code>Cache-Control</code>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#AltSyn">Sintaxis alternativa de intervalo</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#expiresactive">ExpiresActive</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#expiresbytype">ExpiresByType</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#expiresdefault">ExpiresDefault</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_expires">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_expires">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="AltSyn">Sintaxis alternativa de intervalo <a title="Enlace permanente" href="#AltSyn" class="permalink">&para;</a></h2>
+    <p>Las directivas <code class="directive"><a href="#expiresdefault">ExpiresDefault</a></code> y
+    <code class="directive"><a href="#expiresbytype">ExpiresByType</a></code>
+    tambi&eacute;n pueden definirse con una sintaxis m&aacute;s legible de la forma:</p>
+
+    <pre class="prettyprint lang-config">ExpiresDefault "<var>base</var>  [plus <var>num</var> <var>type</var>] [<var>num</var> <var>type</var>] ..."
+ExpiresByType type/encoding "<var>base</var>  [plus <var>num</var> <var>type</var>] [<var>num</var> <var>type</var>] ..."</pre>
+
+
+    <p>donde <var>base</var> es una de:</p>
+
+    <ul>
+      <li><code>access</code></li>
+
+      <li><code>now</code> (equivalente a
+      "<code>access</code>")</li>
+
+      <li><code>modification</code></li>
+    </ul>
+
+    <p>La palabra clave <code>plus</code> es opcional. <var>num</var>
+    debe ser un valor entero [aceptable para <code>atoi()</code>],
+    y <var>type</var> es una de:</p>
+
+    <ul>
+      <li><code>years</code></li>
+      <li><code>months</code></li>
+      <li><code>weeks</code></li>
+      <li><code>days</code></li>
+      <li><code>hours</code></li>
+      <li><code>minutes</code></li>
+      <li><code>seconds</code></li>
+    </ul>
+
+    <p>Por ejemplo, cualquiera de las siguientes directivas puede usarse para
+    hacer que los documentos caduquen 1 mes despu&eacute;s de haberse accedido a ellos,
+    por defecto:</p>
+
+    <pre class="prettyprint lang-config">ExpiresDefault "access plus 1 month"
+ExpiresDefault "access plus 4 weeks"
+ExpiresDefault "access plus 30 days"</pre>
+
+
+    <p>El tiempo de caducidad puede ajustarse con precisi&oacute;n a&ntilde;adiendo varias
+    cl&aacute;usulas "<var>num</var> <var>type</var>":</p>
+
+    <pre class="prettyprint lang-config">ExpiresByType text/html "access plus 1 month 15 days 2 hours"
+ExpiresByType image/gif "modification plus 5 hours 3 minutes"</pre>
+
+
+    <p>Tenga en cuenta que si usa un ajuste basado en la fecha de modificaci&oacute;n, la
+    cabecera Expires <strong>no</strong> se a&ntilde;adir&aacute; al contenido
+    que no proceda de un archivo en disco. Esto se debe a que
+    ese tipo de contenido no tiene fecha de modificaci&oacute;n.</p>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="expiresactive">Directiva <span id="ExpiresActive">ExpiresActive</span> <a title="Enlace permanente" href="#expiresactive" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Activa la generaci&oacute;n de cabeceras
+<code>Expires</code></td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ExpiresActive On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>ExpiresActive Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_expires</td></tr>
+</table>
+    <p>Esta directiva activa o desactiva la generaci&oacute;n de las cabeceras
+    <code>Expires</code> y <code>Cache-Control</code> para el
+    &aacute;mbito de documentos en cuesti&oacute;n. (Es decir, si se encuentra en un
+    archivo <code>.htaccess</code>, por ejemplo, solo se aplica a los
+    documentos generados desde ese directorio.) Si se establece en
+    <code>Off</code>, las cabeceras no se generar&aacute;n para ning&uacute;n
+    documento del &aacute;mbito (a menos que se sobrescriba en un nivel inferior, como
+    un archivo <code>.htaccess</code> que sobrescriba un archivo de
+    configuraci&oacute;n del servidor). Si se establece en <code>On</code>, las cabeceras se a&ntilde;adir&aacute;n a
+    los documentos servidos seg&uacute;n los criterios definidos por las directivas
+    <code class="directive"><a href="#expiresbytype">ExpiresByType</a></code> y
+    <code class="directive"><a href="#expiresdefault">ExpiresDefault</a></code>
+    (<em>q.v.</em>).</p>
+
+    <p>Tenga en cuenta que esta directiva no garantiza que se vaya a
+    generar una cabecera <code>Expires</code> o <code>Cache-Control</code>. Si no se
+    cumplen los criterios, no se enviar&aacute; ninguna cabecera, y
+    el efecto ser&aacute; como si esta directiva ni siquiera se hubiera
+    especificado.</p>
+ 
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="expiresbytype">Directiva <span id="ExpiresByType">ExpiresByType</span> <a title="Enlace permanente" href="#expiresbytype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Valor de la cabecera <code>Expires</code> configurado
+por tipo MIME</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ExpiresByType <var>MIME-type</var>
+<var>&lt;code&gt;seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_expires</td></tr>
+</table>
+    <p>Esta directiva define el valor de la cabecera <code>Expires</code>
+    y de la directiva <code>max-age</code> de la cabecera
+    <code>Cache-Control</code> generada para los documentos del
+    tipo especificado (<em>p. ej.</em>, <code>text/html</code>). El segundo
+    argumento establece el n&uacute;mero de segundos que se a&ntilde;adir&aacute;n a una hora base
+    para construir la fecha de caducidad. El <code>Cache-Control:
+    max-age</code> se calcula restando la hora de la petici&oacute;n a
+    la fecha de caducidad y expresando el resultado en segundos.</p>
+
+    <p>La hora base es o bien la hora de la &uacute;ltima modificaci&oacute;n del
+    archivo, o la hora de acceso del cliente al documento. Cu&aacute;l
+    debe usarse se especifica mediante el campo
+    <code><var>&lt;code&gt;</var></code>; <code>M</code>
+    significa que debe usarse como hora base la hora de la &uacute;ltima
+    modificaci&oacute;n del archivo, y <code>A</code> significa que debe usarse
+    la hora de acceso del cliente.</p>
+
+    <p>La diferencia en el efecto es sutil. Si se usa <code>M</code>,
+    todas las copias actuales del documento en todas las cach&eacute;s caducar&aacute;n en
+    el mismo momento, lo que puede ser bueno para algo como un aviso semanal
+    que siempre se encuentra en la misma URL. Si se usa <code>A</code>,
+    la fecha de caducidad es distinta para cada cliente; esto
+    puede ser bueno para archivos de imagen que no cambian muy a menudo,
+    especialmente para un conjunto de documentos relacionados que todos hacen referencia a
+    las mismas im&aacute;genes (<em>es decir</em>, se acceder&aacute; a las im&aacute;genes
+    repetidamente en un periodo de tiempo relativamente corto).</p>
+
+    <div class="example"><h3>Ejemplo:</h3><pre class="prettyprint lang-config"># activar las caducidades
+ExpiresActive On
+# caducar las im&aacute;genes GIF despu&eacute;s de un mes en la cach&eacute; del cliente
+ExpiresByType image/gif A2592000
+# los documentos HTML son v&aacute;lidos durante una semana desde el
+# momento en que se modificaron
+ExpiresByType text/html M604800</pre>
+</div>
+
+    <p>Tenga en cuenta que esta directiva solo tiene efecto si
+    se ha especificado <code>ExpiresActive On</code>. Sobrescribe,
+    &uacute;nicamente para el tipo MIME especificado, cualquier fecha de caducidad
+    establecida por la directiva <code class="directive"><a href="#expiresdefault">ExpiresDefault</a></code>.</p>
+
+    <p>Tambi&eacute;n puede especificar el c&aacute;lculo del tiempo de caducidad usando
+    una <a href="#AltSyn">sintaxis alternativa</a>, descrita anteriormente en
+    este documento.</p>
+
+    <p>El tipo MIME puede usar un car&aacute;cter comod&iacute;n para el subtipo, por
+    ejemplo <code>image/*</code>. Esto coincidir&aacute; con cualquier tipo bajo
+    ese tipo principal. Cuando el tipo de contenido de una petici&oacute;n no coincide con
+    una entrada <code class="directive">ExpiresByType</code> concreta, se comprueba
+    una entrada con comod&iacute;n para el tipo principal antes de recurrir
+    a <code class="directive"><a href="#expiresdefault">ExpiresDefault</a></code>.</p>
+
+    <div class="example"><h3>Ejemplo con comod&iacute;n:</h3><pre class="prettyprint lang-config">ExpiresActive On
+# Todas las im&aacute;genes caducan al cabo de 1 mes
+ExpiresByType image/* "access plus 1 month"
+# Sobrescribir espec&iacute;ficamente para GIF
+ExpiresByType image/gif "access plus 1 week"</pre>
+</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="expiresdefault">Directiva <span id="ExpiresDefault">ExpiresDefault</span> <a title="Enlace permanente" href="#expiresdefault" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Algoritmo por defecto para calcular el tiempo de caducidad</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>ExpiresDefault <var>&lt;code&gt;seconds</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>Indexes</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_expires</td></tr>
+</table>
+    <p>Esta directiva establece el algoritmo por defecto para calcular el
+    tiempo de caducidad de todos los documentos del &aacute;mbito afectado. Puede
+    sobrescribirse por tipo mediante la directiva <code class="directive"><a href="#expiresbytype">ExpiresByType</a></code>. Consulte la
+    descripci&oacute;n de esa directiva para m&aacute;s detalles sobre la sintaxis del
+    argumento, as&iacute; como la descripci&oacute;n de la <a href="#AltSyn">sintaxis
+    alternativa</a>.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_expires.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_expires.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_expires.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a> |
+<a href="../ja/mod/mod_expires.html" hreflang="ja" rel="alternate" title="Japanese">&nbsp;ja&nbsp;</a> |
+<a href="../ko/mod/mod_expires.html" hreflang="ko" rel="alternate" title="Korean">&nbsp;ko&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

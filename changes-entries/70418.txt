@@ -1,0 +1,6 @@
+  *) Build: Fix a 2.4.70 regression that made the top-level Makefile.in
+     unparseable by native SVR4/Solaris make (only GNU make worked): switch
+     PHONY_TARGETS to a portable `=` assignment, and rework the check-include
+     target to invoke install-include via a recursive make with a
+     command-line variable instead of a GNU-only target-specific override.
+     PR 70418. [Arturo Bernal]

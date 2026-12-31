@@ -24,7 +24,8 @@ def watchdog_env(usec: int, pid: str = '$$') -> dict:
     return env
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdWatchdog:
     """The keep-alive ping of the systemd watchdog protocol.
 
@@ -42,7 +43,8 @@ class TestSystemdWatchdog:
     """
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         # These run their own servers on the second port; the shared one
         # would only add its notifications to the same socket.
         assert env.apache_stop() == 0

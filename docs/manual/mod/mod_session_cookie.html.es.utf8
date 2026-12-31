@@ -1,0 +1,230 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_session_cookie - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_session_cookie</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_cookie.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_cookie.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_cookie.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Soporte de sesiones basado en cookies</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>session_cookie_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_session_cookie.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <div class="warning"><h3>Advertencia</h3>
+      <p>Los m&oacute;dulos de sesi&oacute;n hacen uso de cookies HTTP, y como tales pueden ser
+      v&iacute;ctimas de ataques de tipo Cross Site Scripting, o exponer informaci&oacute;n potencialmente
+      privada a los clientes. Aseg&uacute;rese de que se han tenido en cuenta los
+      riesgos correspondientes antes de habilitar la funcionalidad de sesi&oacute;n en
+      su servidor.</p>
+    </div>
+
+    <p>Este subm&oacute;dulo de <code class="module"><a href="../mod/mod_session.html">mod_session</a></code> proporciona soporte para el
+    almacenamiento de sesiones de usuario en el navegador remoto mediante cookies HTTP.</p>
+
+    <p>Usar cookies para almacenar una sesi&oacute;n elimina la necesidad de que el servidor o
+    un grupo de servidores almacenen la sesi&oacute;n localmente, o colaboren para compartir
+    una sesi&oacute;n, y puede resultar &uacute;til en entornos de tr&aacute;fico elevado donde una
+    sesi&oacute;n basada en el servidor podr&iacute;a consumir demasiados recursos.</p>
+
+    <p>Si se requiere privacidad de la sesi&oacute;n, se puede usar el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code> para cifrar el contenido de la sesi&oacute;n antes de
+    escribirla en el cliente.</p>
+
+    <p>Para m&aacute;s detalles sobre la interfaz de sesi&oacute;n, consulte la documentaci&oacute;n
+    del m&oacute;dulo <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#basicexamples">Ejemplos b&aacute;sicos</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncookiemaxage">SessionCookieMaxAge</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncookiename">SessionCookieName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncookiename2">SessionCookieName2</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#sessioncookieremove">SessionCookieRemove</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_session_cookie">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_session_cookie">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_session.html">mod_session</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_crypto.html">mod_session_crypto</a></code></li>
+<li><code class="module"><a href="../mod/mod_session_dbd.html">mod_session_dbd</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="basicexamples">Ejemplos b&aacute;sicos <a title="Enlace permanente" href="#basicexamples" class="permalink">&para;</a></h2>
+
+      <p>Para crear una sesi&oacute;n sencilla y almacenarla en una cookie llamada
+      <var>session</var>, configure la sesi&oacute;n de la siguiente forma:</p>
+
+      <div class="example"><h3>Sesi&oacute;n basada en el navegador</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName session path=/</pre>
+</div>
+
+      <p>Para m&aacute;s ejemplos sobre c&oacute;mo se puede configurar la sesi&oacute;n para que una
+      aplicaci&oacute;n CGI la lea y escriba, consulte la secci&oacute;n de ejemplos de
+      <code class="module"><a href="../mod/mod_session.html">mod_session</a></code>.</p>
+
+      <p>Para documentaci&oacute;n sobre c&oacute;mo se puede usar la sesi&oacute;n para almacenar los datos de
+      nombre de usuario y contrase&ntilde;a, consulte el m&oacute;dulo <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>.</p>
+
+    </div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncookiemaxage">Directiva <span id="SessionCookieMaxAge">SessionCookieMaxAge</span> <a title="Enlace permanente" href="#sessioncookiemaxage" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Controla si las cookies de sesi&oacute;n transmiten Max-Age al cliente</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCookieMaxAge On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionCookieMaxAge On</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_cookie</td></tr>
+</table>
+    <p>El indicador <code class="directive">SessionCookieMaxAge</code> controla si
+    la expiraci&oacute;n de la sesi&oacute;n se especificar&aacute; en el atributo Max-Age de la
+    cookie enviada al cliente. Cuando se establece a 'Off', el atributo no se
+    a&ntilde;adir&aacute; y los clientes solo devolver&aacute;n la cookie hasta que "la sesi&oacute;n
+    actual termine". Esto suele significar hasta que se cierre el navegador.</p>
+
+    <p>La expiraci&oacute;n de la sesi&oacute;n sigue valid&aacute;ndose en el servidor mediante
+    la directiva <code class="directive"><a href="../mod/mod_session.html#sessionmaxage">SessionMaxAge</a></code>.
+    </p>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncookiename">Directiva <span id="SessionCookieName">SessionCookieName</span> <a title="Enlace permanente" href="#sessioncookiename" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre y atributos de la cookie RFC2109 que almacena la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCookieName <var>name</var> <var>attributes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_cookie</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCookieName</code> especifica el nombre y los
+    atributos opcionales de una cookie conforme a RFC2109 dentro de la cual se
+    almacenar&aacute; la sesi&oacute;n. Las cookies RFC2109 se establecen usando la cabecera HTTP <code>Set-Cookie</code>.
+    </p>
+
+    <p>Se puede especificar una lista opcional de atributos de la cookie, como en el ejemplo siguiente.
+    Estos atributos se insertan en la cookie tal cual, y no son interpretados por
+    Apache. Aseg&uacute;rese de que sus atributos est&aacute;n definidos correctamente seg&uacute;n la especificaci&oacute;n de cookies.
+    </p>
+
+    <div class="example"><h3>Cookie con atributos</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName session path=/private;domain=example.com;httponly;secure;version=1;</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncookiename2">Directiva <span id="SessionCookieName2">SessionCookieName2</span> <a title="Enlace permanente" href="#sessioncookiename2" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Nombre y atributos de la cookie RFC2965 que almacena la sesi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCookieName2 <var>name</var> <var>attributes</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_cookie</td></tr>
+</table>
+    <p>La directiva <code class="directive">SessionCookieName2</code> especifica el nombre y los
+    atributos opcionales de una cookie conforme a RFC2965 dentro de la cual se
+    almacenar&aacute; la sesi&oacute;n. Las cookies RFC2965 se establecen usando la cabecera HTTP <code>Set-Cookie2</code>.
+    </p>
+
+    <p>Se puede especificar una lista opcional de atributos de la cookie, como en el ejemplo siguiente.
+    Estos atributos se insertan en la cookie tal cual, y no son interpretados por
+    Apache. Aseg&uacute;rese de que sus atributos est&aacute;n definidos correctamente seg&uacute;n la especificaci&oacute;n de cookies.
+    </p>
+
+    <div class="example"><h3>Cookie2 con atributos</h3><pre class="prettyprint lang-config">Session On
+SessionCookieName2 session path=/private;domain=example.com;httponly;secure;version=1;</pre>
+</div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="sessioncookieremove">Directiva <span id="SessionCookieRemove">SessionCookieRemove</span> <a title="Enlace permanente" href="#sessioncookieremove" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Control de si las cookies de sesi&oacute;n deben eliminarse de las cabeceras HTTP entrantes</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>SessionCookieRemove On|Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>SessionCookieRemove Off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config, virtual host, directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_session_cookie</td></tr>
+</table>
+    <p>El indicador <code class="directive">SessionCookieRemove</code> controla si las cookies
+    que contienen la sesi&oacute;n se eliminar&aacute;n de las cabeceras durante el procesamiento de la petici&oacute;n.</p>
+
+    <p>En una situaci&oacute;n de proxy inverso donde el servidor Apache act&uacute;a como frontend para
+    un servidor de origen backend, revelar el contenido de la cookie de sesi&oacute;n al
+    backend podr&iacute;a suponer una posible violaci&oacute;n de la privacidad. Cuando se establece a on, la cookie de sesi&oacute;n se
+    eliminar&aacute; de las cabeceras HTTP entrantes.</p>
+
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_session_cookie.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_session_cookie.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_session_cookie.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

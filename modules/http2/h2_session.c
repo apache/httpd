@@ -230,7 +230,7 @@ static int on_invalid_frame_recv_cb(nghttp2_session *ngh2,
     if (APLOGcdebug(session->c1)) {
         char buffer[256];
         
-        h2_util_frame_print(frame, buffer, sizeof(buffer)/sizeof(buffer[0]));
+        h2_util_frame_print(frame, buffer, AP_ARRAY_LEN(buffer));
         ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
                       H2_SSSN_LOG(APLOGNO(03063), session, 
                       "recv invalid FRAME[%s], frames=%ld/%ld (r/s)"),
@@ -364,7 +364,7 @@ static int on_frame_recv_cb(nghttp2_session *ng2s,
     if (APLOGcdebug(session->c1)) {
         char buffer[256];
 
-        h2_util_frame_print(frame, buffer, sizeof(buffer)/sizeof(buffer[0]));
+        h2_util_frame_print(frame, buffer, AP_ARRAY_LEN(buffer));
         if (stream) {
             ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
                           H2_STRM_LOG(APLOGNO(10302), stream,
@@ -462,7 +462,7 @@ static int on_frame_recv_cb(nghttp2_session *ng2s,
                 char buffer[256];
                 
                 h2_util_frame_print(frame, buffer,
-                                    sizeof(buffer)/sizeof(buffer[0]));
+                                    AP_ARRAY_LEN(buffer));
                 ap_log_cerror(APLOG_MARK, APLOG_TRACE2, 0, session->c1,
                               H2_SSSN_MSG(session, "on_frame_rcv %s"), buffer);
             }
@@ -619,7 +619,7 @@ static int on_frame_send_cb(nghttp2_session *ngh2,
     if (APLOGcdebug(session->c1)) {
         char buffer[256];
         
-        h2_util_frame_print(frame, buffer, sizeof(buffer)/sizeof(buffer[0]));
+        h2_util_frame_print(frame, buffer, AP_ARRAY_LEN(buffer));
         if (stream) {
             ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
                           H2_STRM_LOG(APLOGNO(10303), stream,
@@ -654,7 +654,7 @@ static int on_frame_not_send_cb(nghttp2_session *ngh2,
     char buffer[256];
 
     stream = get_stream(session, stream_id);
-    h2_util_frame_print(frame, buffer, sizeof(buffer)/sizeof(buffer[0]));
+    h2_util_frame_print(frame, buffer, AP_ARRAY_LEN(buffer));
     if (!stream || !stream->rst_error)
         ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
                       H2_SSSN_LOG(APLOGNO(10509), session,
@@ -880,7 +880,11 @@ static apr_status_t session_cleanup(h2_session *session, const char *trigger)
                       "cleanup, resetting %d streams in ready-to-process"),
                       h2_iq_count(session->ready_to_process));
         while ((sid = h2_iq_shift(session->ready_to_process)) > 0) {
-          h2_mplx_c1_client_rst(session->mplx, sid, get_stream(session, sid));
+          h2_stream *stream = get_stream(session, sid);
+          /* Clear nghttp2 user_data before cleanup so no callback can
+           * retrieve a dangling pointer to this stream. */
+          nghttp2_session_set_stream_user_data(session->ngh2, sid, NULL);
+          h2_mplx_c1_client_rst(session->mplx, sid, stream);
         }
     }
 
@@ -1076,8 +1080,8 @@ apr_status_t h2_session_create(h2_session **psession, conn_rec *c, request_rec *
                       (int)session->max_stream_mem,
                       session->mplx->processing_limit,
                       session->mplx->processing_max,
-                      session->push_diary->dtype, 
-                      (int)session->push_diary->N,
+                      session->push_diary ? session->push_diary->dtype : 0,
+                      session->push_diary ? (int)session->push_diary->N : 0,
                       (int)session->max_data_frame_len,
                       session->max_stream_errors);
     }
@@ -1441,7 +1445,7 @@ static const char *const StateNames[] = {
 
 const char *h2_session_state_str(h2_session_state state)
 {
-    if (state >= (sizeof(StateNames)/sizeof(StateNames[0]))) {
+    if (state >= AP_ARRAY_LEN(StateNames)) {
         return "unknown";
     }
     return StateNames[state];
@@ -1777,6 +1781,8 @@ static void on_stream_state_enter(void *ctx, h2_stream *stream)
             ev_stream_closed(session, stream);
             break;
         case H2_SS_CLEANUP:
+            /* Clear nghttp2 user_data so no callback can retrieve a dangling
+             * pointer to this stream after it is cleaned up. */
             nghttp2_session_set_stream_user_data(session->ngh2, stream->id, NULL);
             if (!session->mplx->in_stream_cleanup) {
                 update_child_status(session, SERVER_BUSY_WRITE, "done", stream);
@@ -1812,10 +1818,12 @@ static void on_stream_state_event(void *ctx, h2_stream *stream,
     h2_session *session = ctx;
     switch (ev) {
         case H2_SEV_CANCELLED:
-            if (session->state != H2_SESSION_ST_DONE) {
-                nghttp2_submit_rst_stream(session->ngh2, NGHTTP2_FLAG_NONE, 
-                                          stream->id, stream->rst_error);
-            }
+            /* Tell nghttp2 the stream is gone even when the session is
+             * already shutting down. Otherwise nghttp2 keeps the stream
+             * open and continues to deliver frames for a stream we have
+             * closed on our side. */
+            nghttp2_submit_rst_stream(session->ngh2, NGHTTP2_FLAG_NONE,
+                                      stream->id, stream->rst_error);
             break;
         default:
             /* NOP */
@@ -1895,6 +1903,7 @@ apr_status_t h2_session_process(h2_session *session, int async,
     apr_status_t status = APR_SUCCESS;
     conn_rec *c = session->c1;
     int rv, mpm_state, trace = APLOGctrace3(c);
+    apr_time_t shold_drain_until = 0;
 
     *pkeepalive = 0;
     if (trace) {
@@ -2025,6 +2034,22 @@ apr_status_t h2_session_process(h2_session *session, int async,
                 h2_c1_read(session);
                 if (H2_SESSION_ST_IDLE == session->state) {
                     if (async) {
+                        /* A held stream's c2 (h2_mplx's "shold") is invisible
+                         * to open_streams; give it one short, bounded chance
+                         * to finish before the MPM takes over and nothing
+                         * polls for it until the next request or timeout. */
+                        if (h2_mplx_c1_shold_count(session->mplx) > 0) {
+                            apr_time_t now = apr_time_now();
+                            if (!shold_drain_until) {
+                                shold_drain_until = now + apr_time_from_msec(150);
+                            }
+                            if (now < shold_drain_until) {
+                                h2_mplx_c1_poll(session->mplx, apr_time_from_msec(75),
+                                               on_stream_input, on_stream_output, session);
+                                break;
+                            }
+                        }
+                        shold_drain_until = 0;
                         ap_log_cerror(APLOG_MARK, APLOG_DEBUG, status, c,
                                       H2_SSSN_LOG(APLOGNO(10306), session,
                                       "returning to mpm c1 monitoring"));

@@ -1,0 +1,1532 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authnz_ldap - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authnz_ldap</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authnz_ldap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authnz_ldap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authnz_ldap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Permite usar un directorio LDAP para almacenar la base de datos
+para la autenticaci&oacute;n HTTP Basic.</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authnz_ldap_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authnz_ldap.c</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo permite que front-ends de autenticaci&oacute;n como
+    <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code> autentiquen usuarios a trav&eacute;s de
+    un directorio ldap.</p>
+
+    <p><code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> soporta las siguientes
+    caracter&iacute;sticas:</p>
+
+    <ul>
+      <li>Se sabe que soporta el <a href="http://www.openldap.org/">SDK de OpenLDAP</a> (tanto 1.x
+      como 2.x).</li>
+
+      <li>Se pueden implementar pol&iacute;ticas de autorizaci&oacute;n complejas
+      representando la pol&iacute;tica con filtros LDAP.</li>
+
+      <li>Usa un amplio sistema de cach&eacute; de las operaciones LDAP a trav&eacute;s
+      de <a href="mod_ldap.html">mod_ldap</a>.</li>
+
+      <li>Soporte para LDAP sobre SSL/TLS (requiere el SDK de OpenLDAP
+      2.x).</li>
+    </ul>
+
+    <p>Cuando se usa <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>, este m&oacute;dulo se invoca
+    mediante la directiva <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code> con el valor <code>ldap</code>.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#contents">Contenidos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#gcaveats">Advertencias generales</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#operation">Funcionamiento</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#requiredirectives">Las Directivas Require</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#examples">Ejemplos</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#usingtls">Usar TLS</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#usingssl">Usar SSL</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#exposed">Exponer Informaci&oacute;n de Inicio de Sesi&oacute;n</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#activedirectory">Usar Active Directory</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#frontpage">Usar Microsoft
+    FrontPage con mod_authnz_ldap</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authldapauthorizeprefix">AuthLDAPAuthorizePrefix</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapbindauthoritative">AuthLDAPBindAuthoritative</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapbinddn">AuthLDAPBindDN</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapbindpassword">AuthLDAPBindPassword</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapcharsetconfig">AuthLDAPCharsetConfig</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapcompareasuser">AuthLDAPCompareAsUser</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapcomparednonserver">AuthLDAPCompareDNOnServer</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapdereferencealiases">AuthLDAPDereferenceAliases</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapgroupattribute">AuthLDAPGroupAttribute</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapgroupattributeisdn">AuthLDAPGroupAttributeIsDN</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapinitialbindpattern">AuthLDAPInitialBindPattern</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapmaxsubgroupdepth">AuthLDAPMaxSubGroupDepth</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapremoteuserattribute">AuthLDAPRemoteUserAttribute</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapremoteuserisdn">AuthLDAPRemoteUserIsDN</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapsearchasuser">AuthLDAPSearchAsUser</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapsubgroupattribute">AuthLDAPSubGroupAttribute</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapsubgroupclass">AuthLDAPSubGroupClass</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authldapurl">AuthLDAPURL</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authnz_ldap">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authnz_ldap">Reportar un error</a></li></ul><h3>Consulte tambi&eacute;n</h3>
+<ul class="seealso">
+<li><code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code></li>
+<li><code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code></li>
+<li><code class="module"><a href="../mod/mod_authz_user.html">mod_authz_user</a></code></li>
+<li><code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code></li>
+</ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="contents">Contenidos <a title="Enlace permanente" href="#contents" class="permalink">&para;</a></h2>
+
+    <ul>
+      <li> <a href="#gcaveats">Advertencias generales</a> </li>
+      <li> <a href="#operation">Funcionamiento</a>
+
+        <ul>
+          <li><a href="#authenphase">La Fase de
+          Autenticaci&oacute;n</a></li>
+
+          <li><a href="#authorphase">La Fase de
+          Autorizaci&oacute;n</a></li>
+        </ul>
+      </li>
+
+      <li>
+        <a href="#requiredirectives">Las Directivas Require</a>
+
+        <ul>
+          <li><a href="#requser">Require ldap-user</a></li>
+          <li><a href="#reqgroup">Require ldap-group</a></li>
+          <li><a href="#reqdn">Require ldap-dn</a></li>
+          <li><a href="#reqattribute">Require ldap-attribute</a></li>
+          <li><a href="#reqfilter">Require ldap-filter</a></li>
+          <li><a href="#reqsearch">Require ldap-search</a></li>
+        </ul>
+      </li>
+
+      <li><a href="#examples">Ejemplos</a></li>
+      <li><a href="#usingtls">Usar TLS</a></li>
+      <li><a href="#usingssl">Usar SSL</a></li>
+      <li><a href="#exposed">Exponer Informaci&oacute;n de Inicio de Sesi&oacute;n</a></li>
+      <li><a href="#activedirectory">Usar Active Directory</a></li>
+      <li>
+        <a href="#frontpage">Usar Microsoft FrontPage con
+        <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code></a>
+
+        <ul>
+          <li><a href="#howitworks">C&oacute;mo Funciona</a></li>
+          <li><a href="#fpcaveats">Advertencias</a></li>
+        </ul>
+      </li>
+    </ul>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="gcaveats">Advertencias generales <a title="Enlace permanente" href="#gcaveats" class="permalink">&para;</a></h2>
+<p> Este m&oacute;dulo cachea los resultados de autenticaci&oacute;n y autorizaci&oacute;n en
+base a la configuraci&oacute;n de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>. Los cambios
+realizados en el servidor LDAP de backend no se reflejar&aacute;n inmediatamente en
+el servidor HTTP, incluyendo entre otros los bloqueos/revocaciones de
+usuarios, los cambios de contrase&ntilde;a o los cambios en la pertenencia a
+grupos. Consulte las directivas de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> para m&aacute;s
+detalles sobre los par&aacute;metros ajustables de la cach&eacute;.
+</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="operation">Funcionamiento <a title="Enlace permanente" href="#operation" class="permalink">&para;</a></h2>
+
+    <p>Hay dos fases a la hora de conceder acceso a un usuario. La primera
+    fase es la autenticaci&oacute;n, en la que el proveedor de autenticaci&oacute;n de
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> verifica que las credenciales del
+    usuario son v&aacute;lidas. Tambi&eacute;n se la denomina fase de
+    <em>b&uacute;squeda/vinculaci&oacute;n</em>. La segunda fase es la autorizaci&oacute;n, en la
+    que <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> determina si al usuario autenticado
+    se le permite acceder al recurso en cuesti&oacute;n. Tambi&eacute;n se la conoce como
+    la fase de <em>comparaci&oacute;n</em>.</p>
+
+    <p><code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> registra tanto un proveedor de
+    autenticaci&oacute;n authn_ldap como un manejador de autorizaci&oacute;n authz_ldap.
+    El proveedor de autenticaci&oacute;n authn_ldap puede activarse mediante la
+    directiva <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code>
+    usando el valor <code>ldap</code>. El manejador authz_ldap ampl&iacute;a los
+    tipos de autorizaci&oacute;n de la directiva <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code> a&ntilde;adiendo los valores
+    <code>ldap-user</code>, <code>ldap-dn</code> y
+    <code>ldap-group</code>.</p>
+
+<h3 id="authenphase">La Fase de
+    Autenticaci&oacute;n</h3>
+
+    <p>Durante la fase de autenticaci&oacute;n, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    busca en el directorio una entrada que coincida con el nombre de usuario
+    que pasa el cliente HTTP. Si se encuentra una &uacute;nica coincidencia,
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> intenta vincularse al servidor de
+    directorio usando el DN de la entrada junto con la contrase&ntilde;a
+    proporcionada por el cliente HTTP. Como primero hace una b&uacute;squeda y
+    despu&eacute;s una vinculaci&oacute;n, a menudo se la denomina la fase de
+    b&uacute;squeda/vinculaci&oacute;n. Estos son los pasos que se siguen durante la
+    fase de b&uacute;squeda/vinculaci&oacute;n.</p>
+
+    <ol>
+      <li>Generar un filtro de b&uacute;squeda combinando el atributo y el filtro
+      indicados en la directiva <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> con el nombre de usuario que pasa el
+      cliente HTTP.</li>
+
+      <li>Buscar en el directorio usando el filtro generado. Si la
+      b&uacute;squeda no devuelve exactamente una entrada, se deniega o se
+      rechaza el acceso.</li>
+
+      <li>Obtener el nombre distinguido de la entrada recuperada de la
+      b&uacute;squeda e intentar vincularse al servidor LDAP usando ese DN y la
+      contrase&ntilde;a pasada por el cliente HTTP. Si la vinculaci&oacute;n no tiene
+      &eacute;xito, se deniega o se rechaza el acceso.</li>
+    </ol>
+
+    <p>Las siguientes directivas se usan durante la fase de
+    b&uacute;squeda/vinculaci&oacute;n</p>
+
+    <table>
+      
+      <tr>
+        <td><code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code></td>
+
+        <td>Especifica el servidor LDAP, el DN
+        base, el atributo a usar en la b&uacute;squeda, as&iacute; como el filtro de
+        b&uacute;squeda adicional a usar.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code></td>
+
+        <td>Un DN opcional con el que vincularse
+        durante la fase de b&uacute;squeda.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapbindpassword">AuthLDAPBindPassword</a></code></td>
+
+        <td>Una contrase&ntilde;a opcional con la que
+        vincularse durante la fase de b&uacute;squeda.</td>
+      </tr>
+    </table>
+
+
+<h3 id="authorphase">La Fase de Autorizaci&oacute;n</h3>
+
+    <p>Durante la fase de autorizaci&oacute;n, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    intenta determinar si el usuario est&aacute; autorizado a acceder al
+    recurso. Muchas de estas comprobaciones requieren que
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> realice una operaci&oacute;n de comparaci&oacute;n
+    en el servidor LDAP. Por esto a esta fase a menudo se la denomina la
+    fase de comparaci&oacute;n. <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> acepta las
+    siguientes directivas <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>
+    para determinar si las credenciales son aceptables:</p>
+
+    <ul>
+      <li>Conceder acceso si hay una directiva <a href="#reqgroup"><code>Require ldap-user</code></a>, y el nombre de
+      usuario de la directiva coincide con el nombre de usuario pasado por
+      el cliente.</li>
+
+      <li>Conceder acceso si hay una directiva <a href="#reqdn"><code>Require
+      ldap-dn</code></a>, y el DN de la directiva coincide con el DN
+      obtenido del directorio LDAP.</li>
+
+      <li>Conceder acceso si hay una directiva <a href="#reqgroup"><code>Require ldap-group</code></a>, y el DN
+      obtenido del directorio LDAP (o el nombre de usuario pasado por el
+      cliente) aparece en el grupo LDAP o, potencialmente, en uno de sus
+      subgrupos.</li>
+
+      <li>Conceder acceso si hay una directiva <a href="#reqattribute">
+      <code>Require ldap-attribute</code></a>, y el atributo obtenido del
+      directorio LDAP coincide con el valor indicado.</li>
+
+      <li>Conceder acceso si hay una directiva <a href="#reqfilter">
+      <code>Require ldap-filter</code></a>, y el filtro de b&uacute;squeda
+      encuentra correctamente un &uacute;nico objeto de usuario que coincide con el
+      dn del usuario autenticado.</li>
+
+      <li>Conceder acceso si hay una directiva <a href="#reqsearch">
+      <code>Require ldap-search</code></a>, y el filtro de b&uacute;squeda
+      devuelve correctamente un &uacute;nico objeto coincidente con cualquier
+      nombre distinguido.</li>
+
+      <li>en caso contrario, se deniega o se rechaza el acceso</li>
+    </ul>
+
+    <p>Tambi&eacute;n pueden usarse otros valores de <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>, lo que puede requerir
+    cargar m&oacute;dulos de autorizaci&oacute;n adicionales.</p>
+
+    <ul>
+        <li>Conceder acceso a todos los usuarios autenticados correctamente
+        si hay una directiva <a href="#requser"><code>Require
+        valid-user</code></a>. (requiere <code class="module"><a href="../mod/mod_authz_user.html">mod_authz_user</a></code>)</li>
+
+        <li>Conceder acceso si hay una directiva <a href="#reqgroup"><code>Require group</code></a>, y se ha cargado
+        <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> con la directiva <code class="directive"><a href="../mod/mod_authz_groupfile.html#authgroupfile">AuthGroupFile</a></code> establecida.</li>
+
+        <li>otros...</li>
+     </ul>
+
+
+    <p><code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usa las siguientes directivas
+    durante la fase de comparaci&oacute;n:</p>
+
+    <table>
+      
+      <tr>
+        <td><code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> </td>
+
+        <td>El atributo especificado en la URL se
+        usa en las operaciones de comparaci&oacute;n para la operaci&oacute;n
+        <code>Require ldap-user</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapcomparednonserver">AuthLDAPCompareDNOnServer</a></code></td>
+
+        <td>Determina el comportamiento de la
+        directiva <code>Require ldap-dn</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapgroupattribute">AuthLDAPGroupAttribute</a></code></td>
+
+        <td>Determina el atributo a usar para las
+        comparaciones en la directiva <code>Require ldap-group</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapgroupattributeisdn">AuthLDAPGroupAttributeIsDN</a></code></td>
+
+        <td>Especifica si se debe usar el DN del
+        usuario o el nombre de usuario al hacer comparaciones para la
+        directiva <code>Require ldap-group</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapmaxsubgroupdepth">AuthLDAPMaxSubGroupDepth</a></code></td>
+
+        <td>Determina la profundidad m&aacute;xima de
+        subgrupos que se evaluar&aacute; durante las comparaciones en la directiva
+        <code>Require ldap-group</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapsubgroupattribute">AuthLDAPSubGroupAttribute</a></code></td>
+
+        <td>Determina el atributo a usar al obtener
+        los miembros de los subgrupos del grupo actual durante las
+        comparaciones en la directiva <code>Require ldap-group</code>.</td>
+      </tr>
+
+      <tr>
+        <td><code class="directive"><a href="#authldapsubgroupclass">AuthLDAPSubGroupClass</a></code></td>
+
+        <td>Especifica los valores objectClass de
+        LDAP usados para identificar si los objetos de directorio
+        consultados son realmente objetos de grupo (en contraposici&oacute;n a
+        objetos de usuario) durante el procesamiento de subgrupos de la
+        directiva <code>Require ldap-group</code>.</td>
+      </tr>
+    </table>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="requiredirectives">Las Directivas Require <a title="Enlace permanente" href="#requiredirectives" class="permalink">&para;</a></h2>
+
+    <p>Las directivas <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>
+    de Apache se usan durante la fase de autorizaci&oacute;n para garantizar que
+    un usuario tiene permitido acceder a un recurso. mod_authnz_ldap
+    ampl&iacute;a los tipos de autorizaci&oacute;n con <code>ldap-user</code>,
+    <code>ldap-dn</code>, <code>ldap-group</code>,
+    <code>ldap-attribute</code> y <code>ldap-filter</code>. Tambi&eacute;n se
+    pueden usar otros tipos de autorizaci&oacute;n, aunque puede que requieran
+    cargar m&oacute;dulos de autorizaci&oacute;n adicionales.</p>
+
+    <p>Desde la versi&oacute;n 2.4.8, se soportan <a href="../expr.html">expresiones</a>
+    dentro de las directivas require de LDAP.</p>
+
+<h3 id="requser">Require ldap-user</h3>
+
+    <p>La directiva <code>Require ldap-user</code> especifica qu&eacute; nombres
+    de usuario pueden acceder al recurso. Una vez que
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> ha obtenido un DN &uacute;nico del
+    directorio, realiza una operaci&oacute;n de comparaci&oacute;n LDAP usando el
+    nombre de usuario indicado en <code>Require ldap-user</code> para
+    comprobar si ese nombre de usuario forma parte de la entrada LDAP que se
+    acaba de obtener. Se puede conceder acceso a varios usuarios poniendo
+    varios nombres de usuario en la l&iacute;nea, separados por espacios. Si un
+    nombre de usuario tiene un espacio, debe ir rodeado de comillas dobles.
+    Tambi&eacute;n se puede conceder acceso a varios usuarios usando varias
+    directivas <code>Require ldap-user</code>, con un usuario por l&iacute;nea.
+    Por ejemplo, con un <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> de
+    <code>ldap://ldap/o=Example?cn</code> (es decir, se usa <code>cn</code>
+    para las b&uacute;squedas), podr&iacute;an usarse las siguientes directivas Require
+    para restringir el acceso:</p>
+<pre class="prettyprint lang-config">Require ldap-user "Barbara Jenson"
+Require ldap-user "Fred User"
+Require ldap-user "Joe Manager"</pre>
+
+
+    <p>Debido a la forma en que <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> gestiona
+    esta directiva, Barbara Jenson podr&iacute;a iniciar sesi&oacute;n como <code>Barbara
+    Jenson</code>, <code>Babs Jenson</code> o cualquier otro <code>cn</code>
+    que tenga en su entrada LDAP. Solo se necesita la &uacute;nica l&iacute;nea
+    <code>Require ldap-user</code> para dar soporte a todos los valores del
+    atributo en la entrada del usuario.</p>
+
+    <p>Si en lugar del atributo <code>cn</code> se hubiera usado el
+    atributo <code>uid</code> en la URL anterior, las tres l&iacute;neas de
+    arriba podr&iacute;an condensarse en</p>
+<pre class="prettyprint lang-config">Require ldap-user bjenson fuser jmanager</pre>
+
+
+
+<h3 id="reqgroup">Require ldap-group</h3>
+
+    <p>Esta directiva especifica un grupo LDAP cuyos miembros tienen
+    acceso permitido. Toma el nombre distinguido del grupo LDAP.</p>
+
+    <div class="warning">No rodee el nombre del grupo con comillas.
+    A diferencia de <code>Require ldap-user</code>, el proveedor
+    <code>ldap-group</code> no soporta valores entre comillas.</div>
+
+    <p>Por ejemplo, suponga que existiera la siguiente entrada en el
+    directorio LDAP:</p>
+<div class="example"><pre>dn: cn=Administrators, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Barbara Jenson, o=Example
+uniqueMember: cn=Fred User, o=Example</pre></div>
+
+    <p>La siguiente directiva conceder&iacute;a acceso tanto a Fred como a
+    Barbara:</p>
+<pre class="prettyprint lang-config">Require ldap-group cn=Administrators, o=Example</pre>
+
+
+    <p>Los miembros tambi&eacute;n pueden encontrarse dentro de subgrupos de un
+    grupo LDAP especificado si <code class="directive"><a href="#authldapmaxsubgroupdepth">AuthLDAPMaxSubGroupDepth</a></code> se
+    establece en un valor mayor que 0. Por ejemplo, suponga que existen
+    las siguientes entradas en el directorio LDAP:</p>
+<div class="example"><pre>dn: cn=Employees, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Managers, o=Example
+uniqueMember: cn=Administrators, o=Example
+uniqueMember: cn=Users, o=Example
+
+dn: cn=Managers, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Bob Ellis, o=Example
+uniqueMember: cn=Tom Jackson, o=Example
+
+dn: cn=Administrators, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Barbara Jenson, o=Example
+uniqueMember: cn=Fred User, o=Example
+
+dn: cn=Users, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Allan Jefferson, o=Example
+uniqueMember: cn=Paul Tilley, o=Example
+uniqueMember: cn=Temporary Employees, o=Example
+
+dn: cn=Temporary Employees, o=Example
+objectClass: groupOfUniqueNames
+uniqueMember: cn=Jim Swenson, o=Example
+uniqueMember: cn=Elliot Rhodes, o=Example</pre></div>
+
+    <p>Las siguientes directivas permitir&iacute;an el acceso a Bob Ellis, Tom
+    Jackson, Barbara Jenson, Fred User, Allan Jefferson y Paul Tilley, pero
+    no permitir&iacute;an el acceso a Jim Swenson ni a Elliot Rhodes (ya que
+    est&aacute;n a una profundidad de subgrupo de 2):</p>
+<pre class="prettyprint lang-config">Require ldap-group cn=Employees, o=Example
+AuthLDAPMaxSubGroupDepth 1</pre>
+
+
+    <p>El comportamiento de esta directiva se modifica mediante las
+    directivas <code class="directive"><a href="#authldapgroupattribute">AuthLDAPGroupAttribute</a></code>, <code class="directive"><a href="#authldapgroupattributeisdn">AuthLDAPGroupAttributeIsDN</a></code>, <code class="directive"><a href="#authldapmaxsubgroupdepth">AuthLDAPMaxSubGroupDepth</a></code>, <code class="directive"><a href="#authldapsubgroupattribute">AuthLDAPSubGroupAttribute</a></code> y
+    <code class="directive"><a href="#authldapsubgroupclass">AuthLDAPSubGroupClass</a></code>.</p>
+
+
+<h3 id="reqdn">Require ldap-dn</h3>
+
+    <p>La directiva <code>Require ldap-dn</code> permite al administrador
+    conceder acceso en base a nombres distinguidos. Especifica un DN que
+    debe coincidir para que se conceda el acceso. Si el nombre distinguido
+    obtenido del servidor de directorio coincide con el nombre distinguido
+    indicado en <code>Require ldap-dn</code>, se concede la
+    autorizaci&oacute;n.</p>
+
+    <div class="warning">No rodee el nombre distinguido con comillas.
+    A diferencia de <code>Require ldap-user</code>, el proveedor
+    <code>ldap-dn</code> no soporta valores entre comillas.</div>
+
+    <p>La siguiente directiva conceder&iacute;a acceso a un DN espec&iacute;fico:</p>
+<pre class="prettyprint lang-config">Require ldap-dn cn=Barbara Jenson, o=Example</pre>
+
+
+    <p>El comportamiento de esta directiva se modifica mediante la
+    directiva <code class="directive"><a href="#authldapcomparednonserver">AuthLDAPCompareDNOnServer</a></code>.</p>
+
+
+<h3 id="reqattribute">Require ldap-attribute</h3>
+
+    <p>La directiva <code>Require ldap-attribute</code> permite al
+    administrador conceder acceso en base a atributos del usuario
+    autenticado en el directorio LDAP. Si el atributo en el directorio
+    coincide con el valor indicado en la configuraci&oacute;n, se concede el
+    acceso.</p>
+
+    <p>La siguiente directiva conceder&iacute;a acceso a cualquiera que tenga el
+    atributo employeeType = active</p>
+
+    <pre class="prettyprint lang-config">Require ldap-attribute employeeType="active"</pre>
+
+
+    <p>Se pueden especificar varios pares atributo/valor en la misma
+    l&iacute;nea separados por espacios, o bien pueden especificarse en varias
+    directivas <code>Require ldap-attribute</code>. El efecto de listar
+    varios pares atributo/valor es una operaci&oacute;n OR. Se conceder&aacute; acceso
+    si alguno de los valores de atributo listados coincide con el valor del
+    atributo correspondiente en el objeto de usuario. Si el valor del
+    atributo contiene un espacio, solo el valor debe ir entre comillas
+    dobles.</p>
+
+    <p>La siguiente directiva conceder&iacute;a acceso a cualquiera que tenga el
+    atributo city igual a "San Jose" o status igual a "Active"</p>
+
+    <pre class="prettyprint lang-config">Require ldap-attribute city="San Jose" status="active"</pre>
+
+
+
+
+<h3 id="reqfilter">Require ldap-filter</h3>
+
+    <p>La directiva <code>Require ldap-filter</code> permite al
+    administrador conceder acceso en base a un filtro de b&uacute;squeda LDAP
+    complejo. Si el dn devuelto por la b&uacute;squeda del filtro coincide con el
+    dn del usuario autenticado, se concede el acceso.</p>
+
+    <p>La siguiente directiva conceder&iacute;a acceso a cualquiera que tenga un
+    tel&eacute;fono m&oacute;vil y est&eacute; en el departamento de marketing</p>
+
+    <pre class="prettyprint lang-config">Require ldap-filter "&amp;(cell=*)(department=marketing)"</pre>
+
+
+    <p>La diferencia entre la directiva <code>Require ldap-filter</code> y
+    la directiva <code>Require ldap-attribute</code> es que
+    <code>ldap-filter</code> realiza una operaci&oacute;n de b&uacute;squeda en el
+    directorio LDAP usando el filtro de b&uacute;squeda indicado, en lugar de una
+    simple comparaci&oacute;n de atributo. Si todo lo que se necesita es una
+    simple comparaci&oacute;n de atributo, la operaci&oacute;n de comparaci&oacute;n realizada
+    por <code>ldap-attribute</code> ser&aacute; m&aacute;s r&aacute;pida que la operaci&oacute;n de
+    b&uacute;squeda usada por <code>ldap-filter</code>, especialmente en un
+    directorio grande.</p>
+
+    <p>Cuando se usa una <a href="../expr.html">expresi&oacute;n</a> dentro del
+    filtro, hay que tener cuidado de que los filtros LDAP se escapen
+    correctamente para protegerse de inyecciones LDAP. Para ello se puede
+    usar la funci&oacute;n ldap.</p>
+
+<pre class="prettyprint lang-config">&lt;LocationMatch "^/dav/(?&lt;SITENAME&gt;[^/]+)/"&gt;
+  Require ldap-filter "(memberOf=cn=%{ldap:%{unescape:%{env:MATCH_SITENAME}},ou=Websites,o=Example)"
+&lt;/LocationMatch&gt;</pre>
+
+
+
+
+<h3 id="reqsearch">Require ldap-search</h3>
+
+    <p>La directiva <code>Require ldap-search</code> permite al
+    administrador conceder acceso en base a un filtro de b&uacute;squeda LDAP
+    gen&eacute;rico usando una <a href="../expr.html">expresi&oacute;n</a>. Si hay
+    exactamente una coincidencia con el filtro de b&uacute;squeda,
+    independientemente del nombre distinguido, se concede el acceso.</p>
+
+    <p>La siguiente directiva conceder&iacute;a acceso a las URLs que coincidan
+    con los objetos indicados en el servidor LDAP:</p>
+
+<pre class="prettyprint lang-config">&lt;LocationMatch "^/dav/(?&lt;SITENAME&gt;[^/]+)/"&gt;
+Require ldap-search "(cn=%{ldap:%{unescape:%{env:MATCH_SITENAME}} Website)"
+&lt;/LocationMatch&gt;</pre>
+
+
+    <p>Nota: hay que tener cuidado de que cualquier expresi&oacute;n se escape
+    correctamente para protegerse de inyecciones LDAP. Se puede usar la
+    funci&oacute;n <strong>ldap</strong> como en el ejemplo anterior.</p>
+
+
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="examples">Ejemplos <a title="Enlace permanente" href="#examples" class="permalink">&para;</a></h2>
+
+    <ul>
+      <li>
+        Conceder acceso a cualquiera que exista en el directorio LDAP,
+        usando su UID para las b&uacute;squedas.
+<pre class="prettyprint lang-config">AuthLDAPURL "ldap://ldap1.example.com:389/ou=People, o=Example?uid?sub?(objectClass=*)"
+Require valid-user</pre>
+
+      </li>
+
+      <li>
+        El siguiente ejemplo es igual que el anterior; pero sin los
+        campos que tienen valores por defecto &uacute;tiles. Observe tambi&eacute;n el
+        uso de un servidor LDAP redundante.
+<pre class="prettyprint lang-config">AuthLDAPURL "ldap://ldap1.example.com ldap2.example.com/ou=People, o=Example"
+Require valid-user</pre>
+
+      </li>
+
+      <li>
+        El siguiente ejemplo es similar al anterior, pero usa el nombre
+        com&uacute;n en lugar del UID. Tenga en cuenta que esto podr&iacute;a ser
+        problem&aacute;tico si varias personas en el directorio comparten el
+        mismo <code>cn</code>, porque una b&uacute;squeda sobre <code>cn</code>
+        <strong>debe</strong> devolver exactamente una entrada. Por eso
+        este enfoque no se recomienda: es mejor elegir un atributo que
+        est&eacute; garantizado como &uacute;nico en su directorio, como
+        <code>uid</code>.
+<pre class="prettyprint lang-config">AuthLDAPURL "ldap://ldap.example.com/ou=People, o=Example?cn"
+Require valid-user</pre>
+
+      </li>
+
+      <li>
+        Conceder acceso a cualquiera en el grupo Administrators. Los
+        usuarios deben autenticarse usando su UID.
+<pre class="prettyprint lang-config">AuthLDAPURL ldap://ldap.example.com/o=Example?uid
+Require ldap-group cn=Administrators, o=Example</pre>
+
+      </li>
+
+      <li>
+        Conceder acceso a cualquiera en el grupo cuyo nombre coincida con
+        el nombre de host del host virtual. En este ejemplo se usa una
+        <a href="../expr.html">expresi&oacute;n</a> para construir el filtro.
+<pre class="prettyprint lang-config">AuthLDAPURL ldap://ldap.example.com/o=Example?uid
+Require ldap-group cn=%{SERVER_NAME}, o=Example</pre>
+
+      </li>
+
+      <li>
+        El siguiente ejemplo asume que todas las personas de Example que
+        llevan un buscapersonas alfanum&eacute;rico tendr&aacute;n un atributo LDAP
+        <code>qpagePagerID</code>. El ejemplo conceder&aacute; acceso solo a las
+        personas (autenticadas mediante su UID) que tengan buscapersonas
+        alfanum&eacute;ricos:
+<pre class="prettyprint lang-config">AuthLDAPURL ldap://ldap.example.com/o=Example?uid??(qpagePagerID=*)
+Require valid-user</pre>
+
+      </li>
+
+      <li>
+        <p>El siguiente ejemplo demuestra el poder del uso de filtros para
+        cumplir requisitos administrativos complicados. Sin filtros, habr&iacute;a
+        sido necesario crear un nuevo grupo LDAP y asegurarse de que los
+        miembros del grupo permanecieran sincronizados con los usuarios de
+        buscapersonas. Esto se vuelve trivial con filtros. El objetivo es
+        conceder acceso a cualquiera que tenga un buscapersonas, adem&aacute;s de
+        conceder acceso a Joe Manager, que no tiene buscapersonas, pero
+        necesita acceder al mismo recurso:</p>
+<pre class="prettyprint lang-config">AuthLDAPURL ldap://ldap.example.com/o=Example?uid??(|(qpagePagerID=*)(uid=jmanager))
+Require valid-user</pre>
+
+
+        <p>Esto &uacute;ltimo puede parecer confuso al principio, as&iacute; que ayuda
+        evaluar c&oacute;mo se ver&iacute;a el filtro de b&uacute;squeda seg&uacute;n qui&eacute;n se
+        conecte, como se muestra abajo. Si Fred User se conecta como
+        <code>fuser</code>, el filtro se ver&iacute;a as&iacute;</p>
+
+        <div class="example"><p><code>(&amp;(|(qpagePagerID=*)(uid=jmanager))(uid=fuser))</code></p></div>
+
+        <p>La b&uacute;squeda anterior solo tendr&aacute; &eacute;xito si <code>fuser</code>
+        tiene un buscapersonas. Cuando Joe Manager se conecta como
+        <code>jmanager</code>, el filtro se ve as&iacute;</p>
+
+        <div class="example"><p><code>(&amp;(|(qpagePagerID=*)(uid=jmanager))(uid=jmanager))</code></p></div>
+
+        <p>La b&uacute;squeda anterior tendr&aacute; &eacute;xito tanto si <code>jmanager</code>
+        tiene un buscapersonas como si no.</p>
+      </li>
+    </ul>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usingtls">Usar TLS <a title="Enlace permanente" href="#usingtls" class="permalink">&para;</a></h2>
+
+    <p>Para usar TLS, consulte las directivas de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>
+    <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>, <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></code> y <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedmode">LDAPTrustedMode</a></code>.</p>
+
+    <p>Se puede a&ntilde;adir un segundo par&aacute;metro opcional a <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> para sobrescribir el
+    tipo de conexi&oacute;n por defecto establecido por <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedmode">LDAPTrustedMode</a></code>. Esto permitir&aacute; que la
+    conexi&oacute;n establecida por una URL <code>ldap://</code> se actualice a
+    una conexi&oacute;n segura en el mismo puerto.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="usingssl">Usar SSL <a title="Enlace permanente" href="#usingssl" class="permalink">&para;</a></h2>
+
+    <p>Para usar SSL, consulte las directivas de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code>
+    <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedclientcert">LDAPTrustedClientCert</a></code>, <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedglobalcert">LDAPTrustedGlobalCert</a></code> y <code class="directive"><a href="../mod/mod_ldap.html#ldaptrustedmode">LDAPTrustedMode</a></code>.</p>
+
+    <p>Para indicar un servidor LDAP seguro, use <code>ldaps://</code> en
+    la directiva <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code>, en lugar de
+    <code>ldap://</code>.</p>
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="exposed">Exponer Informaci&oacute;n de Inicio de Sesi&oacute;n <a title="Enlace permanente" href="#exposed" class="permalink">&para;</a></h2>
+
+    <p>cuando este m&oacute;dulo realiza la <em>autenticaci&oacute;n</em>, los atributos
+    ldap indicados en la directiva <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> se colocan en
+    variables de entorno con el prefijo "AUTHENTICATE_".</p>
+
+    <p>cuando este m&oacute;dulo realiza la <em>autorizaci&oacute;n</em>, los atributos
+    ldap indicados en la directiva <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code> se colocan en
+    variables de entorno con el prefijo "AUTHORIZE_".</p>
+
+    <p>Si el campo de atributos contiene el nombre de usuario, el nombre
+    com&uacute;n y el n&uacute;mero de tel&eacute;fono de un usuario, un programa CGI tendr&aacute;
+    acceso a esta informaci&oacute;n sin necesidad de hacer una segunda consulta
+    LDAP independiente para obtener esta informaci&oacute;n adicional.</p>
+
+    <p>Esto tiene el potencial de simplificar dr&aacute;sticamente la codificaci&oacute;n
+    y la configuraci&oacute;n necesarias en algunas aplicaciones web.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="activedirectory">Usar Active Directory <a title="Enlace permanente" href="#activedirectory" class="permalink">&para;</a></h2>
+
+    <p>Una instalaci&oacute;n de Active Directory puede soportar varios dominios
+    al mismo tiempo. Para distinguir usuarios entre dominios, se puede
+    a&ntilde;adir a la entrada de un usuario en el directorio un identificador
+    llamado User Principle Name (UPN). Este UPN normalmente toma la forma
+    del nombre de cuenta del usuario, seguido de los componentes de
+    dominio del dominio en cuesti&oacute;n, por ejemplo
+    <code>somebody@nz.example.com</code>.</p>
+
+    <p>Puede que desee configurar el m&oacute;dulo
+    <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> para autenticar a los usuarios
+    presentes en cualquiera de los dominios que forman el bosque de Active
+    Directory. De esta forma, tanto
+    <code>somebody@nz.example.com</code> como
+    <code>someone@au.example.com</code> pueden autenticarse usando la
+    misma consulta al mismo tiempo.</p>
+
+    <p>Para hacer esto pr&aacute;ctico, Active Directory soporta el concepto de
+    Global Catalog. Este Global Catalog es una copia de solo lectura de
+    atributos seleccionados de todos los servidores de Active Directory
+    dentro del bosque de Active Directory. Consultar el Global Catalog
+    permite consultar todos los dominios en una &uacute;nica consulta, sin que la
+    consulta tenga que abarcar servidores a trav&eacute;s de enlaces
+    potencialmente lentos.</p>
+
+    <p>Si est&aacute; activado, el Global Catalog es un servidor de directorio
+    independiente que se ejecuta en el puerto 3268 (3269 para SSL). Para
+    buscar un usuario, haga una b&uacute;squeda de sub&aacute;rbol del atributo
+    <code>userPrincipalName</code>, con una ra&iacute;z de b&uacute;squeda vac&iacute;a, de esta
+    forma:</p>
+
+<pre class="prettyprint lang-config">AuthLDAPBindDN apache@example.com
+AuthLDAPBindPassword password
+AuthLDAPURL ldap://10.0.0.1:3268/?userPrincipalName?sub</pre>
+
+
+    <p>Los usuarios necesitar&aacute;n introducir su User Principal Name como
+    nombre de inicio de sesi&oacute;n, en la forma
+    <code>somebody@nz.example.com</code>.</p>
+
+</div><div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="frontpage">Usar Microsoft
+    FrontPage con mod_authnz_ldap <a title="Enlace permanente" href="#frontpage" class="permalink">&para;</a></h2>
+
+    <p>Normalmente, FrontPage usa archivos de usuarios/grupos espec&iacute;ficos
+    de la web FrontPage (es decir, los m&oacute;dulos <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>
+    y <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code>) para gestionar toda la
+    autenticaci&oacute;n. Desgraciadamente, no es posible simplemente cambiar a
+    autenticaci&oacute;n LDAP a&ntilde;adiendo las directivas apropiadas, porque eso
+    romper&aacute; los formularios de <em>Permisos</em> del cliente de FrontPage,
+    que intentan modificar los archivos de autorizaci&oacute;n est&aacute;ndar basados
+    en texto.</p>
+
+    <p>Una vez creada una web de FrontPage, a&ntilde;adirle autenticaci&oacute;n LDAP es
+    cuesti&oacute;n de a&ntilde;adir las siguientes directivas a <em>todos</em> los
+    archivos <code>.htaccess</code> que se crean en la web</p>
+<pre class="prettyprint lang-config">AuthLDAPURL       "the url"
+AuthGroupFile     "mygroupfile"
+Require group     "mygroupfile"</pre>
+
+
+<h3 id="howitworks">C&oacute;mo Funciona</h3>
+
+    <p>FrontPage restringe el acceso a una web a&ntilde;adiendo la directiva
+    <code>Require valid-user</code> a los archivos <code>.htaccess</code>.
+    La directiva <code>Require valid-user</code> tendr&aacute; &eacute;xito para
+    cualquier usuario que sea v&aacute;lido <em>por lo que respecta a LDAP</em>.
+    Esto significa que cualquiera que tenga una entrada en el directorio
+    LDAP se considera un usuario v&aacute;lido, mientras que FrontPage solo
+    considera v&aacute;lidas a las personas del archivo de usuarios local. Al
+    sustituir ldap-group por la autorizaci&oacute;n mediante archivo de grupo, se
+    permite que Apache consulte el archivo de usuarios local (que gestiona
+    FrontPage), en lugar de LDAP, al autorizar al usuario.</p>
+
+    <p>Una vez a&ntilde;adidas las directivas como se indica arriba, los
+    usuarios de FrontPage podr&aacute;n realizar todas las operaciones de
+    administraci&oacute;n desde el cliente de FrontPage.</p>
+
+
+<h3 id="fpcaveats">Advertencias</h3>
+
+    <ul>
+      <li>Al elegir la URL LDAP, el atributo a usar para la autenticaci&oacute;n
+      deber&iacute;a ser algo que tambi&eacute;n sea v&aacute;lido para incluir en un archivo
+      de usuarios de <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code>. El ID de usuario es
+      ideal para esto.</li>
+
+      <li>Al a&ntilde;adir usuarios mediante FrontPage, los administradores de
+      FrontPage deber&iacute;an elegir nombres de usuario que ya existan en el
+      directorio LDAP (por razones obvias). Adem&aacute;s, la contrase&ntilde;a que el
+      administrador introduce en el formulario se ignora, ya que Apache
+      en realidad autenticar&aacute; contra la contrase&ntilde;a de la base de datos
+      LDAP, y no contra la contrase&ntilde;a del archivo de usuarios local. Esto
+      podr&iacute;a causar confusi&oacute;n a los administradores web.</li>
+
+      
+      <li>Apache debe compilarse con <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>,
+      <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code> y
+      <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> para poder usar el soporte de
+      FrontPage. Esto es porque Apache seguir&aacute; usando el archivo de grupo
+      de <code class="module"><a href="../mod/mod_authz_groupfile.html">mod_authz_groupfile</a></code> para determinar el alcance
+      del acceso de un usuario a la web de FrontPage.</li>
+
+      <li>Las directivas deben colocarse en los archivos
+      <code>.htaccess</code>. Intentar ponerlas dentro de directivas
+      <code class="directive"><a href="../mod/core.html#location">&lt;Location&gt;</a></code> o
+      <code class="directive"><a href="../mod/core.html#directory">&lt;Directory&gt;</a></code> no
+      funcionar&aacute;. Esto es porque <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> tiene
+      que poder obtener la directiva <code class="directive"><a href="../mod/mod_authz_groupfile.html#authgroupfile">AuthGroupFile</a></code> que se
+      encuentra en los archivos <code>.htaccess</code> de FrontPage, para
+      saber d&oacute;nde buscar la lista de usuarios v&aacute;lidos. Si las directivas
+      de <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> no est&aacute;n en el mismo archivo
+      <code>.htaccess</code> que las directivas de FrontPage, entonces el
+      truco no funcionar&aacute;, porque <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> nunca
+      tendr&aacute; la oportunidad de procesar el archivo <code>.htaccess</code>,
+      y no podr&aacute; encontrar el archivo de usuarios gestionado por
+      FrontPage.</li>
+    </ul>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapauthorizeprefix">Directiva <span id="AuthLDAPAuthorizePrefix">AuthLDAPAuthorizePrefix</span> <a title="Enlace permanente" href="#authldapauthorizeprefix" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica el prefijo para las variables de entorno
+establecidas durante la autorizaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPAuthorizePrefix <var>prefix</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPAuthorizePrefix AUTHORIZE_</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.6</td></tr>
+</table>
+    <p>Esta directiva le permite sobrescribir el prefijo usado para las
+    variables de entorno establecidas durante la autorizaci&oacute;n LDAP. Si se
+    indica <code>AUTHENTICATE_</code>, los consumidores de estas variables
+    de entorno ver&aacute;n la misma informaci&oacute;n tanto si LDAP ha realizado la
+    autenticaci&oacute;n, como la autorizaci&oacute;n, o ambas.</p>
+
+    <div class="note"><h3>Nota</h3>
+    No se establece ninguna variable de autorizaci&oacute;n cuando un usuario se
+    autoriza en base a <code>Require valid-user</code>.
+    </div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapbindauthoritative">Directiva <span id="AuthLDAPBindAuthoritative">AuthLDAPBindAuthoritative</span> <a title="Enlace permanente" href="#authldapbindauthoritative" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si se usan otros proveedores de autenticaci&oacute;n
+cuando un usuario puede asociarse a un DN pero el servidor no puede
+vincularse correctamente con las credenciales del usuario.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPBindAuthoritative off|on</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPBindAuthoritative on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Por defecto, los proveedores de autenticaci&oacute;n siguientes solo se
+    consultan si un usuario no puede asociarse a un DN, pero no si el
+    usuario puede asociarse a un DN y su contrase&ntilde;a no puede verificarse
+    con una vinculaci&oacute;n LDAP. Si <code class="directive">AuthLDAPBindAuthoritative</code>
+    se establece a <code>off</code>, otros m&oacute;dulos de autenticaci&oacute;n
+    configurados tendr&aacute;n la oportunidad de validar al usuario si la
+    vinculaci&oacute;n LDAP (con las credenciales del usuario actual) falla por
+    cualquier motivo.</p>
+    <p> Esto permite que los usuarios presentes tanto en LDAP como en
+    <code class="directive"><a href="../mod/mod_authn_file.html#authuserfile">AuthUserFile</a></code> se
+    autentiquen cuando el servidor LDAP est&aacute; disponible pero la cuenta del
+    usuario est&aacute; bloqueada o la contrase&ntilde;a no es utilizable por cualquier
+    otro motivo.</p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="../mod/mod_authn_file.html#authuserfile">AuthUserFile</a></code></li>
+<li><code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapbinddn">Directiva <span id="AuthLDAPBindDN">AuthLDAPBindDN</span> <a title="Enlace permanente" href="#authldapbinddn" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>DN opcional a usar para vincularse al servidor LDAP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPBindDN <var>distinguished-name</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Un DN opcional usado para vincularse al servidor al buscar
+    entradas. Si no se indica, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usar&aacute; una
+    vinculaci&oacute;n an&oacute;nima.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapbindpassword">Directiva <span id="AuthLDAPBindPassword">AuthLDAPBindPassword</span> <a title="Enlace permanente" href="#authldapbindpassword" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Contrase&ntilde;a usada junto con el bind DN</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPBindPassword <var>password</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td><code>exec:</code> se a&ntilde;adi&oacute; en la versi&oacute;n 2.4.5.</td></tr>
+</table>
+    <p>Una contrase&ntilde;a de vinculaci&oacute;n para usar junto con el bind DN.
+    Tenga en cuenta que la contrase&ntilde;a de vinculaci&oacute;n probablemente sean
+    datos sensibles, y deber&iacute;a protegerse adecuadamente. Solo deber&iacute;a usar
+    <code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code> y
+    <code class="directive">AuthLDAPBindPassword</code> si realmente los necesita
+    para buscar en el directorio.</p>
+
+    <p>Si el valor empieza por exec: se ejecutar&aacute; el comando resultante y
+    la primera l&iacute;nea devuelta por el programa a la salida est&aacute;ndar se
+    usar&aacute; como contrase&ntilde;a.</p>
+<pre class="prettyprint lang-config">#Contrase&ntilde;a usada tal cual
+AuthLDAPBindPassword secret
+
+#Ejecuta /path/to/program para obtener mi contrase&ntilde;a
+AuthLDAPBindPassword exec:/path/to/program
+
+#Ejecuta /path/to/otherProgram y proporciona argumentos
+AuthLDAPBindPassword "exec:/path/to/otherProgram argument1"</pre>
+
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapcharsetconfig">Directiva <span id="AuthLDAPCharsetConfig">AuthLDAPCharsetConfig</span> <a title="Enlace permanente" href="#authldapcharsetconfig" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Archivo de configuraci&oacute;n de conversi&oacute;n de idioma a juego de
+caracteres</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPCharsetConfig <var>file-path</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>La directiva <code class="directive">AuthLDAPCharsetConfig</code>
+    establece la ubicaci&oacute;n del archivo de configuraci&oacute;n de conversi&oacute;n de
+    idioma a juego de caracteres. <var>File-path</var> es relativa a
+    <code class="directive"><a href="../mod/core.html#serverroot">ServerRoot</a></code>. Este archivo indica
+    la lista de extensiones de idioma asociadas a juegos de caracteres.
+    La mayor&iacute;a de los administradores usan el archivo
+    <code>charset.conv</code> proporcionado, que asocia las extensiones
+    de idioma m&aacute;s comunes a juegos de caracteres.</p>
+
+    <p>El archivo contiene l&iacute;neas con el siguiente formato:</p>
+
+    <div class="example"><p><code>
+      <var>Language-Extension</var> <var>charset</var> [<var>Language-String</var>] ...
+    </code></p></div>
+
+    <p>No importan las may&uacute;sculas o min&uacute;sculas de la extensi&oacute;n. Se
+    ignoran las l&iacute;neas en blanco y las l&iacute;neas que empiezan con un
+    car&aacute;cter almohadilla (<code>#</code>).</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapcompareasuser">Directiva <span id="AuthLDAPCompareAsUser">AuthLDAPCompareAsUser</span> <a title="Enlace permanente" href="#authldapcompareasuser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar las credenciales del usuario autenticado para realizar
+las comparaciones de autorizaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPCompareAsUser on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPCompareAsUser off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.6</td></tr>
+</table>
+    <p>Cuando se establece, y <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> ha
+    autenticado al usuario, las comparaciones LDAP para la autorizaci&oacute;n
+    usan el nombre distinguido (DN) obtenido en la consulta y la
+    contrase&ntilde;a de autenticaci&oacute;n HTTP basic del usuario autenticado, en
+    lugar de las credenciales configuradas en el servidor.</p>
+
+    <p> Las comprobaciones de autorizaci&oacute;n <code>ldap-attribute</code>,
+    <code>ldap-user</code> y <code>ldap-group</code> (solo de un nivel)
+    usan comparaciones.</p>
+
+    <p>Esta directiva solo tiene efecto en las comparaciones realizadas
+    durante el procesamiento de grupos anidados cuando tambi&eacute;n est&aacute;
+    activada <code class="directive"><a href="#authldapsearchasuser">
+    AuthLDAPSearchAsUser</a></code>.</p>
+
+    <p> Esta directiva solo deber&iacute;a usarse cuando su servidor LDAP no
+        acepta comparaciones an&oacute;nimas y no puede usar un <code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code> dedicado.
+    </p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></code></li>
+<li><code class="directive"><a href="#authldapsearchasuser">AuthLDAPSearchAsUser</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapcomparednonserver">Directiva <span id="AuthLDAPCompareDNOnServer">AuthLDAPCompareDNOnServer</span> <a title="Enlace permanente" href="#authldapcomparednonserver" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar el servidor LDAP para comparar los DNs</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPCompareDNOnServer on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPCompareDNOnServer on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Cuando se establece, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usar&aacute; el
+    servidor LDAP para comparar los DNs. Esta es la &uacute;nica forma
+    totalmente fiable de comparar DNs. <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    buscar&aacute; en el directorio el DN indicado con la directiva <a href="#reqdn"><code>Require dn</code></a>, y despu&eacute;s obtendr&aacute; el DN y
+    lo comparar&aacute; con el DN obtenido de la entrada del usuario. Si esta
+    directiva no est&aacute; establecida, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    simplemente hace una comparaci&oacute;n de cadenas. Es posible obtener
+    falsos negativos con este enfoque, pero es mucho m&aacute;s r&aacute;pido. Tenga en
+    cuenta que la cach&eacute; de <code class="module"><a href="../mod/mod_ldap.html">mod_ldap</a></code> puede acelerar la
+    comparaci&oacute;n de DN en la mayor&iacute;a de los casos.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapdereferencealiases">Directiva <span id="AuthLDAPDereferenceAliases">AuthLDAPDereferenceAliases</span> <a title="Enlace permanente" href="#authldapdereferencealiases" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Cu&aacute;ndo el m&oacute;dulo deber&aacute; resolver los alias</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPDereferenceAliases never|searching|finding|always</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPDereferenceAliases always</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Esta directiva indica cu&aacute;ndo <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    resolver&aacute; los alias durante las operaciones LDAP. El valor por
+    defecto es <code>always</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapgroupattribute">Directiva <span id="AuthLDAPGroupAttribute">AuthLDAPGroupAttribute</span> <a title="Enlace permanente" href="#authldapgroupattribute" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Atributos LDAP usados para identificar a los usuarios
+miembros de los grupos.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPGroupAttribute <var>attribute</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPGroupAttribute member uniqueMember</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Esta directiva especifica qu&eacute; atributos LDAP se usan para
+    comprobar los usuarios miembros dentro de los grupos. Se pueden usar
+    varios atributos indicando esta directiva varias veces. Si no se
+    indica, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usa los atributos
+    <code>member</code> y <code>uniqueMember</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapgroupattributeisdn">Directiva <span id="AuthLDAPGroupAttributeIsDN">AuthLDAPGroupAttributeIsDN</span> <a title="Enlace permanente" href="#authldapgroupattributeisdn" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar el DN del nombre de usuario del cliente al comprobar
+la pertenencia a un grupo</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPGroupAttributeIsDN on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPGroupAttributeIsDN on</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Cuando se establece a <code>on</code>, esta directiva indica que
+    se use el nombre distinguido del nombre de usuario del cliente al
+    comprobar la pertenencia a un grupo. En caso contrario, se usar&aacute; el
+    nombre de usuario. Por ejemplo, suponga que el cliente envi&oacute; el
+    nombre de usuario <code>bjenson</code>, que corresponde al DN LDAP
+    <code>cn=Babs Jenson, o=Example</code>. Si esta directiva est&aacute;
+    establecida, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> comprobar&aacute; si el grupo
+    tiene <code>cn=Babs Jenson, o=Example</code> como miembro. Si esta
+    directiva no est&aacute; establecida, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code>
+    comprobar&aacute; si el grupo tiene <code>bjenson</code> como miembro.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapinitialbindasuser">Directiva <span id="AuthLDAPInitialBindAsUser">AuthLDAPInitialBindAsUser</span> <a title="Enlace permanente" href="#authldapinitialbindasuser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Determina si el servidor realiza la b&uacute;squeda inicial de DN
+usando el propio nombre de usuario de la autenticaci&oacute;n basic del usuario,
+en lugar de hacerlo de forma an&oacute;nima o con credenciales fijas para el
+servidor</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPInitialBindAsUser off|on</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPInitialBindAsUser off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.6</td></tr>
+</table>
+    <p>Por defecto, el servidor convierte el nombre de usuario de la
+     autenticaci&oacute;n basic en un nombre distinguido LDAP (DN), bien de
+     forma an&oacute;nima, o bien con un usuario y contrase&ntilde;a dedicados. Esta
+     directiva obliga al servidor a usar literalmente el nombre de
+     usuario y la contrase&ntilde;a proporcionados por el usuario entrante para
+     realizar la b&uacute;squeda inicial del DN.</p>
+
+     <p> Si el nombre de usuario literal no puede vincularse
+     directamente, pero necesita alguna transformaci&oacute;n cosm&eacute;tica, consulte
+     <code class="directive"><a href="#authldapinitialbindpattern">
+     AuthLDAPInitialBindPattern</a></code>.</p>
+
+     <p> Esta directiva solo deber&iacute;a usarse cuando su servidor LDAP no
+         acepta b&uacute;squedas an&oacute;nimas y no puede usar un <code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code> dedicado.
+     </p>
+
+     <div class="note"><h3>No disponible solo con autorizaci&oacute;n</h3>
+         Esta directiva solo puede usarse si este m&oacute;dulo autentica al
+         usuario, y no tiene ning&uacute;n efecto cuando este m&oacute;dulo se usa
+         exclusivamente para la autorizaci&oacute;n.
+     </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#authldapinitialbindpattern">AuthLDAPInitialBindPattern</a></code></li>
+<li><code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code></li>
+<li><code class="directive"><a href="#authldapcompareasuser">AuthLDAPCompareAsUser</a></code></li>
+<li><code class="directive"><a href="#authldapsearchasuser">AuthLDAPSearchAsUser</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapinitialbindpattern">Directiva <span id="AuthLDAPInitialBindPattern">AuthLDAPInitialBindPattern</span> <a title="Enlace permanente" href="#authldapinitialbindpattern" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la transformaci&oacute;n del nombre de usuario de la
+autenticaci&oacute;n basic que se usar&aacute; al vincularse al servidor LDAP para
+realizar una b&uacute;squeda de DN</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPInitialBindPattern <var>regex</var> <var>substitution</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPInitialBindPattern (.*) $1 (se usa el nombre de usuario remoto literalmente)</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.6</td></tr>
+</table>
+    <p>Si <code class="directive"><a href="#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></code>
+       se establece a <code>ON</code>, el nombre de usuario de la
+       autenticaci&oacute;n basic se transformar&aacute; de acuerdo con los argumentos
+       de expresi&oacute;n regular y sustituci&oacute;n.</p>
+
+    <p> El argumento de expresi&oacute;n regular se compara con el nombre de
+        usuario actual de la autenticaci&oacute;n basic. El argumento de
+        sustituci&oacute;n puede contener referencias hacia atr&aacute;s, pero no
+        admite ninguna otra interpolaci&oacute;n de variables.</p>
+
+    <p> Esta directiva solo deber&iacute;a usarse cuando su servidor LDAP no
+        acepta b&uacute;squedas an&oacute;nimas y no puede usar un <code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code> dedicado.
+    </p>
+
+    <pre class="prettyprint lang-config">AuthLDAPInitialBindPattern (.+) $1@example.com</pre>
+
+    <pre class="prettyprint lang-config">AuthLDAPInitialBindPattern (.+) cn=$1,dc=example,dc=com</pre>
+
+
+    <div class="note"><h3>No disponible solo con autorizaci&oacute;n</h3>
+        Esta directiva solo puede usarse si este m&oacute;dulo autentica al
+        usuario, y no tiene ning&uacute;n efecto cuando este m&oacute;dulo se usa
+        exclusivamente para la autorizaci&oacute;n.
+    </div>
+    <div class="note"><h3>depuraci&oacute;n</h3>
+        El DN sustituido se registra en la variable de entorno
+        <code>LDAP_BINDASUSER</code>. Si la expresi&oacute;n regular no coincide
+        con la entrada, se usa el nombre de usuario literal.
+    </div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></code></li>
+<li><code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapmaxsubgroupdepth">Directiva <span id="AuthLDAPMaxSubGroupDepth">AuthLDAPMaxSubGroupDepth</span> <a title="Enlace permanente" href="#authldapmaxsubgroupdepth" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica la profundidad m&aacute;xima de anidamiento de
+subgrupos que se evaluar&aacute; antes de interrumpir la b&uacute;squeda del
+usuario.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPMaxSubGroupDepth <var>Number</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPMaxSubGroupDepth 0</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.0, con un valor por
+defecto de 10 en 2.4.x y en las primeras versiones de 2.5</td></tr>
+</table>
+   <p>Cuando esta directiva se establece a un valor distinto de cero
+   <code>X</code> combinado con el uso de la directiva <code>Require
+   ldap-group someGroupDN</code>, se buscar&aacute;n las credenciales de usuario
+   proporcionadas como miembro del objeto de directorio
+   <code>someGroupDN</code> o de cualquier grupo miembro del grupo
+   actual, hasta el nivel de anidamiento m&aacute;ximo <code>X</code> indicado
+   por esta directiva.</p>
+   <p>Consulte la secci&oacute;n <a href="#reqgroup"><code>Require
+   ldap-group</code></a> para un ejemplo m&aacute;s detallado.</p>
+
+   <div class="note"><h3>Rendimiento de los grupos anidados</h3>
+   <p> Cuando <code class="directive">AuthLDAPSubGroupAttribute</code> se solapa
+   con <code class="directive">AuthLDAPGroupAttribute</code> (como ocurre por
+   defecto y como exigen los esquemas LDAP habituales), la b&uacute;squeda sin
+   cach&eacute; de subgrupos en grupos grandes puede ser muy lenta. Si usa
+   grupos grandes y no anidados, mantenga
+   <code class="directive">AuthLDAPMaxSubGroupDepth</code> establecido a
+   cero.</p>
+   </div>
+
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapremoteuserattribute">Directiva <span id="AuthLDAPRemoteUserAttribute">AuthLDAPRemoteUserAttribute</span> <a title="Enlace permanente" href="#authldapremoteuserattribute" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar el valor del atributo devuelto durante la consulta de
+usuario para establecer la variable de entorno REMOTE_USER</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPRemoteUserAttribute uid</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>none</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Si esta directiva est&aacute; establecida, el valor de la variable de
+    entorno <code>REMOTE_USER</code> se establecer&aacute; al valor del
+    atributo indicado. Aseg&uacute;rese de que este atributo est&aacute; incluido en
+    la lista de atributos de la definici&oacute;n de <code class="directive"><a href="#authldapurl">AuthLDAPURL</a></code>, de lo contrario
+    esta directiva no tendr&aacute; ning&uacute;n efecto. Esta directiva, si est&aacute;
+    presente, tiene prioridad sobre <code class="directive"><a href="#authldapremoteuserisdn">AuthLDAPRemoteUserIsDN</a></code>. Esta
+    directiva es &uacute;til si quiere que la gente inicie sesi&oacute;n en un sitio
+    web usando una direcci&oacute;n de correo electr&oacute;nico, pero una aplicaci&oacute;n
+    de backend espera el nombre de usuario como un userid.</p>
+    <p> Esta directiva solo tiene efecto cuando este m&oacute;dulo se usa para
+    la autenticaci&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapremoteuserisdn">Directiva <span id="AuthLDAPRemoteUserIsDN">AuthLDAPRemoteUserIsDN</span> <a title="Enlace permanente" href="#authldapremoteuserisdn" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar el DN del nombre de usuario del cliente para
+establecer la variable de entorno REMOTE_USER</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPRemoteUserIsDN on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPRemoteUserIsDN off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Si esta directiva se establece a on, el valor de la variable de
+    entorno <code>REMOTE_USER</code> se establecer&aacute; al nombre
+    distinguido completo del usuario autenticado, en lugar de solo el
+    nombre de usuario pasado por el cliente. Est&aacute; desactivada por
+    defecto.</p>
+    <p> Esta directiva solo tiene efecto cuando este m&oacute;dulo se usa para
+    la autenticaci&oacute;n.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapsearchasuser">Directiva <span id="AuthLDAPSearchAsUser">AuthLDAPSearchAsUser</span> <a title="Enlace permanente" href="#authldapsearchasuser" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Usar las credenciales del usuario autenticado para realizar
+las b&uacute;squedas de autorizaci&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPSearchAsUser on|off</code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPSearchAsUser off</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.6</td></tr>
+</table>
+    <p>Cuando se establece, y <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> ha
+    autenticado al usuario, las b&uacute;squedas LDAP para la autorizaci&oacute;n usan
+    el nombre distinguido (DN) obtenido en la consulta y la contrase&ntilde;a de
+    autenticaci&oacute;n HTTP basic del usuario autenticado, en lugar de las
+    credenciales configuradas en el servidor.</p>
+
+    <p> Las comprobaciones de autorizaci&oacute;n <code>ldap-filter</code> y
+    <code>ldap-dn</code> usan b&uacute;squedas.</p>
+
+    <p>Esta directiva solo tiene efecto en las comparaciones realizadas
+    durante el procesamiento de grupos anidados cuando tambi&eacute;n est&aacute;
+    activada <code class="directive"><a href="#authldapcompareasuser">
+    AuthLDAPCompareAsUser</a></code>.</p>
+
+    <p> Esta directiva solo deber&iacute;a usarse cuando su servidor LDAP no
+        acepta b&uacute;squedas an&oacute;nimas y no puede usar un <code class="directive"><a href="#authldapbinddn">AuthLDAPBindDN</a></code> dedicado.
+    </p>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><code class="directive"><a href="#authldapinitialbindasuser">AuthLDAPInitialBindAsUser</a></code></li>
+<li><code class="directive"><a href="#authldapcompareasuser">AuthLDAPCompareAsUser</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapsubgroupattribute">Directiva <span id="AuthLDAPSubGroupAttribute">AuthLDAPSubGroupAttribute</span> <a title="Enlace permanente" href="#authldapsubgroupattribute" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica las etiquetas de atributo, un valor por l&iacute;nea de
+directiva, usadas para distinguir los miembros del grupo actual que son
+grupos.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPSubGroupAttribute <var>attribute</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPSubGroupAttribute member uniqueMember</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.0</td></tr>
+</table>
+    <p>Un objeto de grupo LDAP puede contener miembros que son usuarios y
+    miembros que son grupos (denominados grupos anidados o subgrupos). La
+    directiva <code class="directive">AuthLDAPSubGroupAttribute</code> identifica
+    las etiquetas de los miembros de grupo, y la directiva <code class="directive"><a href="#authldapgroupattribute">AuthLDAPGroupAttribute</a></code>
+    identifica las etiquetas de los miembros de usuario. Se pueden usar
+    varios atributos indicando esta directiva varias veces. Si no se
+    indica, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usa los atributos
+    <code>member</code> y <code>uniqueMember</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapsubgroupclass">Directiva <span id="AuthLDAPSubGroupClass">AuthLDAPSubGroupClass</span> <a title="Enlace permanente" href="#authldapsubgroupclass" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Especifica qu&eacute; valores objectClass de LDAP identifican
+objetos de directorio que son grupos durante el procesamiento de
+subgrupos.</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPSubGroupClass <var>LdapObjectClass</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Default">Valor por defecto:</a></th><td><code>AuthLDAPSubGroupClass groupOfNames groupOfUniqueNames</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+<tr><th><a href="directive-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible desde la versi&oacute;n 2.3.0</td></tr>
+</table>
+    <p>Un objeto de grupo LDAP puede contener miembros que son usuarios y
+    miembros que son grupos (denominados grupos anidados o subgrupos). La
+    directiva <code class="directive"><a href="#authldapsubgroupattribute">AuthLDAPSubGroupAttribute</a></code>
+    identifica las etiquetas de los miembros que pueden ser subgrupos del
+    grupo actual (en contraposici&oacute;n a miembros de usuario). La directiva
+    <code class="directive">AuthLDAPSubGroupClass</code> especifica los valores
+    objectClass de LDAP usados para verificar que estos posibles
+    subgrupos son realmente objetos de grupo. Los subgrupos verificados
+    pueden entonces buscarse para encontrar m&aacute;s miembros de usuario o de
+    subgrupo. Se pueden usar varios atributos indicando esta directiva
+    varias veces. Si no se indica, <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> usa
+    los valores <code>groupOfNames</code> y
+    <code>groupOfUniqueNames</code>.</p>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authldapurl">Directiva <span id="AuthLDAPURL">AuthLDAPURL</span> <a title="Enlace permanente" href="#authldapurl" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>URL que especifica los par&aacute;metros de b&uacute;squeda LDAP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthLDAPURL <var>url</var> [NONE|SSL|TLS|STARTTLS]</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Extensi&oacute;n</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authnz_ldap</td></tr>
+</table>
+    <p>Una URL de RFC 2255 que indica los par&aacute;metros de b&uacute;squeda
+    LDAP a usar. La sintaxis de la URL es</p>
+<div class="example"><p><code>ldap://host:port/basedn?attribute?scope?filter</code></p></div>
+    <p>Si quiere indicar m&aacute;s de una URL LDAP que Apache deba probar por
+    turnos, la sintaxis es:</p>
+<pre class="prettyprint lang-config">AuthLDAPURL "ldap://ldap1.example.com ldap2.example.com/dc=..."</pre>
+
+<div class="warning"><h3>Advertencia</h3>
+<p>Si indica varios servidores, necesita encerrar toda la cadena de la
+URL entre comillas; de lo contrario obtendr&aacute; un error: "AuthLDAPURL
+takes one argument, URL to define LDAP connection.." Por supuesto, puede
+usar par&aacute;metros de b&uacute;squeda en cada una de ellas.</p>
+</div>
+
+<dl>
+<dt>ldap</dt>
+
+        <dd>Para LDAP normal, use la cadena
+        <code>ldap</code>. Para LDAP seguro, use <code>ldaps</code> en su
+        lugar. El LDAP seguro solo est&aacute; disponible si Apache se enlaz&oacute;
+        con una biblioteca LDAP con soporte SSL.</dd>
+
+<dt>host:port</dt>
+
+        <dd>
+          <p>El nombre/puerto del servidor ldap (por defecto
+          <code>localhost:389</code> para <code>ldap</code>, y
+          <code>localhost:636</code> para <code>ldaps</code>). Para
+          indicar varios servidores LDAP redundantes, simplemente liste
+          todos los servidores, separados por espacios.
+          <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> intentar&aacute; conectar con cada
+          servidor por turnos, hasta que consiga una conexi&oacute;n exitosa. Si
+          se indican varios servidores ldap, entonces toda la URL LDAP
+          debe encerrarse entre comillas dobles.</p>
+
+          <p>Una vez establecida una conexi&oacute;n con un servidor, esa
+          conexi&oacute;n permanece activa durante toda la vida del proceso
+          <code class="program"><a href="../programs/httpd.html">httpd</a></code>, o hasta que el servidor LDAP se
+          caiga.</p>
+
+          <p>Si el servidor LDAP se cae y rompe una conexi&oacute;n existente,
+          <code class="module"><a href="../mod/mod_authnz_ldap.html">mod_authnz_ldap</a></code> intentar&aacute; reconectar,
+          empezando por el servidor principal, y probando cada servidor
+          redundante por turnos. Tenga en cuenta que esto es distinto de
+          una b&uacute;squeda round-robin real.</p>
+        </dd>
+
+<dt>basedn</dt>
+
+        <dd>El DN de la rama del directorio desde donde deben empezar
+        todas las b&uacute;squedas. Como m&iacute;nimo, debe ser la parte superior de
+        su &aacute;rbol de directorio, pero tambi&eacute;n podr&iacute;a indicar un sub&aacute;rbol
+        del directorio.</dd>
+
+<dt>attribute</dt>
+
+        <dd>El atributo a buscar. Aunque RFC 2255 permite una
+        lista de atributos separada por comas, solo se usar&aacute; el primer
+        atributo, independientemente de cu&aacute;ntos se proporcionen. Si no
+        se proporciona ning&uacute;n atributo, el valor por defecto es usar
+        <code>uid</code>. Es buena idea elegir un atributo que sea &uacute;nico
+        en todas las entradas del sub&aacute;rbol que vaya a usar. Todos los
+        atributos listados se colocar&aacute;n en el entorno con un prefijo
+        AUTHENTICATE_ para que los usen otros m&oacute;dulos.</dd>
+
+<dt>scope</dt>
+
+        <dd>El alcance de la b&uacute;squeda. Puede ser <code>one</code> o
+        <code>sub</code>. Tenga en cuenta que RFC 2255 tambi&eacute;n
+        soporta un alcance <code>base</code>, pero este m&oacute;dulo no lo
+        soporta. Si no se proporciona el alcance, o si se indica el
+        alcance <code>base</code>, el valor por defecto es usar un
+        alcance <code>sub</code>.</dd>
+
+<dt>filter</dt>
+
+        <dd>Un filtro de b&uacute;squeda LDAP v&aacute;lido. Si no se proporciona, el
+        valor por defecto es <code>(objectClass=*)</code>, que buscar&aacute;
+        todos los objetos del &aacute;rbol. Los filtros est&aacute;n limitados a
+        aproximadamente 8000 caracteres (la definici&oacute;n de
+        <code>MAX_STRING_LEN</code> en el c&oacute;digo fuente de Apache). Esto
+        deber&iacute;a ser m&aacute;s que suficiente para cualquier aplicaci&oacute;n. En la
+        versi&oacute;n 2.4.10 y posteriores, la palabra clave <code>none</code>
+        desactiva el uso de un filtro; esto es necesario en algunos
+        servidores LDAP primitivos.</dd>
+</dl>
+
+    <p>Al hacer b&uacute;squedas, el atributo, el filtro y el nombre de usuario
+    pasado por el cliente HTTP se combinan para crear un filtro de
+    b&uacute;squeda con esta forma
+    <code>(&amp;(<var>filter</var>)(<var>attribute</var>=<var>username</var>))</code>.</p>
+
+    <p>Por ejemplo, considere una URL
+    <code>ldap://ldap.example.com/o=Example?cn?sub?(posixid=*)</code>.
+    Cuando un cliente intenta conectar usando un nombre de usuario
+    <code>Babs Jenson</code>, el filtro de b&uacute;squeda resultante ser&aacute;
+    <code>(&amp;(posixid=*)(cn=Babs Jenson))</code>.</p>
+
+    <p>Se puede a&ntilde;adir un par&aacute;metro opcional para permitir que la URL
+    LDAP sobrescriba el tipo de conexi&oacute;n. Este par&aacute;metro puede ser uno de
+    los siguientes:</p>
+
+<dl>
+    <dt>NONE</dt>
+        <dd>Establece una conexi&oacute;n no segura en el puerto LDAP por
+        defecto. Esto es lo mismo que <code>ldap://</code> en el puerto
+        389.</dd>
+    <dt>SSL</dt>
+        <dd>Establece una conexi&oacute;n segura en el puerto LDAP seguro por
+        defecto. Esto es lo mismo que <code>ldaps://</code></dd>
+    <dt>TLS | STARTTLS</dt>
+        <dd>Establece una conexi&oacute;n segura mediante actualizaci&oacute;n en el
+        puerto LDAP por defecto. Esta conexi&oacute;n se iniciar&aacute; en el puerto
+        389 por defecto y despu&eacute;s se actualizar&aacute; a una conexi&oacute;n segura
+        en el mismo puerto.</dd>
+</dl>
+
+    <p>Consulte arriba ejemplos de URLs de <code class="directive">AuthLDAPURL</code>.</p>
+
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authnz_ldap.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authnz_ldap.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authnz_ldap.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

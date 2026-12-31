@@ -10,8 +10,8 @@
     "externalAccountBindingRequired": false,
     "domainBlocklist": ["blocked-domain.example"],
     "retryAfter": {
-        "authz": 3,
-        "order": 5
+        "authz": 0,
+        "order": 0
     },
     "profiles": {
        "default": {

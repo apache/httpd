@@ -77,6 +77,9 @@ struct authz_section_conf {
      *  only used for logging */
     int is_merged;
     authz_section_conf *first;
+    /** hint for append_to_section(): a child at or near the end of the list;
+     *  only valid while the configuration is being parsed */
+    authz_section_conf *last;
     authz_section_conf *next;
 };
 
@@ -388,12 +391,31 @@ static authz_section_conf* create_default_section(apr_pool_t *p)
     return section;
 }
 
+/* Append child, which may itself be the head of a list, to parent */
+static void append_to_section(authz_section_conf *parent,
+                              authz_section_conf *child)
+{
+    authz_section_conf *last = parent->last ? parent->last : parent->first;
+
+    if (last) {
+        while (last->next) {
+            last = last->next;
+        }
+
+        last->next = child;
+    }
+    else {
+        parent->first = child;
+    }
+
+    parent->last = child;
+}
+
 static const char *add_authz_provider(cmd_parms *cmd, void *config,
                                       const char *args)
 {
     authz_core_dir_conf *conf = (authz_core_dir_conf*)config;
     authz_section_conf *section = apr_pcalloc(cmd->pool, sizeof(*section));
-    authz_section_conf *child;
 
     section->provider_name = ap_getword_conf(cmd->pool, &args);
 
@@ -454,18 +476,7 @@ static const char *add_authz_provider(cmd_parms *cmd, void *config,
 
     conf->section->limited |= section->limited;
 
-    child = conf->section->first;
-
-    if (child) {
-        while (child->next) {
-            child = child->next;
-        }
-
-        child->next = section;
-    }
-    else {
-        conf->section->first = section;
-    }
+    append_to_section(conf->section, section);
 
     return NULL;
 }
@@ -529,8 +540,6 @@ static const char *add_authz_section(cmd_parms *cmd, void *mconfig,
     }
 
     if (section->first) {
-        authz_section_conf *child;
-
         if (!old_section) {
             old_section = conf->section = create_default_section(cmd->pool);
         }
@@ -549,18 +558,7 @@ static const char *add_authz_section(cmd_parms *cmd, void *mconfig,
             section = section->first;
         }
 
-        child = old_section->first;
-
-        if (child) {
-            while (child->next) {
-                child = child->next;
-            }
-
-            child->next = section;
-        }
-        else {
-            old_section->first = section;
-        }
+        append_to_section(old_section, section);
     }
     else {
         return apr_pstrcat(cmd->pool,

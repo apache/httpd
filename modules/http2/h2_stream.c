@@ -156,12 +156,12 @@ static int on_frame(h2_stream_state_t state, int frame_type,
 
 static int on_frame_send(h2_stream_state_t state, int frame_type)
 {
-    return on_frame(state, frame_type, trans_on_send, H2_ALEN(trans_on_send));
+    return on_frame(state, frame_type, trans_on_send, AP_ARRAY_LEN(trans_on_send));
 }
 
 static int on_frame_recv(h2_stream_state_t state, int frame_type)
 {
-    return on_frame(state, frame_type, trans_on_recv, H2_ALEN(trans_on_recv));
+    return on_frame(state, frame_type, trans_on_recv, AP_ARRAY_LEN(trans_on_recv));
 }
 
 static int on_event(h2_stream* stream, h2_stream_event_t ev)
@@ -170,7 +170,7 @@ static int on_event(h2_stream* stream, h2_stream_event_t ev)
     if (stream->monitor && stream->monitor->on_event) {
         stream->monitor->on_event(stream->monitor->ctx, stream, ev);
     }
-    if (ev < H2_ALEN(trans_on_event)) {
+    if (ev < AP_ARRAY_LEN(trans_on_event)) {
         return on_map(stream->state, trans_on_event[ev]);
     }
     return stream->state;
@@ -189,7 +189,7 @@ static void H2_STREAM_OUT_LOG(int lvl, h2_stream *s, const char *tag)
     if (APLOG_C_IS_LEVEL(s->session->c1, lvl)) {
         conn_rec *c = s->session->c1;
         char buffer[4 * 1024];
-        apr_size_t len, bmax = sizeof(buffer)/sizeof(buffer[0]);
+        apr_size_t len, bmax = AP_ARRAY_LEN(buffer);
         
         len = h2_util_bb_print(buffer, bmax, tag, "", s->out_buffer);
         ap_log_cerror(APLOG_MARK, lvl, 0, c, 
@@ -533,6 +533,15 @@ apr_status_t h2_stream_recv_DATA(h2_stream *stream, uint8_t flags,
     apr_status_t status = APR_SUCCESS;
     
     H2_STRM_ASSERT_MAGIC(stream, H2_STRM_MAGIC_OK);
+    if (stream->input_closed) {
+        /* The input side of this stream is already closed, e.g. because the
+         * stream was reset after an invalid request header. Discard the DATA
+         * rather than appending it; the caller accounts it to the flow
+         * control window. */
+        ap_log_cerror(APLOG_MARK, APLOG_DEBUG, 0, session->c1,
+                      H2_STRM_MSG(stream, "DATA after input closed, discarded"));
+        return APR_EINVAL;
+    }
     stream->in_data_frames++;
     if (len > 0) {
         if (APLOGctrace3(session->c1)) {
@@ -1083,47 +1092,57 @@ static apr_status_t buffer_output_receive(h2_stream *stream)
         goto cleanup;
     }
 
-    if (stream->output_eos) {
-        rv = APR_BRIGADE_EMPTY(stream->out_buffer)? APR_EOF : APR_SUCCESS;
-    }
-    else {
-        H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "pre");
-        rv = h2_beam_receive(stream->output, stream->session->c1, stream->out_buffer,
-                             APR_NONBLOCK_READ, stream->session->max_stream_mem - buf_len);
-        if (APR_SUCCESS != rv) {
-            if (APR_EAGAIN != rv) {
-                ap_log_cerror(APLOG_MARK, APLOG_TRACE1, rv, c1,
-                              H2_STRM_MSG(stream, "out_buffer, receive unsuccessful"));
+    /* When all we receive are buckets we have no need for, a FLUSH for
+     * example, and the output is complete, try again. There may be no more
+     * events for this stream and it would hang if we do not see the APR_EOF
+     * of an output that has been closed without an EOS.
+     * While the output is not complete, any change to it triggers an event.
+     * Do not try again then, or c2 could keep us here by just flushing. */
+    do {
+        if (stream->output_eos) {
+            rv = APR_BRIGADE_EMPTY(stream->out_buffer)? APR_EOF : APR_SUCCESS;
+        }
+        else {
+            H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "pre");
+            rv = h2_beam_receive(stream->output, stream->session->c1, stream->out_buffer,
+                                 APR_NONBLOCK_READ, stream->session->max_stream_mem - buf_len);
+            if (APR_SUCCESS != rv) {
+                if (APR_EAGAIN != rv) {
+                    ap_log_cerror(APLOG_MARK, APLOG_TRACE1, rv, c1,
+                                  H2_STRM_MSG(stream, "out_buffer, receive unsuccessful"));
+                }
             }
         }
-    }
 
-    /* get rid of buckets we have no need for */
-    if (!APR_BRIGADE_EMPTY(stream->out_buffer)) {
-        b = APR_BRIGADE_FIRST(stream->out_buffer);
-        while (b != APR_BRIGADE_SENTINEL(stream->out_buffer)) {
-            e = APR_BUCKET_NEXT(b);
-            if (APR_BUCKET_IS_METADATA(b)) {
-                if (APR_BUCKET_IS_FLUSH(b)) {  /* we flush any c1 data already */
+        /* get rid of buckets we have no need for */
+        if (!APR_BRIGADE_EMPTY(stream->out_buffer)) {
+            b = APR_BRIGADE_FIRST(stream->out_buffer);
+            while (b != APR_BRIGADE_SENTINEL(stream->out_buffer)) {
+                e = APR_BUCKET_NEXT(b);
+                if (APR_BUCKET_IS_METADATA(b)) {
+                    if (APR_BUCKET_IS_FLUSH(b)) {  /* we flush any c1 data already */
+                        APR_BUCKET_REMOVE(b);
+                        apr_bucket_destroy(b);
+                    }
+                    else if (APR_BUCKET_IS_EOS(b)) {
+                        stream->output_eos = 1;
+                    }
+                    else if (AP_BUCKET_IS_ERROR(b)) {
+                        stream_do_error_bucket(stream, b);
+                        break;
+                    }
+                }
+                else if (b->length == 0) {  /* zero length data */
                     APR_BUCKET_REMOVE(b);
                     apr_bucket_destroy(b);
                 }
-                else if (APR_BUCKET_IS_EOS(b)) {
-                    stream->output_eos = 1;
-                }
-                else if (AP_BUCKET_IS_ERROR(b)) {
-                    stream_do_error_bucket(stream, b);
-                    break;
-                }
+                b = e;
             }
-            else if (b->length == 0) {  /* zero length data */
-                APR_BUCKET_REMOVE(b);
-                apr_bucket_destroy(b);
-            }
-            b = e;
         }
-    }
-    H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "out_buffer, after receive");
+        H2_STREAM_OUT_LOG(APLOG_TRACE2, stream, "out_buffer, after receive");
+    } while (APR_SUCCESS == rv && !stream->output_eos && !stream->rst_error
+             && APR_BRIGADE_EMPTY(stream->out_buffer)
+             && h2_beam_is_complete(stream->output));
 
 cleanup:
     return rv;

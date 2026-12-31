@@ -1,0 +1,3 @@
+  *) mod_proxy_balancer: Set up the balancers in each child before the
+     watchdogs of mod_proxy_hcheck and mod_proxy_beacon use them.
+     [Jim Jagielski]

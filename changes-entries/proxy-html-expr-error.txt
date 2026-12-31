@@ -1,0 +1,3 @@
+  *) mod_proxy_html: Skip a ProxyHTMLURLMap rule whose condition
+     expression fails to evaluate, instead of applying it anyway.
+     [Anish Aggarwal]

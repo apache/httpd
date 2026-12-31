@@ -264,12 +264,15 @@ CGI</description>
 <name>ScriptLogLength</name>
 <description>Taille maximale du fichier journal des scripts
 CGI</description>
-<syntax>ScriptLogLength <var>octets</var></syntax>
+<syntax>ScriptLogLength <var>bytes</var>[B|K|M|G]</syntax>
 <default>ScriptLogLength 10385760</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
 <modulelist><module>mod_cgi</module><module>mod_cgid</module>
 </modulelist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>La directive <directive>ScriptLogLength</directive>
@@ -281,6 +284,13 @@ CGI</description>
     causerait sa croissance sans limites. Lorsque le fichier a atteint
     cette taille maximale, plus aucune information n'y est
     enregistrée.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>10M</code> est équivalent à
+    <code>10485760</code>.</p>
 </usage>
 </directivesynopsis>
 
@@ -288,12 +298,15 @@ CGI</description>
 <name>ScriptLogBuffer</name>
 <description>Taille maximale des requêtes PUT ou POST qui seront
 enregistrées dans le journal du script</description>
-<syntax>ScriptLogBuffer <var>octets</var></syntax>
+<syntax>ScriptLogBuffer <var>bytes</var>[B|K|M|G]</syntax>
 <default>ScriptLogBuffer 1024</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
 <modulelist><module>mod_cgi</module><module>mod_cgid</module>
 </modulelist>
+<compatibility>Les suffixes <code>B</code>, <code>K</code>, <code>M</code> et
+<code>G</code> sont disponibles à partir de la version 2.4.72 du serveur HTTP
+Apache.</compatibility>
 
 <usage>
     <p>Cette directive limite la taille du corps de toute
@@ -302,6 +315,13 @@ enregistrées dans le journal du script</description>
     journal due à la réception de corps de requête de grandes tailles.
     Cette directive modifie cette taille maximale, dont la
     valeur par défaut est de 1024 octets.</p>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>4K</code> est équivalent à
+    <code>4096</code>.</p>
 </usage>
 </directivesynopsis>
 

@@ -77,6 +77,9 @@ typedef struct deflate_dirconf_t {
     apr_off_t inflate_limit;
     int ratio_limit,
         ratio_burst;
+    unsigned int inflate_limit_set:1,
+                 ratio_limit_set:1,
+                 ratio_burst_set:1;
 } deflate_dirconf_t;
 
 /* RFC 1952 Section 2.3 defines the gzip header:
@@ -178,8 +181,9 @@ static int check_gzip(request_rec *r, apr_table_t *hdrs1, apr_table_t *hdrs2)
      * before sync it with the new value in the hdrs table as
      * r->content_encoding takes precedence later on in the http_header_filter
      * and hence would destroy what we have just set in the hdrs table.
+     * The request headers are not the response's: leave it alone for them.
      */
-    if (hdrs && r->content_encoding) {
+    if (hdrs && hdrs != r->headers_in && r->content_encoding) {
         r->content_encoding = apr_table_get(hdrs, "Content-Encoding");
     }
     return found;
@@ -225,6 +229,25 @@ static void *create_deflate_dirconf(apr_pool_t *p, char *dummy)
     dc->ratio_limit = AP_INFLATE_RATIO_LIMIT;
     dc->ratio_burst = AP_INFLATE_RATIO_BURST;
     return dc;
+}
+
+static void *merge_deflate_dirconf(apr_pool_t *p, void *basev, void *addv)
+{
+    deflate_dirconf_t *new = apr_pcalloc(p, sizeof(*new));
+    deflate_dirconf_t *base = basev;
+    deflate_dirconf_t *add = addv;
+
+    new->inflate_limit = add->inflate_limit_set ? add->inflate_limit
+                                                : base->inflate_limit;
+    new->inflate_limit_set = add->inflate_limit_set || base->inflate_limit_set;
+    new->ratio_limit = add->ratio_limit_set ? add->ratio_limit
+                                            : base->ratio_limit;
+    new->ratio_limit_set = add->ratio_limit_set || base->ratio_limit_set;
+    new->ratio_burst = add->ratio_burst_set ? add->ratio_burst
+                                            : base->ratio_burst;
+    new->ratio_burst_set = add->ratio_burst_set || base->ratio_burst_set;
+
+    return new;
 }
 
 static const char *deflate_set_window_size(cmd_parms *cmd, void *dummy,
@@ -354,6 +377,7 @@ static const char *deflate_set_inflate_limit(cmd_parms *cmd, void *dirconf,
     if (*errp || dc->inflate_limit < 0) {
         return "DeflateInflateLimitRequestBody requires a non-negative integer.";
     }
+    dc->inflate_limit_set = 1;
 
     return NULL;
 }
@@ -370,6 +394,7 @@ static const char *deflate_set_inflate_ratio_limit(cmd_parms *cmd,
         return "DeflateInflateRatioLimit must be positive";
 
     dc->ratio_limit = i;
+    dc->ratio_limit_set = 1;
 
     return NULL;
 }
@@ -386,6 +411,7 @@ static const char *deflate_set_inflate_ratio_burst(cmd_parms *cmd,
         return "DeflateInflateRatioBurst must be positive";
 
     dc->ratio_burst = i;
+    dc->ratio_burst_set = 1;
 
     return NULL;
 }
@@ -1964,7 +1990,7 @@ static const command_rec deflate_filter_cmds[] = {
 AP_DECLARE_MODULE(deflate) = {
     STANDARD20_MODULE_STUFF,
     create_deflate_dirconf,       /* dir config creater */
-    NULL,                         /* dir merger --- default is to override */
+    merge_deflate_dirconf,        /* dir merger */
     create_deflate_server_config, /* server config */
     NULL,                         /* merge server config */
     deflate_filter_cmds,          /* command table */

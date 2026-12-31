@@ -1,0 +1,5 @@
+  *) core: ap_unescape_url()/ap_unescape_url_keep2f() no longer decode
+     anything past a %00 (NUL) escape. A caller that used the result
+     without checking the return value could previously still see
+     decoded bytes written past the embedded NUL. PR 70022.
+     [ALI yahia <aliddsad94@gmail.com>]

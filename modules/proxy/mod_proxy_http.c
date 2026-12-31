@@ -17,6 +17,7 @@
 /* HTTP routines for Apache proxy */
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "ap_regex.h"
 #include "ap_mpm.h"
 
@@ -1594,15 +1595,7 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
         /* PR 41646: get HEAD right with ProxyErrorOverride */
         if (ap_proxy_should_override(dconf, proxy_status)) {
             if (proxy_status == HTTP_UNAUTHORIZED) {
-                const char *buf;
-                const char *wa = "WWW-Authenticate";
-                if ((buf = apr_table_get(r->headers_out, wa))) {
-                    apr_table_set(r->err_headers_out, wa, buf);
-                } else {
-                    ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01109)
-                                  "origin server sent 401 without "
-                                  "WWW-Authenticate header");
-                }
+                ap_proxy_keep_challenges(r);
             }
             /* clear r->status for override error, otherwise ErrorDocument
              * thinks that this is a recursive error, and doesn't find the
@@ -2010,14 +2003,8 @@ static int proxy_http_handler(request_rec *r, proxy_worker *worker,
         if (req->can_go_async && dconf->async_idle_timeout_set) {
             req->idle_timeout = dconf->async_idle_timeout;
         }
-        else if (worker->s->timeout_set) {
-            req->idle_timeout = worker->s->timeout;
-        }
-        else if (conf->timeout_set) {
-            req->idle_timeout = conf->timeout;
-        }
         else {
-            req->idle_timeout = r->server->timeout;
+            req->idle_timeout = ap_proxy_worker_timeout(worker, conf, r->server);
         }
     }
 

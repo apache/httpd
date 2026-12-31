@@ -46,6 +46,7 @@ AP_DECLARE(apr_bucket *) ap_bucket_error_make(apr_bucket *b, int error,
     h = apr_bucket_alloc(sizeof(*h), b->list);
     h->status = error;
     h->data = apr_pstrdup(p, buf);
+    h->pool = p;
 
     b = apr_bucket_shared_make(b, h, 0, 0);
     b->type = &ap_bucket_type_error;
@@ -67,11 +68,37 @@ AP_DECLARE(apr_bucket *) ap_bucket_error_create(int error, const char *buf,
     return ap_bucket_error_make(b, error, buf, p);
 }
 
+static apr_status_t error_bucket_setaside(apr_bucket *b, apr_pool_t *p)
+{
+    ap_bucket_error *h = b->data;
+
+    if (!h->data || apr_pool_is_ancestor(h->pool, p)) {
+        return APR_SUCCESS;
+    }
+
+    if (h->refcount.refcount > 1) {
+        /* Don't modify the data shared with other buckets */
+        ap_bucket_error *shared = h;
+
+        h = apr_bucket_alloc(sizeof(*h), b->list);
+        if (!h) {
+            return APR_ENOMEM;
+        }
+        *h = *shared;
+        h->refcount.refcount = 1;
+        shared->refcount.refcount--;
+        b->data = h;
+    }
+    h->data = apr_pstrdup(p, h->data);
+    h->pool = p;
+    return APR_SUCCESS;
+}
+
 AP_DECLARE_DATA const apr_bucket_type_t ap_bucket_type_error = {
     "ERROR", 5, APR_BUCKET_METADATA,
     error_bucket_destroy,
     error_bucket_read,
-    apr_bucket_setaside_notimpl,
+    error_bucket_setaside,
     apr_bucket_split_notimpl,
     apr_bucket_shared_copy
 };

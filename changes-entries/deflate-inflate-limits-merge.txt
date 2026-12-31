@@ -1,0 +1,3 @@
+  *) mod_deflate: Setting one of DeflateInflateLimitRequestBody,
+     DeflateInflateRatioLimit and DeflateInflateRatioBurst in a section or
+     virtual host no longer resets the other two.  [Nexory]

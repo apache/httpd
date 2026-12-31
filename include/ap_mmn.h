@@ -744,6 +744,20 @@
  *                         connection_added() and ap_mpm_note_extra_
  *                         connection_removed(), and ap_mpm_wait_for_extra_
  *                         connections(), to mpm_common.h
+ * 20211221.36 (2.5.1-dev) Add ungrowable to struct proxy_balancer
+ * 20211221.37 (2.5.1-dev) Add the optional function ap_authn_cache_store_env()
+ *                         to mod_auth.h
+ * 20211221.38 (2.5.1-dev) Add ap_cgilike_setup_content_length() (returning
+ *                         OK or HTTP_BAD_GATEWAY),
+ *                         ap_scan_script_headers_brigade(),
+ *                         ap_scan_script_params_t, AP_SCAN_SCRIPT_CGILIKE,
+ *                         AP_SCAN_SCRIPT_NO_SOAK, AP_CGILIKE_DROP_CL_ENVVAR
+ *                         and AP_CGILIKE_STRICT_HEAD_ENVVAR to util_script.h
+ * 20211221.39 (2.5.1-dev) Add AP_CGILIKE_DROP_TE_ENVVAR to util_script.h,
+ *                         ap_parse_chunk_size(), ap_chunk_parser_t,
+ *                         ap_chunk_state_e (with AP_CHUNK_STATE_USER) and
+ *                         AP_CHUNK_PARSER_STRICT to http_protocol.h
+ * 20211221.40 (2.5.1-dev) Add pool to ap_bucket_error
  */
 
 #define MODULE_MAGIC_COOKIE 0x41503235UL /* "AP25" */
@@ -751,7 +765,7 @@
 #ifndef MODULE_MAGIC_NUMBER_MAJOR
 #define MODULE_MAGIC_NUMBER_MAJOR 20211221
 #endif
-#define MODULE_MAGIC_NUMBER_MINOR 35             /* 0...n */
+#define MODULE_MAGIC_NUMBER_MINOR 40             /* 0...n */
 
 /**
  * Determine if the server's current MODULE_MAGIC_NUMBER is at least a

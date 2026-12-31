@@ -156,7 +156,7 @@ du serveur HTTP Apache.</compatibility>
 <directivesynopsis>
 <name>DavQuota</name>
 <description>Définir des quotas d'utilisation</description>
-<syntax>DavQuota Off | None | #bytes</syntax>
+<syntax>DavQuota Off | None | <var>bytes</var>[B|K|M|G]</syntax>
 <default>DavQuota Off</default>
 <contextlist><context>server config</context>
 <context>virtual host</context>
@@ -174,6 +174,13 @@ du serveur HTTP Apache.</compatibility>
 	    le demandent sont informés des espaces disque disponible et
 	    utilisé.</li>
         </ul>
+
+    <p>La valeur peut être suivie d’un <code>K</code>, d’un <code>M</code> ou
+    d’un <code>G</code>, en capitales ou en minuscules, pour la spécifier
+    respectivement en KiloOctets, MégaOctets ou GigaOctets, sous forme d’un
+    multiple de 1024 ; <code>B</code> est aussi accepté pour spécifier des
+    octets. Par exemple, <code>10G</code> est équivalent à
+    <code>10737418240</code>.</p>
     
 </usage>
 </directivesynopsis>

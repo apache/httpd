@@ -1,0 +1,9 @@
+  *) mod_ssl: Fix a client certificate chain depth check that could fail
+     a request with a 403 and "depth of the client certificate chain
+     could not be determined" on a resumed TLS session, even though the
+     same certificate was accepted on the full handshake that created
+     the session. This happened whenever the certificate's issuing CA
+     was sent by the client but not itself listed in
+     SSLCACertificateFile, which the full handshake could resolve but a
+     resumed session could not. PR 70411.
+     [Arturo Bernal]

@@ -1,0 +1,290 @@
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<html lang="es"><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<!--
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+              This file is generated from xml source: DO NOT EDIT
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+      -->
+<title>mod_authn_core - Servidor HTTP Apache Versi&oacute;n 2.5</title>
+<link href="../style/css/manual.css" rel="stylesheet" media="all" type="text/css" title="Main stylesheet">
+<link href="../style/css/manual-loose-100pc.css" rel="alternate stylesheet" media="all" type="text/css" title="No Sidebar - Default font size">
+<link href="../style/css/manual-print.css" rel="stylesheet" media="print" type="text/css"><link rel="stylesheet" type="text/css" href="../style/css/prettify.css">
+<script src="../style/scripts/prettify.min.js">
+</script>
+
+<link href="../images/favicon.png" rel="shortcut icon"></head>
+<body>
+<div id="page-header">
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p>
+<p class="apache">Versi&oacute;n 2.5 del Servidor HTTP Apache</p>
+<img alt="Apache HTTP Server" src="../images/httpd_logo.png"></div>
+<div class="up"><a href="./"><img title="<-" alt="<-" src="../images/left.gif"></a></div>
+<div id="path">
+<a href="https://www.apache.org/">Apache</a> &gt; <a href="https://httpd.apache.org/">Servidor HTTP</a> &gt; <a href="https://httpd.apache.org/docs/">Documentaci&oacute;n</a> &gt; <a href="../">Versi&oacute;n 2.5</a> &gt; <a href="./">M&oacute;dulos</a></div>
+<div id="page-content">
+<div id="preamble"><h1>M&oacute;dulo Apache mod_authn_core</h1>
+<button aria-label="Toggle language list" class="lang-toggle"><svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" height="16" width="16"><circle r="10" cy="12" cx="12"/><line y2="12" x2="22" y1="12" x1="2"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+<div class="toplang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_core.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_core.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_core.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div>
+<table class="module"><tr><th><a href="module-dict.html#Description">Descripci&oacute;n:</a></th><td>Autenticaci&oacute;n b&aacute;sica del n&uacute;cleo</td></tr>
+<tr><th><a href="module-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="module-dict.html#ModuleIdentifier">Identificador de M&oacute;dulos:</a></th><td>authn_core_module</td></tr>
+<tr><th><a href="module-dict.html#SourceFile">Fichero de C&oacute;digo Fuente:</a></th><td>mod_authn_core.c</td></tr>
+<tr><th><a href="module-dict.html#Compatibility">Compatibilidad:</a></th><td>Disponible en Apache 2.3 y posteriores</td></tr></table>
+<h3>Resumen de contenidos</h3>
+
+    <p>Este m&oacute;dulo proporciona capacidades b&aacute;sicas de autenticaci&oacute;n para
+    permitir o denegar el acceso a partes del sitio web.
+    <code class="module"><a href="../mod/mod_authn_core.html">mod_authn_core</a></code> proporciona directivas que son
+    comunes a todos los proveedores de autenticaci&oacute;n.</p>
+</div>
+<div id="quickview"><h3>Temas</h3>
+<ul id="topics">
+<li><img alt="" src="../images/down.gif"> <a href="#authnalias">Creaci&oacute;n de alias de proveedores de autenticaci&oacute;n</a></li>
+</ul><h3 class="directives">Directivas</h3>
+<ul id="toc">
+<li><img alt="" src="../images/down.gif"> <a href="#authname">AuthName</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authnprovideralias">&lt;AuthnProviderAlias&gt;</a></li>
+<li><img alt="" src="../images/down.gif"> <a href="#authtype">AuthType</a></li>
+</ul>
+<h3>Lista de comprobaci&oacute;n de errores corregidos</h3><ul class="seealso"><li><a href="https://www.apache.org/dist/httpd/CHANGES_2.4">httpd historial de cambios</a></li><li><a href="https://bz.apache.org/bugzilla/buglist.cgi?bug_status=__open__&amp;list_id=144532&amp;product=Apache%20httpd-2&amp;query_format=specific&amp;order=changeddate%20DESC%2Cpriority%2Cbug_severity&amp;component=mod_authn_core">Problemas Conocidos</a></li><li><a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2&amp;component=mod_authn_core">Reportar un error</a></li></ul></div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="section">
+<h2 id="authnalias">Creaci&oacute;n de alias de proveedores de autenticaci&oacute;n <a title="Enlace permanente" href="#authnalias" class="permalink">&para;</a></h2>
+
+    <p>Es posible crear proveedores de autenticaci&oacute;n extendidos
+    dentro del archivo de configuraci&oacute;n y asignarles un nombre de alias. Estos
+    proveedores de alias pueden referenciarse despu&eacute;s mediante las directivas
+    <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">AuthBasicProvider</a></code> o
+    <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">AuthDigestProvider</a></code> de
+    la misma forma que un proveedor de autenticaci&oacute;n base. Adem&aacute;s de la capacidad
+    de crear y poner alias a un proveedor extendido, tambi&eacute;n permite que el mismo
+    proveedor de autenticaci&oacute;n extendido sea referenciado por varias
+    ubicaciones.</p>
+
+    <h3 id="example">Ejemplos</h3>
+
+        <p>Este ejemplo comprueba las contrase&ntilde;as en dos archivos
+        de texto diferentes.</p>
+
+        <div class="example"><h3>Comprobar varios archivos de texto de contrase&ntilde;as</h3><pre class="prettyprint lang-config"># Comprobar aqu&iacute; primero
+&lt;AuthnProviderAlias file file1&gt;
+    AuthUserFile "/www/conf/passwords1"
+&lt;/AuthnProviderAlias&gt;
+
+# Despu&eacute;s comprobar aqu&iacute;
+&lt;AuthnProviderAlias file file2&gt;
+    AuthUserFile "/www/conf/passwords2"
+&lt;/AuthnProviderAlias&gt;
+
+&lt;Directory "/var/web/pages/secure"&gt;
+    AuthBasicProvider file1 file2
+
+    AuthType Basic
+    AuthName "Protected Area"
+    Require valid-user
+&lt;/Directory&gt;</pre>
+</div>
+
+        <p>El ejemplo siguiente crea dos alias de proveedores de autenticaci&oacute;n
+        ldap diferentes basados en el proveedor ldap. Esto permite
+        que una &uacute;nica ubicaci&oacute;n autenticada sea atendida por varios
+        servidores ldap:</p>
+
+        <div class="example"><h3>Comprobar varios servidores LDAP</h3><pre class="prettyprint lang-config">&lt;AuthnProviderAlias ldap ldap-alias1&gt;
+    AuthLDAPBindDN "cn=youruser,o=ctx"
+    AuthLDAPBindPassword yourpassword
+    AuthLDAPURL "ldap://ldap.host/o=ctx"
+&lt;/AuthnProviderAlias&gt;
+&lt;AuthnProviderAlias ldap ldap-other-alias&gt;
+    AuthLDAPBindDN "cn=yourotheruser,o=dev"
+    AuthLDAPBindPassword yourotherpassword
+    AuthLDAPURL "ldap://other.ldap.host/o=dev?cn"
+&lt;/AuthnProviderAlias&gt;
+
+Alias "/secure" "/webpages/secure"
+&lt;Directory "/webpages/secure"&gt;
+    AuthBasicProvider ldap-other-alias  ldap-alias1
+
+    AuthType Basic
+    AuthName "LDAP Protected Place"
+    Require valid-user
+    # Tenga en cuenta que Require ldap-* no funcionar&iacute;a aqu&iacute;, ya que
+    # AuthnProviderAlias no proporciona la configuraci&oacute;n a los proveedores de autorizaci&oacute;n
+    # que est&aacute;n implementados en el mismo m&oacute;dulo que el proveedor de autenticaci&oacute;n.
+&lt;/Directory&gt;</pre>
+</div>
+    
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authname">Directiva <span id="AuthName">AuthName</span> <a title="Enlace permanente" href="#authname" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Dominio de autorizaci&oacute;n que se usar&aacute; en la autenticaci&oacute;n
+HTTP</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthName <var>auth-domain</var></code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_core</td></tr>
+</table>
+    <p>Esta directiva establece el nombre del dominio de autorizaci&oacute;n de un
+    directorio. Este dominio se proporciona al cliente para que el usuario
+    sepa qu&eacute; nombre de usuario y contrase&ntilde;a enviar.
+    <code class="directive">AuthName</code> toma un &uacute;nico argumento; si el
+    nombre del dominio contiene espacios, debe ir entre comillas.
+    Debe ir acompa&ntilde;ado de las directivas <code class="directive"><a href="#authtype">AuthType</a></code> y <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>, y de directivas como
+    <code class="directive"><a href="../mod/mod_authn_file.html#authuserfile">AuthUserFile</a></code> y
+    <code class="directive"><a href="../mod/mod_authz_groupfile.html#authgroupfile">AuthGroupFile</a></code> para
+    funcionar.</p>
+
+   <p>Por ejemplo:</p>
+
+   <pre class="prettyprint lang-config">AuthName "Top Secret"</pre>
+
+
+    <p>La cadena proporcionada en <code>AuthName</code> se mostraba
+    hist&oacute;ricamente en el di&aacute;logo de contrase&ntilde;a que ofrec&iacute;an los
+    navegadores. La mayor&iacute;a de los navegadores modernos ya no muestran la cadena
+    del dominio, ya que pod&iacute;a usarse de forma abusiva para suplantaci&oacute;n de identidad
+    (phishing). La directiva sigue siendo necesaria para que funcione la autenticaci&oacute;n
+    HTTP, y el valor del dominio todav&iacute;a se usa para acotar las
+    credenciales.</p>
+
+    <p>Desde la versi&oacute;n 2.5.0, puede usarse la <a href="../expr.html">sintaxis de
+    expresiones</a> dentro de la directiva para generar el nombre de forma din&aacute;mica.</p>
+
+   <p>Por ejemplo:</p>
+
+   <pre class="prettyprint lang-config">AuthName "%{HTTP_HOST}"</pre>
+
+
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../howto/auth.html">Autenticaci&oacute;n, autorizaci&oacute;n y
+    control de acceso</a></li>
+<li><code class="module"><a href="../mod/mod_authz_core.html">mod_authz_core</a></code></li>
+</ul>
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authnprovideralias">Directiva <span id="AuthnProviderAlias">&lt;AuthnProviderAlias&gt;</span> <a title="Enlace permanente" href="#authnprovideralias" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Encierra un grupo de directivas que representan una
+extensi&oacute;n de un proveedor de autenticaci&oacute;n base y que se referencian
+mediante el alias indicado</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>&lt;AuthnProviderAlias <var>baseProvider Alias</var>&gt;
+... &lt;/AuthnProviderAlias&gt;</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>server config</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_core</td></tr>
+</table>
+    <p><code>&lt;AuthnProviderAlias&gt;</code> y
+    <code>&lt;/AuthnProviderAlias&gt;</code> se usan para encerrar un grupo de
+    directivas de autenticaci&oacute;n que pueden referenciarse por el nombre de alias
+    usando una de las directivas <code class="directive"><a href="../mod/mod_auth_basic.html#authbasicprovider">
+    AuthBasicProvider</a></code> o <code class="directive"><a href="../mod/mod_auth_digest.html#authdigestprovider">
+    AuthDigestProvider</a></code>.</p>
+
+    <div class="note">Esta directiva no afecta a la autorizaci&oacute;n, incluso en los m&oacute;dulos que
+    proporcionan tanto autenticaci&oacute;n como autorizaci&oacute;n.</div>
+
+</div>
+<div class="top"><a href="#page-header"><img alt="top" src="../images/up.gif"></a></div>
+<div class="directive-section"><h2 id="authtype">Directiva <span id="AuthType">AuthType</span> <a title="Enlace permanente" href="#authtype" class="permalink">&para;</a></h2>
+<table class="directive">
+<tr><th><a href="directive-dict.html#Description">Descripci&oacute;n:</a></th><td>Tipo de autenticaci&oacute;n de usuario</td></tr>
+<tr><th><a href="directive-dict.html#Syntax">Sintaxis:</a></th><td><code>AuthType None|Basic|Digest|Form</code></td></tr>
+<tr><th><a href="directive-dict.html#Context">Contexto:</a></th><td>directory, .htaccess</td></tr>
+<tr><th><a href="directive-dict.html#Override">Anula:</a></th><td>AuthConfig</td></tr>
+<tr><th><a href="directive-dict.html#Status">Estado:</a></th><td>Base</td></tr>
+<tr><th><a href="directive-dict.html#Module">M&oacute;dulo:</a></th><td>mod_authn_core</td></tr>
+</table>
+    <p>Esta directiva selecciona el tipo de autenticaci&oacute;n de usuario de un
+    directorio. Los tipos de autenticaci&oacute;n disponibles son <code>None</code>,
+    <code>Basic</code> (implementado por
+    <code class="module"><a href="../mod/mod_auth_basic.html">mod_auth_basic</a></code>), <code>Digest</code>
+    (implementado por <code class="module"><a href="../mod/mod_auth_digest.html">mod_auth_digest</a></code>) y
+    <code>Form</code> (implementado por <code class="module"><a href="../mod/mod_auth_form.html">mod_auth_form</a></code>).</p>
+
+    <p>Para implementar la autenticaci&oacute;n, tambi&eacute;n debe usar las directivas <code class="directive"><a href="#authname">AuthName</a></code> y <code class="directive"><a href="../mod/mod_authz_core.html#require">Require</a></code>. Adem&aacute;s, el
+    servidor debe contar con un m&oacute;dulo proveedor de autenticaci&oacute;n como
+    <code class="module"><a href="../mod/mod_authn_file.html">mod_authn_file</a></code> y un m&oacute;dulo de autorizaci&oacute;n como
+    <code class="module"><a href="../mod/mod_authz_user.html">mod_authz_user</a></code>.</p>
+
+    <p>El tipo de autenticaci&oacute;n <code>None</code> desactiva la autenticaci&oacute;n.
+    Cuando la autenticaci&oacute;n est&aacute; activada, normalmente se hereda en cada
+    <a href="../sections.html#merging">secci&oacute;n de configuraci&oacute;n</a> posterior,
+    a menos que se especifique un tipo de autenticaci&oacute;n distinto. Si no se
+    desea autenticaci&oacute;n para una subsecci&oacute;n de una secci&oacute;n autenticada,
+    puede usarse el tipo de autenticaci&oacute;n <code>None</code>;
+    en el siguiente ejemplo, los clientes pueden acceder al
+    directorio <code>/www/docs/public</code> sin autenticarse:</p>
+
+    <pre class="prettyprint lang-config">&lt;Directory "/www/docs"&gt;
+    AuthType Basic
+    AuthName Documents
+    AuthBasicProvider file
+    AuthUserFile "/usr/local/apache/passwd/passwords"
+    Require valid-user
+&lt;/Directory&gt;
+
+&lt;Directory "/www/docs/public"&gt;
+    AuthType None
+    Require all granted
+&lt;/Directory&gt;</pre>
+
+
+    <p>Desde la versi&oacute;n 2.5.0, puede usarse la <a href="../expr.html">sintaxis de
+    expresiones</a> dentro de la directiva para especificar el tipo de forma din&aacute;mica.</p>
+
+    <div class="note">Al desactivar la autenticaci&oacute;n, tenga en cuenta que los clientes que ya se
+    hayan autenticado contra otra parte del &aacute;rbol de documentos del servidor
+    normalmente seguir&aacute;n enviando cabeceras HTTP de autenticaci&oacute;n
+    o cookies con cada petici&oacute;n, independientemente de si el servidor
+    realmente requiere autenticaci&oacute;n para cada recurso.</div>
+
+<h3>Consulte tambi&eacute;n</h3>
+<ul>
+<li><a href="../howto/auth.html">Autenticaci&oacute;n, autorizaci&oacute;n
+    y control de acceso</a></li>
+</ul>
+</div>
+</div>
+<div class="bottomlang">
+<p><span>Idiomas disponibles: </span><a href="../en/mod/mod_authn_core.html" hreflang="en" rel="alternate" title="English">&nbsp;en&nbsp;</a> |
+<a href="../es/mod/mod_authn_core.html" title="Espa&ntilde;ol">&nbsp;es&nbsp;</a> |
+<a href="../fr/mod/mod_authn_core.html" hreflang="fr" rel="alternate" title="Fran&ccedil;ais">&nbsp;fr&nbsp;</a></p>
+</div><div id="footer">
+<p class="apache">Copyright 2026 The Apache Software Foundation.<br>Licencia bajo los t&eacute;rminos de la <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+<p class="menu"><a href="../mod/">M&oacute;dulos</a> | <a href="../mod/quickreference.html">Directivas</a> | <a href="https://cwiki.apache.org/confluence/display/httpd/FAQ">Preguntas Frecuentes</a> | <a href="../glossary.html">Glosario</a> | <a href="../sitemap.html">Mapa del sitio web</a> | <a href="https://bz.apache.org/bugzilla/enter_bug.cgi?product=Apache%20httpd-2">Reportar un error</a></p></div><script><!--//--><![CDATA[//><!--
+if (typeof(prettyPrint) !== 'undefined') {
+    prettyPrint();
+}
+var langToggle = document.querySelector('.lang-toggle');
+var topLang = document.querySelector('.toplang');
+if (langToggle && topLang) {
+    langToggle.addEventListener('click', function() { topLang.classList.toggle('open'); });
+}
+var qv = document.getElementById('quickview');
+if (qv) {
+    document.body.appendChild(qv);
+    var qvBtn = document.createElement('button');
+    qvBtn.className = 'qv-toggle';
+    qvBtn.setAttribute('aria-label', 'Toggle page navigation');
+    qvBtn.innerHTML = '&#9776;';
+    document.body.appendChild(qvBtn);
+    qvBtn.addEventListener('click', function() {
+        var isOpen = qv.classList.toggle('open');
+        if (isOpen) {
+            qv.style.top = window.scrollY + 10 + 'px';
+        }
+    });
+    window.addEventListener('scroll', function() { qv.classList.remove('open'); });
+}
+//--><!]]></script>
+</body></html>

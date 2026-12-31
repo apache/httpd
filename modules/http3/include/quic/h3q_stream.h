@@ -35,6 +35,7 @@ typedef struct h3q_write_result
     size_t accepted;
     unsigned blocked : 1;
     unsigned broken : 1;
+    unsigned conn_blocked : 1; /**< the connection may send nothing now (congestion, pacing) */
 } h3q_write_result;
 
 /**
@@ -51,8 +52,9 @@ int64_t h3q_stream_id(h3q_stream* st);
  * @param nvec Number of buffers in @p vec.
  * @param fin  Non-zero to close the stream after these bytes.
  * @return What was accepted, and whether the write blocked or broke.
- * @note Bytes count as acknowledged once accepted: OpenSSL reports no
- *       per-stream acknowledgements.
+ * @note ngtcp2 does not copy: accepted bytes must stay in place until the
+ *       stream_acked callback reports them, since loss recovery resends
+ *       from the caller's buffers.
  */
 h3q_write_result h3q_stream_write(h3q_stream* st, const h3q_vec* vec, size_t nvec, int fin);
 
@@ -62,6 +64,14 @@ h3q_write_result h3q_stream_write(h3q_stream* st, const h3q_vec* vec, size_t nve
  * @return Non-zero when blocked.
  */
 int h3q_stream_is_write_blocked(h3q_stream* st);
+
+/**
+ * Whether the peer's window for this stream has room, whatever the
+ * connection's credit.
+ * @param st Stream to query.
+ * @return Non-zero when the stream itself is not flow-control blocked.
+ */
+int h3q_stream_window_open(h3q_stream* st);
 
 /**
  * Read from a stream.
@@ -83,11 +93,33 @@ int h3q_stream_read(h3q_stream* st, unsigned char* buf, size_t read_size, size_t
 void h3q_stream_is_read_finished(h3q_stream* st, int* read_finished, int* write_finished);
 
 /**
+ * Whether the peer reset the stream's read side (RESET_STREAM).
+ * @param st Stream to query; NULL reports 0.
+ * @return Non-zero for a stream the peer reset.
+ */
+int h3q_stream_is_read_reset(h3q_stream* st);
+
+/**
+ * Whether any of the stream's data arrived as 0-RTT, so it may be a replay.
+ * @param st Stream to query; NULL reports 0.
+ * @return Non-zero for a stream with 0-RTT data.
+ */
+int h3q_stream_is_early(h3q_stream* st);
+
+/**
  * Abort the sending half of a stream.
  * @param st  Stream to reset; NULL is ignored.
  * @param err Application error code to report.
  */
 void h3q_stream_reset(h3q_stream* st, uint64_t err);
+
+/**
+ * Abort both halves of a stream: reset the sending half, and send
+ * STOP_SENDING so the peer's further data is discarded.
+ * @param st  Stream to abort; NULL is ignored.
+ * @param err Application error code to report.
+ */
+void h3q_stream_abort(h3q_stream* st, uint64_t err);
 
 /**
  * Free a stream handle.

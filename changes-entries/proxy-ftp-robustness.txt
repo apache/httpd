@@ -1,0 +1,6 @@
+  *) mod_proxy, mod_proxy_ftp: Guard out-of-bounds reads on empty paths and
+     trailing backslashes, handle escaped glob characters and escape
+     backslashes, skip metadata/empty buckets before memchr(), validate
+     Retry-After, SIZE, and MDTM values (using portable APR time conversion),
+     preserve Retry-After on FTP 120 503 responses, and check local address
+     lookups in PORT mode.  [abvnyr]

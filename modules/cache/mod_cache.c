@@ -854,6 +854,19 @@ static apr_status_t cache_save_filter(ap_filter_t *f, apr_bucket_brigade *in)
         return APR_SUCCESS;
     }
 
+    /* An error bucket tells us that the response broke off. Don't store
+     * what we got of it as a complete response, even if there is an EOS.
+     */
+    for (e = APR_BRIGADE_FIRST(in);
+         e != APR_BRIGADE_SENTINEL(in);
+         e = APR_BUCKET_NEXT(e))
+    {
+        if (AP_BUCKET_IS_ERROR(e)) {
+            r->no_cache = 1;
+            break;
+        }
+    }
+
     /* have we already run the cacheability check and set up the
      * cached file handle?
      */

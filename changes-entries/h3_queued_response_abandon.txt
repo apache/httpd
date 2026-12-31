@@ -1,0 +1,4 @@
+  *) mod_http3: Fixed responses that never finished when they waited
+     longer than H3StreamTimeout (Timeout by default) behind other
+     responses on the same connection.
+     [Jim Jagielski]

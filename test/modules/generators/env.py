@@ -14,6 +14,9 @@ class GeneratorsTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(GeneratorsTestSetup)))
         self.add_modules(["cgid", "include", "headers", "autoindex"])
+        self.add_optional_modules(["auth_form", "authn_core", "authn_file",
+                                   "authz_user", "request", "session",
+                                   "session_cookie"])
 
 
 class GeneratorsTestEnv(HttpdTestEnv):

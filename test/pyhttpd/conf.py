@@ -26,6 +26,12 @@ class HttpdConf(object):
     def install(self):
         self.env.install_test_conf(self._lines)
 
+    def install_conf_fast(self) -> int:
+        """Install this configuration and have the running server load it
+        with env.apache_restart_fast(). 0 when the server is serving it."""
+        self.env.install_test_conf(self._lines, stop=False)
+        return self.env.apache_restart_fast()
+
     def replacetlsstr(self, line):
             l = line.replace("TLS_", "")
             l = l.replace("\n", " ")

@@ -39,6 +39,11 @@
 extern "C" {
 #endif
 
+/* r->notes key: a dirwalk Forbidden held back until the full per-dir
+ * config (Location/DirectoryMatch/Files/If included) says auth applies.
+ */
+#define AP_DIRWALK_FORBIDDEN_NOTE "ap-directory-walk-forbidden"
+
 /* Handles for core filters */
 AP_DECLARE_DATA extern ap_filter_rec_t *ap_http_input_filter_handle;
 AP_DECLARE_DATA extern ap_filter_rec_t *ap_h1_request_in_filter_handle;
