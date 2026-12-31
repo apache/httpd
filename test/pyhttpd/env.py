@@ -751,6 +751,18 @@ class HttpdTestEnv:
         return self._bin_dir
 
     @property
+    def built_with_asan(self) -> bool:
+        """Whether httpd is AddressSanitizer instrumented. Its quarantine of
+        freed memory grows RSS by far more than a leak would, which a test
+        measuring memory use needs to know; see also '_server_env()', which
+        turns LeakSanitizer off here by default."""
+        try:
+            with open(os.path.join(self._bin_dir, "httpd"), "rb") as fd:
+                return b"__asan_init" in fd.read()
+        except OSError:
+            return False
+
+    @property
     def gen_dir(self) -> str:
         return self._gen_dir
 
@@ -1135,6 +1147,14 @@ class HttpdTestEnv:
         env = self._clean_path_env()
         # what apachectl did: the messages of the server in a known language
         env.setdefault('LANG', 'C')
+        if self.built_with_asan:
+            # LeakSanitizer reports library init-time allocations (e.g.
+            # OpenSSL's) that no test here ever frees, as "leaks" at every
+            # stop; CI's own ASan jobs (test/travis_run_linux.sh) already
+            # turn it off for the same reason. Match that by default, so a
+            # manual ASan run does not fail tests over leaks none of them
+            # caused; an explicit ASAN_OPTIONS from the caller still wins.
+            env.setdefault('ASAN_OPTIONS', 'detect_leaks=0')
         return env
 
     def _run_apachectl(self, cmd) -> ExecResult:
