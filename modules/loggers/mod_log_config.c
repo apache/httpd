@@ -572,7 +572,18 @@ static const char *log_trailer_out(request_rec *r, char *a)
 
 static const char *log_note(request_rec *r, char *a)
 {
-    return ap_escape_logitem(r->pool, apr_table_get(r->notes, a));
+    const char *cp = NULL;
+    request_rec *rr;
+
+    /* A note set while handling an earlier request in an internal
+     * redirect chain (e.g. by mod_proxy_http, before an ErrorDocument
+     * redirected to a local URL) lives in that request's own notes
+     * table, never copied forward; look back through r->prev for it. */
+    for (rr = r; rr && !cp; rr = rr->prev) {
+        cp = apr_table_get(rr->notes, a);
+    }
+
+    return ap_escape_logitem(r->pool, cp);
 }
 static const char *log_env_var(request_rec *r, char *a)
 {
