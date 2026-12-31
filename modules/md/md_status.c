@@ -187,13 +187,16 @@ static int get_cert_count(const md_t *md, int from_staging)
     return md_pkeys_spec_count(md->pks);
 }
 
-static const char *get_cert_name(const md_t *md, int i, int from_staging, apr_pool_t *p)
+static const char *get_cert_name(const md_t *md, int i, int from_staging,
+                                 const md_cert_t *cert, apr_pool_t *p)
 {
     if (!from_staging && md->cert_files && md->cert_files->nelts) {
         /* static files configured, not from staging, used index names */
         return apr_psprintf(p, "%d", i);
     }
-    return md_pkey_spec_name(md_pkeys_spec_get(md->pks, i));
+    /* cert, when known, names the key actually in use, in case a
+     * MD_PKEY_TYPE_DEFAULT spec fell back from RSA to EC. */
+    return md_cert_pkey_name(md_pkeys_spec_get(md->pks, i), cert, p);
 }
 
 static apr_status_t status_get_certs_json(md_json_t **pjson, apr_array_header_t *certs,
@@ -217,7 +220,7 @@ static apr_status_t status_get_certs_json(md_json_t **pjson, apr_array_header_t 
         if (APR_SUCCESS != rv) goto leave;
         valid = md_cert_get_valid(cert);
         certs_valid = i? md_timeperiod_common(&certs_valid, &valid) : valid;
-        md_json_setj(certj, json, get_cert_name(md, i, from_staging, p), NULL);
+        md_json_setj(certj, json, get_cert_name(md, i, from_staging, cert, p), NULL);
     }
     
     if (certs_valid.start) {
