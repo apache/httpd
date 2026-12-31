@@ -247,9 +247,11 @@ static int authz_dbd_group_query(request_rec *r, authz_dbd_cfg *cfg,
              rv != -1;
              rv = apr_dbd_get_row(dbd->driver, r->pool, res, &row, -1)) {
             if (rv == 0) {
+                const char *group = apr_dbd_get_entry(dbd->driver, row, 0);
+
+                /* a NULL column is set as an empty value (cf. mod_authn_dbd) */
                 APR_ARRAY_PUSH(groups, const char *) =
-                    apr_pstrdup(r->pool,
-                                apr_dbd_get_entry(dbd->driver, row, 0));
+                    apr_pstrdup(r->pool, group ? group : "");
             }
             else {
                 message = apr_dbd_error(dbd->driver, dbd->handle, rv);
