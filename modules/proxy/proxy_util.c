@@ -1795,7 +1795,7 @@ PROXY_DECLARE(int) ap_proxy_worker_can_upgrade(apr_pool_t *p,
     if (*worker_upgrade) {
         return strcmp(worker_upgrade, "*") == 0
                || ap_find_token_ex(p, worker_upgrade, upgrade,
-                                   AP_FIND_TOKEN_EXACT);
+                                   AP_FIND_TOKEN_EXACT_VERSION);
     }
 
     /* Compare to the provided default (if any) */

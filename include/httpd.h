@@ -1793,18 +1793,26 @@ AP_DECLARE(char *) ap_get_token(apr_pool_t *p, const char **accept_line, int acc
 #define AP_FIND_TOKEN_PREFIX (0)
 /** Match only complete list elements: an element of the line, as
  *  separated by commas, semicolons or whitespace, must be equal to
- *  the token to find (compared case-insensitively), including any
- *  "/version" suffix.  For example, "TLS/1.3" matches only an element
- *  "TLS/1.3", not "TLS/1.2".
+ *  the token to find (compared case-insensitively), ignoring any
+ *  "/version" suffix of the element.  For example, "websocket"
+ *  matches an element "websocket" but not "websocket-admin", and
+ *  "TLS" matches an element "TLS/1.3".
  */
 #define AP_FIND_TOKEN_EXACT  (1u << 0)
+/** Like AP_FIND_TOKEN_EXACT, but the "/version" suffix is part of
+ *  the match: the complete element, version included, must be equal
+ *  to the token to find.  For example, "TLS/1.3" matches only an
+ *  element "TLS/1.3", not "TLS/1.2" or "TLS".
+ */
+#define AP_FIND_TOKEN_EXACT_VERSION (1u << 1)
 
 /**
  * Find http tokens, see the definition of token from RFC2068
  * @param p The pool to allocate from
  * @param line The line to find the token
  * @param tok The token to find
- * @param flags AP_FIND_TOKEN_PREFIX or AP_FIND_TOKEN_EXACT
+ * @param flags AP_FIND_TOKEN_PREFIX, AP_FIND_TOKEN_EXACT or
+ *              AP_FIND_TOKEN_EXACT_VERSION
  * @return 1 if the token is found, 0 otherwise
  */
 AP_DECLARE(int) ap_find_token_ex(apr_pool_t *p, const char *line,
@@ -1825,7 +1833,8 @@ AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok);
  * @param p The pool to allocate from
  * @param line The line to find the token
  * @param tok The token to find
- * @param flags AP_FIND_TOKEN_PREFIX or AP_FIND_TOKEN_EXACT
+ * @param flags AP_FIND_TOKEN_PREFIX, AP_FIND_TOKEN_EXACT or
+ *              AP_FIND_TOKEN_EXACT_VERSION
  * @return 1 if the token is found, 0 otherwise
  */
 AP_DECLARE(int) ap_find_last_token_ex(apr_pool_t *p, const char *line,
