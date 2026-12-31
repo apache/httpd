@@ -31,18 +31,12 @@
 
 #ifdef MODSSL_USE_SSLRAND
 
-#if HAVE_VALGRIND
-#include <valgrind.h>
-#include <memcheck.h>
-#endif
-
 /*  _________________________________________________________________
 **
 **  Support for better seeding of SSL library's RNG
 **  _________________________________________________________________
 */
 
-static int ssl_rand_choosenum(int, int);
 static int ssl_rand_feedfp(apr_pool_t *, apr_file_t *, int);
 
 void ssl_rand_seed(server_rec *s, apr_pool_t *p, ssl_rsctx_t nCtx, char *prefix)
@@ -51,10 +45,12 @@ void ssl_rand_seed(server_rec *s, apr_pool_t *p, ssl_rsctx_t nCtx, char *prefix)
     apr_array_header_t *apRandSeed;
     ssl_randseed_t *pRandSeeds;
     ssl_randseed_t *pRandSeed;
-    unsigned char stackdata[256];
     int nDone;
     apr_file_t *fp;
-    int i, n, l;
+    int i, l;
+#ifdef HAVE_RAND_EGD
+    int n;
+#endif
 
     mc = myModConfig(s);
     nDone = 0;
@@ -118,19 +114,6 @@ void ssl_rand_seed(server_rec *s, apr_pool_t *p, ssl_rsctx_t nCtx, char *prefix)
                 l = sizeof(my_seed);
                 RAND_seed((unsigned char *)&my_seed, l);
                 nDone += l;
-
-                /*
-                 * seed in some current state of the run-time stack (128 bytes)
-                 */
-#if HAVE_VALGRIND
-                if (ssl_running_on_valgrind) {
-                    VALGRIND_MAKE_MEM_DEFINED(stackdata, sizeof(stackdata));
-                }
-#endif
-                n = ssl_rand_choosenum(0, sizeof(stackdata)-128-1);
-                RAND_seed(stackdata+n, 128);
-                nDone += 128;
-
             }
         }
     }
@@ -166,19 +149,6 @@ static int ssl_rand_feedfp(apr_pool_t *p, apr_file_t *fp, int nReq)
         }
     }
     return nDone;
-}
-
-static int ssl_rand_choosenum(int l, int h)
-{
-    int i;
-    char buf[50];
-
-    apr_snprintf(buf, sizeof(buf), "%.0f",
-                 (((double)(rand()%RAND_MAX)/RAND_MAX)*(h-l)));
-    i = atoi(buf)+1;
-    if (i < l) i = l;
-    if (i > h) i = h;
-    return i;
 }
 
 #endif /* MODSSL_USE_SSLRAND */

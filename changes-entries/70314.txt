@@ -1,0 +1,5 @@
+  *) mod_ssl: Stop feeding uninitialized stack memory to OpenSSL's PRNG
+     as a builtin SSLRandomSeed source; this source now seeds only the
+     current time and process id, as it already does for OpenSSL 1.1.1
+     and later, where this was always dead code. PR 70314.
+     [Sam James <sam@gentoo.org>]

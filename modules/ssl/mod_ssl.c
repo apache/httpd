@@ -35,11 +35,6 @@
 
 #include <assert.h>
 
-#if HAVE_VALGRIND
-#include <valgrind.h>
-int ssl_running_on_valgrind = 0;
-#endif
-
 #if HAVE_OPENSSL_INIT_SSL || (OPENSSL_VERSION_NUMBER >= 0x10100000L && \
                               !defined(LIBRESSL_VERSION_NUMBER))
 /* Openssl v1.1+ handles all termination automatically from
@@ -421,10 +416,6 @@ static int ssl_hook_pre_config(apr_pool_t *pconf,
                                apr_pool_t *plog,
                                apr_pool_t *ptemp)
 {
-#if HAVE_VALGRIND
-    ssl_running_on_valgrind = RUNNING_ON_VALGRIND;
-#endif
-
 #ifndef NEED_MANUAL_OPENSSL_INIT
     /* Openssl v1.1+ handles all initialisation automatically, apart
      * from hints as to how we want to use the library.
