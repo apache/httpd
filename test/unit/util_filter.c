@@ -92,19 +92,34 @@ static apr_bucket *data_bucket_create(const apr_bucket_type_t *type)
 
 /* The metadata buckets which have some contents in a pool */
 static const char *const metadata_buckets[] = {
-    "ERROR"
+    "ERROR", "REQUEST", "RESPONSE", "HEADERS"
 };
 static const size_t metadata_buckets_len = sizeof(metadata_buckets) /
                                            sizeof(metadata_buckets[0]);
 
 static apr_bucket *metadata_bucket_create(int i, apr_pool_t *p)
 {
+    apr_table_t *table = apr_table_make(p, 1);
+
+    apr_table_setn(table, "name", apr_pstrdup(p, "value"));
     switch (i) {
     case 0:
         return ap_bucket_error_create(HTTP_BAD_GATEWAY, "text", p, g_list);
+    case 1:
+        return ap_bucket_request_create("GET", "/", apr_pstrdup(p, "HTTP/1.1"),
+                                        table, p, g_list);
+    case 2:
+        return ap_bucket_response_create(HTTP_OK, "reason", table, table, p,
+                                         g_list);
     default:
-        return NULL;
+        return ap_bucket_headers_create(table, p, g_list);
     }
+}
+
+static void check_table(const apr_table_t *table)
+{
+    ck_assert_int_eq(apr_table_elts(table)->nelts, 1);
+    ck_assert_str_eq(apr_table_get(table, "name"), "value");
 }
 
 static void check_metadata_bucket(apr_bucket *b, int i)
@@ -117,6 +132,27 @@ static void check_metadata_bucket(apr_bucket *b, int i)
         ck_assert_str_eq(h->data, "text");
         break;
     }
+    case 1: {
+        ap_bucket_request *h = b->data;
+        ck_assert_str_eq(h->method, "GET");
+        ck_assert_str_eq(h->uri, "/");
+        ck_assert_str_eq(h->protocol, "HTTP/1.1");
+        check_table(h->headers);
+        break;
+    }
+    case 2: {
+        ap_bucket_response *h = b->data;
+        ck_assert_int_eq(h->status, HTTP_OK);
+        ck_assert_str_eq(h->reason, "reason");
+        check_table(h->headers);
+        check_table(h->notes);
+        break;
+    }
+    default: {
+        ap_bucket_headers *h = b->data;
+        check_table(h->headers);
+        break;
+    }
     }
 }
 
@@ -126,8 +162,12 @@ static const void *metadata_contents(apr_bucket *b, int i)
     switch (i) {
     case 0:
         return ((ap_bucket_error *)b->data)->data;
+    case 1:
+        return ((ap_bucket_request *)b->data)->headers;
+    case 2:
+        return ((ap_bucket_response *)b->data)->headers;
     default:
-        return NULL;
+        return ((ap_bucket_headers *)b->data)->headers;
     }
 }
 
@@ -197,6 +237,33 @@ HTTPD_START_LOOP_TEST(save_brigade_keeps_metadata, metadata_buckets_len)
     check_saved(b, saved, bb);
     check_metadata_bucket(b, _i);
     ck_assert(metadata_contents(b, _i) == contents);
+}
+END_TEST
+
+/* The clones don't depend on the pool of their source */
+START_TEST(cloned_metadata_have_their_pool)
+{
+    apr_bucket *request, *response, *headers;
+    apr_pool_t *pool;
+
+    ck_assert_int_eq(apr_pool_create(&pool, g_pool), APR_SUCCESS);
+
+    request = ap_bucket_request_clone(metadata_bucket_create(1, pool),
+                                      g_pool, g_list);
+    ck_assert(((ap_bucket_request *)request->data)->pool == g_pool);
+    response = ap_bucket_response_clone(metadata_bucket_create(2, pool),
+                                        g_pool, g_list);
+    ck_assert(((ap_bucket_response *)response->data)->pool == g_pool);
+    headers = ap_bucket_headers_clone(metadata_bucket_create(3, pool),
+                                      g_pool, g_list);
+    ck_assert(((ap_bucket_headers *)headers->data)->pool == g_pool);
+
+    /* Reuse the memory of the original pool to overwrite it */
+    apr_pool_clear(pool);
+    memset(apr_palloc(pool, 4096), 'x', 4096);
+    check_metadata_bucket(request, 1);
+    check_metadata_bucket(response, 2);
+    check_metadata_bucket(headers, 3);
 }
 END_TEST
 

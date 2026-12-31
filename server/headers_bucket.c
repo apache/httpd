@@ -29,6 +29,27 @@ static apr_status_t dummy_read(apr_bucket *b, const char **str,
     return APR_SUCCESS;
 }
 
+/* Get the data of a bucket to modify them, after having made them private to
+ * this bucket if they are shared with others.
+ */
+static void *unshared_data(apr_bucket *b, apr_size_t size)
+{
+    apr_bucket_refcount *shared = b->data, *data;
+
+    if (shared->refcount == 1) {
+        return shared;
+    }
+
+    data = apr_bucket_alloc(size, b->list);
+    if (data) {
+        memcpy(data, shared, size);
+        data->refcount = 1;
+        shared->refcount--;
+        b->data = data;
+    }
+    return data;
+}
+
 static void request_bucket_destroy(void *data)
 {
     ap_bucket_request *h = data;
@@ -107,11 +128,31 @@ AP_DECLARE(apr_bucket *) ap_bucket_request_createn(
     return ap_bucket_request_maken(b, method, uri, protocol, headers, p);
 }
 
+static apr_status_t request_bucket_setaside(apr_bucket *b, apr_pool_t *p)
+{
+    ap_bucket_request *h = b->data;
+
+    if (apr_pool_is_ancestor(h->pool, p)) {
+        return APR_SUCCESS;
+    }
+
+    h = unshared_data(b, sizeof(*h));
+    if (!h) {
+        return APR_ENOMEM;
+    }
+    h->method = apr_pstrdup(p, h->method);
+    h->uri = apr_pstrdup(p, h->uri);
+    h->protocol = apr_pstrdup(p, h->protocol);
+    h->headers = h->headers ? apr_table_clone(p, h->headers) : NULL;
+    h->pool = p;
+    return APR_SUCCESS;
+}
+
 AP_DECLARE_DATA const apr_bucket_type_t ap_bucket_type_request = {
     "REQUEST", 5, APR_BUCKET_METADATA,
     request_bucket_destroy,
     dummy_read,
-    apr_bucket_setaside_notimpl,
+    request_bucket_setaside,
     apr_bucket_split_notimpl,
     apr_bucket_shared_copy
 };
@@ -171,11 +212,30 @@ AP_DECLARE(apr_bucket *) ap_bucket_response_create(int status, const char *reaso
     return ap_bucket_response_make(b, status, reason, headers, notes, p);
 }
 
+static apr_status_t response_bucket_setaside(apr_bucket *b, apr_pool_t *p)
+{
+    ap_bucket_response *h = b->data;
+
+    if (apr_pool_is_ancestor(h->pool, p)) {
+        return APR_SUCCESS;
+    }
+
+    h = unshared_data(b, sizeof(*h));
+    if (!h) {
+        return APR_ENOMEM;
+    }
+    h->reason = apr_pstrdup(p, h->reason);
+    h->headers = h->headers ? apr_table_clone(p, h->headers) : NULL;
+    h->notes = h->notes ? apr_table_clone(p, h->notes) : NULL;
+    h->pool = p;
+    return APR_SUCCESS;
+}
+
 AP_DECLARE_DATA const apr_bucket_type_t ap_bucket_type_response = {
     "RESPONSE", 5, APR_BUCKET_METADATA,
     response_bucket_destroy,
     dummy_read,
-    apr_bucket_setaside_notimpl,
+    response_bucket_setaside,
     apr_bucket_split_notimpl,
     apr_bucket_shared_copy
 };
@@ -240,11 +300,28 @@ AP_DECLARE(apr_bucket *) ap_bucket_headers_create(apr_table_t *headers,
     return ap_bucket_headers_make(b, headers, p);
 }
 
+static apr_status_t headers_bucket_setaside(apr_bucket *b, apr_pool_t *p)
+{
+    ap_bucket_headers *h = b->data;
+
+    if (apr_pool_is_ancestor(h->pool, p)) {
+        return APR_SUCCESS;
+    }
+
+    h = unshared_data(b, sizeof(*h));
+    if (!h) {
+        return APR_ENOMEM;
+    }
+    h->headers = h->headers ? apr_table_clone(p, h->headers) : NULL;
+    h->pool = p;
+    return APR_SUCCESS;
+}
+
 AP_DECLARE_DATA const apr_bucket_type_t ap_bucket_type_headers = {
     "HEADERS", 5, APR_BUCKET_METADATA,
     headers_bucket_destroy,
     dummy_read,
-    apr_bucket_setaside_notimpl,
+    headers_bucket_setaside,
     apr_bucket_split_notimpl,
     apr_bucket_shared_copy
 };
