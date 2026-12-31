@@ -1,0 +1,3 @@
+  *) core: An .htaccess or other configuration file which is a FIFO is
+     refused at once, rather than hanging the request.
+     [Jeremy Hanmer <jeremy.hanmer dreamhost.com>]
