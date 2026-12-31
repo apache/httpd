@@ -303,7 +303,7 @@ PROXY_DECLARE(char *)ap_proxy_canonenc_ex(apr_pool_t *p, const char *x, int len,
     for (i = 0, j = 0; i < len; i++, j++) {
 /* always handle '/' first */
         ch = x[i];
-        if (strchr(reserved, ch)) {
+        if (ch != '\0' && strchr(reserved, ch)) {
             y[j] = ch;
             continue;
         }
@@ -346,7 +346,7 @@ PROXY_DECLARE(char *)ap_proxy_canonenc_ex(apr_pool_t *p, const char *x, int len,
             }
         }
 /* recode it, if necessary */
-        if (!apr_isalnum(ch) && !strchr(allowed, ch)) {
+        if (ch == '\0' || (!apr_isalnum(ch) && !strchr(allowed, ch))) {
             ap_proxy_c2hex(ch, &y[j]);
             j += 2;
         }
@@ -1893,18 +1893,20 @@ static int worker_matches(proxy_worker *worker,
                           unsigned int mask)
 {
     apr_size_t name_len = strlen(worker->s->name);
-    if (name_len <= url_len
-        && name_len > *max_match
+    if (name_len > *max_match
         /* min_match is the length of the scheme://host part only of url,
          * so it's used as a fast path to avoid the match when url is too
          * small, but it's irrelevant when the worker host contains globs
          * (i.e. ->is_host_matchable).
+         * The name of a matchable worker can be longer than the url, since
+         * a "$N" in it may match fewer than two characters.
          */
         && (worker->s->is_name_matchable
             ? ((mask & AP_PROXY_WORKER_IS_MATCH)
                && (worker->s->is_host_matchable || name_len >= min_match)
                && !ap_proxy_strcmp_ematch(url, worker->s->name))
             : ((mask & AP_PROXY_WORKER_IS_PREFIX)
+               && name_len <= url_len
                && (name_len >= min_match)
                && !strncmp(url, worker->s->name, name_len)))) {
         *max_match = name_len;
@@ -4648,6 +4650,11 @@ PROXY_DECLARE(apr_status_t) ap_proxy_sync_balancer(proxy_balancer *b, server_rec
             proxy_mutex_lock();
             runtime = apr_array_push(b->workers);
             *runtime = apr_pcalloc(conf->pool, sizeof(proxy_worker));
+            if (*shm->uds_path) {
+                (*runtime)->uds_name = apr_pstrcat(conf->pool, "unix:",
+                                                   shm->uds_path, "|",
+                                                   shm->name, NULL);
+            }
             proxy_mutex_unlock();
             (*runtime)->hash = shm->hash;
             (*runtime)->balancer = b;
@@ -5853,7 +5860,7 @@ PROXY_DECLARE(void) ap_proxy_increment_busy_count(proxy_worker *worker)
 #endif
 }
 
-PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
+static apr_size_t proxy_get_busy_count(proxy_worker *worker)
 {
     apr_size_t val;
 #if APR_SIZEOF_VOIDP == 4
@@ -5872,7 +5879,12 @@ PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
     return val;
 }
 
-PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
+PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker)
+{
+    return proxy_get_busy_count(worker);
+}
+
+static void proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
 {
 #if APR_SIZEOF_VOIDP == 4
     AP_DEBUG_ASSERT(sizeof(apr_size_t) == sizeof(apr_uint32_t));
@@ -5886,6 +5898,11 @@ PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
     AP_DEBUG_ASSERT((apr_uintptr_t)busy_p % sizeof(void*) == 0);
     apr_atomic_xchgptr((void *)busy_p, (void *)(apr_uintptr_t)to);
 #endif
+}
+
+PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to)
+{
+    proxy_set_busy_count(worker, to);
 }
 
 static void add_pollset(apr_pollset_t *pollset, apr_pollfd_t *pfd,
@@ -6198,6 +6215,8 @@ void proxy_util_register_hooks(apr_pool_t *p)
     APR_REGISTER_OPTIONAL_FN(ap_proxy_retry_worker);
     APR_REGISTER_OPTIONAL_FN(ap_proxy_clear_connection);
     APR_REGISTER_OPTIONAL_FN(proxy_balancer_get_best_worker);
+    APR_REGISTER_OPTIONAL_FN(proxy_get_busy_count);
+    APR_REGISTER_OPTIONAL_FN(proxy_set_busy_count);
 
     {
         apr_time_t *start_time = ap_retained_data_get("proxy_start_time");

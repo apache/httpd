@@ -1356,7 +1356,7 @@ AP_DECLARE(request_rec *) ap_read_request(conn_rec *conn)
     if (breq) {
         /* If there is a request, we always process it, as it defines
          * the context in which a potential error bucket is handled. */
-        if (apr_pool_is_ancestor(r->pool, breq->pool)) {
+        if (apr_pool_is_ancestor(breq->pool, r->pool)) {
             method = breq->method;
             uri = breq->uri;
             protocol = breq->protocol;

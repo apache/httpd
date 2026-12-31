@@ -1,0 +1,3 @@
+  *) mod_proxy_ftp: Handle the Content-Length of the files like the one of
+     CGI-like responses.
+     [Adrian Martinez <adrimg3196 gmail.com>, Yann Ylavic]

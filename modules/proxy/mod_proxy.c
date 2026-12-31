@@ -1309,16 +1309,18 @@ static void proxy_restore_response(request_rec *r, const proxy_response_state_t 
  * of the failed attempt(s) do not end up in the error response (and in the
  * ErrorDocument's one). The statuses that an attempt returns on purpose,
  * with the headers that go with it, are kept: a client error (e.g. a
- * WWW-Authenticate header with a 401, or an Upgrade one with a 426), or an
+ * WWW-Authenticate header with a 401, or an Upgrade one with a 426), an
  * error that ProxyErrorOverride keeps for ap_die() (the note
- * "proxy-error-override"), the handler having moved the headers it needs
- * to r->err_headers_out for it.
+ * "proxy-error-override"), or a server error whose handler intentionally
+ * populated r->err_headers_out for the error response (the note
+ * "proxy-keep-err-headers", e.g. mod_proxy_ftp's Retry-After on 503).
  */
 static void proxy_restore_on_final_error(request_rec *r, apr_table_t *orig_err_headers_out,
                                          const apr_table_t *err_headers_out, int access_status)
 {
     if (ap_is_HTTP_SERVER_ERROR(access_status) && !r->sent_bodyct
-        && !apr_table_get(r->notes, "proxy-error-override")) {
+        && !apr_table_get(r->notes, "proxy-error-override")
+        && !apr_table_get(r->notes, "proxy-keep-err-headers")) {
         ap_proxy_restore_err_headers(r, orig_err_headers_out, err_headers_out);
     }
 }
@@ -1501,6 +1503,7 @@ static int proxy_handler(request_rec *r)
              */
             if (access_status != HTTP_SERVICE_UNAVAILABLE) {
                 if (scheme_runs) {
+                    apr_table_unset(r->notes, "proxy-keep-err-headers");
                     proxy_restore_on_final_error(r, orig_err_headers_out, err_headers_out,
                                                  access_status);
                 }
@@ -1552,13 +1555,15 @@ static int proxy_handler(request_rec *r)
                     if (scheme_runs++ && state) {
                         proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
                     }
-                    /* The note must describe this attempt only: a previous one
-                     * may have set it (a ProxyErrorOverride'd status that
-                     * failed over to a direct connection), and the restore of
-                     * the error headers on a final error relies on the last
-                     * attempt's note.
+                    /* The notes must describe this attempt only: a previous one
+                     * may have set them (a ProxyErrorOverride'd status that
+                     * failed over to a direct connection, or an attempt that
+                     * populated error headers), and the restore of the error
+                     * headers on a final error relies on the last attempt's
+                     * notes.
                      */
                     apr_table_unset(r->notes, "proxy-error-override");
+                    apr_table_unset(r->notes, "proxy-keep-err-headers");
                     if (ents[i].creds) {
                         apr_table_set(r->notes, "proxy-basic-creds", ents[i].creds);
                         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
@@ -1622,8 +1627,9 @@ static int proxy_handler(request_rec *r)
         if (scheme_runs++ && state) {
             proxy_restore_response(r, state, orig_err_headers_out, err_headers_out);
         }
-        /* The note describes this attempt only, as above */
+        /* The notes describe this attempt only, as above */
         apr_table_unset(r->notes, "proxy-error-override");
+        apr_table_unset(r->notes, "proxy-keep-err-headers");
         access_status = proxy_run_scheme_handler(r, worker, conf,
                                                  url, NULL, 0);
         if (access_status == OK
@@ -2147,6 +2153,56 @@ PROXY_DECLARE(const char *) ap_proxy_de_socketfy(apr_pool_t *p, const char *url)
     return url;
 }
 
+/*
+ * Does capture group n of the ProxyPassMatch pattern always start
+ * with '/'?  Such a capture (e.g. "^(/.*\\.gif)$" substituted into
+ * "http://host$1") cannot change the authority, so it needs no
+ * warning.  Only the literal first character of the group is
+ * examined; anything more complex is treated as unsafe.
+ */
+static int proxy_capture_starts_with_slash(const char *pattern, int n)
+{
+    const char *p;
+    int group = 0;
+
+    if (!pattern || n < 1) {
+        return 0;
+    }
+    for (p = pattern; *p; p++) {
+        if (*p == '\\' && p[1]) {
+            p++;
+        }
+        else if (*p == '[') {
+            /* skip a character class */
+            p++;
+            if (*p == '^') {
+                p++;
+            }
+            if (*p == ']') {
+                p++;
+            }
+            for (; *p && *p != ']'; p++) {
+                if (*p == '\\' && p[1]) {
+                    p++;
+                }
+            }
+            if (!*p) {
+                break;
+            }
+        }
+        else if (*p == '(') {
+            if (p[1] == '?') {
+                /* non-capturing group, lookahead, etc. */
+                continue;
+            }
+            if (++group == n) {
+                return p[1] == '/' || (p[1] == '\\' && p[2] == '/');
+            }
+        }
+    }
+    return 0;
+}
+
 static const char *
     add_pass(cmd_parms *cmd, void *dummy, const char *arg, int is_regex)
 {
@@ -2246,6 +2302,51 @@ static const char *
     }
     if (!(real = ap_proxy_de_socketfy(cmd->temp_pool, r))) {
         return "ProxyPass|ProxyPassMatch uses an invalid \"unix:\" URL";
+    }
+
+    /*
+     * Warn about configurations where request data can end up directly
+     * after the authority of the target URL, letting the client change
+     * the effective backend host (e.g. a capture starting with
+     * "@otherhost" turns the configured host into userinfo).  The
+     * documentation already warns against these constructions; make
+     * them visible at startup.  Warning only, for compatibility.
+     */
+    {
+        const char *scheme_end = ap_strstr_c(real, "://");
+        if (scheme_end && !(real[0] == '!' && real[1] == '\0')) {
+            const char *authority = scheme_end + 3;
+            const char *path = ap_strchr_c(authority, '/');
+            if (worker_type & AP_PROXY_WORKER_IS_MATCH) {
+                const char *dollar;
+                for (dollar = authority;
+                     *dollar && dollar != path; dollar++) {
+                    if (*dollar == '$' && apr_isdigit(dollar[1])
+                        && !proxy_capture_starts_with_slash(f,
+                                                           dollar[1] - '0')) {
+                        ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                                     cmd->server, APLOGNO(10761)
+                                     "ProxyPassMatch target '%s' places a "
+                                     "substitution directly after the "
+                                     "authority; request data may change "
+                                     "the effective backend host. Ensure "
+                                     "the capture cannot start with '@' "
+                                     "or similar, e.g. by requiring '/' "
+                                     "before the substitution", real);
+                        break;
+                    }
+                }
+            }
+            else if (f && *f && f[strlen(f) - 1] == '/' && !path) {
+                ap_log_error(APLOG_MARK, APLOG_WARNING, 0,
+                             cmd->server, APLOGNO(10762)
+                             "ProxyPass '%s' '%s' has a trailing slash "
+                             "but the target has no path; request "
+                             "data may be appended directly after "
+                             "the authority and change the effective "
+                             "backend host", f, real);
+            }
+        }
     }
 
 

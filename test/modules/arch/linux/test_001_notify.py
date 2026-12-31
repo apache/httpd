@@ -7,7 +7,8 @@ from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 
-@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation")
+@not_backported("r1937596-r1937647", "mod_systemd watchdog, notify and socket activation",
+                backported_in="2.4.72")
 class TestSystemdNotify:
     """The service notifications mod_systemd sends over $NOTIFY_SOCKET
     across the server lifecycle."""

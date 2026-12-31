@@ -1903,6 +1903,7 @@ apr_status_t h2_session_process(h2_session *session, int async,
     apr_status_t status = APR_SUCCESS;
     conn_rec *c = session->c1;
     int rv, mpm_state, trace = APLOGctrace3(c);
+    apr_time_t shold_drain_until = 0;
 
     *pkeepalive = 0;
     if (trace) {
@@ -2033,6 +2034,22 @@ apr_status_t h2_session_process(h2_session *session, int async,
                 h2_c1_read(session);
                 if (H2_SESSION_ST_IDLE == session->state) {
                     if (async) {
+                        /* A held stream's c2 (h2_mplx's "shold") is invisible
+                         * to open_streams; give it one short, bounded chance
+                         * to finish before the MPM takes over and nothing
+                         * polls for it until the next request or timeout. */
+                        if (h2_mplx_c1_shold_count(session->mplx) > 0) {
+                            apr_time_t now = apr_time_now();
+                            if (!shold_drain_until) {
+                                shold_drain_until = now + apr_time_from_msec(150);
+                            }
+                            if (now < shold_drain_until) {
+                                h2_mplx_c1_poll(session->mplx, apr_time_from_msec(75),
+                                               on_stream_input, on_stream_output, session);
+                                break;
+                            }
+                        }
+                        shold_drain_until = 0;
                         ap_log_cerror(APLOG_MARK, APLOG_DEBUG, status, c,
                                       H2_SSSN_LOG(APLOGNO(10306), session,
                                       "returning to mpm c1 monitoring"));

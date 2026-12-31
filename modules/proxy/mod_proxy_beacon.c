@@ -1351,21 +1351,6 @@ static int beacon_parse_url(const char *msg, char *buf, apr_size_t buflen)
 
 /* ----- Phase 4: channel authentication (SipHash MAC + timestamp) ----- */
 
-/* Constant-time buffer compare (time depends only on size, not contents) --
- * avoids a timing oracle on the MAC.  apr_crypto_equals() would do this but is
- * gated behind APU_HAVE_CRYPTO, which isn't always built; this is the same
- * branchless idiom. */
-static int beacon_const_time_eq(const void *a, const void *b, apr_size_t n)
-{
-    const unsigned char *p1 = a, *p2 = b;
-    volatile unsigned char diff = 0;
-    apr_size_t i;
-    for (i = 0; i < n; i++) {
-        diff |= p1[i] ^ p2[i];
-    }
-    return diff == 0;
-}
-
 /* Hex-encode the SipHash-2-4 MAC of [base, base+len) into out (BEACON_MAC_HEXLEN+1
  * bytes). */
 static void beacon_mac_hex(const beacon_ctx_t *ctx, const char *base,
@@ -1520,7 +1505,7 @@ static int beacon_verify(beacon_ctx_t *ctx, const char *msg, apr_time_t now,
 
     prefix_len = (apr_size_t)(macp - msg);
     beacon_mac_hex(ctx, msg, prefix_len, expected);
-    if (!beacon_const_time_eq(expected, macp + 5, BEACON_MAC_HEXLEN)) {
+    if (!ap_memeq_timingsafe(expected, macp + 5, BEACON_MAC_HEXLEN)) {
         *reason = "mac mismatch";
         return 0;
     }

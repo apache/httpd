@@ -1049,6 +1049,8 @@ struct ap_bucket_error {
     int status;
     /** The error string */
     const char    *data;
+    /** The pool that holds the error string */
+    apr_pool_t *pool;
 };
 
 /** @see ap_bucket_type_error */

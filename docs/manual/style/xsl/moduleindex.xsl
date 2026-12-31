@@ -187,7 +187,6 @@
                 <p class="letters">
                     <xsl:call-template name="letter-bar">
                         <xsl:with-param name="letters" select="$start-letters"/>
-                        <xsl:with-param name="first" select="true()"/>
                     </xsl:call-template>
                 </p>&lf;
 

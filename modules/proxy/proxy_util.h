@@ -128,6 +128,14 @@ PROXY_DECLARE(apr_size_t) ap_proxy_get_busy_count(proxy_worker *worker);
 PROXY_DECLARE(void) ap_proxy_set_busy_count(proxy_worker *worker, apr_size_t to);
 
 /*
+ * Needed by the lb modules.
+ */
+APR_DECLARE_OPTIONAL_FN(apr_size_t, proxy_get_busy_count,
+                        (proxy_worker *worker));
+APR_DECLARE_OPTIONAL_FN(void, proxy_set_busy_count,
+                        (proxy_worker *worker, apr_size_t to));
+
+/*
  * decrement the busy counter from the shared worker memory
  * note it is called by apr_pool_cleanup_register()
  * therfore the void * and apr_status_t.

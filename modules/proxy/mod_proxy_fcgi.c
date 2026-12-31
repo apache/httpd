@@ -1098,7 +1098,7 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
                            conn_rec *origin,
                            proxy_dir_conf *conf,
                            apr_uri_t *uri,
-                           char *url, char *server_portstr,
+                           char *url,
                            apr_bucket_brigade *input_brigade)
 {
     /* Request IDs are arbitrary numbers that we assign to a
@@ -1119,7 +1119,8 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     rv = send_begin_request(conn, request_id);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01073)
-                      "Failed Writing Request to %s:", server_portstr);
+                      "Failed Writing Request to %pI (%s:%hu):",
+                      conn->addr, conn->hostname, conn->port);
         conn->close = 1;
         return HTTP_SERVICE_UNAVAILABLE;
     }
@@ -1131,7 +1132,8 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
     rv = send_environment(conn, r, temp_pool, request_id);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(01074)
-                      "Failed writing Environment to %s:", server_portstr);
+                      "Failed writing Environment to %pI (%s:%hu):",
+                      conn->addr, conn->hostname, conn->port);
         conn->close = 1;
         return HTTP_SERVICE_UNAVAILABLE;
     }
@@ -1154,8 +1156,8 @@ static int fcgi_do_request(apr_pool_t *p, request_rec *r,
 
         /* AP_FILTER_ERROR means that the error was logged already */
         ap_log_rerror(APLOG_MARK, (rv == AP_FILTER_ERROR) ? APLOG_DEBUG : APLOG_ERR, rv, r, APLOGNO(01075)
-                      "Error dispatching request to %s: %s%s%s",
-                      server_portstr,
+                      "Error dispatching request to %pI (%s:%hu): %s%s%s",
+                      conn->addr, conn->hostname, conn->port,
                       err ? "(" : "",
                       err ? err : "",
                       err ? ")" : "");
@@ -1361,7 +1363,7 @@ static int proxy_fcgi_handler(request_rec *r, proxy_worker *worker,
 
     /* Step Three: Process the Request */
     status = fcgi_do_request(p, r, backend, origin, dconf, uri, url,
-                             server_portstr, input_brigade);
+                             input_brigade);
 
 cleanup:
     ap_proxy_release_connection(FCGI_SCHEME, backend, r->server);
