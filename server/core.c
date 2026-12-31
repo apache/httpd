@@ -2138,7 +2138,7 @@ static const char *set_options(cmd_parms *cmd, void *d_, const char *l)
         if ( (cmd->override_opts & opt) != opt ) {
             if (cmd->override & NONFATAL_OVERRIDE) {
                 ap_log_perror(APLOG_MARK, APLOG_WARNING, 0, cmd->temp_pool,
-                              APLOGNO(10699)
+                              APLOGNO()
                               "Option %s in .htaccess forbidden by "
                               "AllowOverride, Options ignored", w);
                 denied = 1;
