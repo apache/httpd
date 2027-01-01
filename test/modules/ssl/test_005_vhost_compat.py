@@ -178,7 +178,7 @@ VHOSTS = {
         SSLCertificateKeyFile "{key}"
         """),
     "ciphers": ("server", "SSLCipherSuite ECDHE+AESGCM"),
-    "protocol": ("server", "SSLProtocol -all +TLSv1.2 +TLSv1.3"),
+    "protocol": ("server", "SSLProtocol -all +TLSv1.3"),
     "cacert": ("client", 'SSLCACertificateFile "{ca}"'),
     "depth": ("client", "SSLVerifyDepth 7"),
 }

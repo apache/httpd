@@ -669,7 +669,7 @@ by the applicable Security Policy.
 <name>SSLProtocol</name>
 <description>Configure usable SSL/TLS protocol versions</description>
 <syntax>SSLProtocol [+|-]<var>protocol</var> ...</syntax>
-<default>SSLProtocol all -SSLv3</default>
+<default>SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1</default>
 <contextlist><context>server config</context>
 <context>virtual host</context></contextlist>
 
@@ -691,13 +691,12 @@ The available (case-insensitive) <var>protocol</var>s are:</p>
     <p>
     This is the Transport Layer Security (TLS) protocol, version 1.0.
     It is the successor to SSLv3 and is defined in
-    <rfc>2246</rfc>.
-    It is supported by nearly every client.</p></li>
+    <rfc>2246</rfc>, but is deprecated in <rfc>8996</rfc>.</p></li>
 
 <li><code>TLSv1.1</code> (when using OpenSSL 1.0.1 and later)
     <p>
     A revision of the TLS 1.0 protocol, as defined in
-    <rfc>4346</rfc>.</p></li>
+    <rfc>4346</rfc>. It is also deprecated in <rfc>8996</rfc>.</p></li>
 
 <li><code>TLSv1.2</code> (when using OpenSSL 1.0.1 and later)
     <p>
@@ -719,7 +718,7 @@ The available (case-insensitive) <var>protocol</var>s are:</p>
 </ul>
 <example><title>Example</title>
 <highlight language="config">
-SSLProtocol TLSv1
+SSLProtocol -all +TLSv1.2 +TLSv1.3
 </highlight>
 </example>
 <note>
@@ -2693,7 +2692,7 @@ server to proxy SSL/TLS requests.</p>
 <name>SSLProxyProtocol</name>
 <description>Configure usable SSL protocol flavors for proxy usage</description>
 <syntax>SSLProxyProtocol [+|-]<var>protocol</var> ...</syntax>
-<default>SSLProxyProtocol all -SSLv3</default>
+<default>SSLProxyProtocol all -SSLv3 -TLSv1 -TLSv1.1</default>
 <contextlist><context>server config</context> <context>virtual host</context>
 <context>proxy section</context></contextlist>
 <compatibility>The proxy section context is allowed in httpd 2.4.30 and later</compatibility>
