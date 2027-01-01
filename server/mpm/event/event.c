@@ -146,7 +146,7 @@
 #define MAX_THREAD_LIMIT 100000
 #endif
 
-#define MPM_CHILD_PID(i) (ap_scoreboard_image->parent[i].pid)
+#define MPM_CHILD_PID(i) ap_mpm_get_child_pid(i, NULL)
 
 #if !APR_VERSION_AT_LEAST(1,4,0)
 #define apr_time_from_msec(x) (x * 1000)
@@ -797,8 +797,7 @@ static void event_note_child_stopped(int slot, pid_t pid, ap_generation_t gen)
         process_score *ps = &ap_scoreboard_image->parent[slot];
         int i;
 
-        pid = ps->pid;
-        gen = ps->generation;
+        pid = ap_mpm_get_child_pid(slot, &gen);
         for (i = 0; i < threads_per_child; i++) {
             ap_update_child_status_from_indexes(slot, i, SERVER_DEAD, NULL);
         }
@@ -817,6 +816,7 @@ static void event_note_child_stopped(int slot, pid_t pid, ap_generation_t gen)
         ps->not_accepting = 0;
         ps->quiescing = 0;
         ps->pid = 0;
+        ap_mpm_clear_child_pid(slot);
     }
     else {
         ap_run_child_status(ap_server_conf, pid, gen, -1, MPM_CHILD_EXITED);
@@ -831,6 +831,7 @@ static void event_note_child_started(int slot, pid_t pid)
     retained->active_daemons++;
     ap_scoreboard_image->parent[slot].pid = pid;
     ap_scoreboard_image->parent[slot].generation = gen;
+    ap_mpm_set_child_pid(slot, pid, gen);
     ap_run_child_status(ap_server_conf, pid, gen, slot, MPM_CHILD_STARTED);
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf,
                  "Child %d started: pid %d, gen %d, "
@@ -3371,12 +3372,12 @@ static int make_child(server_rec * s, int slot, int bucket)
         retained->max_daemon_used = slot + 1;
     }
 
-    if (ap_scoreboard_image->parent[slot].pid != 0) {
+    if (MPM_CHILD_PID(slot) != 0) {
         /* XXX replace with assert or remove ? */
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf, APLOGNO(03455)
                  "BUG: Scoreboard slot %d should be empty but is "
                  "in use by pid %" APR_PID_T_FMT,
-                 slot, ap_scoreboard_image->parent[slot].pid);
+                 slot, MPM_CHILD_PID(slot));
         return -1;
     }
 
@@ -3446,7 +3447,7 @@ static void startup_children(int number_to_start)
     int i;
 
     for (i = 0; number_to_start && i < server_limit; ++i) {
-        if (ap_scoreboard_image->parent[i].pid != 0) {
+        if (MPM_CHILD_PID(i) != 0) {
             continue;
         }
         if (make_child(ap_server_conf, i, i % retained->mpm->num_buckets) < 0) {
@@ -3469,6 +3470,9 @@ static void perform_idle_server_maintenance(int child_bucket,
     int i, j;
 
     for (i = 0; i < server_limit; ++i) {
+        ap_generation_t gen;
+        pid_t pid;
+
         if (num_buckets > 1 && (i % num_buckets) != child_bucket) {
             /* We only care about child_bucket in this call */
             continue;
@@ -3482,7 +3486,8 @@ static void perform_idle_server_maintenance(int child_bucket,
         }
 
         ps = &ap_scoreboard_image->parent[i];
-        if (ps->pid != 0) {
+        pid = ap_mpm_get_child_pid(i, &gen);
+        if (pid != 0) {
             int child_threads_active = 0;
             if (ps->quiescing == 1) {
                 ps->quiescing = 2;
@@ -3490,7 +3495,7 @@ static void perform_idle_server_maintenance(int child_bucket,
                 ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf,
                              "Child %d quiescing: pid %d, gen %d, "
                              "active %d/%d, total %d/%d/%d",
-                             i, (int)ps->pid, (int)ps->generation,
+                             i, (int)pid, (int)gen,
                              retained->active_daemons, active_daemons_limit,
                              retained->total_daemons, retained->max_daemon_used,
                              server_limit);
@@ -3505,7 +3510,7 @@ static void perform_idle_server_maintenance(int child_bucket,
                  * This depends on the ordering of SERVER_READY and SERVER_STARTING.
                  */
                 if (status <= SERVER_READY && !ps->quiescing && !ps->not_accepting
-                    && ps->generation == retained->mpm->my_generation) {
+                    && gen == retained->mpm->my_generation) {
                     ++idle_thread_count;
                 }
                 if (status >= SERVER_READY && status < SERVER_GRACEFUL) {
@@ -3692,6 +3697,7 @@ static void server_main_loop(int remaining_children_to_start)
     int max_daemon_used = 0;
     int successive_kills = 0;
     int child_slot;
+    ap_generation_t child_gen = 0;
     apr_exit_why_e exitwhy;
     int status, processed_status;
     apr_proc_t pid;
@@ -3702,16 +3708,15 @@ static void server_main_loop(int remaining_children_to_start)
 
         if (pid.pid != -1) {
             processed_status = ap_process_child_status(&pid, exitwhy, status);
-            child_slot = ap_find_child_by_pid(&pid);
+            child_slot = ap_mpm_find_child_slot(pid.pid, &child_gen);
             if (processed_status == APEXIT_CHILDFATAL) {
                 /* fix race condition found in PR 39311
-                 * A child created at the same time as a graceful happens 
+                 * A child created at the same time as a graceful happens
                  * can find the lock missing and create a fatal error.
                  * It is not fatal for the last generation to be in this state.
                  */
                 if (child_slot < 0
-                    || ap_get_scoreboard_process(child_slot)->generation
-                       == retained->mpm->my_generation) {
+                    || child_gen == retained->mpm->my_generation) {
                     retained->mpm->shutdown_pending = 1;
                     child_fatal = 1;
                     /*

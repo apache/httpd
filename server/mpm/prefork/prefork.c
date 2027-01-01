@@ -134,7 +134,7 @@ typedef struct prefork_retained_data {
 } prefork_retained_data;
 static prefork_retained_data *retained;
 
-#define MPM_CHILD_PID(i) (ap_scoreboard_image->parent[i].pid)
+#define MPM_CHILD_PID(i) ap_mpm_get_child_pid(i, NULL)
 
 /* one_process --- debugging mode variable; can be set from the command line
  * with the -X flag.  If set, this gets you the child_main loop running
@@ -202,11 +202,10 @@ static void prefork_note_child_killed(int childnum, pid_t pid,
                                       ap_generation_t gen)
 {
     AP_DEBUG_ASSERT(childnum != -1); /* no scoreboard squatting with this MPM */
-    ap_run_child_status(ap_server_conf,
-                        ap_scoreboard_image->parent[childnum].pid,
-                        ap_scoreboard_image->parent[childnum].generation,
-                        childnum, MPM_CHILD_EXITED);
+    pid = ap_mpm_get_child_pid(childnum, &gen);
+    ap_run_child_status(ap_server_conf, pid, gen, childnum, MPM_CHILD_EXITED);
     ap_scoreboard_image->parent[childnum].pid = 0;
+    ap_mpm_clear_child_pid(childnum);
 }
 
 static void prefork_note_child_started(int slot, pid_t pid)
@@ -214,6 +213,7 @@ static void prefork_note_child_started(int slot, pid_t pid)
     ap_generation_t gen = retained->mpm->my_generation;
     ap_scoreboard_image->parent[slot].pid = pid;
     ap_scoreboard_image->parent[slot].generation = gen;
+    ap_mpm_set_child_pid(slot, pid, gen);
     ap_run_child_status(ap_server_conf, pid, gen, slot, MPM_CHILD_STARTED);
 }
 
@@ -812,7 +812,7 @@ static void startup_children(int number_to_start)
     int i;
 
     for (i = 0; number_to_start && i < ap_daemons_limit; ++i) {
-        if (ap_scoreboard_image->servers[i][0].status != SERVER_DEAD) {
+        if (MPM_CHILD_PID(i) != 0) {
             continue;
         }
         if (make_child(ap_server_conf, i) < 0) {
@@ -846,7 +846,7 @@ static void perform_idle_server_maintenance(apr_pool_t *p)
             break;
         ws = &ap_scoreboard_image->servers[i][0];
         status = ws->status;
-        if (status == SERVER_DEAD) {
+        if (MPM_CHILD_PID(i) == 0) {
             /* try to keep children numbers as low as possible */
             if (free_length < retained->idle_spawn_rate) {
                 free_slots[free_length] = i;
@@ -958,17 +958,16 @@ static int prefork_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
              * file-based (no shared memory)
              */
             for (i = 0; i < ap_daemons_limit; ++i) {
-                if (ap_scoreboard_image->servers[i][0].status != SERVER_DEAD) {
+                if (MPM_CHILD_PID(i) != 0) {
                     ap_scoreboard_image->servers[i][0].status = SERVER_GRACEFUL;
                     /* Ask each child to close its listeners.
                      *
-                     * NOTE: we use the scoreboard, because if we send SIGUSR1
+                     * NOTE: we signal each child, because if we send SIGUSR1
                      * to every process in the group, this may include CGI's,
                      * piped loggers, etc. They almost certainly won't handle
                      * it gracefully.
                      */
-                    ap_mpm_safe_kill(ap_scoreboard_image->parent[i].pid,
-                                     AP_SIG_GRACEFUL);
+                    ap_mpm_safe_kill(MPM_CHILD_PID(i), AP_SIG_GRACEFUL);
                 }
             }
         }
@@ -1103,6 +1102,7 @@ static int prefork_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
 
     while (!retained->mpm->restart_pending && !retained->mpm->shutdown_pending) {
         int child_slot;
+        ap_generation_t child_gen = 0;
         apr_exit_why_e exitwhy;
         int status, processed_status;
         /* this is a memory leak, but I'll fix it later. */
@@ -1116,16 +1116,15 @@ static int prefork_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
          */
         if (pid.pid != -1) {
             processed_status = ap_process_child_status(&pid, exitwhy, status);
-            child_slot = ap_find_child_by_pid(&pid);
+            child_slot = ap_mpm_find_child_slot(pid.pid, &child_gen);
             if (processed_status == APEXIT_CHILDFATAL) {
                 /* fix race condition found in PR 39311
-                 * A child created at the same time as a graceful happens 
+                 * A child created at the same time as a graceful happens
                  * can find the lock missing and create a fatal error.
                  * It is not fatal for the last generation to be in this state.
                  */
                 if (child_slot < 0
-                    || ap_get_scoreboard_process(child_slot)->generation
-                       == retained->mpm->my_generation) {
+                    || child_gen == retained->mpm->my_generation) {
                     retained->mpm->mpm_state = AP_MPMQ_STOPPING;
                     return !OK;
                 }
@@ -1236,7 +1235,7 @@ static int prefork_run(apr_pool_t *_pconf, apr_pool_t *plog, server_rec *s)
         /* Send SIGUSR1 to the active children */
         active_children = 0;
         for (i = 0; i < ap_daemons_limit; ++i) {
-            if (ap_scoreboard_image->servers[i][0].status != SERVER_DEAD) {
+            if (MPM_CHILD_PID(i) != 0) {
                 /* Ask each child to close its listeners. */
                 ap_mpm_safe_kill(MPM_CHILD_PID(i), AP_SIG_GRACEFUL);
                 active_children++;

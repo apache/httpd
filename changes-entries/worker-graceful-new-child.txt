@@ -1,0 +1,3 @@
+  *) worker MPM: On a graceful restart with no free slot, start a new child
+     over an old one as soon as its idle threads are gone, rather than
+     sometimes only once one of its requests is done.  [Wun Siang Jhong]
