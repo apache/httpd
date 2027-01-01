@@ -64,3 +64,20 @@ class TestPostLimit:
         r = env.h3_client().request("POST", "/cgi/raw-echo.py",
                                     body=data_bytes(self.LIMIT + 1))
         assert r.status == 413, f"{r}"
+
+
+class TestLimitRequestBody:
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def _class_scope(cls, env):
+        H3Conf(env).add_h3_vhost(directives=["LimitRequestBody 1000"]).install()
+        assert env.apache_restart() == 0
+
+    @pytest.mark.parametrize("size, status", [(1000, 200), (1001, 413),
+                                              (100 * 1024, 413)])
+    def test_h3_101_10_limit(self, env, size, status):
+        r = env.h3_client().request("POST", "/cgi/raw-echo.py",
+                                    body=data_bytes(size))
+        env.httpd_error_log.ignore_recent(lognos=["AH01270", "AH01225"])
+        assert r.status == status, f"{r}"
