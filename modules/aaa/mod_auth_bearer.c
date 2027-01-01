@@ -315,32 +315,35 @@ static int authenticate_bearer_token(request_rec *r)
             return DECLINED;
         }
 
+        /* The token is a credential: it may still be valid for somebody
+         * else, or later. So do not log it.
+         */
         switch (auth_result) {
         case AUTHT_DENIED:
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10425)
-                      "bearer token %s: authentication failure for \"%s\": "
+                      "bearer token: authentication failure for \"%s\": "
                       "Token Rejected",
-                      sent_token, r->uri);
+                      r->uri);
             return_code = HTTP_UNAUTHORIZED;
             break;
         case AUTHT_EXPIRED:
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10426)
-                      "bearer token %s: authentication failure for \"%s\": "
+                      "bearer token: authentication failure for \"%s\": "
                       "Token has expired",
-                      sent_token, r->uri);
+                      r->uri);
             return_code = HTTP_UNAUTHORIZED;
             break;
         case AUTHT_INVALID:
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10427)
-                      "bearer token %s: authentication failure for \"%s\": "
+                      "bearer token: authentication failure for \"%s\": "
                       "Token is not yet valid",
-                      sent_token, r->uri);
+                      r->uri);
             return_code = HTTP_UNAUTHORIZED;
             break;
         case AUTHT_MISMATCH:
             ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(10428)
-                      "bearer token %s: did not match '%s': %s", sent_token,
-					  ap_auth_name(r), r->uri);
+                      "bearer token: did not match '%s': %s",
+                      ap_auth_name(r), r->uri);
             return_code = HTTP_UNAUTHORIZED;
             break;
         case AUTH_GENERAL_ERROR:
@@ -395,8 +398,8 @@ static int authenticate_bearer_fixup(request_rec *r)
     apr_table_setn(r->headers_in, "Authorization", auth_line);
 
     ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO(10431)
-                  "AuthBearerProxy: \"Authorization: %s\"",
-                  auth_line);
+                  "AuthBearerProxy: bearer token set for URI '%s'",
+                  r->uri);
 
     return OK;
 }
