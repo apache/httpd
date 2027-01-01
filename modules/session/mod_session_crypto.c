@@ -37,10 +37,11 @@
 
 #define CRYPTO_KEY "session_crypto_context"
 
-/* Number of PBKDF2 iterations used both for the AES encryption key
- * (via apr_crypto_passphrase() below) and for the SipHash MAC key
- * (via derive_mac_key() below), so the two keys cost the same to
- * brute force from the passphrase.
+/* Default, and lowest accepted, number of PBKDF2 iterations. The
+ * configured count (SessionCryptoIterations) is used both for the AES
+ * encryption key (via apr_crypto_passphrase() below) and for the SipHash
+ * MAC key (via derive_mac_key() below), so the two keys cost the same
+ * to brute force from the passphrase.
  */
 #define CRYPTO_KDF_ITERATIONS 4096
 
@@ -67,6 +68,8 @@ typedef struct {
     int passphrases_set;
     const char *cipher;
     int cipher_set;
+    int iterations;
+    int iterations_set;
 } session_crypto_dir_conf;
 
 /**
@@ -241,6 +244,7 @@ static void hmac_md5(unsigned char out[APR_MD5_DIGESTSIZE],
  */
 static void derive_mac_key(const char *passphrase, apr_size_t passlen,
                            const unsigned char salt[SALT_SIZE],
+                           int iterations,
                            unsigned char key[APR_MD5_DIGESTSIZE])
 {
     unsigned char salted[SALT_SIZE + sizeof(MAC_KEY_LABEL) - 1 + 4];
@@ -263,7 +267,7 @@ static void derive_mac_key(const char *passphrase, apr_size_t passlen,
     hmac_md5(u, (const unsigned char *)passphrase, passlen, salted, saltedlen);
     memcpy(key, u, APR_MD5_DIGESTSIZE);
 
-    for (i = 1; i < CRYPTO_KDF_ITERATIONS; i++) {
+    for (i = 1; i < iterations; i++) {
         hmac_md5(u, (const unsigned char *)passphrase, passlen,
                  u, APR_MD5_DIGESTSIZE);
         for (j = 0; j < APR_MD5_DIGESTSIZE; j++) {
@@ -275,11 +279,12 @@ static void derive_mac_key(const char *passphrase, apr_size_t passlen,
 static void compute_auth(const void *src, apr_size_t len,
                          const char *passphrase, apr_size_t passlen,
                          const unsigned char salt[SALT_SIZE],
+                         int iterations,
                          unsigned char auth[AP_SIPHASH_DSIZE])
 {
     unsigned char key[APR_MD5_DIGESTSIZE];
 
-    derive_mac_key(passphrase, passlen, salt, key);
+    derive_mac_key(passphrase, passlen, salt, iterations, key);
 
     ap_siphash24_auth(auth, src, len, key);
 }
@@ -381,7 +386,7 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
     passlen = strlen(passphrase);
     res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
             salt, SALT_SIZE,
-            *cipher, APR_MODE_CBC, 1, CRYPTO_KDF_ITERATIONS, f, r->pool);
+            *cipher, APR_MODE_CBC, 1, dconf->iterations, f, r->pool);
     if (APR_STATUS_IS_ENOKEY(res)) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, res, r, APLOGNO(01825)
                 "failure generating key from passphrase");
@@ -441,7 +446,7 @@ static apr_status_t encrypt_string(request_rec * r, const apr_crypto_t *f,
            encrypt, encryptlen);
     /* authenticate the whole salt+IV+ciphertext with a leading MAC */
     compute_auth(combined + AP_SIPHASH_DSIZE, combinedlen - AP_SIPHASH_DSIZE,
-                 passphrase, passlen, salt, combined);
+                 passphrase, passlen, salt, dconf->iterations, combined);
 
     /* base64 encode the result (APR handles the trailing '\0') */
     base64 = apr_palloc(r->pool, apr_base64_encode_len(combinedlen));
@@ -502,7 +507,8 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         /* Verify authentication of the whole salt+IV+ciphertext by computing
          * the MAC and comparing it (timing safe) with the one in the payload.
          */
-        compute_auth(slider, len, passphrase, passlen, slider, auth);
+        compute_auth(slider, len, passphrase, passlen, slider,
+                     dconf->iterations, auth);
         if (!ap_memeq_timingsafe(auth, decoded, AP_SIPHASH_DSIZE)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, res, r, APLOGNO(10006)
                     "auth does not match, skipping");
@@ -513,7 +519,7 @@ static apr_status_t decrypt_string(request_rec * r, const apr_crypto_t *f,
         res = apr_crypto_passphrase(&key, &ivSize, passphrase, passlen,
                                     slider, SALT_SIZE,
                                     *cipher, APR_MODE_CBC, 1,
-                                    CRYPTO_KDF_ITERATIONS, f, r->pool);
+                                    dconf->iterations, f, r->pool);
         if (APR_STATUS_IS_ENOKEY(res)) {
             ap_log_rerror(APLOG_MARK, APLOG_DEBUG, res, r, APLOGNO(01832)
                     "failure generating key from passphrase");
@@ -753,6 +759,7 @@ static void *create_session_crypto_dir_config(apr_pool_t * p, char *dummy)
 
     /* default cipher AES256-SHA */
     new->cipher = "aes256";
+    new->iterations = CRYPTO_KDF_ITERATIONS;
 
     return (void *) new;
 }
@@ -767,6 +774,8 @@ static void *merge_session_crypto_dir_config(apr_pool_t * p, void *basev, void *
     new->passphrases_set = add->passphrases_set || base->passphrases_set;
     new->cipher = (add->cipher_set == 0) ? base->cipher : add->cipher;
     new->cipher_set = add->cipher_set || base->cipher_set;
+    new->iterations = (add->iterations_set == 0) ? base->iterations : add->iterations;
+    new->iterations_set = add->iterations_set || base->iterations_set;
 
     return new;
 }
@@ -873,6 +882,27 @@ static const char *set_crypto_cipher(cmd_parms * cmd, void *config, const char *
     return NULL;
 }
 
+static const char *set_crypto_iterations(cmd_parms *cmd, void *config,
+                                         const char *arg)
+{
+    session_crypto_dir_conf *dconf = (session_crypto_dir_conf *) config;
+    char *end;
+    apr_int64_t val;
+
+    val = apr_strtoi64(arg, &end, 10);
+    if (end == arg || *end
+        || val < CRYPTO_KDF_ITERATIONS || val > APR_INT32_MAX) {
+        return apr_psprintf(cmd->pool, "%s must be a number between %d and %d",
+                            cmd->cmd->name, CRYPTO_KDF_ITERATIONS,
+                            APR_INT32_MAX);
+    }
+
+    dconf->iterations = (int)val;
+    dconf->iterations_set = 1;
+
+    return NULL;
+}
+
 static const command_rec session_crypto_cmds[] =
 {
     AP_INIT_ITERATE("SessionCryptoPassphrase", set_crypto_passphrase, NULL, RSRC_CONF|OR_AUTHCFG,
@@ -881,6 +911,8 @@ static const command_rec session_crypto_cmds[] =
             "File containing passphrase(s) used to encrypt the session, one per line. First will be used for encryption, all phrases will be accepted for decryption"),
     AP_INIT_TAKE1("SessionCryptoCipher", set_crypto_cipher, NULL, RSRC_CONF|OR_AUTHCFG,
             "The underlying crypto cipher to use"),
+    AP_INIT_TAKE1("SessionCryptoIterations", set_crypto_iterations, NULL, RSRC_CONF|ACCESS_CONF,
+            "The number of PBKDF2 iterations used to derive keys from the passphrase"),
     AP_INIT_RAW_ARGS("SessionCryptoDriver", set_crypto_driver, NULL, RSRC_CONF,
             "The underlying crypto library driver to use"),
     { NULL }
