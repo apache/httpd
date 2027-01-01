@@ -16,6 +16,7 @@
 
 #include "mod_proxy.h"
 #include "mod_core.h"
+#include "mpm_common.h"
 #include "apr_optional.h"
 #include "apr_strings.h"
 #include "scoreboard.h"
@@ -3661,6 +3662,59 @@ static int proxy_pre_config(apr_pool_t *pconf, apr_pool_t *plog,
     set_worker_hc_param_f = APR_RETRIEVE_OPTIONAL_FN(set_worker_hc_param);
     return OK;
 }
+typedef struct {
+    apr_pool_t *pool;
+    apr_array_header_t *pfds;
+    ap_mpm_callback_fn_t *cbfn;
+    ap_mpm_callback_fn_t *tofn;
+    void *baton;
+    apr_interval_time_t timeout;
+} proxy_suspended_tunnel;
+
+PROXY_DECLARE(void) ap_proxy_tunnel_suspend(proxy_tunnel_rec *tunnel,
+                                            apr_pool_t *pool,
+                                            ap_mpm_callback_fn_t *cbfn,
+                                            ap_mpm_callback_fn_t *tofn,
+                                            void *baton,
+                                            apr_interval_time_t timeout)
+{
+    proxy_suspended_tunnel *st = apr_palloc(pool, sizeof(*st));
+
+    st->pool = pool;
+    st->pfds = tunnel->pfds;
+    st->cbfn = cbfn;
+    st->tofn = tofn;
+    st->baton = baton;
+    st->timeout = timeout;
+    ap_set_module_config(tunnel->r->connection->conn_config, &proxy_module, st);
+}
+
+/* The worker is done with the connection: poll for the tunnel it suspended */
+static void proxy_suspend_connection(conn_rec *c, request_rec *r)
+{
+    proxy_suspended_tunnel *st = ap_get_module_config(c->conn_config,
+                                                      &proxy_module);
+    apr_status_t rv;
+    ap_mpm_callback_fn_t *tofn;
+    void *baton;
+
+    if (!st) {
+        return;
+    }
+    ap_set_module_config(c->conn_config, &proxy_module, NULL);
+
+    /* Once registered the callback may free st, and c */
+    tofn = st->tofn;
+    baton = st->baton;
+    rv = ap_mpm_register_poll_callback_timeout(st->pool, st->pfds, st->cbfn,
+                                               tofn, baton, st->timeout);
+    if (rv != APR_SUCCESS) {
+        ap_log_error(APLOG_MARK, APLOG_ERR, rv, ap_server_conf, APLOGNO()
+                     "error registering suspended tunnel");
+        tofn(baton);
+    }
+}
+
 static void register_hooks(apr_pool_t *p)
 {
     /* Only the mpm_winnt has child init hook handler.
@@ -3691,6 +3745,10 @@ static void register_hooks(apr_pool_t *p)
     ap_hook_post_config(proxy_post_config, NULL, NULL, APR_HOOK_MIDDLE);
     /* child init handling */
     ap_hook_child_init(child_init, aszPred, NULL, APR_HOOK_MIDDLE);
+
+    /* tunnels: after all the other hooks, which still use the connection */
+    ap_hook_suspend_connection(proxy_suspend_connection, NULL, NULL,
+                               APR_HOOK_REALLY_LAST);
 
     /* register optional functions within proxy_util.c */
     proxy_util_register_hooks(p);

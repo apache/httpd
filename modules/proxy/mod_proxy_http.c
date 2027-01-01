@@ -372,10 +372,9 @@ static void proxy_http_async_cb(void *baton)
     proxy_http_req_t *req = (proxy_http_req_t *)baton;
     int status;
 
-    if (req->async_pool) {
-        /* Clear MPM's temporary data */
-        apr_pool_clear(req->async_pool);
-    }
+    /* Clear MPM's temporary data */
+    AP_DEBUG_ASSERT(req->async_pool != NULL);
+    apr_pool_clear(req->async_pool);
 
     switch (req->state) {
     case PROXY_HTTP_TUNNELING:
@@ -398,14 +397,6 @@ static void proxy_http_async_cb(void *baton)
         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, req->r,
                       "proxy %s: suspended, going async",
                       req->proto);
-
-        if (!req->async_pool) {
-            /* Create the subpool used by the MPM to alloc its own
-             * temporary data, which we want to clear on the next
-             * round (above) to avoid leaks.
-             */
-            apr_pool_create(&req->async_pool, req->p);
-        }
 
         ap_mpm_register_poll_callback_timeout(req->async_pool,
                                               req->tunnel->pfds,
@@ -1563,13 +1554,21 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                 /* Let the MPM schedule the work when idle */
                 req->state = PROXY_HTTP_TUNNELING;
                 req->tunnel->timeout = dconf->async_delay;
-                proxy_http_async_cb(req);
-                return SUSPENDED;
+                status = ap_proxy_tunnel_run(req->tunnel);
+                if (status == HTTP_GATEWAY_TIME_OUT) {
+                    apr_pool_create(&req->async_pool, req->p);
+                    ap_proxy_tunnel_suspend(req->tunnel, req->async_pool,
+                                            proxy_http_async_cb,
+                                            proxy_http_async_cancel_cb,
+                                            req, req->idle_timeout);
+                    return SUSPENDED;
+                }
             }
-
-            /* Let proxy tunnel forward everything within this thread */
-            req->tunnel->timeout = req->idle_timeout;
-            status = ap_proxy_tunnel_run(req->tunnel);
+            else {
+                /* Let proxy tunnel forward everything within this thread */
+                req->tunnel->timeout = req->idle_timeout;
+                status = ap_proxy_tunnel_run(req->tunnel);
+            }
 
             /* Report bytes exchanged by the backend */
             backend->worker->s->read +=
@@ -1978,6 +1977,7 @@ static int proxy_http_handler(request_rec *r, proxy_worker *worker,
     req->proto = scheme;
     req->bucket_alloc = c->bucket_alloc;
     req->can_go_async = (mpm_can_poll &&
+                         !c->master &&
                          dconf->async_delay_set &&
                          dconf->async_delay >= 0);
     req->state = PROXY_HTTP_REQ_HAVE_HEADER;

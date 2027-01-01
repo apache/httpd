@@ -953,9 +953,12 @@ static apr_status_t decrement_connection_count(void *cs_)
 
 static void notify_suspend(event_conn_state_t *cs)
 {
-    ap_run_suspend_connection(cs->c, cs->r);
     cs->c->sbh = NULL;
     cs->suspended = 1;
+    /* Last, when the connection is SUSPENDED a hook may have it resumed by
+     * another thread.
+     */
+    ap_run_suspend_connection(cs->c, cs->r);
 }
 
 static void notify_resume(event_conn_state_t *cs, int cleanup)
@@ -1894,8 +1897,11 @@ static apr_status_t event_register_poll_callback_ex(apr_pool_t *p,
         }
     }
 
+    /* The callback can run, and free scb, as soon as the listener gets this
+     * mutex: hold it until the timer and all the sockets are registered.
+     */
+    apr_thread_mutex_lock(g_timer_skiplist_mtx);
     if (timeout > 0) { 
-        /* XXX:  This cancel timer event can fire before the pollset is updated */
         scb->cancel_event = event_get_timer_event(timeout, tofn, baton, 1, scb->pfds);
     }
     for (i = 0; i < scb->pfds->nelts; i++) {
@@ -1907,6 +1913,7 @@ static apr_status_t event_register_poll_callback_ex(apr_pool_t *p,
             }
         }
     }
+    apr_thread_mutex_unlock(g_timer_skiplist_mtx);
     return final_rc;
 }
 
@@ -2495,9 +2502,11 @@ static void * APR_THREAD_FUNC listener_thread(apr_thread_t * thd, void *dummy)
             user_chain = user_chain->next;
             baton->next = NULL;
 
-            /* remove all sockets from the pollset */
+            /* remove all sockets from the pollset, once they are all in */
+            apr_thread_mutex_lock(g_timer_skiplist_mtx);
             apr_pool_cleanup_run(baton->pfds->pool, baton->pfds,
                                  event_cleanup_poll_callback);
+            apr_thread_mutex_unlock(g_timer_skiplist_mtx);
 
             /* masquerade as a timer event that is firing */
             te = event_get_timer_event(-1 /* fake timer */, 
@@ -2827,7 +2836,13 @@ static void setup_threads_runtime(void)
      */
     apr_pool_create(&pskip, pconf);
     apr_pool_tag(pskip, "mpm_skiplist");
-    apr_thread_mutex_create(&g_timer_skiplist_mtx, APR_THREAD_MUTEX_DEFAULT, pskip);
+    rv = apr_thread_mutex_create(&g_timer_skiplist_mtx,
+                                 APR_THREAD_MUTEX_NESTED, pskip);
+    if (rv != APR_SUCCESS) {
+        ap_log_error(APLOG_MARK, APLOG_ERR, rv, ap_server_conf, APLOGNO()
+                     "creation of the timers mutex failed.");
+        clean_child_exit(APEXIT_CHILDFATAL);
+    }
     APR_RING_INIT(&timer_free_ring.link, timer_event_t, link);
     apr_skiplist_init(&timer_skiplist, pskip);
     apr_skiplist_set_compare(timer_skiplist, timer_comp, timer_comp);

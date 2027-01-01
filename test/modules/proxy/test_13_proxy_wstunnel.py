@@ -1,4 +1,6 @@
 import socket
+import socketserver
+import threading
 
 import pytest
 
@@ -272,3 +274,115 @@ class TestProxyWstunnel:
             lognos=["AH01106", "AH01114", "AH02447", "AH00957",
                     "AH00959", "AH01144", "AH01149", "AH02450"]
         )
+
+
+class _HangupHandler(socketserver.BaseRequestHandler):
+    """Answer at once and echo, until the client's marker comes through."""
+
+    def handle(self):
+        try:
+            self.request.settimeout(5)
+            buf = self.request.recv(8192)
+            self.request.sendall(b"HTTP/1.1 101 Switching Protocols\r\n"
+                                 b"Connection: Upgrade\r\n"
+                                 b"Upgrade: WebSocket\r\n\r\n")
+            while buf and b"MARKER" not in buf:
+                buf = self.request.recv(8192)
+                self.request.sendall(buf)
+        except OSError:
+            pass
+
+
+class _HangupServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
+
+
+class TestProxyWstunnelAsync:
+
+    THREADS = 8
+    TUNNELS = 150     # for each thread
+
+    @pytest.fixture(autouse=True, scope='class')
+    def _class_scope(self, env):
+        env.require(env.has_shared_module("proxy_wstunnel"),
+                    "need mod_proxy_wstunnel for this",
+                    dep="mod_proxy_wstunnel",
+                    detected=f"no mod_proxy_wstunnel.so in "
+                             f"{env.libexec_dir}")
+        server = _HangupServer(("127.0.0.1", 0), _HangupHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        mod_path = (f"{env.libexec_dir}/mod_proxy_wstunnel.so"
+                    .replace('\\', '/'))
+        conf = HttpdConf(env)
+        conf.add([
+            f'LoadModule proxy_wstunnel_module "{mod_path}"',
+        ])
+        conf.start_vhost(domains=[f"test1.{env.http_tld}"],
+                         port=env.http_port,
+                         doc_root="htdocs", with_ssl=False)
+        conf.add([
+            "<Location /ws>",
+            "    ProxyWebsocketFallbackToProxyHttp Off",
+            f"    ProxyPass ws://127.0.0.1:{server.server_address[1]}/",
+            "</Location>",
+            # mod_proxy_http's own async tunnels
+            "<Location /http>",
+            "    <IfVersion >= 2.5>",
+            "    ProxyAsyncDelay 0",
+            "    </IfVersion>",
+            f"    ProxyPass http://127.0.0.1:{server.server_address[1]}/"
+            f" upgrade=WebSocket",
+            "</Location>",
+        ])
+        conf.end_vhost()
+        conf.install()
+        assert env.apache_restart() == 0
+        yield
+        server.shutdown()
+        server.server_close()
+
+    @pytest.mark.parametrize("path", ["/ws", "/http"])
+    def test_proxy_13_03_tunnels_ready_at_once(self, env, path):
+        """Both ends of these tunnels have something to read as soon as
+        mpm_event polls for them, so the callback may run in another
+        worker while the one which registered it is not done yet. That
+        one used to go on with memory the callback had freed. A crash
+        fails the request here, and shows in the error log."""
+        request = (
+            f"GET {path} HTTP/1.1\r\n"
+            f"Host: test1.{env.http_tld}\r\n"
+            f"Connection: Upgrade\r\n"
+            f"Upgrade: WebSocket\r\n"
+            f"\r\n"
+        ).encode()
+        failures = []
+
+        def run():
+            for i in range(self.TUNNELS):
+                try:
+                    with socket.create_connection(
+                            ("127.0.0.1", int(env.http_port)), 10) as sock:
+                        # Every other tunnel is closed right after it opened
+                        sock.sendall(request + b"MARKER" * (i % 2))
+                        if not i % 2:
+                            sock.settimeout(10)
+                            for _ in range(20):
+                                sock.sendall(b"ping")
+                                sock.recv(4096)
+                            sock.sendall(b"MARKER")
+                        data, eof = _drain(sock)
+                    if not eof or (i % 2 and b" 101 " not in data):
+                        failures.append((data, eof))
+                except OSError as ex:
+                    failures.append(repr(ex))
+                if len(failures) > 10:
+                    break
+
+        threads = [threading.Thread(target=run) for _ in range(self.THREADS)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert not failures, f"{len(failures)} tunnels failed: {failures[:3]}"

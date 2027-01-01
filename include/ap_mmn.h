@@ -758,6 +758,7 @@
  *                         ap_chunk_state_e (with AP_CHUNK_STATE_USER) and
  *                         AP_CHUNK_PARSER_STRICT to http_protocol.h
  * 20211221.40 (2.5.1-dev) Add pool to ap_bucket_error
+ * 20211221.41 (2.5.1-dev) Add ap_proxy_tunnel_suspend() to mod_proxy.h
  */
 
 #define MODULE_MAGIC_COOKIE 0x41503235UL /* "AP25" */
@@ -765,7 +766,7 @@
 #ifndef MODULE_MAGIC_NUMBER_MAJOR
 #define MODULE_MAGIC_NUMBER_MAJOR 20211221
 #endif
-#define MODULE_MAGIC_NUMBER_MINOR 40             /* 0...n */
+#define MODULE_MAGIC_NUMBER_MINOR 41             /* 0...n */
 
 /**
  * Determine if the server's current MODULE_MAGIC_NUMBER is at least a

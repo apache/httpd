@@ -60,12 +60,16 @@ static int proxy_wstunnel_pump(ws_baton_t *baton, int async)
 
 static void proxy_wstunnel_finish(ws_baton_t *baton)
 { 
+    conn_rec *c = baton->r->connection;
+
     ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, baton->r, "proxy_wstunnel_finish");
     ap_proxy_release_connection(baton->scheme, baton->backend, baton->r->server);
     ap_finalize_request_protocol(baton->r);
-    ap_lingering_close(baton->r->connection);
-    ap_mpm_resume_suspended(baton->r->connection);
     ap_process_request_after_handler(baton->r); /* don't touch baton or r after here */
+
+    /* The MPM does the lingering close */
+    c->cs->state = CONN_STATE_LINGER;
+    ap_mpm_resume_suspended(c);
 }
 
 /* If neither socket becomes readable in the specified timeout,
@@ -303,7 +307,7 @@ static int proxy_wstunnel_request(apr_pool_t *p, request_rec *r,
     baton->tunnel = tunnel;
     baton->scheme = scheme;
 
-    if (!dconf->mpm_can_poll) {
+    if (!dconf->mpm_can_poll || c->master) {
         tunnel->timeout = dconf->idle_timeout;
         status = proxy_wstunnel_pump(baton, 0);
     }  
@@ -317,27 +321,11 @@ static int proxy_wstunnel_request(apr_pool_t *p, request_rec *r,
              */
             apr_pool_create(&baton->async_pool, baton->r->pool);
 
-            rv = ap_mpm_register_poll_callback_timeout(
-                         baton->async_pool,
-                         baton->tunnel->pfds,
-                         proxy_wstunnel_callback, 
-                         proxy_wstunnel_cancel_callback, 
-                         baton, 
-                         dconf->idle_timeout);
-            if (rv == APR_SUCCESS) { 
-                return SUSPENDED;
-            }
-
-            if (APR_STATUS_IS_ENOTIMPL(rv)) { 
-                ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, APLOGNO(02544) "No async support");
-                tunnel->timeout = dconf->idle_timeout;
-                status = proxy_wstunnel_pump(baton, 0); /* force no async */
-            }
-            else { 
-                ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10211)
-                              "error registering websocket tunnel");
-                status = HTTP_INTERNAL_SERVER_ERROR;
-            }
+            ap_proxy_tunnel_suspend(tunnel, baton->async_pool,
+                                    proxy_wstunnel_callback,
+                                    proxy_wstunnel_cancel_callback,
+                                    baton, dconf->idle_timeout);
+            return SUSPENDED;
         }
     }
 

@@ -58,6 +58,7 @@
 #include "http_main.h"
 #include "http_log.h"
 #include "http_connection.h"
+#include "ap_mpm.h"
 #include "http_ssl.h"
 #include "util_filter.h"
 #include "util_ebcdic.h"
@@ -1469,6 +1470,26 @@ PROXY_DECLARE(apr_status_t) ap_proxy_tunnel_create(proxy_tunnel_rec **tunnel,
  *                or another HTTP_ error otherwise.
  */
 PROXY_DECLARE(int) ap_proxy_tunnel_run(proxy_tunnel_rec *tunnel);
+
+/**
+ * Have the MPM call back when either side of the tunnel is ready, for a
+ * handler which then returns SUSPENDED. The callback is registered once the
+ * MPM has suspended the connection, so it can't run while the handler or the
+ * MPM still use the request or the connection.
+ * @param tunnel   tunnel to poll
+ * @param pool     pool for the MPM, which the callbacks can clear
+ * @param cbfn     called when a side is ready
+ * @param tofn     called after timeout, or if the callback can't be registered
+ * @param baton    passed to cbfn or tofn
+ * @param timeout  timeout, unlimited if <= 0
+ * @note Not for secondary connections (c->master), no MPM suspends them.
+ */
+PROXY_DECLARE(void) ap_proxy_tunnel_suspend(proxy_tunnel_rec *tunnel,
+                                            apr_pool_t *pool,
+                                            ap_mpm_callback_fn_t *cbfn,
+                                            ap_mpm_callback_fn_t *tofn,
+                                            void *baton,
+                                            apr_interval_time_t timeout);
 
 /*
  * Number of incoming bytes on the tunnel connection.
