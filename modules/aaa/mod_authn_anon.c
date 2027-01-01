@@ -21,7 +21,7 @@
  *
  * Just add the following tokes to your <directory> setup:
  *
- * Anonymous                    magic-userid [magic-userid]...
+ * Anonymous                    magic-userid [magic-userid]... | none
  *
  * Anonymous_MustGiveEmail      [ on | off ] default = on
  * Anonymous_LogEmail           [ on | off ] default = on
@@ -68,11 +68,17 @@ typedef struct {
     int verifyemail;
     int mustemail;
     int anyuserid;
+    unsigned int users_set:1,
+                 users_none:1,
+                 nouserid_set:1,
+                 logemail_set:1,
+                 verifyemail_set:1,
+                 mustemail_set:1;
 } authn_anon_config_rec;
 
 static void *create_authn_anon_dir_config(apr_pool_t *p, char *d)
 {
-    authn_anon_config_rec *conf = apr_palloc(p, sizeof(*conf));
+    authn_anon_config_rec *conf = apr_pcalloc(p, sizeof(*conf));
 
     /* just to illustrate the defaults really. */
     conf->users = NULL;
@@ -85,6 +91,46 @@ static void *create_authn_anon_dir_config(apr_pool_t *p, char *d)
     return conf;
 }
 
+/*
+ * A nested section inherits each Anonymous* setting it does not set
+ * itself from the enclosing section.  In particular a section which
+ * sets only a flag keeps the enclosing user list, and a section which
+ * sets Anonymous replaces that list -- the two are never combined, so
+ * a nested section can still narrow who is let in anonymously, and
+ * "Anonymous none" drops the list altogether.
+ */
+static void *merge_authn_anon_dir_config(apr_pool_t *p, void *basev,
+                                         void *addv)
+{
+    authn_anon_config_rec *new = apr_pcalloc(p, sizeof(*new));
+    authn_anon_config_rec *base = basev;
+    authn_anon_config_rec *add = addv;
+
+    if (add->users_set) {
+        new->users = add->users;
+        new->anyuserid = add->anyuserid;
+        new->users_none = add->users_none;
+    }
+    else {
+        new->users = base->users;
+        new->anyuserid = base->anyuserid;
+        new->users_none = base->users_none;
+    }
+    new->users_set = add->users_set || base->users_set;
+
+    new->nouserid = add->nouserid_set ? add->nouserid : base->nouserid;
+    new->nouserid_set = add->nouserid_set || base->nouserid_set;
+    new->logemail = add->logemail_set ? add->logemail : base->logemail;
+    new->logemail_set = add->logemail_set || base->logemail_set;
+    new->verifyemail = add->verifyemail_set ? add->verifyemail
+                                            : base->verifyemail;
+    new->verifyemail_set = add->verifyemail_set || base->verifyemail_set;
+    new->mustemail = add->mustemail_set ? add->mustemail : base->mustemail;
+    new->mustemail_set = add->mustemail_set || base->mustemail_set;
+
+    return new;
+}
+
 static const char *anon_set_string_slots(cmd_parms *cmd,
                                          void *my_config, const char *arg)
 {
@@ -94,6 +140,30 @@ static const char *anon_set_string_slots(cmd_parms *cmd,
     if (!*arg) {
         return "Anonymous string cannot be empty, use Anonymous_NoUserId";
     }
+
+    /*
+     * "Anonymous none" lets no user ID in, dropping any list inherited
+     * from an enclosing section.  Like the user IDs themselves it is
+     * not case sensitive, so "none" can no longer be a magic user ID.
+     * It must stand on its own in its section: combining it with a
+     * user ID or "*" -- in one directive, or in two Anonymous
+     * directives in the same section, which otherwise add to each
+     * other -- is an error rather than a list which quietly lets
+     * someone in.  Repeating "none" alone is harmless.
+     */
+    if (!ap_cstr_casecmp(arg, "none")) {
+        if (conf->users || conf->anyuserid) {
+            return "Anonymous: \"none\" cannot be combined with user IDs";
+        }
+        conf->users_set = 1;
+        conf->users_none = 1;
+        return NULL;
+    }
+    if (conf->users_none) {
+        return "Anonymous: \"none\" cannot be combined with user IDs";
+    }
+
+    conf->users_set = 1;
 
     /* squeeze in a record */
     if (!conf->anyuserid) {
@@ -111,21 +181,53 @@ static const char *anon_set_string_slots(cmd_parms *cmd,
     return NULL;
 }
 
+static const char *set_mustemail(cmd_parms *cmd, void *config, int flag)
+{
+    authn_anon_config_rec *conf = config;
+
+    conf->mustemail = flag;
+    conf->mustemail_set = 1;
+    return NULL;
+}
+
+static const char *set_nouserid(cmd_parms *cmd, void *config, int flag)
+{
+    authn_anon_config_rec *conf = config;
+
+    conf->nouserid = flag;
+    conf->nouserid_set = 1;
+    return NULL;
+}
+
+static const char *set_verifyemail(cmd_parms *cmd, void *config, int flag)
+{
+    authn_anon_config_rec *conf = config;
+
+    conf->verifyemail = flag;
+    conf->verifyemail_set = 1;
+    return NULL;
+}
+
+static const char *set_logemail(cmd_parms *cmd, void *config, int flag)
+{
+    authn_anon_config_rec *conf = config;
+
+    conf->logemail = flag;
+    conf->logemail_set = 1;
+    return NULL;
+}
+
 static const command_rec authn_anon_cmds[] =
 {
     AP_INIT_ITERATE("Anonymous", anon_set_string_slots, NULL, OR_AUTHCFG,
-     "a space-separated list of user IDs"),
-    AP_INIT_FLAG("Anonymous_MustGiveEmail", ap_set_flag_slot,
-     (void *)APR_OFFSETOF(authn_anon_config_rec, mustemail),
+     "a space-separated list of user IDs, or \"none\""),
+    AP_INIT_FLAG("Anonymous_MustGiveEmail", set_mustemail, NULL,
      OR_AUTHCFG, "Limited to 'on' or 'off'"),
-    AP_INIT_FLAG("Anonymous_NoUserId", ap_set_flag_slot,
-     (void *)APR_OFFSETOF(authn_anon_config_rec, nouserid),
+    AP_INIT_FLAG("Anonymous_NoUserId", set_nouserid, NULL,
      OR_AUTHCFG, "Limited to 'on' or 'off'"),
-    AP_INIT_FLAG("Anonymous_VerifyEmail", ap_set_flag_slot,
-     (void *)APR_OFFSETOF(authn_anon_config_rec, verifyemail),
+    AP_INIT_FLAG("Anonymous_VerifyEmail", set_verifyemail, NULL,
      OR_AUTHCFG, "Limited to 'on' or 'off'"),
-    AP_INIT_FLAG("Anonymous_LogEmail", ap_set_flag_slot,
-     (void *)APR_OFFSETOF(authn_anon_config_rec, logemail),
+    AP_INIT_FLAG("Anonymous_LogEmail", set_logemail, NULL,
      OR_AUTHCFG, "Limited to 'on' or 'off'"),
     {NULL}
 };
@@ -139,7 +241,11 @@ static authn_status check_anonymous(request_rec *r, const char *user,
                                                       &authn_anon_module);
     authn_status res = AUTH_USER_NOT_FOUND;
 
-    /* Ignore if we are not configured */
+    /*
+     * Ignore if we are not configured, or configured with
+     * "Anonymous none": no user ID is let in, not even an empty one
+     * under Anonymous_NoUserId, and other providers may still try.
+     */
     if (!conf->users && !conf->anyuserid) {
         return AUTH_USER_NOT_FOUND;
     }
@@ -207,7 +313,7 @@ AP_DECLARE_MODULE(authn_anon) =
 {
     STANDARD20_MODULE_STUFF,
     create_authn_anon_dir_config, /* dir config creater */
-    NULL,                         /* dir merger ensure strictness */
+    merge_authn_anon_dir_config,  /* dir merger */
     NULL,                         /* server config */
     NULL,                         /* merge server config */
     authn_anon_cmds,              /* command apr_table_t */

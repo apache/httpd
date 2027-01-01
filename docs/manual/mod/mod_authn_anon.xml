@@ -47,6 +47,20 @@
     <p>When using <module>mod_auth_basic</module>, this module is invoked
     via the <directive module="mod_auth_basic">AuthBasicProvider</directive>
     directive with the <code>anon</code> value.</p>
+
+    <p>A nested section inherits each of these directives it does not set
+    itself from the enclosing section. In particular, a section which sets
+    only one of the <code>Anonymous_*</code> flags keeps the enclosing
+    <directive module="mod_authn_anon">Anonymous</directive> user list,
+    including <code>Anonymous *</code>, while an
+    <directive module="mod_authn_anon">Anonymous</directive>
+    directive in a nested section replaces that list rather than adding
+    to it. The flags are inherited in the same way, so a nested section
+    with its own user list also keeps an enclosing
+    <directive module="mod_authn_anon">Anonymous_NoUserID</directive>
+    <code>On</code> unless it sets that directive itself. To let no
+    anonymous user in at all in a nested section, use
+    <code>Anonymous none</code> there.</p>
 </summary>
 
 <section id="example"><title>Example</title>
@@ -103,10 +117,11 @@
 <name>Anonymous</name>
 <description>Specifies userIDs that are allowed access without
 password verification</description>
-<syntax>Anonymous <var>user</var> [<var>user</var>] ...</syntax>
+<syntax>Anonymous <var>user</var> [<var>user</var>] ... | None</syntax>
 <contextlist><context>directory</context><context>.htaccess</context>
 </contextlist>
 <override>AuthConfig</override>
+<compatibility>Argument None added in 2.5.1</compatibility>
 
 <usage>
     <p>A list of one or more 'magic' userIDs which are allowed
@@ -133,6 +148,17 @@ password verification</description>
     <p>As of Apache 2.1 it is possible to specify the userID as
     "<code>*</code>". That allows <em>any</em> supplied userID to be
     accepted.</p>
+
+    <p>Set the value to <code>None</code> to let no userID in
+    anonymously. In a nested section this drops the user list inherited
+    from the enclosing section, including <code>Anonymous *</code>, and
+    an empty userID is not accepted either, even if
+    <directive module="mod_authn_anon">Anonymous_NoUserID</directive> is
+    <code>On</code>. Other authentication providers configured for the
+    section may still accept the user. <code>None</code> is not case
+    sensitive, so <code>none</code> can no longer be used as a magic
+    userID, and it cannot be combined with userIDs or <code>*</code> in
+    the same section.</p>
 </usage>
 </directivesynopsis>
 
