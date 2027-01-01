@@ -927,11 +927,12 @@ CACHE_DECLARE(char *)ap_cache_generate_name(apr_pool_t *p, int dirlevels,
 /**
  * String tokenizer per RFC 7234 section 5.2 (1#token[=["]arg["]]).
  * If any (and arg not NULL), the argument is also returned (unquoted).
+ * An element can't be more than that: any other character which is not
+ * allowed in a token separates tokens like a comma, for a malformed element
+ * must not hide the ones which follow (e.g. "private").
  */
 apr_status_t cache_strqtok(char *str, char **token, char **arg, char **last)
 {
-#define CACHE_TOKEN_SEPS "\t ,"
-    apr_status_t rv = APR_SUCCESS;
     enum {
         IN_TOKEN,
         IN_BETWEEN,
@@ -949,9 +950,6 @@ apr_status_t cache_strqtok(char *str, char **token, char **arg, char **last)
 
     /* skip separators (will terminate at '\0') */
     while (*str && TEST_CHAR(*str, T_HTTP_TOKEN_STOP)) {
-        if (!ap_strchr_c(CACHE_TOKEN_SEPS, *str)) {
-            return APR_EINVAL;
-        }
         ++str;
     }
     if (!*str) {        /* no more tokens */
@@ -1009,21 +1007,14 @@ apr_status_t cache_strqtok(char *str, char **token, char **arg, char **last)
         *wpos++ = *str;
     }
 end:
-    /* anything after should be trailing OWS or comma */
-    for (; *str; ++str) {
-        if (*str == ',') {
-            ++str;
-            break;
-        }
-        if (*str != '\t' && *str != ' ') {
-            rv = APR_EINVAL;
-            break;
-        }
+    /* skip the separator, which may be where the token gets terminated */
+    if (*str && TEST_CHAR(*str, T_HTTP_TOKEN_STOP)) {
+        ++str;
     }
 
     *wpos = '\0';
     *last = str;
-    return rv;
+    return APR_SUCCESS;
 }
 
 /**
