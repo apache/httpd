@@ -164,6 +164,62 @@ out:
 }
 
 /*
+ * Run the access checks like the core does it for a new request, see
+ * ap_process_request_internal().
+ */
+static int run_access_checks(request_rec *r)
+{
+    int satisfy_any = (ap_satisfies(r) == SATISFY_ANY);
+    int status;
+
+    status = ap_run_token_checker(r);
+    if (satisfy_any ? status == OK : (status != OK && status != DECLINED))
+        return status;
+
+    status = ap_run_access_checker(r);
+    if (satisfy_any ? status == OK : status != OK)
+        return status;
+
+    status = ap_run_access_checker_ex(r);
+    if (status != DECLINED)
+        return status;
+
+    status = ap_run_check_user_id(r);
+    if (status == OK && r->user != NULL)
+        status = ap_run_auth_checker(r);
+    else if (status == OK)
+        status = DECLINED;
+
+    return status == DECLINED ? HTTP_INTERNAL_SERVER_ERROR : status;
+}
+
+/*
+ * The combined requests do the work of another method, which can have other
+ * access rules (<Limit>, Require method). The rules were checked for the
+ * method of the request only, and a subrequest does not check them again if
+ * it has the same configuration as the main request.
+ */
+static dav_error *mswdv_check_access(request_rec *r, const char *method)
+{
+    const char *orig_method = r->method;
+    int orig_method_number = r->method_number;
+    int status;
+
+    r->method = method;
+    r->method_number = ap_method_number_of(method);
+    status = run_access_checks(r);
+    r->method = orig_method;
+    r->method_number = orig_method_number;
+
+    if (status == OK)
+        return NULL;
+
+    return dav_new_error(r->pool, status, 0, 0,
+                         apr_psprintf(r->pool, "%s is not allowed by the "
+                                      "access rules", method));
+}
+
+/*
  * Adding lock headers to existing commands is specified
  * in MS-WDV section 3.2.5.2
  */
@@ -214,6 +270,10 @@ static dav_error *mswdv_combined_lock(request_rec *r)
         if (strcmp(lock_timeout_hdr, "Second-0") == 0)
             timeout_zero = 1;
         lock_timeout = dav_get_timeout_string(r, lock_timeout_hdr);
+
+        if ((err = mswdv_check_access(r, timeout_zero ? "UNLOCK"
+                                                      : "LOCK")) != NULL)
+            goto out;
     }
 
     /* Check MS-WDV section 3.2.5.2 for specified behaviors */
@@ -530,7 +590,11 @@ static dav_error *mswdv_combined_propfind(request_rec *r)
     request_rec *rr = NULL;
     apr_off_t length;
     apr_status_t status;
+    dav_error *err;
     int ret;
+
+    if ((err = mswdv_check_access(r, "PROPFIND")) != NULL)
+        return err;
 
     bbsub = apr_brigade_create(r->pool, r->output_filters->c->bucket_alloc);
 
@@ -600,6 +664,10 @@ static dav_error *mswdv_combined_proppatch(request_rec *r)
     apr_off_t proppatch_len, limit;
     char proppatch_len_str[16 + 1];
     char *proppatch_data;
+    dav_error *err;
+
+    if ((err = mswdv_check_access(r, "PROPPATCH")) != NULL)
+        return err;
 
     bb = apr_brigade_create(r->pool, r->connection->bucket_alloc);
 

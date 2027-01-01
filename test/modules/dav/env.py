@@ -13,6 +13,7 @@ class DavTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(DavTestSetup)))
         self.add_modules(["dav", "dav_fs", "alias"])
+        self.add_optional_modules(["authn_file"])
 
 
 class DavTestEnv(HttpdTestEnv):
