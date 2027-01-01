@@ -1,0 +1,4 @@
+  *) mod_userdir: A virtual host setting only the UserDir path now
+     inherits the main server's enabled/disabled user lists.  A list
+     set in the virtual host still replaces the main server's list.
+     [Anish Aggarwal]
