@@ -255,7 +255,7 @@ typedef struct {
 
  */
 typedef struct {
-    apr_file_t *handle;
+    void *handle;               /* from ap_default_log_writer_init() */
     apr_size_t outcnt;
     char outbuf[LOG_BUFSIZE];
     apr_anylock_t mutex;
@@ -1163,8 +1163,11 @@ static const char *process_item(request_rec *r, request_rec *orig,
 static void flush_log(buffered_log *buf)
 {
     if (buf->outcnt && buf->handle != NULL) {
+        default_log_writer *log_writer = buf->handle;
+
         /* XXX: error handling */
-        apr_file_write_full(buf->handle, buf->outbuf, buf->outcnt, NULL);
+        apr_file_write_full(log_writer->log_writer, buf->outbuf, buf->outcnt,
+                            NULL);
         buf->outcnt = 0;
     }
 }
@@ -1815,6 +1818,12 @@ static apr_status_t ap_buffered_log_writer(request_rec *r,
     int i;
     apr_status_t rv;
     buffered_log *buf = (buffered_log*)handle;
+    default_log_writer *log_writer = buf->handle;
+
+    if (log_writer->type != LOG_WRITER_FD) {
+        /* A provider takes one entry at a time. */
+        return ap_default_log_writer(r, log_writer, strs, strl, nelts, len);
+    }
 
     if ((rv = APR_ANYLOCK_LOCK(&buf->mutex)) != APR_SUCCESS) {
         return rv;
@@ -1836,7 +1845,7 @@ static apr_status_t ap_buffered_log_writer(request_rec *r,
             s += strl[i];
         }
         w = len;
-        rv = apr_file_write_full(buf->handle, str, w, NULL);
+        rv = apr_file_write_full(log_writer->log_writer, str, w, NULL);
 
     }
     else {
