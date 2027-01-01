@@ -270,6 +270,11 @@ typedef struct {
     char *errbuf;
     /** The size of errbuf */
     apr_size_t errbuf_size;
+    /** The size of the buffer to read a header line into, so a line can be
+     * at most max_line_len - 3 bytes long, without its line break. 0 means
+     * the default, MAX_STRING_LEN.
+     */
+    apr_size_t max_line_len;
 } ap_scan_script_params_t;
 
 /** Add each Content-Length and Transfer-Encoding line of the script to the
