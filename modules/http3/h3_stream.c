@@ -194,7 +194,8 @@ static void mark_ngh3_dead(h3_session* session, const char* op, int64_t stream_i
     session->ngh3_dead = 1;
     session->abort_quic_error_code = nghttp3_err_infer_quic_app_error_code((int)liberr);
     session->abort_reason = nghttp3_strerror((int)liberr);
-    ap_log_error(APLOG_MARK, APLOG_ERR, 0, session->s, "%s failed for stream %" APR_INT64_T_FMT " (%s, err=%" APR_INT64_T_FMT "); closing with QUIC error 0x%" APR_UINT64_T_HEX_FMT, op, (apr_int64_t)stream_id, session->abort_reason, (apr_int64_t)liberr, (apr_uint64_t)session->abort_quic_error_code);
+    /* The client causes all but the fatal ones. */
+    ap_log_error(APLOG_MARK, nghttp3_err_is_fatal((int)liberr) ? APLOG_ERR : APLOG_INFO, 0, session->s, "%s failed for stream %" APR_INT64_T_FMT " (%s, err=%" APR_INT64_T_FMT "); closing with QUIC error 0x%" APR_UINT64_T_HEX_FMT, op, (apr_int64_t)stream_id, session->abort_reason, (apr_int64_t)liberr, (apr_uint64_t)session->abort_quic_error_code);
 }
 
 /* nghttp3 reports an RFC 9114 4.x header violation as one of these non-fatal read errors. */
@@ -241,29 +242,24 @@ static void reject_malformed_stream(h3_session* session, h3_stream* h3s, nghttp3
     }
 }
 
-static void feed_stream_fin(h3_session* session, h3_stream* h3s)
+/* A malformed request costs its stream only. Everything else is an HTTP/3 connection
+ * error, after which nghttp3 can only be deleted. Session lock held. */
+static void read_stream_failed(h3_session* session, h3_stream* h3s, nghttp3_ssize liberr)
 {
-    if (h3s->skip_ngh3_read)
+    if (h3s->is_bidi && is_malformed_request_error(liberr))
     {
-        h3s->body_complete = 1;
+        reject_malformed_stream(session, h3s, liberr);
         return;
     }
+    mark_ngh3_dead(session, "nghttp3_conn_read_stream", h3s->stream_id, liberr);
+}
+
+static void feed_stream_fin(h3_session* session, h3_stream* h3s)
+{
     nghttp3_ssize consumed = nghttp3_conn_read_stream(session->ngh3, h3s->stream_id, NULL, 0, 1);
     if (consumed < 0)
     {
-        if (is_malformed_request_error(consumed))
-        {
-            reject_malformed_stream(session, h3s, consumed);
-        }
-        else if (nghttp3_err_is_fatal((int)consumed))
-        {
-            mark_ngh3_dead(session, "nghttp3_conn_read_stream", h3s->stream_id, consumed);
-        }
-        else
-        {
-            ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, session->s, "non-fatal nghttp3 error %" APR_INT64_T_FMT " on stream %" APR_INT64_T_FMT "; skipping further reads", (apr_int64_t)consumed, (apr_int64_t)h3s->stream_id);
-            h3s->skip_ngh3_read = 1;
-        }
+        read_stream_failed(session, h3s, consumed);
     }
     else if (h3s->malformed && !h3s->done)
     {
@@ -305,6 +301,10 @@ static int drain_one_stream(h3_session* session, h3_stream* h3s, int* data_read,
         {
             feed_stream_fin(session, h3s);
         }
+        if (session->ngh3_dead)
+        {
+            return 0;
+        }
         if (h3s->qstream && write_finished)
         {
             nghttp3_conn_close_stream(session->ngh3, h3s->stream_id, NGHTTP3_H3_NO_ERROR);
@@ -340,14 +340,6 @@ static int drain_one_stream(h3_session* session, h3_stream* h3s, int* data_read,
                 apr_atomic_add64(&child_h3_io->total_bytes_read, nread);
             }
             *data_read = 1;
-            if (h3s->skip_ngh3_read)
-            {
-                if (fin && !h3s->body_complete)
-                {
-                    h3s->body_complete = 1;
-                }
-                continue;
-            }
             session->pending.sid = h3s->stream_id;
             session->pending.h3s = h3s;
             nghttp3_ssize consumed = nghttp3_conn_read_stream(session->ngh3, h3s->stream_id, buf, nread, 0);
@@ -355,20 +347,8 @@ static int drain_one_stream(h3_session* session, h3_stream* h3s, int* data_read,
             session->pending.h3s = NULL;
             if (consumed < 0)
             {
-                if (is_malformed_request_error(consumed))
-                {
-                    reject_malformed_stream(session, h3s, consumed);
-                    return 0;
-                }
-                if (nghttp3_err_is_fatal((int)consumed))
-                {
-                    mark_ngh3_dead(session, "nghttp3_conn_read_stream", h3s->stream_id, consumed);
-                    h3s->done = 1;
-                    break;
-                }
-                ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, session->s, "non-fatal nghttp3 error %" APR_INT64_T_FMT " on stream %" APR_INT64_T_FMT "; skipping further reads", (apr_int64_t)consumed, (apr_int64_t)h3s->stream_id);
-                h3s->skip_ngh3_read = 1;
-                break;
+                read_stream_failed(session, h3s, consumed);
+                return 0;
             }
             if (h3s->malformed && !h3s->done)
             {
@@ -462,7 +442,7 @@ apr_array_header_t* drain_ready_streams(h3_session* session, apr_pool_t* loop_po
                 {
                     /* Closed, QUIC stream freed, no worker: no other thread can reach its pool.
                      * nghttp3 may still hold a stream it rejected through on_stop_sending. */
-                    if (session->ngh3)
+                    if (session->ngh3 && !session->ngh3_dead)
                     {
                         nghttp3_conn_set_stream_user_data(session->ngh3, h3s->stream_id, NULL);
                     }

@@ -564,7 +564,10 @@ static int service_session_pass_inner(h3_io_t* io, h3_session* session)
     int data_read = 0;
     apr_thread_mutex_lock(session->lock);
     apr_array_header_t* completed = drain_ready_streams(session, scratch, &data_read);
-    flush_nghttp3(session);
+    if (!session->ngh3_dead)
+    {
+        flush_nghttp3(session);
+    }
     apr_thread_mutex_unlock(session->lock);
 
     if (session->ngh3_dead)

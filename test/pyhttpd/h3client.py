@@ -272,6 +272,22 @@ class H3Client:
         return asyncio.run(asyncio.wait_for(self._run_uni_streams(counts, probe),
                                             self.timeout))
 
+    async def _run_violation(self, violate):
+        async with connect("127.0.0.1", self.port, configuration=self._config(),
+                           create_protocol=_Protocol) as proto:
+            resp = await asyncio.wait_for(
+                proto.send_request("GET", "/", f"{self.domain}:{self.port}",
+                                   [], None), self.timeout)
+            violate(proto)
+            proto.transmit()
+            await asyncio.wait_for(proto.wait_closed(), self.timeout)
+            return resp, proto.terminated
+
+    def violation(self, violate) -> Tuple[H3Response, ConnectionTerminated]:
+        """On one connection, a GET, then violate(proto) to break the protocol,
+        for which the server has to close the connection."""
+        return asyncio.run(self._run_violation(violate))
+
     async def _run_migration(self, path, server_addr):
         """GET on one local port, rebind to a new port, GET again."""
         loop = asyncio.get_running_loop()
