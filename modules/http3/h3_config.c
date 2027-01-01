@@ -68,7 +68,7 @@ void* h3_merge_server_config(apr_pool_t* p, void* base_conf, void* new_conf)
     merged->h3_max_request_body_size = new->h3_max_request_body_size ? new->h3_max_request_body_size : base->h3_max_request_body_size;
     merged->h3_max_response_body_size = new->h3_max_response_body_size ? new->h3_max_response_body_size : base->h3_max_response_body_size;
     merged->h3_alt_svc = new->h3_alt_svc != H3_FLAG_UNSET ? new->h3_alt_svc : base->h3_alt_svc;
-    merged->h3_address_validation = new->h3_address_validation != H3_FLAG_UNSET ? new->h3_address_validation : base->h3_address_validation;
+    merged->h3_validation = new->h3_validation != H3_VALIDATION_UNSET ? new->h3_validation : base->h3_validation;
     merged->h3_alt_svc_max_age = new->h3_alt_svc_max_age ? new->h3_alt_svc_max_age : base->h3_alt_svc_max_age;
     merged->h3_handshake_timeout = new->h3_handshake_timeout ? new->h3_handshake_timeout : base->h3_handshake_timeout;
     merged->h3_idle_timeout = new->h3_idle_timeout ? new->h3_idle_timeout : base->h3_idle_timeout;
@@ -557,11 +557,26 @@ static const char* set_h3_alt_svc(cmd_parms* cmd, void* dummy H3_UNUSED, int fla
     return NULL;
 }
 
-static const char* set_h3_address_validation(cmd_parms* cmd, void* dummy H3_UNUSED, int flag)
+static const char* set_h3_address_validation(cmd_parms* cmd, void* dummy H3_UNUSED, const char* arg)
 {
     h3_server_conf* conf = ap_get_module_config(cmd->server->module_config, &http3_module);
     CHECK(conf);
-    conf->h3_address_validation = flag ? H3_FLAG_ON : H3_FLAG_OFF;
+    if (!ap_cstr_casecmp(arg, "on"))
+    {
+        conf->h3_validation = H3_VALIDATION_ON;
+    }
+    else if (!ap_cstr_casecmp(arg, "off"))
+    {
+        conf->h3_validation = H3_VALIDATION_OFF;
+    }
+    else if (!ap_cstr_casecmp(arg, "auto"))
+    {
+        conf->h3_validation = H3_VALIDATION_AUTO;
+    }
+    else
+    {
+        return apr_psprintf(cmd->pool, "H3AddressValidation: '%s' must be on, off or auto", arg);
+    }
     return NULL;
 }
 
@@ -752,9 +767,9 @@ int h3_post_config(apr_pool_t* p, apr_pool_t* plog H3_UNUSED, apr_pool_t* ptemp,
             {
                 vc->h3_alt_svc = H3_FLAG_ON;
             }
-            if (vc->h3_address_validation == H3_FLAG_UNSET)
+            if (vc->h3_validation == H3_VALIDATION_UNSET)
             {
-                vc->h3_address_validation = H3_FLAG_ON;
+                vc->h3_validation = H3_VALIDATION_ON;
             }
             if (vc->h3_session_tickets == H3_FLAG_UNSET)
             {
@@ -821,7 +836,7 @@ const command_rec h3_cmds[] = {
     AP_INIT_TAKE1("H3HandshakeTimeout", set_h3_handshake_timeout, NULL, RSRC_CONF, "Timeout in seconds for QUIC handshakes to complete (default: 10)"),
     AP_INIT_TAKE1("H3IdleTimeout", set_h3_idle_timeout, NULL, RSRC_CONF, "Idle timeout in seconds for QUIC connections (default: 300)"),
     AP_INIT_TAKE1("H3MaxResponseBodySize", set_h3_max_response_body_size, NULL, RSRC_CONF, "Maximum HTTP/3 response body size in bytes; an explicit limit enables bounded whole-response buffering (default: unlimited streaming)"),
-    AP_INIT_FLAG("H3AddressValidation", set_h3_address_validation, NULL, RSRC_CONF, "Whether to validate client addresses with a QUIC Retry packet before accepting a connection (default: on)"),
+    AP_INIT_TAKE1("H3AddressValidation", set_h3_address_validation, NULL, RSRC_CONF, "Whether new clients prove their address with a QUIC Retry packet: on, off, or auto for only while many handshakes are unfinished (default: on)"),
     AP_INIT_TAKE1("H3SocketBufferSize", set_h3_socket_buffer_size, NULL, RSRC_CONF, "Bytes requested for the QUIC socket send and receive buffers; the OS may grant less (default: 2097152)"),
     AP_INIT_TAKE1("H3MaxWindow", set_h3_max_window, NULL, RSRC_CONF, "Largest flow-control window, per connection and per stream, that autotuning may grow a client upload window to (default: 6291456)"),
     AP_INIT_FLAG("H3SessionTickets", set_h3_session_tickets, NULL, RSRC_CONF, "Whether to issue TLS session tickets so returning clients can resume instead of running a full handshake (default: on)"),

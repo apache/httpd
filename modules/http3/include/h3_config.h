@@ -32,6 +32,15 @@ typedef enum
     H3_FLAG_OFF
 } h3_tri_flag;
 
+/** When a client has to prove its address with a Retry; unset is on. */
+typedef enum
+{
+    H3_VALIDATION_UNSET = 0,
+    H3_VALIDATION_ON,
+    H3_VALIDATION_OFF,
+    H3_VALIDATION_AUTO
+} h3_address_validation;
+
 struct h3_server_conf
 {
     apr_port_t host_port;
@@ -48,7 +57,7 @@ struct h3_server_conf
     apr_size_t h3_max_request_body_size;
     apr_size_t h3_max_response_body_size;
     h3_tri_flag h3_alt_svc;
-    h3_tri_flag h3_address_validation;
+    h3_address_validation h3_validation;
     apr_uint32_t h3_alt_svc_max_age;
     apr_uint32_t h3_handshake_timeout;
     apr_uint32_t h3_idle_timeout;

@@ -1,0 +1,3 @@
+  *) mod_http3: Returning clients connect one round trip sooner, as they no
+     longer have to prove their address. "H3AddressValidation auto" gives
+     new clients the same unless many connections are being set up.

@@ -35,6 +35,7 @@
 #define H3Q_GSO_SEGS 64       /* kernel UDP_MAX_SEGMENTS */
 #define H3Q_GSO_BYTES 65000
 #define H3Q_RETRY_TOKEN_TIMEOUT (10 * NGTCP2_SECONDS)
+#define H3Q_NEW_TOKEN_TIMEOUT (24 * 3600 * NGTCP2_SECONDS)
 #define H3Q_CID_SLOTS 16 /* ngtcp2 keeps at most 8 server CIDs, live and retired, plus 2 client DCIDs */
 
 struct h3q_engine
@@ -51,6 +52,8 @@ struct h3q_engine
     void (*stream_acked)(void* user, int64_t stream_id, size_t len);
     uint32_t idle_timeout_secs;
     uint32_t max_streams_bidi;
+    uint32_t validate_from;
+    uint32_t handshaking; /* connections with an unfinished handshake */
     size_t max_window;
     uint8_t secret[32];
     /* GSO batch: equal-size packets to one peer, sent with one sendmsg (Linux). */
@@ -103,6 +106,7 @@ struct h3q_conn
     h3q_conn* next_accept;
     uint64_t max_remote_bidi; /* MAX_STREAMS given to the peer; 0 until first raised */
     unsigned handshake_done : 1;
+    unsigned handshaking : 1; /* counted in the engine */
     unsigned closed : 1;
     unsigned queued_accept : 1;
     unsigned activity : 1; /* the engine touched the connection since the last take */
@@ -130,7 +134,8 @@ struct h3q_stream
 ngtcp2_tstamp h3q_now(void);
 void h3q_send(h3q_engine* engine, const ngtcp2_path* path, uint32_t ecn, const uint8_t* buf, size_t len);
 void h3q_tx_flush(h3q_engine* engine);
-h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, const ngtcp2_cid* odcid, const ngtcp2_cid* retry_scid, const ngtcp2_path* path);
+/** @p token_type tells what a valid token in @p hd is; UNKNOWN: the address is not validated. */
+h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, ngtcp2_token_type token_type, const ngtcp2_cid* odcid, const ngtcp2_cid* retry_scid, const ngtcp2_path* path);
 void h3q_conn_flush(h3q_conn* conn);
 void h3q_conn_close(h3q_conn* conn, const ngtcp2_ccerr* ccerr);
 void h3q_conn_fail(h3q_conn* conn, int liberr);
