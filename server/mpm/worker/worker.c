@@ -463,6 +463,7 @@ static void worker_note_child_killed(int childnum, pid_t pid, ap_generation_t ge
                             ap_scoreboard_image->parent[childnum].generation,
                             childnum, MPM_CHILD_EXITED);
         ap_scoreboard_image->parent[childnum].pid = 0;
+        ap_mpm_clear_child_pid(childnum);
     }
     else {
         ap_run_child_status(ap_server_conf, pid, gen, -1, MPM_CHILD_EXITED);
@@ -474,6 +475,7 @@ static void worker_note_child_started(int slot, pid_t pid)
     ap_generation_t gen = retained->mpm->my_generation;
     ap_scoreboard_image->parent[slot].pid = pid;
     ap_scoreboard_image->parent[slot].generation = gen;
+    ap_mpm_set_child_pid(slot, pid, gen);
     ap_run_child_status(ap_server_conf, pid, gen, slot, MPM_CHILD_STARTED);
 }
 
@@ -1742,6 +1744,7 @@ static void server_main_loop(int remaining_children_to_start)
     int num_buckets = retained->mpm->num_buckets;
     int successive_kills = 0;
     ap_generation_t old_gen;
+    ap_generation_t child_gen = 0;
     int child_slot;
     apr_exit_why_e exitwhy;
     int status, processed_status;
@@ -1753,16 +1756,15 @@ static void server_main_loop(int remaining_children_to_start)
 
         if (pid.pid != -1) {
             processed_status = ap_process_child_status(&pid, exitwhy, status);
-            child_slot = ap_find_child_by_pid(&pid);
+            child_slot = ap_mpm_find_child_slot(pid.pid, &child_gen);
             if (processed_status == APEXIT_CHILDFATAL) {
                 /* fix race condition found in PR 39311
-                 * A child created at the same time as a graceful happens 
+                 * A child created at the same time as a graceful happens
                  * can find the lock missing and create a fatal error.
                  * It is not fatal for the last generation to be in this state.
                  */
                 if (child_slot < 0
-                    || ap_get_scoreboard_process(child_slot)->generation
-                       == retained->mpm->my_generation) {
+                    || child_gen == retained->mpm->my_generation) {
                     retained->mpm->shutdown_pending = 1;
                     child_fatal = 1;
                     return;

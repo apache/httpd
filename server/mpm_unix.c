@@ -116,6 +116,111 @@ AP_DECLARE(int) ap_unregister_extra_mpm_process(pid_t pid, ap_generation_t *old_
     }
 }
 
+/* Parent-private table mapping a scoreboard slot to the (pid, generation) of
+ * the MPM child process occupying it.  This generalizes the parent-private
+ * "extras" list above to the slotted MPM children, so that the parent can
+ * decide which process to signal/reclaim and which reaped pid corresponds to
+ * which slot/generation without reading the child-writable scoreboard.
+ *
+ * The table lives in ap_retained_data (keyed below), so it is allocated from
+ * the global pool, survives graceful restart and lasts for the lifetime of the
+ * parent process -- the same lifetime as the scoreboard slot index space it
+ * mirrors.  It is accessed ONLY by the single-threaded parent (the fork, reap
+ * and maintenance code all run in the parent's main loop); child processes
+ * never touch it, so no locking is required.
+ *
+ * Storage lives in retained data rather than a file-scope variable so that no
+ * new mutable global is introduced; the table is lazily allocated on the first
+ * ap_mpm_set_child_pid() call.
+ */
+
+#define AP_MPM_CHILD_PID_TABLE_KEY "mpm_unix_child_pid_table"
+
+typedef struct {
+    pid_t pid;
+    ap_generation_t gen;
+} child_pid_t;
+
+/* Return the child pid table, allocating it when create is non-zero and it
+ * does not exist yet.  Sets *nslots (when non-NULL) to the slot count, which
+ * is the same hard daemon limit used to size the scoreboard process array.
+ * Returns NULL if the table has not been allocated (and create is zero).
+ */
+static child_pid_t *child_pid_table(int create, int *nslots)
+{
+    child_pid_t *tbl;
+    int server_limit = 0;
+
+    ap_mpm_query(AP_MPMQ_HARD_LIMIT_DAEMONS, &server_limit);
+    if (nslots) {
+        *nslots = server_limit;
+    }
+
+    tbl = ap_retained_data_get(AP_MPM_CHILD_PID_TABLE_KEY);
+    if (!tbl && create && server_limit > 0) {
+        tbl = ap_retained_data_create(AP_MPM_CHILD_PID_TABLE_KEY,
+                                      sizeof(child_pid_t) * server_limit);
+    }
+    return tbl;
+}
+
+AP_DECLARE(void) ap_mpm_set_child_pid(int slot, pid_t pid, ap_generation_t gen)
+{
+    int nslots = 0;
+    child_pid_t *tbl = child_pid_table(1, &nslots);
+
+    if (tbl && slot >= 0 && slot < nslots) {
+        tbl[slot].pid = pid;
+        tbl[slot].gen = gen;
+    }
+}
+
+AP_DECLARE(void) ap_mpm_clear_child_pid(int slot)
+{
+    int nslots = 0;
+    child_pid_t *tbl = child_pid_table(0, &nslots);
+
+    if (tbl && slot >= 0 && slot < nslots) {
+        tbl[slot].pid = 0;
+        tbl[slot].gen = 0;
+    }
+}
+
+AP_DECLARE(pid_t) ap_mpm_get_child_pid(int slot, ap_generation_t *gen)
+{
+    int nslots = 0;
+    child_pid_t *tbl = child_pid_table(0, &nslots);
+
+    if (tbl && slot >= 0 && slot < nslots) {
+        if (gen) {
+            *gen = tbl[slot].gen;
+        }
+        return tbl[slot].pid;
+    }
+    if (gen) {
+        *gen = 0;
+    }
+    return 0;
+}
+
+AP_DECLARE(int) ap_mpm_find_child_slot(pid_t pid, ap_generation_t *gen)
+{
+    int i, nslots = 0;
+    child_pid_t *tbl = child_pid_table(0, &nslots);
+
+    if (tbl && pid != 0) {
+        for (i = 0; i < nslots; ++i) {
+            if (tbl[i].pid == pid) {
+                if (gen) {
+                    *gen = tbl[i].gen;
+                }
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
 static int reclaim_one_pid(pid_t pid, action_t action)
 {
     apr_proc_t proc;
@@ -240,8 +345,9 @@ AP_DECLARE(void) ap_reclaim_child_processes(int terminate,
         /* now see who is done */
         not_dead_yet = 0;
         for (i = 0; i < max_daemons; ++i) {
-            process_score *ps = ap_get_scoreboard_process(i);
-            pid_t pid = ps->pid;
+            /* Source the reclaim target pid from the parent-private table
+             * rather than the child-writable scoreboard. */
+            pid_t pid = ap_mpm_get_child_pid(i, NULL);
 
             if (pid == 0) {
                 continue; /* not every scoreboard entry is in use */
@@ -293,8 +399,9 @@ AP_DECLARE(void) ap_relieve_child_processes(ap_reclaim_callback_fn_t *mpm_callba
 
     /* now see who is done */
     for (i = 0; i < max_daemons; ++i) {
-        process_score *ps = ap_get_scoreboard_process(i);
-        pid_t pid = ps->pid;
+        /* Source the reclaim target pid from the parent-private table
+         * rather than the child-writable scoreboard. */
+        pid_t pid = ap_mpm_get_child_pid(i, NULL);
 
         if (pid == 0) {
             continue; /* not every scoreboard entry is in use */

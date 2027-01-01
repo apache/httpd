@@ -157,6 +157,56 @@ AP_DECLARE(void) ap_register_extra_mpm_process(pid_t pid, ap_generation_t gen);
 AP_DECLARE(int) ap_unregister_extra_mpm_process(pid_t pid, ap_generation_t *old_gen);
 
 /**
+ * Record, in a parent-private table, the pid and generation of the MPM child
+ * process occupying a scoreboard slot.  The table uses the same slot index
+ * space as ap_get_scoreboard_process(), but unlike the scoreboard it lives in
+ * the parent process only and is never writable by child processes.  The
+ * parent sources the pid/generation it uses to reclaim and to correlate
+ * reaped children from this table instead of from the child-writable
+ * scoreboard, as a defense-in-depth hardening of the parent's decisions.
+ *
+ * This must be called from the same place that writes the child pid and
+ * generation into the scoreboard (the MPM note_child_started hook), with the
+ * same slot, pid and gen.  The table is lazily allocated on the first call.
+ * @param slot The scoreboard slot assigned to the child process
+ * @param pid The process id of the child process
+ * @param gen The generation of the child process
+ */
+AP_DECLARE(void) ap_mpm_set_child_pid(int slot, pid_t pid, ap_generation_t gen);
+
+/**
+ * Clear the parent-private table entry for a scoreboard slot.  Must be called
+ * from the same place that clears the child pid in the scoreboard (the MPM
+ * note_child_killed/stopped hook), with the same slot.  If the table has not
+ * been allocated yet, or the slot is out of range, this is a no-op.
+ * @param slot The scoreboard slot being released
+ */
+AP_DECLARE(void) ap_mpm_clear_child_pid(int slot);
+
+/**
+ * Look up the pid (and optionally generation) recorded for a scoreboard slot
+ * in the parent-private table.
+ * @param slot The scoreboard slot to query
+ * @param gen If non-NULL, set to the generation recorded for the slot (0 if
+ *        the slot is empty or the table is unallocated)
+ * @return The pid recorded for the slot, or 0 if the slot is empty, out of
+ *         range, or the table has not been allocated yet
+ */
+AP_DECLARE(pid_t) ap_mpm_get_child_pid(int slot, ap_generation_t *gen);
+
+/**
+ * Find the scoreboard slot whose parent-private table entry matches a pid.
+ * Used by the MPM reap loops to correlate a reaped pid with its slot and
+ * generation without reading the child-writable scoreboard.
+ * @param pid The process id to search for
+ * @param gen If non-NULL and the pid is found, set to the generation recorded
+ *        for the matching slot
+ * @return The matching slot, or -1 if the pid is not found (including when the
+ *         table has not been allocated yet)
+ */
+AP_DECLARE(int) ap_mpm_find_child_slot(pid_t pid, ap_generation_t *gen);
+
+/**
  * Safely signal an MPM child process, if the process is in the
  * current process group.  Otherwise fail.
  * @param pid the process id of a child process to signal
