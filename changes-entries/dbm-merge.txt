@@ -1,0 +1,4 @@
+  *) mod_authn_dbm, mod_authz_dbm: Merge the AuthDBM*/AuthzDBM*
+     directives of nested sections instead of resetting the ones a
+     section does not set to their defaults.
+     [Anish Aggarwal <ishitaaggarwal8 gmail.com>]
