@@ -65,6 +65,13 @@ _CONN_CL_HEADERS = [
     ("Connection", "Content-Length"),
 ]
 
+_CONN_CLOSE_HEADERS = [
+    ("Content-Type", "text/plain"),
+    ("X-End-To-End", "closing"),
+    ("Connection", "close, X-Hop-Close"),
+    ("X-Hop-Close", "secret-close"),
+]
+
 _COND_304_HEADERS = [
     ("Content-Type", "text/plain"),
     ("ETag", '"cond-etag"'),
@@ -170,6 +177,8 @@ class _DynamicAjpBackend(AjpBackend):
             headers = _BAD_CONN_HEADERS
         elif b"/connte" in data:
             headers = _CONN_TE_HEADERS
+        elif b"/connclose" in data:
+            headers = _CONN_CLOSE_HEADERS
         else:
             headers = _HOP_HEADERS
         out = self._packet(b"\x04" + struct.pack("!H", self.status)
@@ -197,6 +206,9 @@ def _fcgi_answer(uri):
                           MODE_ANSWER)
     if uri.endswith("/cond304bad"):
         return FcgiAnswer(script_output(None, _COND_304_BAD_HEADERS, b"ok"),
+                          MODE_ANSWER)
+    if uri.endswith("/connclose"):
+        return FcgiAnswer(script_output(None, _CONN_CLOSE_HEADERS, b"ok"),
                           MODE_ANSWER)
     return FcgiAnswer(script_output(None, _HOP_HEADERS, b"ok"), MODE_ANSWER)
 
@@ -234,14 +246,16 @@ def hop_backends(env):
             b.scgi_c304 = _ScgiBackend("127.0.0.1", _COND_304_HEADERS, b"ok")
             b.scgi_c304bad = _ScgiBackend("127.0.0.1", _COND_304_BAD_HEADERS,
                                           b"ok")
+            b.scgi_close = _ScgiBackend("127.0.0.1", _CONN_CLOSE_HEADERS, b"ok")
             fakers += [b.scgi_hop, b.scgi_bad, b.scgi_connte,
-                       b.scgi_c304, b.scgi_c304bad]
+                       b.scgi_c304, b.scgi_c304bad, b.scgi_close]
             conf.add([
                 f"ProxyPass /scgi/hop scgi://127.0.0.1:{b.scgi_hop.port}/",
                 f"ProxyPass /scgi/bad scgi://127.0.0.1:{b.scgi_bad.port}/",
                 f"ProxyPass /scgi/connte scgi://127.0.0.1:{b.scgi_connte.port}/",
                 f"ProxyPass /scgi/cond304 scgi://127.0.0.1:{b.scgi_c304.port}/",
                 f"ProxyPass /scgi/cond304bad scgi://127.0.0.1:{b.scgi_c304bad.port}/",
+                f"ProxyPass /scgi/connclose scgi://127.0.0.1:{b.scgi_close.port}/",
             ])
 
         if env.has_shared_module("proxy_fcgi"):
@@ -388,3 +402,30 @@ class TestProxyHopByHopResponse:
             client.close()
         assert resp.status == 200
         assert resp.body == b"hello"
+
+    @NOT_BACKPORTED
+    @pytest.mark.parametrize("scheme,mod", [
+        ("fcgi", "proxy_fcgi"),
+        ("scgi", "proxy_scgi"),
+        ("ajp", "proxy_ajp"),
+    ])
+    def test_proxy_21_07_backend_connection_close_closes_client(
+            self, env, hop_backends, scheme, mod):
+        """A FastCGI, SCGI, or AJP backend sending Connection: close still
+        closes the client HTTP/1.1 connection while stripping hop-by-hop
+        headers and emitting a single Connection: close from httpd."""
+        env.require(env.has_shared_module(mod),
+                    f"mod_{mod} not available", dep=f"mod_{mod}")
+        client = RawClient(env.http_port, f"test1.{env.http_tld}", timeout=3)
+        try:
+            resp = client.request(f"/{scheme}/connclose")
+            assert resp.status == 200
+            assert resp.body == b"ok"
+            assert resp.headers.get("x-end-to-end") == ["closing"]
+            assert "x-hop-close" not in resp.headers
+            assert resp.headers.get("connection") == ["close"]
+            assert client.eof or not client._fill(), (
+                f"{scheme}: client connection remained open after Connection: close"
+            )
+        finally:
+            client.close()

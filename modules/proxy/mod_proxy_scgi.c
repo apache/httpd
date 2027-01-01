@@ -397,14 +397,19 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     r->err_headers_out = orig_err_headers;
     if (status != OK) {
         if (status == HTTP_NOT_MODIFIED || status == HTTP_PRECONDITION_FAILED) {
+            int hop_rc;
             apr_table_unset(r->headers_out, "Content-Length");
             apr_table_unset(r->headers_out, "Transfer-Encoding");
-            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                   backend_err_headers) < 0) {
+            hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                        backend_err_headers);
+            if (hop_rc < 0) {
                 apr_table_clear(r->headers_out);
                 r->status_line = NULL;
                 apr_brigade_destroy(bb);
                 return HTTP_BAD_GATEWAY;
+            }
+            if (hop_rc > 0) {
+                r->connection->keepalive = AP_CONN_CLOSE;
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             apr_brigade_destroy(bb);
@@ -445,11 +450,17 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
              */
             apr_table_unset(r->headers_out, "Content-Length");
             apr_table_unset(r->headers_out, "Transfer-Encoding");
-            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                   backend_err_headers) < 0) {
-                apr_table_clear(r->headers_out);
-                apr_brigade_destroy(bb);
-                return HTTP_BAD_GATEWAY;
+            {
+                int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                    r, r->headers_out, backend_err_headers);
+                if (hop_rc < 0) {
+                    apr_table_clear(r->headers_out);
+                    apr_brigade_destroy(bb);
+                    return HTTP_BAD_GATEWAY;
+                }
+                if (hop_rc > 0) {
+                    r->connection->keepalive = AP_CONN_CLOSE;
+                }
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             req_conf->location = location;
@@ -484,11 +495,17 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                     apr_table_unset(r->headers_out, location_header);
                 }
             }
-            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                   backend_err_headers) < 0) {
-                apr_table_clear(r->headers_out);
-                apr_brigade_destroy(bb);
-                return HTTP_BAD_GATEWAY;
+            {
+                int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                    r, r->headers_out, backend_err_headers);
+                if (hop_rc < 0) {
+                    apr_table_clear(r->headers_out);
+                    apr_brigade_destroy(bb);
+                    return HTTP_BAD_GATEWAY;
+                }
+                if (hop_rc > 0) {
+                    r->connection->keepalive = AP_CONN_CLOSE;
+                }
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             req_conf->location = location;
@@ -511,11 +528,17 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         return status;
     }
 
-    if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                           backend_err_headers) < 0) {
-        apr_table_clear(r->headers_out);
-        apr_brigade_destroy(bb);
-        return HTTP_BAD_GATEWAY;
+    {
+        int hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                        backend_err_headers);
+        if (hop_rc < 0) {
+            apr_table_clear(r->headers_out);
+            apr_brigade_destroy(bb);
+            return HTTP_BAD_GATEWAY;
+        }
+        if (hop_rc > 0) {
+            r->connection->keepalive = AP_CONN_CLOSE;
+        }
     }
     ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
 

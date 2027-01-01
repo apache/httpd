@@ -873,14 +873,18 @@ recv_again:
                                 apr_table_unset(r->headers_out, "Transfer-Encoding");
                                 if (status == HTTP_NOT_MODIFIED
                                     || status == HTTP_PRECONDITION_FAILED) {
-                                    if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                                           backend_err_headers) < 0) {
+                                    int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                        r, r->headers_out, backend_err_headers);
+                                    if (hop_rc < 0) {
                                         apr_table_clear(r->headers_out);
                                         r->status_line = NULL;
                                         status = HTTP_BAD_GATEWAY;
                                         bad_hop = 1;
                                     }
                                     else {
+                                        if (hop_rc > 0) {
+                                            r->connection->keepalive = AP_CONN_CLOSE;
+                                        }
                                         ap_proxy_table_add_all(orig_err_headers,
                                                                backend_err_headers,
                                                                NULL);
@@ -927,8 +931,9 @@ recv_again:
                             if (!ignore_body
                                 && ap_proxy_should_override(conf, r->status)
                                 && ap_is_initial_req(r)) {
-                                if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                                       backend_err_headers) < 0) {
+                                int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                    r, r->headers_out, backend_err_headers);
+                                if (hop_rc < 0) {
                                     ap_proxy_restore_err_headers(r, orig_err_headers,
                                                                  saved_err_headers);
                                     apr_table_clear(r->headers_out);
@@ -948,6 +953,9 @@ recv_again:
                                         rv = AP_FILTER_ERROR;
                                     }
                                     break;
+                                }
+                                if (hop_rc > 0) {
+                                    r->connection->keepalive = AP_CONN_CLOSE;
                                 }
                                 ap_proxy_table_add_all(orig_err_headers,
                                                        backend_err_headers,
@@ -972,10 +980,15 @@ recv_again:
                                  * only), closing the connection as on any error.
                                  */
                                 status = ap_cgilike_setup_content_length(r);
-                                if (status == OK
-                                    && ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                                          backend_err_headers) < 0) {
-                                    status = HTTP_BAD_GATEWAY;
+                                if (status == OK) {
+                                    int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                        r, r->headers_out, backend_err_headers);
+                                    if (hop_rc < 0) {
+                                        status = HTTP_BAD_GATEWAY;
+                                    }
+                                    else if (hop_rc > 0) {
+                                        r->connection->keepalive = AP_CONN_CLOSE;
+                                    }
                                 }
                                 if (status != OK) {
                                     /* The 502 does not carry the backend's headers: restore the

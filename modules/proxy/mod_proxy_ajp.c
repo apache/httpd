@@ -496,27 +496,42 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                     backend_failed = 1;
                 }
                 else if (ap_proxy_should_override(conf, r->status)) {
+                    int hop_rc;
                     /* The backend's body is not sent, so neither is its framing.
                      */
                     apr_table_unset(r->headers_out, "Content-Length");
                     apr_table_unset(r->headers_out, "Transfer-Encoding");
-                    if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                           NULL) < 0) {
+                    hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                                NULL);
+                    if (hop_rc < 0) {
                         setup_failed = 1;
                         break;
                     }
+                    if (hop_rc > 0) {
+                        r->connection->keepalive = AP_CONN_CLOSE;
+                    }
                 }
-                else if (ap_cgilike_setup_content_length(r) != OK
-                         || ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
-                                                               NULL) < 0) {
+                else {
+                    int hop_rc;
                     /* AJP has its own body framing mechanism, which the provided Content-Length (if
                      * any) may not match: enforce it, or remove it, as configured, for a response
                      * that sends the backend's body. An invalid or repeated one, a
                      * Transfer-Encoding that can't be decoded, or a malformed Connection header
                      * (logged already) fails the response, see below.
                      */
-                    setup_failed = 1;
-                    break;
+                    if (ap_cgilike_setup_content_length(r) != OK) {
+                        setup_failed = 1;
+                        break;
+                    }
+                    hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                                NULL);
+                    if (hop_rc < 0) {
+                        setup_failed = 1;
+                        break;
+                    }
+                    if (hop_rc > 0) {
+                        r->connection->keepalive = AP_CONN_CLOSE;
+                    }
                 }
                 if (status == APR_SUCCESS && (r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
                     ap_proxy_keep_challenges(r);
