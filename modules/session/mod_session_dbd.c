@@ -42,9 +42,13 @@ typedef struct {
     int remove;
     int remove_set;
     const char *selectlabel;
+    int selectlabel_set;
     const char *insertlabel;
+    int insertlabel_set;
     const char *updatelabel;
+    int updatelabel_set;
     const char *deletelabel;
+    int deletelabel_set;
 } session_dbd_dir_conf;
 
 /* optional function - look it up once in post_config */
@@ -521,10 +525,14 @@ static void *merge_session_dbd_dir_config(apr_pool_t * p, void *basev, void *add
     new->peruser_set = add->peruser_set || base->peruser_set;
     new->remove = (add->remove_set == 0) ? base->remove : add->remove;
     new->remove_set = add->remove_set || base->remove_set;
-    new->selectlabel = (!add->selectlabel) ? base->selectlabel : add->selectlabel;
-    new->updatelabel = (!add->updatelabel) ? base->updatelabel : add->updatelabel;
-    new->insertlabel = (!add->insertlabel) ? base->insertlabel : add->insertlabel;
-    new->deletelabel = (!add->deletelabel) ? base->deletelabel : add->deletelabel;
+    new->selectlabel = (add->selectlabel_set == 0) ? base->selectlabel : add->selectlabel;
+    new->selectlabel_set = add->selectlabel_set || base->selectlabel_set;
+    new->insertlabel = (add->insertlabel_set == 0) ? base->insertlabel : add->insertlabel;
+    new->insertlabel_set = add->insertlabel_set || base->insertlabel_set;
+    new->updatelabel = (add->updatelabel_set == 0) ? base->updatelabel : add->updatelabel;
+    new->updatelabel_set = add->updatelabel_set || base->updatelabel_set;
+    new->deletelabel = (add->deletelabel_set == 0) ? base->deletelabel : add->deletelabel;
+    new->deletelabel_set = add->deletelabel_set || base->deletelabel_set;
 
     return new;
 }
@@ -605,19 +613,59 @@ static const char *set_cookie_name2(cmd_parms * cmd, void *config, const char *a
     return check_string(cmd, cookie);
 }
 
+static const char *
+     set_dbd_selectlabel(cmd_parms * parms, void *dconf, const char *arg)
+{
+    session_dbd_dir_conf *conf = dconf;
+
+    conf->selectlabel = arg;
+    conf->selectlabel_set = 1;
+
+    return NULL;
+}
+
+static const char *
+     set_dbd_insertlabel(cmd_parms * parms, void *dconf, const char *arg)
+{
+    session_dbd_dir_conf *conf = dconf;
+
+    conf->insertlabel = arg;
+    conf->insertlabel_set = 1;
+
+    return NULL;
+}
+
+static const char *
+     set_dbd_updatelabel(cmd_parms * parms, void *dconf, const char *arg)
+{
+    session_dbd_dir_conf *conf = dconf;
+
+    conf->updatelabel = arg;
+    conf->updatelabel_set = 1;
+
+    return NULL;
+}
+
+static const char *
+     set_dbd_deletelabel(cmd_parms * parms, void *dconf, const char *arg)
+{
+    session_dbd_dir_conf *conf = dconf;
+
+    conf->deletelabel = arg;
+    conf->deletelabel_set = 1;
+
+    return NULL;
+}
+
 static const command_rec session_dbd_cmds[] =
 {
-    AP_INIT_TAKE1("SessionDBDSelectLabel", ap_set_string_slot,
-      (void *) APR_OFFSETOF(session_dbd_dir_conf, selectlabel), RSRC_CONF|OR_AUTHCFG,
+    AP_INIT_TAKE1("SessionDBDSelectLabel", set_dbd_selectlabel, NULL, RSRC_CONF|OR_AUTHCFG,
                   "Query label used to select a new session"),
-    AP_INIT_TAKE1("SessionDBDInsertLabel", ap_set_string_slot,
-      (void *) APR_OFFSETOF(session_dbd_dir_conf, insertlabel), RSRC_CONF|OR_AUTHCFG,
+    AP_INIT_TAKE1("SessionDBDInsertLabel", set_dbd_insertlabel, NULL, RSRC_CONF|OR_AUTHCFG,
                   "Query label used to insert a new session"),
-    AP_INIT_TAKE1("SessionDBDUpdateLabel", ap_set_string_slot,
-      (void *) APR_OFFSETOF(session_dbd_dir_conf, updatelabel), RSRC_CONF|OR_AUTHCFG,
+    AP_INIT_TAKE1("SessionDBDUpdateLabel", set_dbd_updatelabel, NULL, RSRC_CONF|OR_AUTHCFG,
                   "Query label used to update an existing session"),
-    AP_INIT_TAKE1("SessionDBDDeleteLabel", ap_set_string_slot,
-      (void *) APR_OFFSETOF(session_dbd_dir_conf, deletelabel), RSRC_CONF|OR_AUTHCFG,
+    AP_INIT_TAKE1("SessionDBDDeleteLabel", set_dbd_deletelabel, NULL, RSRC_CONF|OR_AUTHCFG,
                   "Query label used to delete an existing session"),
     AP_INIT_FLAG("SessionDBDPerUser", set_dbd_peruser, NULL, RSRC_CONF|OR_AUTHCFG,
                  "Save the session per user"),
