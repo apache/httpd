@@ -1489,11 +1489,12 @@ static apr_status_t ssl_init_ctx_cipher_suite(server_rec *s,
      *  see also ssl_engine_config.c:ssl_cmd_SSLCipherSuite().
      *  OpenSSL's SSL_DEFAULT_CIPHER_LIST includes !aNULL:!eNULL from 0.9.8f,
      *  and !EXP from 0.9.8zf/1.0.1m/1.0.2a, so append them while we support
-     *  earlier versions.
+     *  earlier versions. RFC 10015 forbids RSA and DHE key exchange in
+     *  TLSv1.2, for clients and servers, so they have to be configured.
      */
     suite = mctx->auth.cipher_suite ? mctx->auth.cipher_suite :
-            apr_pstrcat(ptemp, SSL_DEFAULT_CIPHER_LIST, ":!aNULL:!eNULL:!EXP",
-                        NULL);
+            apr_pstrcat(ptemp, SSL_DEFAULT_CIPHER_LIST,
+                        ":!aNULL:!eNULL:!EXP:!kRSA:!kEDH", NULL);
 
     ap_log_error(APLOG_MARK, APLOG_TRACE1, 0, s,
                  "Configuring permitted SSL ciphers [%s]",

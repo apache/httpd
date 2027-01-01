@@ -755,7 +755,7 @@ though).
 <description>Cipher Suite available for negotiation in SSL
 handshake</description>
 <syntax>SSLCipherSuite [<var>protocol</var>] <var>cipher-spec</var></syntax>
-<default>SSLCipherSuite DEFAULT (depends on OpenSSL version)</default>
+<default>SSLCipherSuite DEFAULT:!kRSA:!kEDH (depends on OpenSSL version)</default>
 <contextlist><context>server config</context>
 <context>virtual host</context>
 <context>directory</context>
@@ -879,6 +879,15 @@ ciphers are always disabled</title>
 <p>Beginning with version 2.4.7, null and export-grade
 ciphers are always disabled, as mod_ssl unconditionally adds
 <code>!aNULL:!eNULL:!EXP</code> to any cipher string at initialization.</p>
+</note>
+
+<note>
+<title>RSA and DHE key exchange are disabled by default</title>
+<p>If this directive is not used, <module>mod_ssl</module> adds
+<code>!kRSA:!kEDH</code> to the default of OpenSSL, because
+<rfc>10015</rfc> forbids both in TLSv1.2. A client that supports neither
+ECDHE nor TLSv1.3 needs an explicit <var>cipher-spec</var>, for example
+<code>DEFAULT</code>.</p>
 </note>
 
 <p>A simpler way to look at all of this is to use the ``<code>openssl ciphers
@@ -2715,7 +2724,7 @@ for additional information.
 <description>Cipher Suite available for negotiation in SSL
 proxy handshake</description>
 <syntax>SSLProxyCipherSuite [<var>protocol</var>] <var>cipher-spec</var></syntax>
-<default>SSLProxyCipherSuite ALL:!ADH:RC4+RSA:+HIGH:+MEDIUM:+LOW:+EXP</default>
+<default>SSLProxyCipherSuite DEFAULT:!kRSA:!kEDH (depends on OpenSSL version)</default>
 <contextlist><context>server config</context> <context>virtual host</context>
 <context>proxy section</context></contextlist>
 <compatibility>The proxy section context is allowed in httpd 2.4.30 and later</compatibility>
