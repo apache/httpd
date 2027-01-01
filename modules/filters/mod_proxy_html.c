@@ -766,10 +766,6 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
                                                    m->from.c);
                                     continue;
                                 }
-                                else {
-                                    found = strstr(ctx->vb.buf+match+s_to,
-                                                   m->from.c);
-                                }
                                 VERBOSE(ap_log_rerror(APLOG_MARK, APLOG_TRACE3,
                                                       0, ctx->f->r,
                                               "E: matched %s, substituting %s",
@@ -790,6 +786,11 @@ static void pstartElement(void *ctxt, const xmlChar *uname,
                                 }
                                 ctx->vb.strlen = len - s_from + s_to;
                                 ++num_match;
+                                /* Search on from the substitution only now:
+                                 * ap_varbuf_grow() may have moved the buffer.
+                                 */
+                                found = strstr(ctx->vb.buf+match+s_to,
+                                               m->from.c);
                             }
                         }
                         if (num_match && (m->flags & M_LAST))
