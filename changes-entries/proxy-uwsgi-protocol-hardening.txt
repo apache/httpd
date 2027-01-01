@@ -1,0 +1,3 @@
+  *) mod_proxy_uwsgi: Validate backend HTTP status lines and response headers,
+     cap response header count and size, fix SCRIPT_NAME/PATH_INFO handling
+     for mismatched prefixes, and guard response body error handling.  [abvnyr]
