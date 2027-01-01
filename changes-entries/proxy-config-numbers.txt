@@ -1,0 +1,3 @@
+  *) mod_proxy: Honor the unit of ProxyTimeout and of the ttl parameter
+     ("5min" meant 5 seconds), and reject other numeric settings which are
+     not whole numbers or are out of range. [Kemal KarincaAI]
