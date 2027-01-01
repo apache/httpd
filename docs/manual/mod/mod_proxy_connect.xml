@@ -76,6 +76,12 @@
   Require ip 192.168.0.0/16
 &lt;/Proxy&gt;
    </highlight>
+
+   <p>If a <code>CONNECT</code> request over HTTP/1.1 is rejected, the
+   connection is closed, because the client may have sent data for the tunnel
+   already (see <rfc section="8">9931</rfc>). This also applies to a
+   <code>407</code> response: the client has to send its credentials on a new
+   connection.</p>
 </section>
 
 <directivesynopsis>

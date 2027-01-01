@@ -1,4 +1,5 @@
 import re
+import socket
 
 import pytest
 
@@ -52,3 +53,25 @@ class TestForwardProxy:
         start_pos = self._proxy_connect(env, short_host)
         found = self._check_no_ah10262(env, start_pos)
         assert not found, "Short hostname should not trigger AH10262"
+
+    # The bytes after a rejected CONNECT can be data for the tunnel. They
+    # must not be answered as a request (RFC 9931, section 8).
+    @pytest.mark.parametrize("target", [
+        "localhost:1",                 # port not in AllowCONNECT
+        "doesnotexist.invalid:443",    # host not found
+    ])
+    def test_proxy_010_03(self, env, target):
+        with socket.create_connection(('localhost', env.http_port),
+                                      timeout=10) as s:
+            s.sendall(f"CONNECT {target} HTTP/1.1\r\n"
+                      f"Host: {target}\r\n\r\n"
+                      f"GET / HTTP/1.1\r\n"
+                      f"Host: {env.d_forward}\r\n\r\n".encode())
+            data = b''
+            while chunk := s.recv(4096):
+                data += chunk
+        env.httpd_error_log.ignore_recent(
+            lognos=["AH00898"],
+            matches=[r'.*proxy:error.*', r'.*proxy_connect:error.*'])
+        assert data.count(b'HTTP/1.1 ') == 1, data
+        assert b'\r\nConnection: close\r\n' in data, data
