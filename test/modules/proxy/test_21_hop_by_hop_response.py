@@ -17,10 +17,16 @@ from types import SimpleNamespace
 
 import pytest
 
+from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 from .backend_fakers import (AjpBackend, Backend, FcgiAnswer, FcgiBackend,
                              HttpBackend, MODE_ANSWER, RawClient, _ajp_string,
                              http_request, script_output)
+
+NOT_BACKPORTED = not_backported("gh-1437",
+                                "mod_proxy hop-by-hop response stripping")
+SKIP_NOT_BACKPORTED = skip_not_backported(
+    "gh-1437", "mod_proxy hop-by-hop response stripping")
 
 
 _HOP_HEADERS = [
@@ -256,6 +262,7 @@ def hop_backends(env):
 
 class TestProxyHopByHopResponse:
 
+    @NOT_BACKPORTED
     @pytest.mark.parametrize("scheme,mod", [
         ("http", None),
         ("ajp", "proxy_ajp"),
@@ -284,10 +291,10 @@ class TestProxyHopByHopResponse:
 
     @pytest.mark.parametrize("scheme,mod", [
         ("http", None),
-        ("ajp", "proxy_ajp"),
-        ("uwsgi", "proxy_uwsgi"),
-        ("scgi", "proxy_scgi"),
-        ("fcgi", "proxy_fcgi"),
+        pytest.param("ajp", "proxy_ajp", marks=NOT_BACKPORTED),
+        pytest.param("uwsgi", "proxy_uwsgi", marks=NOT_BACKPORTED),
+        pytest.param("scgi", "proxy_scgi", marks=NOT_BACKPORTED),
+        pytest.param("fcgi", "proxy_fcgi", marks=NOT_BACKPORTED),
     ])
     def test_proxy_21_02_malformed_connection_502(self, env, hop_backends,
                                                   scheme, mod):
@@ -326,6 +333,7 @@ class TestProxyHopByHopResponse:
             matches=[r".*cannot decode the response's Transfer-Encoding.*"],
         )
 
+    @NOT_BACKPORTED
     @pytest.mark.parametrize("scheme,mod", [
         ("fcgi", "proxy_fcgi"),
         ("scgi", "proxy_scgi"),
@@ -346,6 +354,7 @@ class TestProxyHopByHopResponse:
                 f"{scheme} 304: hop-by-hop header {hdr!r} leaked: {resp.headers}"
             )
 
+    @NOT_BACKPORTED
     @pytest.mark.parametrize("scheme,mod", [
         ("fcgi", "proxy_fcgi"),
         ("scgi", "proxy_scgi"),
@@ -365,6 +374,7 @@ class TestProxyHopByHopResponse:
             matches=[r".*Error parsing Connection header.*"],
         )
 
+    @SKIP_NOT_BACKPORTED
     def test_proxy_21_06_http_connection_content_length_no_stall(self, env,
                                                                  hop_backends):
         """Connection: Content-Length on an HTTP/1.1 keep-alive origin must not
