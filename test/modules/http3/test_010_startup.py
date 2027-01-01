@@ -7,12 +7,25 @@ from .env import H3Conf, known_bug
 class TestStartup:
 
     def test_h3_010_01_no_h3_vhost(self, env):
+        # loaded, but no host has h3 in Protocols: start without HTTP/3
         H3Conf(env).add_vhost_test1().install()
-        rc = env.apache_restart()
-        env.httpd_error_log.ignore_recent(matches=[r'.*no host serves HTTP/3'])
-        known_bug(rc != 0, "httpd does not start with mod_http3 loaded and "
-                  "no H3 vhost")
+        assert env.apache_restart() == 0
+        notice = r'.*\[http3:notice\].*no host has h3 in Protocols'
+        assert env.httpd_error_log.scan_recent(re.compile(notice), timeout=5)
+        env.httpd_error_log.ignore_recent(matches=[notice])
         assert env.alt_svc() is None
+        assert env.wait_udp_port(env.https_port, in_use=False)
+
+    def test_h3_010_08_reload_without_h3(self, env):
+        # a graceful restart that takes h3 out of Protocols closes the port
+        H3Conf(env).add_h3_vhost().install()
+        assert env.apache_restart() == 0
+        assert env.wait_udp_port(env.https_port)
+        env.rewrite_test_conf("Protocols h3 http/1.1", "Protocols http/1.1")
+        assert env.apache_reload() == 0
+        assert env.wait_udp_port(env.https_port, in_use=False, timeout=10)
+        env.httpd_error_log.ignore_recent(matches=[
+            r'.*\[http3:notice\].*no host has h3 in Protocols'])
 
     def test_h3_010_02_bind(self, env):
         H3Conf(env).add_h3_vhost().install()
@@ -30,7 +43,7 @@ class TestStartup:
         conf.end_vhost()
         conf.install()
         assert env.apache_fail() == 0
-        error = r'.*no host serves HTTP/3'
+        error = r'.*no host can serve HTTP/3'
         assert env.httpd_error_log.scan_recent(re.compile(error), timeout=5)
         env.httpd_error_log.ignore_recent(matches=[error])
 
