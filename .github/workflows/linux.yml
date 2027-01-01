@@ -343,10 +343,10 @@ jobs:
               BUILDCONFIG="--with-regen-expr"
               MFLAGS=
           # -------------------------------------------------------------------------
-          - name: mod_systemd, reduced exports
-            config: --enable-reduced-exports --enable-maintainer-mode --enable-systemd=shared
+          - name: mod_systemd, mod_landlock, reduced exports
+            config: --enable-reduced-exports --enable-maintainer-mode --enable-systemd=shared --enable-landlock=shared
             pkgs: libsystemd-dev
-            config-output: HAVE_SYSTEMD
+            config-output: HAVE_SYSTEMD HAVE_LANDLOCK
             config-no-output: AP_FORCE_EXPORTS
             env: |
               TEST_INSTALL=1
