@@ -1,9 +1,11 @@
 # test mod_md acme terms-of-service handling
 
+import os
 import re
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.depends import needs_dependency
 
 from .md_env import MDTestEnv
@@ -213,3 +215,22 @@ class TestStore:
         dns1 = "test000-405.com"
         assert env.a2md(["store", "add", dns1]).exit_code == 0
         assert env.a2md(["store", "update", dns1, "domains"]).exit_code == 1
+
+    # test case: no store key without a working random generator
+    @skip_not_backported("gh-1384", "mod_md hangs without a random generator")
+    def test_md_001_500(self, env: MDTestEnv):
+        conf = os.path.join(env.gen_dir, "openssl-no-drbg.cnf")
+        with open(conf, "w", newline="") as fd:
+            fd.write("openssl_conf = init\n"
+                     "[init]\n"
+                     "random = rnd\n"
+                     "[rnd]\n"
+                     "random = NO-SUCH-DRBG\n")
+        osenv = dict(os.environ, OPENSSL_CONF=conf)
+        r = env.run(["openssl", "rand", "-hex", "8"], env=osenv)
+        if "unable to fetch drbg" not in r.stderr:
+            pytest.skip("openssl does not configure its random generator")
+        r = env.run([env.a2md_bin, "-d", env.store_dir, "store", "add",
+                     "test000-500.com"], env=osenv)
+        assert r.exit_code == 1
+        assert not os.path.exists(os.path.join(env.store_dir, "md_store.json"))
