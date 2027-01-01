@@ -1,0 +1,2 @@
+  *) mod_ssl: Do not send intermediate certificates when answering TLS-ALPN-01
+     challenges, which some ACME servers reject. [Michael Kaufmann]
