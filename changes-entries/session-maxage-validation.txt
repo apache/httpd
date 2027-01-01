@@ -1,0 +1,4 @@
+  *) mod_session: Reject a SessionMaxAge or SessionExpiryUpdateInterval
+     which is not a whole number of seconds in range, instead of
+     silently disabling session expiry, ignoring trailing junk, or
+     wrapping the expiry into the past.  [Anish Aggarwal]
