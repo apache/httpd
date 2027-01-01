@@ -289,10 +289,28 @@ static long safe_strtol(const char *name)
 
     errno = 0;
     rv = strtol(name, &endp, 10);
-    if (errno || *endp != '\0')
+    if (errno || endp == name || *endp != '\0')
         rv = -1;
 
     return rv;
+}
+
+/*
+ * Returns non-zero if the directory dir is root or lies below it.
+ * Both must be absolute paths as returned by getcwd(), so root only
+ * ends in a slash if it is "/".  The match has to end at a path
+ * segment boundary: /var/www does not contain /var/www2.
+ */
+static int dir_in_root(const char *dir, const char *root)
+{
+    size_t len = strlen(root);
+
+    if (strncmp(dir, root, len) != 0) {
+        return 0;
+    }
+
+    return dir[len] == '\0' || dir[len] == '/'
+           || (len > 0 && root[len - 1] == '/');
 }
 
 int main(int argc, char *argv[])
@@ -588,7 +606,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    if ((strncmp(cwd, dwd, strlen(dwd))) != 0) {
+    if (!dir_in_root(cwd, dwd)) {
         log_err("command not in docroot (%s/%s)\n", cwd, cmd);
         exit(114);
     }

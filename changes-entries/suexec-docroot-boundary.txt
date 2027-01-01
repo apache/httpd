@@ -1,0 +1,3 @@
+  *) suexec: Refuse to run a program from a directory which is outside
+     the suexec document root or userdir but has a name starting with
+     it, such as /var/www2 for /var/www.  PR 44752.  [Manoj Kumar]
