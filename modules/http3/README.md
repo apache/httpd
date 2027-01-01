@@ -146,6 +146,7 @@ curl --alt-svc /tmp/altsvc.cache -v https://localhost:4433/
 
 - **Multi-Process UDP Listener**: On Linux, the parent binds the UDP port before the privilege drop. Without `ListenCoresBucketsRatio`, one child serves the port. With it, each child serves one `SO_REUSEPORT` socket per listener bucket. On other platforms, one child binds the port.
 - **Connection Migration**: The ngtcp2 transport supports QUIC connection migration (RFC 9000 §9); the OpenSSL transport does not. With more than one QUIC socket, migration needs eBPF routing by connection ID (see [`QUIC_CONNECTION_MIGRATION.md`](QUIC_CONNECTION_MIGRATION.md)).
+- **TLS Settings**: HTTP/3 uses the TLSv1.3 cipher suites of the virtual host (`SSLCipherSuite TLSv1.3`, `SSLHonorCipherOrder`) and is not started for a host whose `SSLProtocol` excludes TLSv1.3. Groups set with `SSLOpenSSLConfCmd` do not apply to it.
 - **TLS Certificates**: Modern browsers reject self-signed or invalid certificates for HTTP/3 more strictly than for HTTP/1.1 or HTTP/2. Use trusted certificates or valid local CA certificates during testing.
 
 ---

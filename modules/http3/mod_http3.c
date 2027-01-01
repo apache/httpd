@@ -24,6 +24,7 @@
 #include <http_protocol.h>
 #include <http_request.h>
 #include <http_ssl.h>
+#include <mod_ssl_openssl.h>
 #include <mpm_common.h>
 
 #include <apr_pools.h>
@@ -44,6 +45,7 @@ static void register_hooks(apr_pool_t* p H3_UNUSED)
      * post_config runs after it so those files are known by then. */
     static const char* const after_ssl[] = {"mod_ssl.c", NULL};
     ap_hook_ssl_add_cert_files(h3_ssl_add_cert_files, NULL, NULL, APR_HOOK_LAST);
+    APR_OPTIONAL_HOOK(ssl, init_server, h3_ssl_init_server, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_post_config(h3_post_config, after_ssl, NULL, APR_HOOK_MIDDLE);
     ap_hook_create_request(h3_hook_http_create_request, NULL, NULL, APR_HOOK_REALLY_FIRST);
     ap_hook_pre_read_request(h3_hook_pre_read_request, NULL, NULL, APR_HOOK_MIDDLE);

@@ -618,6 +618,44 @@ int h3_ssl_add_cert_files(server_rec* s, apr_pool_t* p, apr_array_header_t* cert
     return DECLINED;
 }
 
+int h3_ssl_init_server(server_rec* s, apr_pool_t* p, int is_proxy, SSL_CTX* ctx)
+{
+    h3_server_conf* conf = ap_get_module_config(s->module_config, &http3_module);
+    if (is_proxy || !conf || !conf->ssl_ctx)
+    {
+        return OK;
+    }
+
+    const STACK_OF(SSL_CIPHER)* ciphers = SSL_CTX_get_ciphers(ctx);
+    const long max_version = SSL_CTX_get_max_proto_version(ctx);
+    const char* suites = NULL;
+    if ((max_version == 0 || max_version >= TLS1_3_VERSION) && !(SSL_CTX_get_options(ctx) & SSL_OP_NO_TLSv1_3))
+    {
+        for (int i = 0; i < sk_SSL_CIPHER_num(ciphers); i++)
+        {
+            const SSL_CIPHER* cipher = sk_SSL_CIPHER_value(ciphers, i);
+            if (strcmp(SSL_CIPHER_get_version(cipher), "TLSv1.3") == 0)
+            {
+                suites = apr_pstrcat(p, suites ? suites : "", suites ? ":" : "", SSL_CIPHER_get_name(cipher), NULL);
+            }
+        }
+    }
+    if (!suites)
+    {
+        ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, APLOGNO() "mod_http3: TLSv1.3 is not enabled for this host (SSLProtocol, SSLCipherSuite); HTTP/3 needs it and is not started");
+        apr_pool_cleanup_run(p, conf->ssl_ctx, ssl_ctx_cleanup);
+        conf->ssl_ctx = NULL;
+        return OK;
+    }
+    if (SSL_CTX_set_ciphersuites(conf->ssl_ctx, suites) != 1)
+    {
+        ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, APLOGNO() "mod_http3: cannot use the TLSv1.3 cipher suites %s of this host", suites);
+        return HTTP_INTERNAL_SERVER_ERROR;
+    }
+    SSL_CTX_set_options(conf->ssl_ctx, SSL_CTX_get_options(ctx) & SSL_OP_CIPHER_SERVER_PREFERENCE);
+    return OK;
+}
+
 /** One HTTP/3 host name and the TLS context that carries its certificate. */
 typedef struct
 {

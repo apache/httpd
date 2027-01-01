@@ -12,6 +12,7 @@ from aioquic.h3.connection import H3_ALPN, H3Connection, encode_frame
 from aioquic.h3.events import DataReceived, HeadersReceived
 from aioquic.quic.configuration import QuicConfiguration
 from aioquic.quic.events import ConnectionTerminated, StreamReset
+from aioquic.tls import CipherSuite
 
 
 class H3Response:
@@ -170,7 +171,8 @@ class H3Client:
 
     def __init__(self, env, domain: str = None, port: int = None,
                  server_name: str = None, client_cert=None,
-                 session_ticket=None, timeout: float = 10):
+                 session_ticket=None, timeout: float = 10,
+                 cipher_suites: List[str] = None):
         self.env = env
         self.domain = domain or env.h3_domain
         self.port = port or env.https_port
@@ -178,6 +180,7 @@ class H3Client:
         self.client_cert = client_cert
         self.session_ticket = session_ticket
         self.timeout = timeout
+        self.cipher_suites = cipher_suites
         self.received_tickets = []
 
     def _config(self) -> QuicConfiguration:
@@ -185,6 +188,9 @@ class H3Client:
                                 server_name=self.server_name,
                                 session_ticket=self.session_ticket)
         cfg.load_verify_locations(self.env.ca.cert_file)
+        if self.cipher_suites:
+            cfg.cipher_suites = [CipherSuite[name[len("TLS_"):]]
+                                 for name in self.cipher_suites]
         if self.client_cert:
             cfg.load_cert_chain(self.client_cert.cert_file,
                                 self.client_cert.pkey_file)
