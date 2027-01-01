@@ -321,6 +321,17 @@ static int h1_post_read_request(request_rec *r)
                      */
                     r->connection->keepalive = AP_CONN_CLOSE;
                 }
+
+                /* https://tools.ietf.org/html/rfc9112
+                 * Section 6.1: An HTTP/1.0 message with a Transfer-Encoding
+                 * header field MUST be treated as if its framing is faulty,
+                 * and the connection be closed after processing it.  An
+                 * intermediary may not know the header field and take the
+                 * body for the next request.
+                 */
+                if (r->proto_num < HTTP_VERSION(1,1)) {
+                    r->connection->keepalive = AP_CONN_CLOSE;
+                }
             }
         }
         /* HTTP1_BODY_IN takes care of chunked encoding and content-length.

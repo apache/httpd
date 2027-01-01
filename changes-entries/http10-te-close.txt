@@ -1,0 +1,3 @@
+  *) mod_http: Close the connection after an HTTP/1.0 request with a
+     Transfer-Encoding header field. RFC 9112, section 6.1.
+     [Ievgen Bondarenko]
