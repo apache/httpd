@@ -47,7 +47,10 @@ static void register_hooks(apr_pool_t* p H3_UNUSED)
     ap_hook_post_config(h3_post_config, after_ssl, NULL, APR_HOOK_MIDDLE);
     ap_hook_create_request(h3_hook_http_create_request, NULL, NULL, APR_HOOK_REALLY_FIRST);
     ap_hook_pre_read_request(h3_hook_pre_read_request, NULL, NULL, APR_HOOK_MIDDLE);
+    ap_hook_optional_fn_retrieve(h3_hook_optional_fn_retrieve, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_post_read_request(h3_hook_post_read_request, NULL, NULL, APR_HOOK_REALLY_FIRST);
+    /* After mod_proxy (FIRST) has found out whether this is a forward proxy request. */
+    ap_hook_post_read_request(h3_hook_check_vhost, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_access_checker(h3_hook_access_checker, NULL, NULL, APR_HOOK_REALLY_FIRST);
     ap_hook_fixups(h3_hook_fixups, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_http_scheme(h3_hook_http_scheme, NULL, NULL, APR_HOOK_MIDDLE);

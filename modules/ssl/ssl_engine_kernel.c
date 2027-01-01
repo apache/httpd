@@ -133,6 +133,15 @@ static int ssl_check_vhost_sni_policy(SSLSrvConfigRec *sc1,
 }
 #endif
 
+int ssl_vhost_compatible(server_rec *handshake, server_rec *s)
+{
+#ifdef HAVE_TLSEXT
+    return ssl_check_vhost_sni_policy(mySrvConfig(s), mySrvConfig(handshake));
+#else
+    return 1;
+#endif
+}
+
 /*
  *  Post Read Request Handler
  */

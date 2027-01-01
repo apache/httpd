@@ -127,6 +127,7 @@ int h3q_conn_tls_info(h3q_conn* conn, h3q_tls_info* out)
     out->cipher = SSL_CIPHER_get_name(cipher);
     const char* version = SSL_get_version(ssl_conn);
     out->protocol = (version && strncmp(version, "TLS", 3) == 0) ? version : "TLSv1.3";
+    out->sni = SSL_get_servername(ssl_conn, TLSEXT_NAMETYPE_host_name);
     out->resumed = SSL_session_reused(ssl_conn) ? 1u : 0u;
     return 1;
 }

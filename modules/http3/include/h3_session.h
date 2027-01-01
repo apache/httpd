@@ -48,6 +48,7 @@ struct h3_session
 {
     conn_rec* c;
     server_rec* s;
+    server_rec* handshake_server; /* the host selected by SNI, or s */
     apr_pool_t* pool;
 
     h3_tls_env tls_env;

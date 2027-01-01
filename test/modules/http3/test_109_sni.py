@@ -38,6 +38,18 @@ class TestSNI:
         assert r.response["protocol"] == "HTTP/3", f"{r}"
         return r
 
+    def test_h3_109_03_sni_and_authority(self, env):
+        """A connection for one vhost does not reach another one which has
+        its own certificate (SSLVHostSNIPolicy secure)."""
+        other = f"{env.other_domain}:{env.https_port}"
+        r = env.h3_client(domain=env.other_domain).get("/")
+        assert r.status == 200, f"{r}"
+        assert r.header("x-vhost") == "other", f"{r}"
+        r = env.h3_client().get("/", authority=other)
+        assert r.status == 421, f"{r}"
+        r = env.h3_client(server_name=env.other_domain).get("/")
+        assert r.status == 421, f"{r}"
+
     def test_h3_109_01_sni_default(self, env):
         """The default vhost serves its own certificate."""
         env.require_curl_http3()

@@ -52,6 +52,4 @@ class TestVhosts:
         assert tcp.response["status"] == 421, f"{tcp.response}"
         env.httpd_error_log.ignore_recent(lognos=["AH02032"])
         r = env.h3_client().get("/", authority=self.authority(env, "other"))
-        known_bug(r.status == 200, "a vhost whose TLS setup differs from the "
-                  "HTTP/3 one is served instead of 421")
         assert r.status == 421, f"{r}"
