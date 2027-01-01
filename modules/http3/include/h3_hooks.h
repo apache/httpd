@@ -20,12 +20,24 @@
 #include <httpd.h>
 
 /**
- * ap_hook_fixups. For H3 requests, runs the fixups chain and returns OK. For
- * non-H3 requests, returns DECLINED so the standard fixups chain runs.
+ * ap_hook_fixups. Publishes the TLS environment of an H3 request, which
+ * mod_ssl does not manage.
  * @param r The request being fixed up.
- * @return OK for an H3 request, DECLINED for a non-H3 request.
+ * @return DECLINED.
  */
 int h3_hook_fixups(request_rec* r);
+
+/**
+ * Registers the output filter that adds the Alt-Svc header.
+ */
+void h3_register_alt_svc_filter(void);
+
+/**
+ * ap_hook_insert_filter. Adds that filter to the requests of a host that
+ * serves and advertises HTTP/3.
+ * @param r The request.
+ */
+void h3_hook_insert_filter(request_rec* r);
 
 /**
  * ap_hook_http_scheme. H3 connections are always TLS, but mod_ssl does not

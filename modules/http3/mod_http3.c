@@ -50,6 +50,8 @@ static void register_hooks(apr_pool_t* p H3_UNUSED)
     ap_hook_post_read_request(h3_hook_post_read_request, NULL, NULL, APR_HOOK_REALLY_FIRST);
     ap_hook_access_checker(h3_hook_access_checker, NULL, NULL, APR_HOOK_REALLY_FIRST);
     ap_hook_fixups(h3_hook_fixups, NULL, NULL, APR_HOOK_MIDDLE);
+    ap_hook_insert_filter(h3_hook_insert_filter, NULL, NULL, APR_HOOK_MIDDLE);
+    h3_register_alt_svc_filter();
     ap_hook_http_scheme(h3_hook_http_scheme, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_default_port(h3_hook_default_port, NULL, NULL, APR_HOOK_MIDDLE);
     ap_hook_ssl_conn_is_ssl(h3_hook_ssl_conn_is_ssl, NULL, NULL, APR_HOOK_MIDDLE);
