@@ -258,6 +258,25 @@ out:
 }
 
 
+/*
+ * Does this COPY or MOVE add a collection with its members to the
+ * directory dst_parent?
+ */
+static int is_tree_added(request_rec *r, const dav_resource *src,
+                         const char *dst_parent)
+{
+    const char *src_parent;
+
+    if (!src->collection)
+        return DAV_FALSE;
+
+    if (r->method_number == M_COPY)
+        return dav_get_depth(r, DAV_INFINITY) != 0;
+
+    src_parent = ap_make_dirstr_parent(r->pool, dav_fs_pathname(src));
+    return strcmp(src_parent, dst_parent) != 0;
+}
+
 int dav_fs_quota_precondition(request_rec *r,
                               dav_resource *src, const dav_resource *dst,
                               const apr_xml_doc *doc, dav_error **err)
@@ -335,14 +354,25 @@ int dav_fs_quota_precondition(request_rec *r,
                 goto out;
             }
         }
+
+        /*
+         * Without Content-Length (or if a filter inflates the body), the
+         * size is known only once the body has been read.
+         */
+        if (quota != DAV_FS_QUOTA_NONE)
+            dav_fs_set_write_limit(src, available_bytes);
         break;
     case M_COPY: /* FALLTHROUGH */
     case M_MOVE:
         /*
          * If source size is known, we can forecast overquota
          */
-        if ((size = dav_fs_size(src)) != DAV_FS_BYTES_ERROR
-            && size > available_bytes) {
+        if (is_tree_added(r, src, path))
+            size = get_dir_used_bytes(r, dav_fs_pathname(src));
+        else
+            size = dav_fs_size(src);
+
+        if (size != DAV_FS_BYTES_ERROR && size > available_bytes) {
             status = HTTP_INSUFFICIENT_STORAGE;
             *err = dav_new_error_tag(r->pool, status, 0, 0,
                                      msg, "DAV:", tag);

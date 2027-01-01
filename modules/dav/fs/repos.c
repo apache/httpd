@@ -49,6 +49,7 @@ struct dav_resource_private {
     const char *pathname;   /* full pathname to resource */
     apr_finfo_t finfo;       /* filesystem info */
     request_rec *r;
+    apr_off_t *write_limit;  /* bytes which may be written, NULL: any number */
 };
 
 /* private context for doing a filesystem walk */
@@ -210,6 +211,7 @@ struct dav_stream {
     const char *pathname;       /* we may need to remove it at close time */
     char *temppath;
     int unlink_on_error;
+    apr_off_t *write_limit;     /* see struct dav_resource_private */
 };
 
 /* returns an appropriate HTTP status code given an APR status code for a
@@ -260,6 +262,16 @@ apr_off_t dav_fs_size(const dav_resource *resource)
         size = DAV_FS_BYTES_ERROR;
 
     return size;
+}
+
+
+void dav_fs_set_write_limit(dav_resource *resource, apr_off_t limit)
+{
+    apr_off_t *write_limit = apr_palloc(resource->info->pool,
+                                        sizeof(*write_limit));
+
+    *write_limit = limit;
+    resource->info->write_limit = write_limit;
 }
 
 
@@ -1017,6 +1029,7 @@ static dav_error * dav_fs_open_stream(const dav_resource *resource,
     ds->pathname = resource->info->pathname;
     ds->temppath = NULL;
     ds->unlink_on_error = 0;
+    ds->write_limit = resource->info->write_limit;
 
     if (mode == DAV_MODE_WRITE_TRUNC) {
         ds->temppath = apr_pstrcat(p, ap_make_dirstr_parent(p, ds->pathname),
@@ -1105,6 +1118,15 @@ static dav_error * dav_fs_write_stream(dav_stream *stream,
                                        const void *buf, apr_size_t bufsize)
 {
     apr_status_t status;
+
+    if (stream->write_limit) {
+        if ((apr_off_t)bufsize > *stream->write_limit) {
+            return dav_new_error_tag(stream->p, HTTP_INSUFFICIENT_STORAGE,
+                                     0, 0, "Quota exceeded", NULL,
+                                     "quota-not-exceeded");
+        }
+        *stream->write_limit -= bufsize;
+    }
 
     status = apr_file_write_full(stream->f, buf, bufsize, NULL);
     if (APR_STATUS_IS_ENOSPC(status)) {
