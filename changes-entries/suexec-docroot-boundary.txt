@@ -1,0 +1,4 @@
+  *) suexec: The check that a program lies within the suexec document
+     root or userdir now matches whole path components, so a sibling
+     directory such as /var/www2 for a document root of /var/www is
+     refused.  [Manoj Kumar]
