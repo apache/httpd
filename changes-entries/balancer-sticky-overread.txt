@@ -1,0 +1,3 @@
+  *) mod_proxy_balancer: Fix reads past the end of the URL or Cookie header
+     when looking up the stickysession route.
+     [Alejandro Pacheco <alepacheco99 gmail.com>]
