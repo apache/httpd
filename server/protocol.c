@@ -1456,6 +1456,15 @@ AP_DECLARE(request_rec *) ap_read_request(conn_rec *conn)
         }
     }
 
+    /* If a CONNECT request is rejected, the bytes that follow it can be data
+     * that the client already sent for the tunnel, chosen by someone else.
+     * They must not be read as requests (RFC 9931, section 8).  If the tunnel
+     * is established, the connection ends with it anyway.
+     */
+    if (r->method_number == M_CONNECT && r->proto_num < HTTP_VERSION(2, 0)) {
+        conn->keepalive = AP_CONN_CLOSE;
+    }
+
     /*
      * Add HTTP_IN here to ensure that content and HEADERS buckets are processed
      * accordingly, e.g. populating r->trailers_in for example.

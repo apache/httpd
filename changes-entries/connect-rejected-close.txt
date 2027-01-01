@@ -1,0 +1,3 @@
+  *) core: Close an HTTP/1.1 connection after a rejected CONNECT request, and
+     do not read what follows as further requests. RFC 9931, section 8.
+     [Ievgen Bondarenko]
