@@ -117,12 +117,7 @@ const char* h3_hook_ssl_var_lookup(apr_pool_t* p H3_UNUSED, server_rec* s H3_UNU
 
 int h3_hook_fixups(request_rec* r)
 {
-    if (!ap_is_initial_req(r))
-    {
-        return DECLINED;
-    }
-
-    if (IS_H3_REQUEST(r))
+    if (r->main == NULL && IS_H3_REQUEST(r))
     {
         /* mod_ssl does not manage this connection, so it publishes no TLS environment. */
         apr_table_setn(r->subprocess_env, "HTTPS", "on");
@@ -138,6 +133,11 @@ int h3_hook_fixups(request_rec* r)
             apr_table_setn(r->subprocess_env, "SSL_CIPHER_EXPORT", tls->cipher_export);
             apr_table_setn(r->subprocess_env, "SSL_SESSION_RESUMED", tls->session_resumed);
         }
+    }
+
+    if (!ap_is_initial_req(r))
+    {
+        return DECLINED;
     }
 
     h3_server_conf* conf = ap_get_module_config(r->server->module_config, &http3_module);
@@ -209,6 +209,16 @@ int h3_hook_http_create_request(request_rec* r)
     CHECK(r);
     if (!IS_H3_REQUEST(r) || r->main != NULL)
     {
+        return DECLINED;
+    }
+    if (r->prev)
+    {
+        /* Internal redirects inherit the protocol filters and the same stream. */
+        if (r->prev->main == NULL)
+        {
+            ap_set_module_config(r->request_config, &http3_module,
+                                 ap_get_module_config(r->prev->request_config, &http3_module));
+        }
         return DECLINED;
     }
     ap_add_input_filter_handle(h3_proto_in_filter_handle, NULL, r, r->connection);
