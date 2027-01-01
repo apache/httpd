@@ -190,6 +190,16 @@
                                 select="$message[@id='external']"/>
                         </td>
                     </tr>&lf;
+                    <tr>
+                        <th>
+                            <xsl:value-of
+                                select="$message[@id='deprecated']/@letter"/>
+                        </th>
+                        <td>
+                            <xsl:value-of
+                                select="$message[@id='deprecated']"/>
+                        </td>
+                    </tr>&lf;
                     </table>
                 </td>
             </tr>&lf;
