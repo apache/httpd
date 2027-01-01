@@ -313,6 +313,7 @@ class TestProxyHopByHopResponse:
                      r".*Malformed connection header.*"],
         )
 
+    @NOT_BACKPORTED
     @pytest.mark.parametrize("scheme,mod", [
         ("ajp", "proxy_ajp"),
         ("uwsgi", "proxy_uwsgi"),
