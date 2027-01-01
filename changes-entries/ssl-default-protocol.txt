@@ -1,0 +1,2 @@
+  *) mod_ssl: Disable TLSv1 and TLSv1.1 by default, for SSLProtocol and
+     SSLProxyProtocol. RFC 8996. [Ievgen Bondarenko]

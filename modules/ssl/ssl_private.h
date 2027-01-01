@@ -472,7 +472,11 @@ typedef int ssl_opt_t;
 #else
 #define SSL_PROTOCOL_ALL   (SSL_PROTOCOL_BASIC)
 #endif
-#ifndef OPENSSL_NO_SSL3
+#ifdef HAVE_TLSV1_X
+/* TLS 1.0 and 1.1 MUST NOT be used anymore (RFC 8996) */
+#define SSL_PROTOCOL_DEFAULT (SSL_PROTOCOL_ALL & \
+                              ~(SSL_PROTOCOL_BASIC|SSL_PROTOCOL_TLSV1_1))
+#elif !defined(OPENSSL_NO_SSL3)
 #define SSL_PROTOCOL_DEFAULT (SSL_PROTOCOL_ALL & ~SSL_PROTOCOL_SSLV3)
 #else
 #define SSL_PROTOCOL_DEFAULT (SSL_PROTOCOL_ALL)
