@@ -71,6 +71,21 @@ log_json_dump_bb(const char *buffer, size_t size, void *baton)
     return 0;
 }
 
+/* A JSON string has to be valid UTF-8 and json_string() fails for anything
+ * else, which would drop the field from the log. Escape the bytes as in the
+ * other logs then.
+ */
+static json_t *
+log_json_string(apr_pool_t *p, const char *str)
+{
+    json_t *value = json_string(str);
+
+    if (value == NULL && str != NULL) {
+        value = json_string(ap_escape_logitem(p, str));
+    }
+    return value;
+}
+
 static const char *
 log_json(request_rec *r, char *a)
 {
@@ -92,17 +107,17 @@ log_json(request_rec *r, char *a)
         obj, "status", json_string(apr_itoa(r->pool, r->status)));
     json_object_set_new_nocheck(obj, "proto", json_string(r->protocol));
     json_object_set_new_nocheck(obj, "method", json_string(r->method));
-    json_object_set_new_nocheck(obj, "uri", json_string(r->uri));
+    json_object_set_new_nocheck(obj, "uri", log_json_string(r->pool, r->uri));
     json_object_set_new_nocheck(obj, "srcip", json_string(r->useragent_ip));
     json_object_set_new_nocheck(obj, "bytes_sent", json_integer(r->bytes_sent));
 
     if (r->user != NULL) {
-        json_object_set_new_nocheck(obj, "user", json_string(r->user));
+        json_object_set_new_nocheck(obj, "user", log_json_string(r->pool, r->user));
     }
 
     hdrs = json_object();
     json_object_set_new_nocheck(hdrs, "user-agent",
-        json_string(apr_table_get(r->headers_in, "User-Agent")));
+        log_json_string(r->pool, apr_table_get(r->headers_in, "User-Agent")));
     json_object_set_new_nocheck(obj, "hdrs", hdrs);
 
     if (ap_ssl_conn_is_ssl(r->connection)) {
@@ -118,7 +133,7 @@ log_json(request_rec *r, char *a)
             json_string(ap_ssl_var_lookup(
                 r->pool, r->server, r->connection, r, "SSL_CLIENT_VERIFY")));
         json_object_set_new_nocheck(tls, "sni",
-            json_string(ap_ssl_var_lookup(
+            log_json_string(r->pool, ap_ssl_var_lookup(
                 r->pool, r->server, r->connection, r, "SSL_TLS_SNI")));
 
         json_object_set_new_nocheck(obj, "tls", tls);
@@ -127,6 +142,7 @@ log_json(request_rec *r, char *a)
     bb = apr_brigade_create(r->pool, r->connection->bucket_alloc);
     err = json_dump_callback(
         obj, log_json_dump_bb, bb, JSON_ENSURE_ASCII | JSON_COMPACT);
+    json_decref(obj);
     if (err != 0) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
             APLOGNO(10125) "json_dump_callback failed: %d", err);
@@ -134,6 +150,7 @@ log_json(request_rec *r, char *a)
         return crit_error;
     }
 
+    apr_brigade_putc(bb, NULL, NULL, '\0');
     rv = apr_brigade_pflatten(bb, &out, &olen, r->pool);
     if (rv != APR_SUCCESS) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r,
