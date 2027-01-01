@@ -34,6 +34,8 @@
 
 #include <apr_strings.h>
 
+#include <errno.h>
+
 #if APR_HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -60,6 +62,13 @@
 #endif
 
 #define AP_LDAP_HOPLIMIT_UNSET -1
+/* Distinct from SDKDEFAULT: "unset" must inherit in the dir merger,
+ * while an explicit LDAPReferrals default (-1) must override an
+ * enclosing section.  Unset is normalised to ON, the documented
+ * default, when a connection is created.  Encoding unset in
+ * ChaseReferrals itself avoids adding a field to the public
+ * util_ldap_config_t (no ABI/MMN change). */
+#define AP_LDAP_CHASEREFERRALS_UNSET -2
 #define AP_LDAP_CHASEREFERRALS_SDKDEFAULT -1
 #define AP_LDAP_CHASEREFERRALS_OFF 0
 #define AP_LDAP_CHASEREFERRALS_ON 1
@@ -922,7 +931,10 @@ static util_ldap_connection_t *
         l->deref = deref;
         util_ldap_strdup((char**)&(l->binddn), binddn);
         util_ldap_strdup((char**)&(l->bindpw), bindpw);
-        l->ChaseReferrals = dc->ChaseReferrals;
+        l->ChaseReferrals = (dc->ChaseReferrals
+                             == AP_LDAP_CHASEREFERRALS_UNSET)
+                                ? AP_LDAP_CHASEREFERRALS_ON
+                                : dc->ChaseReferrals;
         l->ReferralHopLimit = dc->ReferralHopLimit;
 
         /* The security mode after parsing the URL will always be either
@@ -2769,12 +2781,17 @@ static const char *util_ldap_set_referral_hop_limit(cmd_parms *cmd,
                                                     const char *hop_limit)
 {
     util_ldap_config_t *dc =  config;
+    apr_int64_t limit;
+    char *endptr;
 
-    dc->ReferralHopLimit = atol(hop_limit);
-
-    if (dc->ReferralHopLimit <= 0) {
+    errno = 0;
+    limit = apr_strtoi64(hop_limit, &endptr, 10);
+    if (errno || endptr == hop_limit || *endptr != '\0'
+        || limit <= 0 || limit > APR_INT32_MAX) {
         return "LDAPReferralHopLimit must be greater than zero (Use 'LDAPReferrals Off' to disable referral chasing)";
     }
+
+    dc->ReferralHopLimit = (int)limit;
 
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, cmd->server, APLOGNO(01312)
                  "LDAP: Limit chased referrals to maximum of %d hops.",
@@ -2788,10 +2805,33 @@ static void *util_ldap_create_dir_config(apr_pool_t *p, char *d)
     util_ldap_config_t *dc =
         (util_ldap_config_t *) apr_pcalloc(p,sizeof(util_ldap_config_t));
 
-    /* defaults are AP_LDAP_CHASEREFERRALS_ON and AP_LDAP_DEFAULT_HOPLIMIT */
+    /* Unset here so the merger can inherit; ChaseReferrals defaults
+     * to AP_LDAP_CHASEREFERRALS_ON when a connection is created, and
+     * ReferralHopLimit to AP_LDAP_DEFAULT_HOPLIMIT in the SDK. */
     dc->client_certs = apr_array_make(p, 10, sizeof(apr_ldap_opt_tls_cert_t));
-    dc->ChaseReferrals = AP_LDAP_CHASEREFERRALS_ON;
+    dc->ChaseReferrals = AP_LDAP_CHASEREFERRALS_UNSET;
     dc->ReferralHopLimit = AP_LDAP_HOPLIMIT_UNSET;
+
+    return dc;
+}
+
+static void *util_ldap_merge_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    util_ldap_config_t *base = (util_ldap_config_t *)basev;
+    util_ldap_config_t *add = (util_ldap_config_t *)addv;
+    util_ldap_config_t *dc =
+        (util_ldap_config_t *)apr_pcalloc(p, sizeof(util_ldap_config_t));
+
+    dc->ChaseReferrals = (add->ChaseReferrals
+                          != AP_LDAP_CHASEREFERRALS_UNSET)
+                             ? add->ChaseReferrals
+                             : base->ChaseReferrals;
+    dc->ReferralHopLimit = (add->ReferralHopLimit != AP_LDAP_HOPLIMIT_UNSET)
+                               ? add->ReferralHopLimit
+                               : base->ReferralHopLimit;
+    dc->client_certs = (add->client_certs && add->client_certs->nelts)
+                           ? add->client_certs
+                           : base->client_certs;
 
     return dc;
 }
@@ -3338,7 +3378,7 @@ static void util_ldap_register_hooks(apr_pool_t *p)
 AP_DECLARE_MODULE(ldap) = {
    STANDARD20_MODULE_STUFF,
    util_ldap_create_dir_config, /* create dir config */
-   NULL,                        /* merge dir config */
+   util_ldap_merge_dir_config,  /* merge dir config */
    util_ldap_create_config,     /* create server config */
    util_ldap_merge_config,      /* merge server config */
    util_ldap_cmds,              /* command table */

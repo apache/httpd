@@ -974,6 +974,15 @@ AuthLDAPInitialBindPattern (.+) cn=$1,dc=example,dc=com
     <p>An optional DN used to bind to the server when searching for
     entries. If not provided, <module>mod_authnz_ldap</module> will use
     an anonymous bind.</p>
+
+    <p>A section which sets its own <directive
+    module="mod_authnz_ldap">AuthLDAPURL</directive> does not inherit
+    this directive, or the bind password, from an enclosing section,
+    so that the enclosing section's bind credentials are not sent to
+    a server it did not configure. Such a section therefore binds
+    anonymously unless it sets its own <directive
+    module="mod_authnz_ldap">AuthLDAPBindDN</directive> and <directive
+    module="mod_authnz_ldap">AuthLDAPBindPassword</directive>.</p>
 </usage>
 </directivesynopsis>
 
@@ -993,6 +1002,16 @@ AuthLDAPInitialBindPattern (.+) cn=$1,dc=example,dc=com
     module="mod_authnz_ldap">AuthLDAPBindDN</directive> and <directive
     >AuthLDAPBindPassword</directive> if you
     absolutely need them to search the directory.</p>
+
+    <p>A section which sets its own <directive
+    module="mod_authnz_ldap">AuthLDAPURL</directive>, or its own
+    <directive module="mod_authnz_ldap">AuthLDAPBindDN</directive>
+    without a password, does not inherit this directive from an
+    enclosing section: that password belongs to the enclosing
+    section's bind DN and server, and is not sent to another. Such a
+    section therefore binds anonymously, or with its own DN and no
+    password, unless it sets its own <directive
+    module="mod_authnz_ldap">AuthLDAPBindPassword</directive>.</p>
 
     <p>If the value begins with exec: the resulting command will be
     executed and the first line returned to standard output by the

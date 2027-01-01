@@ -1,0 +1,4 @@
+  *) mod_authnz_ldap: Setting one AuthLDAP* directive in a nested
+     section no longer resets the others, such as AuthLDAPURL; a
+     section with its own URL or bind DN does not inherit the
+     enclosing section's bind password.  [Anish Aggarwal]
