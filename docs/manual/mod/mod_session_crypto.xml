@@ -254,6 +254,11 @@ SessionCryptoPassphrase "exec:/path/to/otherProgram argument1"
     <p>The number is not stored in the session. Changing it invalidates all existing
     sessions, and servers which share sessions need to use the same value.</p>
 
+    <p>The same applies to sections of one server. If they set different values
+    but use the same cookie name, path and domain, one section cannot read the
+    sessions written by another. Use the same value wherever a session is
+    shared.</p>
+
     <example>
     <highlight language="config">
 SessionCryptoIterations 20000
