@@ -5,8 +5,10 @@ from threading import Thread
 
 import pytest
 
-from pyhttpd.backport import skip_not_backported
+from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
+
+KEEP_METADATA = not_backported("gh-1430", "mod_xml2enc keeping metadata between partial characters")
 
 # mod_xml2enc buffers the start of a response to sniff its charset, and
 # carries a partial multibyte sequence over to the next brigade.  A backend
@@ -343,6 +345,7 @@ class TestXml2enc:
 
     # a FLUSH between a carried-over partial multibyte sequence and the
     # bytes completing it must not be dropped when flattening across both
+    @KEEP_METADATA
     def test_filters_004_11(self, env):
         pos = env.httpd_error_log.current_pos()
         expected = BIG5_CHAR.decode("big5").encode("utf-8") + b"FLUSHED_ONE"
@@ -354,6 +357,7 @@ class TestXml2enc:
 
     # ... even when the flattened BUFLEN chunk ends on another partial
     # character that has to be reinserted after the preserved FLUSH
+    @KEEP_METADATA
     def test_filters_004_12(self, env):
         pos = env.httpd_error_log.current_pos()
         expected = BIG5_CHAR.decode("big5").encode("utf-8") + b"FLUSHED_TWO"
