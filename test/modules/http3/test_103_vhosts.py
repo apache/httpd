@@ -41,9 +41,17 @@ class TestVhosts:
         # RFC 9114 4.3.1: a Host that differs from :authority is malformed
         r = env.h3_client().get("/", authority=self.authority(env, "test1"),
                                 headers=[("host", self.authority(env, "test2"))])
-        known_bug(r.status == 200,
-                  f"Host overrides :authority (served {r.header('x-vhost')})")
         assert r.status == 400 or r.reset is not None, f"{r}"
+
+    def test_h3_103_03b_host_matches(self, env):
+        # sending both is legal when they carry the same value; host names
+        # are case-insensitive, so a difference in case is not a mismatch
+        authority = self.authority(env, "test2")
+        for host in [authority, authority.upper()]:
+            r = env.h3_client().get("/", authority=authority,
+                                    headers=[("host", host)])
+            assert r.status == 200, f"{r}"
+            assert r.header("x-vhost") == "test2", f"{r}"
 
     def test_h3_103_04_misdirected(self, env):
         url = f"https://{env.h3_domain}:{env.https_port}/"

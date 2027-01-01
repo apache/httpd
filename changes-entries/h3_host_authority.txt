@@ -1,0 +1,4 @@
+  *) mod_http3: Reject an HTTP/3 request whose Host header differs from its
+     :authority, which was served according to the Host header and so could
+     reach a virtual host other than the one the request connected for.
+     [arshiya tabasum <arshi bugqore.com>]
