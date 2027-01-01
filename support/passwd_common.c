@@ -190,6 +190,21 @@ int mkhash(struct passwd_ctx *ctx)
     char method;
 #endif
 
+    if (ctx->alg == ALG_DEFAULT) {
+#if BCRYPT_ALGO_SUPPORTED
+        ctx->alg = ALG_BCRYPT;
+        /* A number of SHA-2 rounds makes no sense as a bcrypt cost. */
+        if (ctx->cost_is_rounds) {
+            apr_file_printf(errfile,
+                            "Warning: Ignoring -r argument for this algorithm."
+                            NL);
+            ctx->cost = 0;
+        }
+#else
+        ctx->alg = ALG_APMD5;
+#endif
+    }
+
     if (ctx->cost != 0 && ctx->alg != ALG_BCRYPT
         && ctx->alg != ALG_CRYPT_SHA256 && ctx->alg != ALG_CRYPT_SHA512 ) {
         apr_file_printf(errfile,
@@ -299,6 +314,11 @@ int mkhash(struct passwd_ctx *ctx)
             ret = ERR_PWMISMATCH;
             break;
         }
+        if (strlen(pw) > BCRYPT_MAX_PASSWD_LEN) {
+            apr_file_printf(errfile, "Warning: Password truncated to %d "
+                            "bytes by bcrypt algorithm." NL,
+                            BCRYPT_MAX_PASSWD_LEN);
+        }
         break;
 #endif /* BCRYPT_ALGO_SUPPORTED */
 
@@ -379,6 +399,7 @@ int parse_common_options(struct passwd_ctx *ctx, char opt,
                 return ERR_SYNTAX;
             }
             ctx->cost = num;
+            ctx->cost_is_rounds = (opt == 'r');
             break;
         }
     default:

@@ -135,8 +135,7 @@ static apr_status_t htdbm_init(apr_pool_t **pool, htdbm_t **hdbm)
     }
 #endif /*APR_CHARSET_EBCDIC*/
 
-    /* Set MD5 as default */
-    (*hdbm)->ctx.alg = ALG_APMD5;
+    (*hdbm)->ctx.alg = ALG_DEFAULT;
     (*hdbm)->type = "default";
     return APR_SUCCESS;
 }
@@ -294,10 +293,10 @@ static void htdbm_usage(void)
         "   -n   Don't update database; display results on stdout.\n"
         "   -b   Use the password from the command line rather than prompting for it.\n"
         "   -i   Read password from stdin without verification (for script usage).\n"
-        "   -m   Force MD5 hashing of the password (default).\n"
+        "   -m   Force MD5 hashing of the password.\n"
         "   -B   Force BCRYPT hashing of the password (very secure).\n"
         "   -C   Set the computing time used for the bcrypt algorithm\n"
-        "        (higher is more secure but slower, default: %d, valid: 4 to 31).\n"
+        "        (higher is more secure but slower, default: %d, valid: 4 to 17).\n"
         "   -d   Force CRYPT hashing of the password (8 chars max, insecure).\n"
         "   -s   Force SHA hashing of the password (insecure).\n"
         "   -p   Do not hash the password (plaintext, insecure).\n"
@@ -307,7 +306,8 @@ static void htdbm_usage(void)
         "   -x   Remove the username record from database.\n"
         "   -t   The last param is username comment.\n"
         "The SHA algorithm does not use a salt and is less secure than the "
-        "MD5 algorithm.\n",
+        "MD5 algorithm.\n"
+        "If no algorithm is specified, " ALG_DEFAULT_NAME " is used.\n",
         BCRYPT_DEFAULT_COST);
     exit(ERR_SYNTAX);
 }

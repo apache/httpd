@@ -147,22 +147,23 @@
     cannot be combined with the <code>-c</code> option.</dd>
 
     <dt><code>-m</code></dt>
-    <dd>Use MD5 hashing for passwords. On Windows and NetWare, this is
-    the default.</dd>
+    <dd>Use MD5 hashing for passwords. This was the default until version
+    2.5.0.</dd>
 
     <dt><code>-B</code></dt>
     <dd>Use bcrypt hashing for passwords. This is currently considered to
-    be very secure.</dd>
+    be very secure. It is the default in version 2.5.1 and later. Only the
+    first 72 bytes of the password are used.</dd>
 
     <dt><code>-C</code></dt>
-    <dd>This flag is only allowed in combination with <code>-B</code> (bcrypt
-    hashing). It sets the computing time used for the bcrypt algorithm
-    (higher is more secure but slower, default: 5, valid: 4 to 31).</dd>
+    <dd>This flag is only used for bcrypt hashing, which is the default or
+    can be requested with <code>-B</code>. It sets the computing time used
+    for the bcrypt algorithm (higher is more secure but slower, default: 5,
+    valid: 4 to 17).</dd>
 
     <dt><code>-d</code></dt>
-    <dd>Use <code>crypt()</code> hashing for passwords. The default on all
-    platforms but Windows and NetWare. Though possibly supported by
-    <code>htdbm</code> on all platforms, it is not supported by the
+    <dd>Use <code>crypt()</code> hashing for passwords. Though possibly
+    supported by <code>htdbm</code> on all platforms, it is not supported by the
     <program>httpd</program> server on Windows and NetWare.
     This algorithm is <strong>insecure</strong> by today's standards.</dd>
 
@@ -252,10 +253,9 @@
     </example>
 
     <p>Adds or modifies the password for user <code>jsmith</code>. The user
-    is prompted for the password. If executed on a Windows system, the password
-    will be hashed using the  modified Apache MD5 algorithm; otherwise, the
-    system's <code>crypt()</code> routine will be used. If the file does not
-    exist, <program>htdbm</program> will do nothing except return an error.</p>
+    is prompted for the password. The password will be hashed using the
+    bcrypt algorithm. If the file does not exist, <program>htdbm</program>
+    will do nothing except return an error.</p>
 
     <example>
       htdbm -c /home/doe/public_html/.htdbm jane
@@ -300,10 +300,15 @@
     8 characters of the password are used  to form the password. If the supplied
     password is longer, the extra characters will be silently discarded.</p>
 
+    <p>The bcrypt algorithm only uses the first 72 bytes of the password.
+    <program>htdbm</program> prints a warning if the supplied password is
+    longer.</p>
+
     <p>The SHA hashing option does not use salting: for a given password,
-    there is only one hashed representation. The <code>crypt()</code> and
-    MD5 formats permute the representation by prepending a random salt string,
-    to make dictionary attacks against the passwords more difficult.</p>
+    there is only one hashed representation. The bcrypt,
+    <code>crypt()</code> and MD5 formats permute the representation by
+    prepending a random salt string, to make dictionary attacks against the
+    passwords more difficult.</p>
 
     <p>The SHA and <code>crypt()</code> formats are insecure by today's
     standards.</p>
@@ -318,6 +323,9 @@
     <p>The MD5 algorithm used by <program>htdbm</program> is specific to the Apache
     software; passwords hashed using it will not be usable with other Web
     servers.</p>
+
+    <p>Other software that reads the password database may not support bcrypt
+    hashes. Use <code>-m</code> to add MD5 hashes for such software.</p>
 
     <p>Usernames are limited to <code>255</code> bytes and may not include the
     character <code>:</code>.</p>

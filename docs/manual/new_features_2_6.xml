@@ -202,6 +202,11 @@
         <dd>The <program>htpasswd</program> utility can now generate
         SHA-256 or SHA-512 <code>crypt()</code> hashes where supported
         by the C library.</dd>
+
+        <dt><program>htpasswd</program> and <program>htdbm</program></dt>
+        <dd>Passwords are now hashed with bcrypt by default instead of MD5.
+        Existing password files keep working. Use <code>-m</code> if other
+        software that reads the file does not support bcrypt.</dd>
     </dl>
   </section>
 
