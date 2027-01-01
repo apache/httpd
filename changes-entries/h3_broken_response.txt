@@ -1,0 +1,2 @@
+  *) mod_http3: Reset the stream of a response that breaks off, e.g. because a
+     proxied backend fails. It used to end as if it was complete.

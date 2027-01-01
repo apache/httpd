@@ -277,6 +277,17 @@ static void set_stream_dispatched(h3_session* session, h3_stream* h3s, int dispa
     apr_thread_mutex_unlock(session->lock);
 }
 
+void h3_response_break(h3_conn_ctx_t* h3ctx)
+{
+    h3_stream* h3s = h3ctx->stream;
+    h3_session* session = h3s->session;
+    h3ctx->broken = 1;
+    apr_thread_mutex_lock(session->lock);
+    h3_stream_response_abort_locked(h3s, NGHTTP3_H3_INTERNAL_ERROR);
+    apr_thread_mutex_unlock(session->lock);
+    h3_session_wake(session);
+}
+
 static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
 {
     h3_stream_task* task = data;
@@ -402,7 +413,18 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     const uint8_t* buffered_body = NULL;
     size_t buffered_body_len = 0;
     apr_status_t response_rv;
-    if (h3ctx->response_too_large)
+    if (!h3ctx->broken && !h3ctx->eos && (h3s->response_submitted || h3ctx->resp_headers))
+    {
+        /* The handler gave up in the middle, as mod_proxy_fcgi does when its backend fails. */
+        h3_response_break(h3ctx);
+    }
+    if (h3ctx->broken)
+    {
+        status = r->status;
+        response_rv = APR_ECONNABORTED;
+        ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, r, APLOGNO() "HTTP/3 response broke off, resetting stream %" APR_INT64_T_FMT, (apr_int64_t)h3s->stream_id);
+    }
+    else if (h3ctx->response_too_large)
     {
         /* The partial body and its Content-Length no longer agree; send a clean error. */
         static const char oversized_msg[] = "Response exceeded H3MaxResponseBodySize\n";

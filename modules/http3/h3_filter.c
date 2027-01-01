@@ -368,6 +368,18 @@ apr_status_t h3_filter_out_proto(ap_filter_t* f, apr_bucket_brigade* bb)
     {
         apr_bucket* next = APR_BUCKET_NEXT(b);
         ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "h3_filter_out_proto: received bucket type=%s length=%" APR_SIZE_T_FMT, b->type->name, b->length);
+        if (APR_BUCKET_IS_EOS(b))
+        {
+            ctx->eos = 1;
+        }
+        if ((AP_BUCKET_IS_ERROR(b) || AP_BUCKET_IS_EOC(b)) && (ctx->stream->response_submitted || ctx->resp_headers))
+        {
+            /* Too late for an error response. HTTP/1.1 leaves out the last chunk
+             * and closes the connection. */
+            h3_response_break(ctx);
+            apr_brigade_cleanup(bb);
+            return APR_ECONNABORTED;
+        }
         if (AP_BUCKET_IS_ERROR(b))
         {
             ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "h3_filter_out_proto: generating error response");
