@@ -417,6 +417,39 @@ static void delete_entry(char *path, char *basename, apr_off_t *nodes,
 }
 
 /*
+ * read the URL which follows disk_cache_info_t in an open header file,
+ * return NULL if it cannot be read or name_len does not fit in the file
+ */
+static char *read_url(apr_file_t *fd, apr_size_t name_len, apr_pool_t *p)
+{
+    apr_finfo_t finfo;
+    apr_size_t len;
+    char *url;
+
+    if (apr_file_info_get(&finfo, APR_FINFO_SIZE, fd) != APR_SUCCESS
+        || finfo.size < (apr_off_t)sizeof(disk_cache_info_t)) {
+        return NULL;
+    }
+
+    /* name_len comes from the file, so bound it before allocating; the
+     * file may be larger than APR_SIZE_MAX if apr_size_t is 32-bit
+     */
+    if (name_len == APR_SIZE_MAX
+        || (apr_uint64_t)name_len
+               > (apr_uint64_t)finfo.size - sizeof(disk_cache_info_t)) {
+        return NULL;
+    }
+
+    url = apr_palloc(p, name_len + 1);
+    if (apr_file_read_full(fd, url, name_len, &len) != APR_SUCCESS) {
+        return NULL;
+    }
+    url[name_len] = '\0';
+
+    return url;
+}
+
+/*
  * list the cache directory tree
  */
 static int list_urls(char *path, apr_pool_t *pool, apr_off_t round)
@@ -465,18 +498,15 @@ static int list_urls(char *path, apr_pool_t *pool, apr_off_t round)
                         if (format == DISK_FORMAT_VERSION) {
                             apr_off_t offset = 0;
 
-                            apr_file_seek(fd, APR_SET, &offset);
-
                             len = sizeof(disk_cache_info_t);
 
-                            if (apr_file_read_full(fd, &disk_info, len, &len)
+                            if (apr_file_seek(fd, APR_SET, &offset)
+                                    == APR_SUCCESS
+                                && apr_file_read_full(fd, &disk_info, len, &len)
                                     == APR_SUCCESS) {
-                                len = disk_info.name_len;
-                                url = apr_palloc(p, len + 1);
-                                url[len] = 0;
+                                url = read_url(fd, disk_info.name_len, p);
 
-                                if (apr_file_read_full(fd, url, len, &len)
-                                        == APR_SUCCESS) {
+                                if (url) {
 
                                     if (listextended) {
                                         apr_finfo_t hinfo, dinfo;
