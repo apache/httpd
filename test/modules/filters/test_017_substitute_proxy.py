@@ -3,6 +3,7 @@ from threading import Thread
 
 import pytest
 
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.conf import HttpdConf
 
 # mod_substitute keeps the start of an unfinished line in ctx->linebb across
@@ -59,10 +60,12 @@ class _ChunkedBackend:
         self._sock.close()
 
 
+@skip_not_backported("gh-904", "mod_substitute use-after-free on a too long line")
 class TestSubstituteProxy:
 
     @pytest.fixture(autouse=True, scope='class')
-    def _class_scope(self, env):
+    @classmethod
+    def _class_scope(cls, env):
         env.require(env.has_shared_module("proxy")
                     and env.has_shared_module("proxy_http"),
                     "mod_proxy/mod_proxy_http not available",
@@ -91,7 +94,7 @@ class TestSubstituteProxy:
         backend.stop()
 
     # A line over the limit must be rejected without the child aborting.
-    def test_filters_005_01(self, env):
+    def test_filters_017_01(self, env):
         r = env.curl_get(env.mkurl("http", "test1", "/proxy/x"))
         assert r.exit_code == 0, f"{r}"
         env.httpd_error_log.ignore_recent(lognos=["AH01328", "AH01110"])
