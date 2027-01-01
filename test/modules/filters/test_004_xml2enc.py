@@ -1,3 +1,4 @@
+import os
 import re
 import socket
 from threading import Thread
@@ -147,11 +148,34 @@ class TestXml2enc:
         backend = _Backend(env.http_port2)
         # Hand freed memory straight back to malloc, so that an ASan build
         # catches use of a bucket's data after the bucket is destroyed.
+        local_dir = os.path.join(env.server_docs_dir, "test1", "local")
+        os.makedirs(local_dir, exist_ok=True)
+        # mod_sed flushes every 50 * 8000 = 400,000 bytes; ending that block
+        # on a Big5 lead byte (0xa4) puts a FLUSH between the carried-over
+        # byte and the trail byte that follows.
+        prefix = (b"<html><body>" + b"a" * 67 + b"\n"
+                  + (b"a" * 79 + b"\n") * 4998)
+        with open(os.path.join(local_dir, "flush1.shtml"), "wb") as fd:
+            fd.write(prefix + b"a" * 79 + b"\xa4\xa4FLUSHED_ONE\n"
+                     + (b"c" * 79 + b"\n") * 101
+                     + b'<!--#include virtual="/cgi/pause.py" -->'
+                     + b"</body></html>\n")
+        # Same, where the flattened BUFLEN (8192) chunk after [0xa4, FLUSH]
+        # also ends on a partial character (0xa4) so the reinsertion order
+        # relative to the preserved FLUSH is exercised as well.
+        mid = (b"\xa4FLUSHED_TWO" + (b"b" * 79 + b"\n") * 102
+               + b"b" * 18 + b"\xa4\xa4AFTER_BUFLEN\n")
+        with open(os.path.join(local_dir, "flush2.shtml"), "wb") as fd:
+            fd.write(prefix + b"a" * 79 + b"\xa4" + mid
+                     + b'<!--#include virtual="/cgi/pause.py" -->'
+                     + b"</body></html>\n")
+
         conf = HttpdConf(env, extras={"base": ["MaxMemFree 1"]})
         conf.start_vhost(domains=[f"test1.{env.http_tld}"], port=env.http_port,
                          doc_root="htdocs/test1", with_ssl=False)
         conf.add([
             "ProxyPass /cgi/ !",
+            "ProxyPass /local/ !",
             f"ProxyPass / http://127.0.0.1:{env.http_port2}/",
             "ProxyHTMLEnable On",
             "<Location /cgi/>",
@@ -163,6 +187,14 @@ class TestXml2enc:
             "    <IfModule cgid_module>",
             "        CGIDScriptTimeout 1",
             "    </IfModule>",
+            "</Location>",
+            "<Location /local/>",
+            "    ProxyHTMLEnable Off",
+            "    Options +Includes",
+            "    AddType 'text/html; charset=Big5' .shtml",
+            "    SetOutputFilter INCLUDES;SED;xml2enc;BUFFER",
+            "    OutputSed 's/Z/Z/'",
+            "    BufferSize 524288",
             "</Location>",
         ])
         conf.end_vhost()
@@ -283,3 +315,52 @@ class TestXml2enc:
         assert r.response["status"] == 200
         assert b"hello" in r.response["body"], f"{r.response['body']!r}"
         assert b"TAIL" in r.response["body"], f"{r.response['body']!r}"
+
+    def _read_before_pause(self, env, path, marker):
+        with socket.create_connection(("127.0.0.1", int(env.http_port))) as sock:
+            sock.sendall((f"GET {path} HTTP/1.1\r\n"
+                          f"Host: test1.{env.http_tld}\r\n"
+                          f"Connection: close\r\n"
+                          f"\r\n").encode())
+            sock.settimeout(0.35)
+            early = b""
+            while marker not in early:
+                try:
+                    chunk = sock.recv(65536)
+                except socket.timeout:
+                    break
+                if not chunk:
+                    break
+                early += chunk
+            sock.settimeout(5)
+            rest = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                rest += chunk
+        return early, early + rest
+
+    # a FLUSH between a carried-over partial multibyte sequence and the
+    # bytes completing it must not be dropped when flattening across both
+    def test_filters_004_11(self, env):
+        pos = env.httpd_error_log.current_pos()
+        expected = BIG5_CHAR.decode("big5").encode("utf-8") + b"FLUSHED_ONE"
+        early, full = self._read_before_pause(env, "/local/flush1.shtml",
+                                              expected)
+        _skip_without_big5(env, pos)
+        assert expected in early, "FLUSH lost across partial multibyte sequence"
+        assert b"TAIL" in full
+
+    # ... even when the flattened BUFLEN chunk ends on another partial
+    # character that has to be reinserted after the preserved FLUSH
+    def test_filters_004_12(self, env):
+        pos = env.httpd_error_log.current_pos()
+        expected = BIG5_CHAR.decode("big5").encode("utf-8") + b"FLUSHED_TWO"
+        early, full = self._read_before_pause(env, "/local/flush2.shtml",
+                                              expected)
+        _skip_without_big5(env, pos)
+        assert expected in early, "FLUSH trapped behind reinserted tail bytes"
+        assert (BIG5_CHAR.decode("big5").encode("utf-8")
+                + b"AFTER_BUFLEN") in full
+        assert b"TAIL" in full
