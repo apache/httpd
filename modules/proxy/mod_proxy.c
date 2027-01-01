@@ -1485,6 +1485,14 @@ static int proxy_handler(request_rec *r)
                 r->uri);
 #endif
 
+    /* A Content-Length in err_headers_out, set before the proxy ran, does
+     * not describe the proxied (or error) response, and the core merges
+     * that table into it, duplicating the backend's length or framing an
+     * error response by it: remove it for every scheme, before noting
+     * the error headers below, so that restoring them cannot put it back.
+     */
+    apr_table_unset(r->err_headers_out, "Content-Length");
+
     /* The error headers are restored before an error is returned
      * (see proxy_restore_on_final_error()), whether or not there is a retry.
      */

@@ -852,6 +852,74 @@ static void process_proxy_header(request_rec *r, proxy_dir_conf *c,
     apr_table_add(r->headers_out, key, value);
 }
 
+typedef struct {
+    apr_off_t length;           /* the first value, if valid */
+    unsigned int seen:1;        /* a Content-Length line was present */
+    unsigned int bad:1;         /* invalid, or a differing repeat */
+} proxy_cl_found;
+
+/* Called for each Content-Length line (the header reader has stripped
+ * trailing whitespace already).  A repeat is bad only when its value
+ * differs from the first one or is invalid: identical values are
+ * replaced with a single one (RFC 9110 section 8.6), since some HTTP
+ * backends send those today.  The CGI-like schemes refuse any repeat
+ * (find_cgilike_cl() in server/util_script.c).
+ */
+static int find_proxy_cl(void *baton, const char *key, const char *value)
+{
+    proxy_cl_found *found = baton;
+
+    if (found->seen) {
+        apr_off_t length;
+
+        if (!ap_parse_strict_length(&length, value)
+            || length != found->length) {
+            found->bad = 1;
+        }
+    }
+    else {
+        found->seen = 1;
+        if (!ap_parse_strict_length(&found->length, value)) {
+            found->bad = 1;
+        }
+    }
+    return !found->bad;
+}
+
+/* Check the Content-Length of a backend response, before any of it (an
+ * interim response included) is sent to the client and before it frames
+ * the body read from the backend: the first value alone would frame that
+ * body, while every value would be forwarded, so an invalid or
+ * differing Content-Length fails the response with a 502.  Identical
+ * repeats are replaced with a single value, forwarded as its canonical
+ * number.  An interim response (1xx) must not carry a Content-Length at
+ * all (RFC 9110 section 8.6), and a header-only status (204 or 304)
+ * does not send one, so there it is removed rather than failing the
+ * response.  A Content-Length received with a Transfer-Encoding has
+ * been removed by the caller already.
+ */
+static int proxy_check_content_length(request_rec *r, int proxy_status)
+{
+    proxy_cl_found found = { 0 };
+
+    apr_table_do(find_proxy_cl, &found, r->headers_out,
+                 "Content-Length", NULL);
+    if (!found.seen) {
+        return OK;
+    }
+    apr_table_unset(r->headers_out, "Content-Length");
+    if (found.bad) {
+        return (ap_is_HTTP_INFO(proxy_status)
+                || AP_STATUS_IS_HEADER_ONLY(proxy_status))
+               ? OK : HTTP_BAD_GATEWAY;
+    }
+    if (!ap_is_HTTP_INFO(proxy_status)) {
+        apr_table_setn(r->headers_out, "Content-Length",
+                       apr_off_t_toa(r->pool, found.length));
+    }
+    return OK;
+}
+
 /*
  * Note: pread_len is the length of the response that we've  mistakenly
  * read (assuming that we don't consider that an  error via
@@ -1364,6 +1432,17 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
             /* Clear hop-by-hop headers */
             for (i=0; hop_by_hop_hdrs[i]; ++i) {
                 apr_table_unset(r->headers_out, hop_by_hop_hdrs[i]);
+            }
+
+            /* Refuse an invalid or differing Content-Length (see
+             * proxy_check_content_length()); the backend connection
+             * cannot be reused, since where its body ends is in doubt.
+             */
+            if (proxy_check_content_length(r, proxy_status) != OK) {
+                backend->close = 1;
+                return ap_proxyerror(r, HTTP_BAD_GATEWAY,
+                                     "invalid or repeated Content-Length "
+                                     "in the response");
             }
 
             /* Delete warnings with wrong date */
