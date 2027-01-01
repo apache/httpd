@@ -1,0 +1,4 @@
+  *) mod_proxy, mod_proxy_ajp, mod_proxy_fcgi, mod_proxy_http, mod_proxy_scgi,
+     mod_proxy_uwsgi: Strip RFC 9110 hop-by-hop response headers (including
+     headers listed in Connection) consistently, failing with 502 if malformed.
+     [Mohamed Zwanski <53589819+zwanski2019 users.noreply.github.com>]

@@ -37,6 +37,7 @@
 #include "util_script.h"
 
 #include "mod_proxy.h"
+#include "proxy_util.h"
 #include "scgi.h"
 
 
@@ -368,6 +369,8 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     scgi_config *conf;
     socket_ex_data *sock_data;
     ap_scan_script_params_t params = { 0 };
+    apr_table_t *orig_err_headers = r->err_headers_out;
+    apr_table_t *backend_err_headers;
     int status;
 
     sock_data = apr_palloc(r->pool, sizeof(*sock_data));
@@ -380,11 +383,33 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     b = apr_bucket_eos_create(r->connection->bucket_alloc);
     APR_BRIGADE_INSERT_TAIL(bb, b);
 
+    /* Capture backend headers into an isolated table so Connection-nominated
+     * hop-by-hop stripping cannot remove pre-existing server err_headers_out.
+     */
+    backend_err_headers = apr_table_make(r->pool, 10);
+    r->err_headers_out = backend_err_headers;
+
     /* Keep each Content-Length for ap_cgilike_setup_content_length() */
     params.flags = AP_SCAN_SCRIPT_CGILIKE;
     params.module_index = APLOG_MODULE_INDEX;
     status = ap_scan_script_headers_brigade(r, bb, &params);
+    backend_err_headers = r->err_headers_out;
+    r->err_headers_out = orig_err_headers;
     if (status != OK) {
+        if (status == HTTP_NOT_MODIFIED || status == HTTP_PRECONDITION_FAILED) {
+            apr_table_unset(r->headers_out, "Content-Length");
+            apr_table_unset(r->headers_out, "Transfer-Encoding");
+            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                   backend_err_headers) < 0) {
+                apr_table_clear(r->headers_out);
+                r->status_line = NULL;
+                apr_brigade_destroy(bb);
+                return HTTP_BAD_GATEWAY;
+            }
+            ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
+            apr_brigade_destroy(bb);
+            return status;
+        }
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, APLOGNO(00860)
                       "error reading response headers from %s:%u",
                       conn->hostname, conn->port);
@@ -397,7 +422,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
     if (conf->sendfile && conf->sendfile != scgi_sendfile_off) {
         short err = 1;
 
-        location = apr_table_get(r->err_headers_out, conf->sendfile);
+        location = apr_table_get(backend_err_headers, conf->sendfile);
         if (!location) {
             err = 0;
             location = apr_table_get(r->headers_out, conf->sendfile);
@@ -410,7 +435,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                           conf->sendfile, location);
 
             if (err) {
-                apr_table_unset(r->err_headers_out, conf->sendfile);
+                apr_table_unset(backend_err_headers, conf->sendfile);
             }
             else {
                 apr_table_unset(r->headers_out, conf->sendfile);
@@ -420,6 +445,13 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
              */
             apr_table_unset(r->headers_out, "Content-Length");
             apr_table_unset(r->headers_out, "Transfer-Encoding");
+            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                   backend_err_headers) < 0) {
+                apr_table_clear(r->headers_out);
+                apr_brigade_destroy(bb);
+                return HTTP_BAD_GATEWAY;
+            }
+            ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             req_conf->location = location;
             req_conf->type = scgi_sendfile;
             ap_set_module_config(r->request_config, &proxy_scgi_module,
@@ -436,7 +468,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         const char *location_header = conf->internal_redirect ? 
             conf->internal_redirect : scgi_internal_redirect_on;
 
-        location = apr_table_get(r->err_headers_out, location_header);
+        location = apr_table_get(backend_err_headers, location_header);
         if (!location) {
             err = 0;
             location = apr_table_get(r->headers_out, location_header);
@@ -446,12 +478,19 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                                                        sizeof(*req_conf));
             if (ap_cstr_casecmp(location_header, "Location")) {
                 if (err) {
-                    apr_table_unset(r->err_headers_out, location_header);
+                    apr_table_unset(backend_err_headers, location_header);
                 }
                 else {
                     apr_table_unset(r->headers_out, location_header);
                 }
             }
+            if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                   backend_err_headers) < 0) {
+                apr_table_clear(r->headers_out);
+                apr_brigade_destroy(bb);
+                return HTTP_BAD_GATEWAY;
+            }
+            ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             req_conf->location = location;
             req_conf->type = scgi_internal_redirect;
             ap_set_module_config(r->request_config, &proxy_scgi_module,
@@ -471,6 +510,14 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
         apr_brigade_destroy(bb);
         return status;
     }
+
+    if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                           backend_err_headers) < 0) {
+        apr_table_clear(r->headers_out);
+        apr_brigade_destroy(bb);
+        return HTTP_BAD_GATEWAY;
+    }
+    ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
 
     if (ap_pass_brigade(r->output_filters, bb)) {
         return AP_FILTER_ERROR;

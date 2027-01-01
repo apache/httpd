@@ -415,6 +415,10 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
     if (ap_proxy_should_override(dconf, r->status)) {
         int status = r->status;
 
+        if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out, NULL) < 0) {
+            r->headers_out = apr_table_make(r->pool, 1);
+            return HTTP_BAD_GATEWAY;
+        }
         if (status == HTTP_UNAUTHORIZED) {
             /* The headers_out are not sent with the error response, keep
              * the challenges in the err_headers_out which are.
@@ -440,32 +444,13 @@ static int uwsgi_response(request_rec *r, proxy_conn_rec * backend,
         return rc;
     }
 
-    /* Per PEP 3333, WSGI applications must not generate hop-by-hop
-    * headers. Remove any such headers received from the backend.
-    */
-    {
-        static const char *hop_by_hop[] = {
-            "Connection",
-            "Keep-Alive",
-            "Proxy-Authenticate",
-            "Proxy-Authorization",
-            "TE",
-            "Trailer",
-            "Transfer-Encoding",
-            "Upgrade",
-            NULL
-        };
-        int i;
-
-        for (i = 0; hop_by_hop[i]; i++) {
-            if (apr_table_get(r->headers_out, hop_by_hop[i])) {
-                ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r,
-                            "uwsgi: removing hop-by-hop header '%s'",
-                            hop_by_hop[i]);
-                apr_table_unset(r->headers_out, hop_by_hop[i]);
-                backend->close = 1;
-            }
-        }
+    /* Per RFC 9110 section 7.6.1 and PEP 3333, hop-by-hop response headers
+     * (including any header fields listed in Connection) must not be
+     * forwarded to the client.
+     */
+    if (ap_proxy_clear_response_hop_by_hop(r, r->headers_out, NULL) < 0) {
+        r->headers_out = apr_table_make(r->pool, 1);
+        return HTTP_BAD_GATEWAY;
     }
 
     while (!finish) {

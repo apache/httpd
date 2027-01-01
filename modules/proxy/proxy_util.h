@@ -92,6 +92,24 @@ PROXY_DECLARE(void) ap_proxy_restore_err_headers(request_rec *r, apr_table_t *or
  */
 PROXY_DECLARE(int) ap_proxy_keep_challenges(request_rec *r);
 
+/**
+ * Strip RFC 9110 sections 7.6.1 and 11.7 hop-by-hop and proxy-only headers
+ * from a backend response: Proxy-Connection, Connection and every header
+ * field named in Connection, plus Keep-Alive, Proxy-Authenticate,
+ * Proxy-Authentication-Info, Proxy-Authorization, TE, Trailer, and Upgrade.
+ * Both headers and (when non-NULL) err_headers are scanned for Connection
+ * options and stripped.
+ * @param r           the request
+ * @param headers     primary response headers table (usually r->headers_out)
+ * @param err_headers secondary response headers table (e.g. backend headers
+ *                    captured for r->err_headers_out), or NULL
+ * @return            -1 on a malformed Connection header, 1 if "close" was
+ *                    present in Connection, 0 otherwise
+ */
+PROXY_DECLARE(int) ap_proxy_clear_response_hop_by_hop(request_rec *r,
+                                                      apr_table_t *headers,
+                                                      apr_table_t *err_headers);
+
 extern PROXY_DECLARE_DATA int proxy_lb_workers;
 extern PROXY_DECLARE_DATA const apr_strmatch_pattern *ap_proxy_strmatch_path;
 extern PROXY_DECLARE_DATA const apr_strmatch_pattern *ap_proxy_strmatch_domain;
