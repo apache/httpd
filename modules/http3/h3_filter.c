@@ -25,11 +25,13 @@
 #include <util_time.h>
 
 #include <apr_buckets.h>
+#include <apr_file_io.h>
 #include <apr_lib.h>
 #include <apr_pools.h>
 #include <apr_strings.h>
 #include <apr_tables.h>
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <nghttp3/nghttp3.h>
@@ -94,10 +96,49 @@ apr_status_t h3_filter_in(ap_filter_t* f, apr_bucket_brigade* bb, ap_input_mode_
     return input_filter_eos(f, bb, mode, block, readbytes);
 }
 
-/* Serve request body. */
+/* Read up to *want bytes of a spooled body at the current offset, for
+ * AP_MODE_GETLINE no further than the next '\n'. The data is copied: a file
+ * bucket set aside by its consumer, as mod_proxy does, takes the descriptor
+ * out of request_body_file and the next read fails with EBADF.
+ */
+static apr_status_t read_spooled_body(h3_stream* h3s, ap_input_mode_t mode, apr_size_t* want, char** data)
+{
+    if (*want > H3_REQUEST_BODY_SPOOL_READ_BYTES)
+    {
+        *want = H3_REQUEST_BODY_SPOOL_READ_BYTES;
+    }
+    char* buf = malloc(*want);
+    if (!buf)
+    {
+        return APR_ENOMEM;
+    }
+    apr_off_t offset = (apr_off_t)h3s->request_body_offset;
+    apr_status_t rv = apr_file_seek(h3s->request_body_file, APR_SET, &offset);
+    if (rv == APR_SUCCESS)
+    {
+        rv = apr_file_read_full(h3s->request_body_file, buf, *want, NULL);
+    }
+    if (rv != APR_SUCCESS)
+    {
+        free(buf);
+        return rv;
+    }
+    if (mode == AP_MODE_GETLINE)
+    {
+        const char* nl = memchr(buf, '\n', *want);
+        if (nl)
+        {
+            *want = (apr_size_t)(nl - buf) + 1;
+        }
+    }
+    *data = buf;
+    return APR_SUCCESS;
+}
+
+/* Serve request body, either from the in-memory buffer or, once the body has
+ * been spooled (see H3RequestBodySpoolSize), from its temp file. */
 static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucket_brigade* bb, ap_input_mode_t mode, apr_read_type_e block H3_UNUSED, apr_off_t readbytes)
 {
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body started, h3s=%p", (void*)h3s);
     apr_bucket_alloc_t* ba = f->c->bucket_alloc;
 
     if (mode != AP_MODE_READBYTES && mode != AP_MODE_GETLINE && mode != AP_MODE_EXHAUSTIVE && mode != AP_MODE_SPECULATIVE)
@@ -113,7 +154,6 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
         return APR_SUCCESS;
     }
 
-    const uint8_t* unread = h3s->request_body + h3s->request_body_offset;
     apr_size_t want = avail;
     if (mode == AP_MODE_READBYTES || mode == AP_MODE_SPECULATIVE)
     {
@@ -122,18 +162,33 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
             want = (apr_size_t)readbytes;
         }
     }
-    else if (mode == AP_MODE_GETLINE)
-    {
-        const void* nl = memchr(unread, '\n', avail);
-        if (nl)
-        {
-            want = (apr_size_t)((const uint8_t*)nl - unread) + 1;
-        }
-    }
     /* AP_MODE_EXHAUSTIVE: take everything remaining, as already set above. */
 
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body: unread=%p, want=%" APR_SIZE_T_FMT, (void*)unread, want);
-    apr_bucket* b = apr_bucket_pool_create((const char*)unread, want, h3s->pool, ba);
+    apr_bucket* b;
+    if (h3s->request_body_file)
+    {
+        char* data = NULL;
+        apr_status_t rv = read_spooled_body(h3s, mode, &want, &data);
+        if (rv != APR_SUCCESS)
+        {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, f->r, "HTTP/3 stream %" APR_INT64_T_FMT ": could not read the spooled request body", (apr_int64_t)h3s->stream_id);
+            return rv;
+        }
+        b = apr_bucket_heap_create(data, want, free, ba);
+    }
+    else
+    {
+        const uint8_t* unread = h3s->request_body + h3s->request_body_offset;
+        if (mode == AP_MODE_GETLINE)
+        {
+            const void* nl = memchr(unread, '\n', avail);
+            if (nl)
+            {
+                want = (apr_size_t)((const uint8_t*)nl - unread) + 1;
+            }
+        }
+        b = apr_bucket_pool_create((const char*)unread, want, h3s->pool, ba);
+    }
     APR_BRIGADE_INSERT_TAIL(bb, b);
 
     if (mode != AP_MODE_SPECULATIVE)
@@ -144,7 +199,6 @@ static apr_status_t serve_request_body(ap_filter_t* f, h3_stream* h3s, apr_bucke
             APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_eos_create(ba));
         }
     }
-    ap_log_error(APLOG_MARK, APLOG_INFO, 0, f->c->base_server, "serve_request_body done, want=%" APR_SIZE_T_FMT ", offset=%" APR_SIZE_T_FMT, want, h3s->request_body_offset);
     return APR_SUCCESS;
 }
 
