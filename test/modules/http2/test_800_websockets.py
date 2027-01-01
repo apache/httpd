@@ -10,6 +10,7 @@ from typing import Tuple, List
 import packaging.version
 
 import pytest
+from pyhttpd.backport import skip_not_backported
 from pyhttpd.depends import needs_dependency
 from pyhttpd.result import ExecResult
 from pyhttpd.ws_util import WsFrameReader, WsFrame
@@ -112,16 +113,25 @@ class TestWebSockets:
         # Apache config that CONNECT proxies a WebSocket server for paths starting
         # with '/ws/'
         # The WebSocket server is started in pytest fixture 'ws_server' below.
+        cgi_extras = [
+            f'  H2WebSockets on',
+            f'  ProxyPass /ws/ http://127.0.0.1:{env.ws_port}/ \\',
+            f'           upgrade=websocket timeout=10',
+            f'  ReadBufferSize 65535'
+        ]
+        if env.httpd_is_at_least("2.5.0"):
+            cgi_extras.extend([
+                f'  ProxyPass /ws-async/ http://127.0.0.1:{env.ws_port}/ \\',
+                f'           upgrade=websocket timeout=10',
+                f'  <Location "/ws-async/">',
+                f'    ProxyAsyncDelay 100ms',
+                f'  </Location>',
+            ])
         conf = H2Conf(env, extras={
             'base': [
                 'Timeout 1',
             ],
-            f'cgi.{env.http_tld}': [
-              f'  H2WebSockets on',
-              f'  ProxyPass /ws/ http://127.0.0.1:{env.ws_port}/ \\',
-              f'           upgrade=websocket timeout=10',
-              f'  ReadBufferSize 65535'
-            ]
+            f'cgi.{env.http_tld}': cgi_extras,
         })
         conf.add_vhost_cgi(proxy_self=True, h2proxy_self=True).install()
         conf.add_vhost_test1(proxy_self=True, h2proxy_self=True).install()
@@ -388,3 +398,20 @@ class TestWebSockets:
         total_len = sum([f.data_len for f in frames if f.opcode == WsFrame.BINARY])
         assert total_len == flen, f'{frames}\n{r}'
 
+    # CONNECT, with the tunnel being idle for longer than ProxyAsyncDelay: it
+    # must not leave the stream's connection, which ends with the handler.
+    @skip_not_backported("gh-126", "ProxyAsyncDelay")
+    def test_h2_800_19_async_delay(self, env: H2TestEnv, ws_server):
+        ping = WsFrame.client_ping(b'12345')
+
+        def do_send(proc):
+            for _ in range(3):
+                time.sleep(0.3)
+                proc.stdin.write(ping.to_network())
+                proc.stdin.flush()
+
+        r, infos, frames = ws_run(env, path='/ws-async/echo/', do_input=do_send)
+        assert r.exit_code == 0, f'{r}'
+        assert infos == ['[1] :status: 200', '[1] EOF'], f'{r}'
+        assert [f.opcode for f in frames] == [
+            WsFrame.PONG, WsFrame.PONG, WsFrame.PONG, WsFrame.CLOSE], f'{frames}'
