@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from .env import H3Conf, known_bug
+from .env import H3Conf
 
 
 class TestHeaders:
@@ -18,6 +18,11 @@ class TestHeaders:
             "<Location /big>",
             f"  Header always set X-Big {'x' * 8000}",
             "</Location>",
+            "<Location /alive.json>",
+            *[f"  Header add X-Filler {i}" for i in range(70)],
+            "  Header set Content-Security-Policy \"default-src 'self'\"",
+            "  Header set X-Content-Type-Options nosniff",
+            "</Location>",
             "LimitRequestFields 20",
             "LimitRequestFieldSize 1000",
         ]).install()
@@ -29,8 +34,15 @@ class TestHeaders:
                                          "-w", "%{header_json}"])
         assert len(json.loads(r.stdout)["x-many"]) == 80
         r = env.h3_client().get("/many/")
-        n = len(r.header_values("x-many"))
-        known_bug(n < 80, f"only {n} of 80 response headers arrive")
+        assert len(r.header_values("x-many")) == 80, f"{r}"
+
+    def test_h3_104_07_headers_after_many(self, env):
+        r = env.h3_client().get("/alive.json")
+        assert r.status == 200, f"{r}"
+        assert len(r.header_values("x-filler")) == 70, f"{r}"
+        assert r.header("content-security-policy") == "default-src 'self'"
+        assert r.header("x-content-type-options") == "nosniff"
+        assert r.header("content-type") == "application/json"
 
     def test_h3_104_02_big_response_header(self, env):
         r = env.h3_client().get("/big/")

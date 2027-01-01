@@ -182,11 +182,13 @@ static int is_connection_specific(const char* k)
     return !ap_cstr_casecmp(k, "Connection") || !ap_cstr_casecmp(k, "Keep-Alive") || !ap_cstr_casecmp(k, "Proxy-Connection") || !ap_cstr_casecmp(k, "Transfer-Encoding") || !ap_cstr_casecmp(k, "Upgrade") || !ap_cstr_casecmp(k, "TE");
 }
 
-static size_t build_response_nva(nghttp3_nv* nva, size_t nva_cap, request_rec* r, h3_conn_ctx_t* h3ctx, apr_pool_t* dst_pool)
+static size_t build_response_nva(nghttp3_nv** pnva, request_rec* r, h3_conn_ctx_t* h3ctx, apr_pool_t* dst_pool)
 {
     apr_table_t* hdrs = h3ctx->resp_headers ? h3ctx->resp_headers : r->headers_out;
     int status = h3ctx->resp_status ? h3ctx->resp_status : r->status;
     char* status_str = apr_psprintf(dst_pool, "%d", status);
+    size_t nva_cap = 1 + (hdrs ? (size_t)apr_table_elts(hdrs)->nelts : 0);
+    nghttp3_nv* nva = apr_pcalloc(dst_pool, nva_cap * sizeof(*nva));
     NV_SET(nva, 0, ":status", status_str);
     size_t nvlen = 1;
 
@@ -195,7 +197,7 @@ static size_t build_response_nva(nghttp3_nv* nva, size_t nva_cap, request_rec* r
         const char* conn_hdr = apr_table_get(hdrs, "Connection");
         const apr_array_header_t* tarr = apr_table_elts(hdrs);
         const apr_table_entry_t* telts = (const apr_table_entry_t*)tarr->elts;
-        for (int i = 0; i < tarr->nelts && nvlen < nva_cap; i++)
+        for (int i = 0; i < tarr->nelts; i++)
         {
             const char* k = telts[i].key;
             const char* v = telts[i].val;
@@ -211,6 +213,7 @@ static size_t build_response_nva(nghttp3_nv* nva, size_t nva_cap, request_rec* r
             nvlen++;
         }
     }
+    *pnva = nva;
     return nvlen;
 }
 
@@ -255,11 +258,16 @@ apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx)
         return APR_EINVAL;
     }
     h3_stream* h3s = h3ctx->stream;
+    /* Called for every bucket of a streamed body; only this thread sets it. */
+    if (h3s->response_submitted)
+    {
+        return APR_SUCCESS;
+    }
 #if H3_STABLE
     h3_response_finalize(r, h3ctx);
 #endif
-    nghttp3_nv nva[64] = {0};
-    size_t nvlen = build_response_nva(nva, OSSL_NELEM(nva), r, h3ctx, h3s->pool);
+    nghttp3_nv* nva = NULL;
+    size_t nvlen = build_response_nva(&nva, r, h3ctx, h3s->pool);
     return submit_response_nva(h3s, nva, nvlen);
 }
 
