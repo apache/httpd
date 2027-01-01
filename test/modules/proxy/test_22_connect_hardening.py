@@ -14,8 +14,13 @@ import socket
 
 import pytest
 
+from pyhttpd.backport import not_backported, skip_not_backported
 from pyhttpd.conf import HttpdConf
 from .backend_fakers import Backend
+
+NOT_BACKPORTED = not_backported("gh-1436", "mod_proxy_connect hardening")
+SKIP_NOT_BACKPORTED = skip_not_backported(
+    "gh-1436", "mod_proxy_connect hardening")
 
 
 def _send_raw(port, raw_bytes):
@@ -68,13 +73,14 @@ class _UpstreamConnectProxy(Backend):
 class TestProxyConnectConfig:
 
     @pytest.mark.parametrize("directive", [
-        "AllowCONNECT 65536",
-        "AllowCONNECT 99999999999999999999999999",
-        "AllowCONNECT 443-65536",
-        "AllowCONNECT 443--1",
-        "AllowCONNECT 443-+500",
+        pytest.param("AllowCONNECT 65536", marks=NOT_BACKPORTED),
+        pytest.param("AllowCONNECT 99999999999999999999999999",
+                     marks=NOT_BACKPORTED),
+        pytest.param("AllowCONNECT 443-65536", marks=NOT_BACKPORTED),
+        pytest.param("AllowCONNECT 443--1", marks=NOT_BACKPORTED),
+        pytest.param("AllowCONNECT 443-+500", marks=NOT_BACKPORTED),
         "AllowCONNECT 443-",
-        "AllowCONNECT 8443-443",
+        pytest.param("AllowCONNECT 8443-443", marks=NOT_BACKPORTED),
         "AllowCONNECT -443",
         "AllowCONNECT +443",
     ])
@@ -141,6 +147,7 @@ class TestProxyConnectOrdering:
         cls.echo.stop()
         cls.upstream.stop()
 
+    @SKIP_NOT_BACKPORTED
     def test_proxy_22_03_disallowed_port_skips_dns(self, env):
         pos = env.httpd_error_log.current_pos()
         raw = _send_raw(
@@ -156,6 +163,7 @@ class TestProxyConnectOrdering:
         env.httpd_error_log.ignore_recent(lognos=["AH00898"])
         assert not found_dns, "DNS lookup occurred for disallowed CONNECT port"
 
+    @SKIP_NOT_BACKPORTED
     def test_proxy_22_04_allowconnect_none_skips_dns(self, env):
         pos = env.httpd_error_log.current_pos()
         raw = _send_raw(
@@ -171,6 +179,7 @@ class TestProxyConnectOrdering:
         env.httpd_error_log.ignore_recent(lognos=["AH00898"])
         assert not found_dns, "DNS lookup occurred under AllowCONNECT None"
 
+    @SKIP_NOT_BACKPORTED
     @pytest.mark.parametrize("target", [
         "blocked-host.invalid:443",
         "BLOCKED-HOST.INVALID:443",
@@ -190,6 +199,7 @@ class TestProxyConnectOrdering:
         env.httpd_error_log.ignore_recent(lognos=["AH00898", "AH00916"])
         assert not found_dns, "DNS lookup occurred for ProxyBlock hostname"
 
+    @SKIP_NOT_BACKPORTED
     @pytest.mark.parametrize("target", [
         "missing-port.invalid",
         ":443",
