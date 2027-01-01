@@ -1,0 +1,3 @@
+  *) mod_proxy_http: Cap the number of response headers retained from a
+     backend at 1000 per request; responses with more headers are
+     rejected with a 502, closing a memory-exhaustion vector. [Ahmad Mustaufiq]
