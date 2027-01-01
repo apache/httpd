@@ -977,11 +977,11 @@ PROXY_DECLARE(int) ap_proxy_trans_match(request_rec *r, struct proxy_alias *ent,
             /* Apply servlet normalization to r->uri so that <Location> or any
              * directory context match does not have to handle path parameters.
              * We change r->uri in-place so that r->parsed_uri.path is updated
-             * too. Since normalized servlet_uri is necessarily shorter than
-             * the original r->uri, strcpy() is fine.
+             * too. The normalized servlet_uri is never longer than the
+             * original r->uri, so it fits.
              */
             AP_DEBUG_ASSERT(strlen(r->uri) >= strlen(servlet_uri));
-            strcpy(r->uri, servlet_uri);
+            apr_cpystrn(r->uri, servlet_uri, strlen(r->uri) + 1);
         }
         else {
             ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, APLOGNO(03464)

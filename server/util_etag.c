@@ -38,7 +38,7 @@
 #define SHA1_DIGEST_BASE64_LEN 4*(APR_SHA1_DIGESTSIZE/3)
 
 /* Generate the human-readable hex representation of an apr_uint64_t
- * (basically a faster version of 'sprintf("%llx")')
+ * (basically a faster version of formatting with "%llx")
  */
 #define HEX_DIGITS "0123456789abcdef"
 static char *etag_uint64_to_hex(char *next, apr_uint64_t u)

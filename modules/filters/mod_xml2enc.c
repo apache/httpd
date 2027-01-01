@@ -298,12 +298,12 @@ static void sniff_encoding(request_rec* r, xml2ctx* ctx)
             r->content_type = apr_pstrcat(r->pool, ctype, ";charset=utf-8",
                                           NULL);
         } else {
-            char* str = apr_palloc(r->pool, strlen(r->content_type) + 13
-                                   - (match[0].rm_eo - match[0].rm_so) + 1);
-            memcpy(str, r->content_type, match[1].rm_so);
-            memcpy(str + match[1].rm_so, "utf-8", 5);
-            strcpy(str + match[1].rm_so + 5, r->content_type+match[1].rm_eo);
-            r->content_type = str;
+            /* replace the charset value, keep what is around it */
+            r->content_type = apr_pstrcat(r->pool,
+                                          apr_pstrmemdup(r->pool, ctype,
+                                                         match[1].rm_so),
+                                          "utf-8", ctype + match[1].rm_eo,
+                                          NULL);
         }
     }
 }

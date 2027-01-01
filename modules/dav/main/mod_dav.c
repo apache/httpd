@@ -2107,8 +2107,7 @@ static int dav_method_options(request_rec *r)
         if (s != allow)
             *s++ = ',';
 
-        strcpy(s, elts[i].key);
-        s += strlen(s);
+        s = apr_cpystrn(s, elts[i].key, allow + text_size - s);
     }
 
     apr_table_setn(r->headers_out, "Allow", allow);
