@@ -76,7 +76,7 @@ class TestHtcachecleanList:
     @pytest.mark.parametrize("name_len", [
         pytest.param(SIZE_MAX, id="wraps"),
         pytest.param(SIZE_MAX // 2, id="huge", marks=not_backported(
-            "gh-NNNN", "htcacheclean URL length check")),
+            "gh-1433", "htcacheclean URL length check")),
         pytest.param(None, id="past-eof"),
     ])
     def test_cache_006_02(self, env, name_len, option):
