@@ -1,0 +1,4 @@
+  *) mod_xml2enc: Fix child process crashes and incomplete responses when a
+     response being converted from another charset has an incomplete or
+     invalid character, or fails part way through.
+     [Alejandro Pacheco <alepacheco99 gmail.com>]
