@@ -322,12 +322,35 @@ static apr_status_t xml2enc_filter_init(ap_filter_t* f)
     }
     return APR_SUCCESS;
 }
+
+/* Partition bb at bytes and delete the data buckets before the split point,
+ * leaving any metadata buckets (e.g. FLUSH) in place so they are still passed
+ * down the filter chain in order.
+ */
+static apr_status_t consume_brigade_bytes(apr_bucket_brigade *bb,
+                                          apr_size_t bytes,
+                                          apr_bucket **bstart)
+{
+    apr_bucket *b, *bnext;
+    apr_status_t rv = apr_brigade_partition(bb, (apr_off_t)bytes, bstart);
+    if (rv != APR_SUCCESS) {
+        return rv;
+    }
+    for (b = APR_BRIGADE_FIRST(bb); b != *bstart; b = bnext) {
+        bnext = APR_BUCKET_NEXT(b);
+        if (!APR_BUCKET_IS_METADATA(b)) {
+            apr_bucket_delete(b);
+        }
+    }
+    return APR_SUCCESS;
+}
+
 static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
 {
     xml2ctx* ctx = f->ctx;
     apr_status_t rv;
     apr_bucket* b;
-    apr_bucket* bstart;
+    apr_bucket* bstart = NULL;
     apr_size_t insz = 0;
     int pending_meta = 0;
     char *mtype;
@@ -509,12 +532,9 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                         ap_log_rerror(APLOG_MARK, APLOG_INFO, 0, f->r, APLOGNO(10770)
                                       "xml2enc: Discarding %" APR_SIZE_T_FMT
                                       " unconverted bytes at end of data", bytes);
-                        rv = apr_brigade_partition(bb, bytes, &bstart);
+                        rv = consume_brigade_bytes(bb, bytes, &bstart);
                         if (rv != APR_SUCCESS) {
                             return rv;
-                        }
-                        while (b = APR_BRIGADE_FIRST(bb), b != bstart) {
-                            apr_bucket_delete(b);
                         }
                         insz = 0;
                         continue;
@@ -530,10 +550,10 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                     }
                     return ap_fflush(f->next, ctx->bbnext);
                 }
-                /* remove the data we've just read */
-                rv = apr_brigade_partition(bb, bytes, &bstart);
-                while (b = APR_BRIGADE_FIRST(bb), b != bstart) {
-                    apr_bucket_delete(b);
+                /* remove the data we've just read, keeping metadata */
+                rv = consume_brigade_bytes(bb, bytes, &bstart);
+                if (rv != APR_SUCCESS) {
+                    return rv;
                 }
                 ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, f->r, APLOGNO(01438)
                               "xml2enc: consuming %" APR_SIZE_T_FMT
@@ -544,6 +564,7 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                                      APR_BLOCK_READ);
                 APR_BUCKET_REMOVE(b);
                 bdestroy = b;  /* can't destroy until finished with the data */
+                bstart = APR_BRIGADE_FIRST(bb);
                 ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, f->r, APLOGNO(01439)
                               "xml2enc: consuming %" APR_SIZE_T_FMT
                               " bytes from bucket", bytes);
@@ -558,12 +579,14 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                     if (ctx->bytes == ctx->bblen) {
                         /* nothing was converted last time!
                          * break out of this loop!
-                         * buf belongs to bdestroy, which is destroyed below,
-                         * so the bytes must be copied rather than referenced.
+                         * buf belongs to bdestroy (destroyed below) or
+                         * stack-local fixbuf, so the bytes must be copied
+                         * rather than referenced.  Insert before bstart so
+                         * any metadata buckets kept above stay ahead.
                          */
                         b = apr_bucket_heap_create(buf+(bytes - insz), insz,
                                                    NULL, bb->bucket_alloc);
-                        APR_BRIGADE_INSERT_HEAD(bb, b);
+                        APR_BUCKET_INSERT_BEFORE(bstart, b);
                         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, f->r, APLOGNO(01440)
                                       "xml2enc: reinserting %" APR_SIZE_T_FMT
                                       " unconsumed bytes from bucket", insz);
@@ -582,6 +605,8 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                     if (rv2 != APR_SUCCESS) {
                         ap_log_rerror(APLOG_MARK, APLOG_DEBUG, rv2, f->r, APLOGNO(01442)
                                       "ap_fwrite failed");
+                        if (bdestroy)
+                            apr_bucket_destroy(bdestroy);
                         return rv2;
                     }
                     switch (rv) {
@@ -619,11 +644,13 @@ static apr_status_t xml2enc_ffunc(ap_filter_t* f, apr_bucket_brigade* bb)
                                           "ap_fflush failed");
                         apr_brigade_cleanup(ctx->bbnext);
                         if (insz) {
-                            b = apr_bucket_transient_create(
+                            b = apr_bucket_heap_create(
                                     buf + (bytes - insz), insz,
-                                    bb->bucket_alloc);
-                            APR_BRIGADE_INSERT_HEAD(bb, b);
+                                    NULL, bb->bucket_alloc);
+                            APR_BUCKET_INSERT_BEFORE(bstart, b);
                         }
+                        if (bdestroy)
+                            apr_bucket_destroy(bdestroy);
                         ap_remove_output_filter(f);
                         return ap_pass_brigade(f->next, bb);
                     }
