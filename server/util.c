@@ -2095,8 +2095,7 @@ AP_DECLARE(char *) ap_escape_path_segment(apr_pool_t *p, const char *segment)
 AP_DECLARE(char *) ap_os_escape_path(apr_pool_t *p, const char *path, int partial)
 {
     /* Allocate +3 for potential "./" and trailing NULL.
-     * Allocate another +1 to allow the caller to add a trailing '/' (see
-     * comment in 'ap_sub_req_lookup_dirent')
+     * Allocate another +1 to allow the caller to add a trailing '/'.
      */
     apr_size_t len = strlen(path);
     char *copy;

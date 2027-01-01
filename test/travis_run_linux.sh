@@ -37,6 +37,28 @@ if test -v TEST_LOGNO; then
     fi
 fi
 
+# Test that no call to strcpy(), strcat(), sprintf() or vsprintf() is
+# added: nothing bounds what they write.  Use apr_cpystrn(),
+# apr_pstrcat(), apr_snprintf(), or memcpy() with a known length.
+# This is a plain grep, so it also finds a call which is written in a
+# comment or a string.  The code which is only built for Windows or
+# NetWare is not checked.
+if test -v TEST_STRCPY; then
+    rv=0
+    grep -rnE --include='*.[chly]' \
+         --exclude-dir=win32 --exclude-dir=winnt --exclude-dir=netware \
+         '(^|[^[:alnum:]_])(strcpy|strcat|v?sprintf)[[:space:]]*\(' \
+         server modules os support include || rv=$?
+    # grep exits with 1 if it found nothing, with 2 if it failed
+    if test $rv -eq 1; then
+        : PASSED
+        exit 0
+    else
+        : FAILED
+        exit 1
+    fi
+fi
+
 ### Installed apr/apr-util don't include the *.m4 files but the
 ### Debian packages helpfully install them, so use the system APR to buildconf
 ./buildconf --with-apr=/usr/bin/apr-1-config ${BUILDCONFIG}

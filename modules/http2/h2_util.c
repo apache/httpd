@@ -73,7 +73,7 @@ size_t h2_util_hex_dump(char *buffer, size_t maxlen,
                              "%2x%s", ((unsigned int)data[i]&0xff), sep);
         offset += n;
     }
-    strcpy(buffer+offset, (i<datalen)? "..." : "");
+    apr_cpystrn(buffer+offset, (i<datalen)? "..." : "", maxlen-offset);
     return strlen(buffer);
 }
 

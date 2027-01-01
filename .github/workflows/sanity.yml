@@ -43,6 +43,16 @@ jobs:
       env:
         TEST_LOGNO: 1
 
+  strcpy:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v6
+    - name: Check for strcpy(), strcat() and sprintf() calls
+      run: ./test/travis_run_linux.sh
+      env:
+        TEST_STRCPY: 1
+
   buildconf:
     runs-on: ubuntu-slim
     timeout-minutes: 5

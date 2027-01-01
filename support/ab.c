@@ -2094,7 +2094,7 @@ read_more:
                 respcode[3] = '\0';
             }
             else {
-                strcpy(respcode, "500");
+                apr_cpystrn(respcode, "500", sizeof(respcode));
             }
 
             if (respcode[0] != '2') {
@@ -2337,7 +2337,7 @@ static int test(void)
      */
     if (send_body) {
         char *buff = apr_palloc(cntxt, postlen + reqlen + 1);
-        strcpy(buff, request);
+        memcpy(buff, request, reqlen + 1);
         memcpy(buff + reqlen, postdata, postlen);
         request = buff;
     }

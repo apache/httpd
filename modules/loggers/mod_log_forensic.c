@@ -210,8 +210,7 @@ static int log_before(request_rec *r)
     h.end = h.log+h.count;
 
     *h.pos++ = '+';
-    strcpy(h.pos, id);
-    h.pos += strlen(h.pos);
+    h.pos = apr_cpystrn(h.pos, id, h.end - h.pos);
     *h.pos++ = '|';
     h.pos = log_escape(h.pos, h.end, r->the_request);
 

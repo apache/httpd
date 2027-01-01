@@ -1299,7 +1299,7 @@ static void log_error_core(const char *file, int line, int module_index,
             if (len > MAX_STRING_LEN - sizeof(APR_EOL_STR)) {
                 len = MAX_STRING_LEN - sizeof(APR_EOL_STR);
             }
-            strcpy(errstr + len, APR_EOL_STR);
+            memcpy(errstr + len, APR_EOL_STR, sizeof(APR_EOL_STR));
             len += strlen(APR_EOL_STR);
         }
 
@@ -1545,7 +1545,7 @@ AP_DECLARE(void) ap_log_command_line(apr_pool_t *plog, server_rec *s)
 {
     int i;
     process_rec *process = s->process;
-    char *result;
+    char *result, *p;
     int len_needed = 0;
 
     /* Piece together the command line from the pieces
@@ -1555,13 +1555,13 @@ AP_DECLARE(void) ap_log_command_line(apr_pool_t *plog, server_rec *s)
         len_needed += strlen(process->argv[i]) + 1;
     }
 
-    result = (char *) apr_palloc(plog, len_needed);
+    p = result = (char *) apr_palloc(plog, len_needed);
     *result = '\0';
 
     for (i = 0; i < process->argc; i++) {
-        strcat(result, process->argv[i]);
+        p = apr_cpystrn(p, process->argv[i], result + len_needed - p);
         if ((i+1)< process->argc) {
-            strcat(result, " ");
+            p = apr_cpystrn(p, " ", result + len_needed - p);
         }
     }
     ap_log_error(APLOG_MARK, APLOG_NOTICE, 0, s, APLOGNO(00094)

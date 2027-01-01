@@ -2483,12 +2483,15 @@ AP_DECLARE(request_rec *) ap_sub_req_lookup_dirent(const apr_finfo_t *dirent,
     }
 
     if (rnew->finfo.filetype == APR_DIR) {
-        /* ap_make_full_path and ap_escape_uri overallocated the buffers
-         * by one character to help us out here.
-         */
-        strcat(rnew->filename, "/");
+        char *filename = apr_pstrcat(rnew->pool, rnew->filename, "/", NULL);
+
+        /* still canonical if it was before */
+        if (rnew->canonical_filename == rnew->filename) {
+            rnew->canonical_filename = filename;
+        }
+        rnew->filename = filename;
         if (!rnew->path_info || !*rnew->path_info) {
-            strcat(rnew->uri, "/");
+            rnew->uri = apr_pstrcat(rnew->pool, rnew->uri, "/", NULL);
         }
     }
 

@@ -1104,7 +1104,8 @@ static int cgid_init(apr_pool_t *p, apr_pool_t *plog, apr_pool_t *ptemp,
         server_addr_len = APR_OFFSETOF(struct sockaddr_un, sun_path) + strlen(sockname);
         server_addr = (struct sockaddr_un *)apr_palloc(p, server_addr_len + 1);
         server_addr->sun_family = AF_UNIX;
-        strcpy(server_addr->sun_path, sockname);
+        apr_cpystrn(server_addr->sun_path, sockname,
+                    sizeof(server_addr->sun_path));
 
         ret = cgid_start(p, main_server, procnew);
         if (ret != OK ) {

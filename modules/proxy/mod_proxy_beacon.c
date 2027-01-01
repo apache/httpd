@@ -1101,7 +1101,7 @@ static beacon_member_t *beacon_member_new(beacon_ctx_t *ctx, const char *url,
         m = apr_palloc(ctx->p, sizeof(*m));
     }
     memset(m, 0, sizeof(*m));
-    strcpy(m->url, url);
+    apr_cpystrn(m->url, url, sizeof(m->url));
     m->last_seen = now;
     apr_hash_set(ctx->seen, m->url, APR_HASH_KEY_STRING, m);
     return m;

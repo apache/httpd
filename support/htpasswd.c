@@ -426,7 +426,7 @@ int main(int argc, const char * const argv[])
         while (apr_file_gets(line, sizeof(line), fpw) == APR_SUCCESS) {
             char *colon;
 
-            strcpy(cp, line);
+            apr_cpystrn(cp, line, sizeof(cp));
             scratch = cp;
             while (apr_isspace(*scratch)) {
                 ++scratch;
