@@ -98,3 +98,27 @@ class TestChunkedInput:
             lognos=["AH01590"],
             matches=[r".*Error reading/parsing chunk.*",
                      r".*chunked.*"])
+
+    # Transfer-Encoding isn't defined for HTTP/1.0, so the body could be read
+    # differently by a proxy in front of us. The connection must not be used
+    # for another request (RFC 9112, section 6.1).
+    @pytest.mark.parametrize("framing, body, responses", [
+        ("Content-Length: 5", "Hello", 2),
+        ("Transfer-Encoding: chunked", "5\r\nHello\r\n0\r\n\r\n", 1),
+    ])
+    def test_h1_009_05_http10(self, env, framing, body, responses):
+        host = f"cgi.{env.http_tld}"
+        req = (f"GET /files/empty.txt HTTP/1.0\r\n"
+               f"Host: {host}\r\n"
+               f"Connection: keep-alive\r\n"
+               f"{framing}\r\n\r\n{body}"
+               f"GET /files/empty.txt HTTP/1.1\r\n"
+               f"Host: {host}\r\n"
+               f"Connection: close\r\n\r\n").encode()
+        with socket.create_connection(("127.0.0.1", env.http_port),
+                                      timeout=5) as s:
+            s.sendall(req)
+            resp = b""
+            while data := s.recv(65536):
+                resp += data
+        assert resp.count(b"HTTP/1.1 200 ") == responses, resp
