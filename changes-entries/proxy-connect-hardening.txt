@@ -1,0 +1,4 @@
+  *) mod_proxy, mod_proxy_connect: Reject invalid AllowCONNECT port ranges and
+     malformed CONNECT targets, enforce AllowCONNECT and case-insensitive
+     ProxyBlock before DNS lookup, and check tunnel setup write errors.
+     [Mohamed Zwanski <53589819+zwanski2019 users.noreply.github.com>]

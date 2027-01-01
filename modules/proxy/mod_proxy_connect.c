@@ -18,6 +18,7 @@
 
 #include "mod_proxy.h"
 #include "apr_poll.h"
+#include <errno.h>
 
 #define CONN_BLKSZ AP_IOBUFSIZE
 
@@ -43,7 +44,6 @@ module AP_MODULE_DECLARE_DATA proxy_connect_module;
  *        client.
  * FIXME: should allow authentication, but hopefully the
  *        generic proxy authentication is good enough.
- * FIXME: no check for r->assbackwards, whatever that is.
  */
 
 typedef struct {
@@ -99,6 +99,58 @@ static void *merge_config(apr_pool_t *p, void *basev, void *overridesv)
 }
 
 
+/* Parse an ASCII decimal port number strictly in [min_port, 65535].
+ * Rejects signs, whitespace, overflow, and (when min_port > 0) multi-digit
+ * values with leading zeros to avoid octal/decimal parser differentials.
+ */
+static int parse_port_strict(const char *str, int min_port, int *port_out)
+{
+    const char *q;
+    char *endptr;
+    long val;
+
+    if (!str || !*str) {
+        return 0;
+    }
+    if (min_port > 0 && str[0] == '0' && str[1] != '\0') {
+        return 0;
+    }
+    for (q = str; *q; q++) {
+        if (!apr_isdigit(*q)) {
+            return 0;
+        }
+    }
+    errno = 0;
+    val = strtol(str, &endptr, 10);
+    if (endptr == str || *endptr != '\0' || errno == ERANGE
+        || val < min_port || val > 65535) {
+        return 0;
+    }
+    *port_out = (int)val;
+    return 1;
+}
+
+/* Validate a CONNECT target host (RFC 9110 section 9.3.6 authority-form):
+ * non-empty, printable ASCII without whitespace, controls, obs-text, or
+ * URI delimiters that could inject userinfo/path/query/fragment.
+ */
+static int is_valid_connect_host(const char *host)
+{
+    const unsigned char *q;
+
+    if (!host || !*host) {
+        return 0;
+    }
+    for (q = (const unsigned char *)host; *q; q++) {
+        if (*q <= 0x20 || *q >= 0x7f
+            || *q == '@' || *q == '/' || *q == '?' || *q == '#'
+            || *q == '\\') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /*
  * Set the ports CONNECT can use
  */
@@ -110,8 +162,7 @@ static const char *
     connect_conf *conf =
         ap_get_module_config(s->module_config, &proxy_connect_module);
     port_range *New;
-    char *endptr;
-    const char *p = arg;
+    const char *dash;
 
     /* "None" disallows CONNECT to all ports, including the defaults, and
      * cannot be combined with a port list in the same context. */
@@ -126,21 +177,34 @@ static const char *
         return "AllowCONNECT: \"None\" cannot be combined with port numbers";
     }
 
-    if (!apr_isdigit(arg[0]))
+    if (!apr_isdigit(arg[0])) {
         return "AllowCONNECT: port numbers must be numeric or \"None\"";
+    }
 
-    first = strtol(p, &endptr, 10);
-    if (*endptr == '-') {
-        p = endptr + 1;
-        last = strtol(p, &endptr, 10);
+    /* Port 0 is accepted in ranges such as "AllowCONNECT 0-65535" for
+     * compatibility; CONNECT requests to port 0 are still rejected at runtime.
+     */
+    dash = ap_strchr_c(arg, '-');
+    if (dash) {
+        char *first_str = apr_pstrmemdup(parms->temp_pool, arg, dash - arg);
+        if (!parse_port_strict(first_str, 0, &first)
+            || !parse_port_strict(dash + 1, 0, &last)) {
+            return apr_psprintf(parms->temp_pool,
+                                "AllowCONNECT: invalid port range '%s'", arg);
+        }
     }
     else {
+        if (!parse_port_strict(arg, 0, &first)) {
+            return apr_psprintf(parms->temp_pool,
+                                "AllowCONNECT: invalid port number '%s'", arg);
+        }
         last = first;
     }
 
-    if (endptr == p || *endptr != '\0')  {
+    if (last < first) {
         return apr_psprintf(parms->temp_pool,
-                            "Cannot parse '%s' as port number", p);
+                            "AllowCONNECT: invalid port range '%s' "
+                            "(end port less than start port)", arg);
     }
 
     New = apr_array_push(conf->allowed_connect_ports);
@@ -208,6 +272,7 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
     apr_uri_t uri;
     const char *connectname;
     apr_port_t connectport = 0;
+    int target_port = 0;
     apr_sockaddr_t *nexthop;
 
     apr_interval_time_t current_timeout;
@@ -216,6 +281,10 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
     if (r->method_number != M_CONNECT) {
         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, "declining URL %s", url);
         return DECLINED;
+    }
+    if (r->assbackwards) {
+        return ap_proxyerror(r, HTTP_BAD_REQUEST,
+                             "CONNECT is not allowed on HTTP/0.9 requests");
     }
     ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, "serving URL %s", url);
 
@@ -226,11 +295,31 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
      * Break up the URL to determine the host to connect to
      */
 
-    /* we break the URL into host, port, uri */
-    if (APR_SUCCESS != apr_uri_parse_hostinfo(p, url, &uri)) {
+    /* we break the URL into host, port, uri and validate authority-form
+     * strictly so apr_uri_parse_hostinfo() port wraparound/signed values or
+     * malformed host characters cannot bypass AllowCONNECT or inject into
+     * chained CONNECT requests.
+     */
+    if (APR_SUCCESS != apr_uri_parse_hostinfo(p, url, &uri)
+        || !is_valid_connect_host(uri.hostname)
+        || !parse_port_strict(uri.port_str, 1, &target_port)) {
         return ap_proxyerror(r, HTTP_BAD_REQUEST,
                              apr_pstrcat(p, "URI cannot be parsed: ", url,
                                          NULL));
+    }
+    uri.port = (apr_port_t)target_port;
+
+    /* Check if it is an allowed port and hostname ProxyBlock before doing
+     * any DNS resolution so disallowed CONNECT targets cannot trigger
+     * outbound DNS lookups.
+     */
+    if (!allowed_port(c_conf, target_port)) {
+        return ap_proxyerror(r, HTTP_FORBIDDEN,
+                             "Connect to remote machine blocked");
+    }
+    if (ap_proxy_checkproxyblock(r, conf, uri.hostname, NULL) != OK) {
+        return ap_proxyerror(r, HTTP_FORBIDDEN,
+                             "Connect to remote machine blocked");
     }
 
     ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO(01019)
@@ -251,9 +340,9 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
                                          connectname, NULL));
     }
 
-    /* Check ProxyBlock directive on the hostname/address.  */
-    if (ap_proxy_checkproxyblock(r, conf, uri.hostname, 
-                                 proxyname ? NULL : nexthop) != OK) {
+    /* Check ProxyBlock directive on the resolved IP address(es). */
+    if (!proxyname
+        && ap_proxy_checkproxyblock(r, conf, uri.hostname, nexthop) != OK) {
         return ap_proxyerror(r, HTTP_FORBIDDEN,
                              "Connect to remote machine blocked");
     }
@@ -261,12 +350,6 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
     ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r,
                   "connecting to remote proxy %s on port %d",
                   connectname, connectport);
-
-    /* Check if it is an allowed port */
-    if (!allowed_port(c_conf, uri.port)) {
-        return ap_proxyerror(r, HTTP_FORBIDDEN,
-                             "Connect to remote machine blocked");
-    }
 
     /*
      * Step Two: Make the Connection
@@ -340,31 +423,60 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
     bb = apr_brigade_create(p, c->bucket_alloc);
 
     /* If we are connecting through a remote proxy, we need to pass
-     * the CONNECT request on to it.
+     * the CONNECT request on to it using the validated authority-form target.
      */
-    if (proxyport) {
-    /* FIXME: Error checking ignored.
-     */
+    if (proxyname) {
+        const char *target = ap_strchr_c(uri.hostname, ':')
+            ? apr_psprintf(p, "[%s]:%d", uri.hostname, target_port)
+            : apr_psprintf(p, "%s:%d", uri.hostname, target_port);
+
         ap_log_rerror(APLOG_MARK, APLOG_TRACE2, 0, r,
                       "sending the CONNECT request to the remote proxy");
-        ap_fprintf(backconn->output_filters, bb,
-                   "CONNECT %s HTTP/1.0" CRLF, r->uri);
-        ap_fprintf(backconn->output_filters, bb,
-                   "Proxy-agent: %s" CRLF CRLF, ap_get_server_banner());
-        ap_fflush(backconn->output_filters, bb);
+        rv = ap_fprintf(backconn->output_filters, bb,
+                        "CONNECT %s HTTP/1.0" CRLF, target);
+        if (rv == APR_SUCCESS) {
+            rv = ap_fprintf(backconn->output_filters, bb,
+                            "Proxy-agent: %s" CRLF CRLF,
+                            ap_get_server_banner());
+        }
+        if (rv == APR_SUCCESS) {
+            rv = ap_fflush(backconn->output_filters, bb);
+        }
+        if (rv != APR_SUCCESS) {
+            ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10778)
+                          "failed to send CONNECT request to remote proxy "
+                          "%pI (%s)", nexthop, connectname);
+            apr_brigade_cleanup(bb);
+            backconn->aborted = 1;
+            apr_socket_close(sock);
+            return HTTP_BAD_GATEWAY;
+        }
     }
     else {
         ap_log_rerror(APLOG_MARK, APLOG_TRACE1, 0, r, "Returning 200 OK");
         nbytes = apr_snprintf(buffer, sizeof(buffer),
                               "HTTP/1.0 200 Connection Established" CRLF);
         ap_xlate_proto_to_ascii(buffer, nbytes);
-        ap_fwrite(c->output_filters, bb, buffer, nbytes);
-        nbytes = apr_snprintf(buffer, sizeof(buffer),
-                              "Proxy-agent: %s" CRLF CRLF,
-                              ap_get_server_banner());
-        ap_xlate_proto_to_ascii(buffer, nbytes);
-        ap_fwrite(c->output_filters, bb, buffer, nbytes);
-        ap_fflush(c->output_filters, bb);
+        rv = ap_fwrite(c->output_filters, bb, buffer, nbytes);
+        if (rv == APR_SUCCESS) {
+            nbytes = apr_snprintf(buffer, sizeof(buffer),
+                                  "Proxy-agent: %s" CRLF CRLF,
+                                  ap_get_server_banner());
+            ap_xlate_proto_to_ascii(buffer, nbytes);
+            rv = ap_fwrite(c->output_filters, bb, buffer, nbytes);
+        }
+        if (rv == APR_SUCCESS) {
+            rv = ap_fflush(c->output_filters, bb);
+        }
+        if (rv != APR_SUCCESS) {
+            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, rv, r, APLOGNO(10779)
+                          "failed to send 200 Connection Established to client");
+            apr_brigade_cleanup(bb);
+            backconn->aborted = 1;
+            apr_socket_close(sock);
+            c->keepalive = AP_CONN_CLOSE;
+            return DONE;
+        }
 #if 0
         /* This is safer code, but it doesn't work yet.  I'm leaving it
          * here so that I can fix it later.
@@ -390,6 +502,8 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
         ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, APLOGNO(10208)
                       "can't create tunnel for %pI (%s)",
                       nexthop, connectname);
+        backconn->aborted = 1;
+        apr_socket_close(sock);
         return HTTP_INTERNAL_SERVER_ERROR;
     }
 
@@ -401,7 +515,9 @@ static int proxy_connect_handler(request_rec *r, proxy_worker *worker,
                           "tunnel timed out");
         }
         /* Don't send an error page if we sent data already */
-        if (proxyport && !tunnel->replied) {
+        if (proxyname && !tunnel->replied) {
+            backconn->aborted = 1;
+            apr_socket_close(sock);
             return rc;
         }
     }
