@@ -1,0 +1,3 @@
+  *) mod_http3: Responses are no longer held to H3StreamBufferSize (64 KB by
+     default) per round trip, which made downloads slow on distant clients.
+     PR 70426.

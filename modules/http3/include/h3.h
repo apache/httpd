@@ -41,6 +41,9 @@
 
 #define H3_STREAM_BUFFER_SIZE_DEFAULT (64 * 1024)
 #define H3_STREAM_BUFFER_SIZE_MAX (1024 * 1024)
+/* Most of a response that may wait for its ACKs, besides what congestion
+ * control and the flow-control window of the client allow. */
+#define H3_RESPONSE_UNACKED_MAX (8 * 1024 * 1024)
 
 #define H3_MAX_REQUEST_BODY_SIZE_DEFAULT (10 * 1024 * 1024)
 #define H3_MAX_REQUEST_BODY_SIZE_MAX (1024UL * 1024 * 1024)

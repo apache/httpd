@@ -1,0 +1,2 @@
+  *) mod_http3: Do not abandon a response as stalled when its handler paused
+     for longer than H3StreamTimeout and then sends more. PR 70426.

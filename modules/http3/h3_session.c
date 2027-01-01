@@ -241,7 +241,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
     while (offset < len)
     {
         apr_thread_mutex_lock(session->lock);
-        while (stream->response_buffered >= stream->response_buffer_limit && !stream->response_cancelled && !session->aborted && !session->ngh3_dead)
+        while (h3_stream_response_full(stream) && !stream->response_cancelled && !session->aborted && !session->ngh3_dead)
         {
             apr_status_t rv = apr_thread_cond_timedwait(stream->response_cond, session->lock, apr_time_from_msec(100));
             if (rv != APR_SUCCESS && !APR_STATUS_IS_TIMEUP(rv))
@@ -256,7 +256,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
             return APR_ECONNABORTED;
         }
 
-        size_t room = stream->response_buffer_limit - stream->response_buffered;
+        size_t room = stream->response_buffer_limit - stream->response_unsent;
         size_t chunk_len = len - offset;
         if (chunk_len > room)
         {
@@ -298,7 +298,13 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
             stream->response_submit_chunk = chunk;
             stream->response_submit_offset = 0;
         }
+        if (stream->response_buffered == 0)
+        {
+            /* The client had nothing to acknowledge until now: H3StreamTimeout starts here. */
+            stream->response_progress_at = apr_time_now();
+        }
         stream->response_buffered += chunk_len;
+        stream->response_unsent += chunk_len;
         stream->response_len += chunk_len;
         if (stream->response_submitted)
         {
@@ -330,13 +336,20 @@ void h3_stream_response_complete(h3_stream* stream)
     h3_session_wake(session);
 }
 
+/* H3StreamBufferSize bounds only what waits to be sent. If it bounded what waits
+ * for its ACK too, a response could not send more than that in a round trip. */
+int h3_stream_response_full(const h3_stream* stream)
+{
+    return stream->response_unsent >= stream->response_buffer_limit || stream->response_buffered - stream->response_unsent >= H3_RESPONSE_UNACKED_MAX;
+}
+
 void h3_stream_response_ack_locked(h3_stream* stream, uint64_t datalen)
 {
     if (!stream)
     {
         return;
     }
-    int released = 0;
+    int was_full = h3_stream_response_full(stream);
     while (datalen > 0 && stream->response_head)
     {
         h3_response_chunk* chunk = stream->response_head;
@@ -347,7 +360,6 @@ void h3_stream_response_ack_locked(h3_stream* stream, uint64_t datalen)
         stream->response_progress_at = apr_time_now();
         stream->session->response_progress_at = stream->response_progress_at;
         datalen -= (uint64_t)consumed;
-        released = 1;
         if (chunk->acked == chunk->len)
         {
             stream->response_head = chunk->next;
@@ -358,7 +370,7 @@ void h3_stream_response_ack_locked(h3_stream* stream, uint64_t datalen)
             free(chunk);
         }
     }
-    if (released)
+    if (was_full && !h3_stream_response_full(stream))
     {
         apr_thread_cond_broadcast(stream->response_cond);
     }
@@ -411,6 +423,7 @@ void h3_stream_response_cleanup_locked(h3_stream* stream)
     stream->response_submit_chunk = NULL;
     stream->response_submit_offset = 0;
     stream->response_buffered = 0;
+    stream->response_unsent = 0;
 }
 
 nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id H3_UNUSED, nghttp3_vec* vec, size_t veccnt, uint32_t* pflags, void* user_data H3_UNUSED, void* stream_user_data)
@@ -433,18 +446,26 @@ nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_
     }
 
     size_t count = 0;
+    size_t unsent = stream->response_unsent;
     while (stream->response_submit_chunk && count < veccnt)
     {
         h3_response_chunk* chunk = stream->response_submit_chunk;
         size_t remaining = chunk->len - stream->response_submit_offset;
         vec[count].base = chunk->data + stream->response_submit_offset;
         vec[count].len = remaining;
+        stream->response_unsent -= remaining;
         count++;
         stream->response_submit_chunk = chunk->next;
         stream->response_submit_offset = 0;
     }
     if (count > 0)
     {
+        /* Wake the producer once half of the queue is free, not for every chunk. */
+        size_t low = stream->response_buffer_limit / 2;
+        if (unsent > low && stream->response_unsent <= low)
+        {
+            apr_thread_cond_broadcast(stream->response_cond);
+        }
         if (!stream->response_submit_chunk && stream->response_complete)
         {
             *pflags = NGHTTP3_DATA_FLAG_EOF;
