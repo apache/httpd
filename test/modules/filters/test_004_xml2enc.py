@@ -135,7 +135,8 @@ def _skip_without_big5(env, pos):
         pytest.skip("apr_xlate cannot convert from Big5")
 
 
-@skip_not_backported("gh-835", "mod_xml2enc incomplete input handling")
+@skip_not_backported("gh-835", "mod_xml2enc incomplete input handling",
+                     backported_in="2.4.73")
 class TestXml2enc:
 
     @pytest.fixture(autouse=True, scope='class')
