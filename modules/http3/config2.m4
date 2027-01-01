@@ -32,6 +32,7 @@ h3_session.lo dnl
 h3_socket.lo dnl
 h3_socket_os.lo dnl
 h3_socket_bpf.lo dnl
+h3_status.lo dnl
 h3_stream.lo dnl
 h3_threads.lo dnl
 h3q_tls.lo dnl

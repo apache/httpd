@@ -29,6 +29,7 @@
 #include "h3_config.h"
 #include "h3_session.h"
 #include "h3_socket.h"
+#include "h3_status.h"
 #include "quic/h3q.h"
 
 typedef struct h3_io_t
@@ -39,11 +40,7 @@ typedef struct h3_io_t
     int udp_fd;
     apr_thread_t* event_thread;
     apr_array_header_t* active_sessions;
-    volatile apr_uint32_t active_session_count;
-    volatile apr_uint32_t total_connections;
-    volatile apr_uint32_t total_streams;
-    volatile apr_uint64_t total_bytes_read;
-    volatile apr_uint64_t total_bytes_written;
+    h3_status_child* status;
     volatile int thread_running;
     /* Set by a graceful stop: keep servicing the sessions we already have,
      * but accept no new ones.  The event thread keeps running so in-flight

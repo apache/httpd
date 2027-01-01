@@ -96,13 +96,4 @@ int h3_hook_access_checker(request_rec* r);
  */
 int h3_hook_http_create_request(request_rec* r);
 
-/**
- * ap_hook_handler for the "http3-status" handler. Emits a JSON snapshot of
- * this child's HTTP/3 metrics (live workers, connection/stream counts, and
- * byte totals). Declines any other handler or a non-GET method.
- * @param r The request being handled.
- * @return OK when it serves "http3-status", DECLINED otherwise.
- */
-int h3_status_handler(request_rec* r);
-
 #endif /* H3_HOOKS_H */

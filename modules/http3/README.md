@@ -112,7 +112,11 @@ Browsers caching this header will switch to HTTP/3 over QUIC on subsequent reque
 
 ## Status Handler
 
-You can inspect HTTP/3 runtime status by enabling the `http3-status` handler:
+`server-status` of `mod_status` has an HTTP/3 part: connections, requests and bytes of all child processes and, with `ExtendedStatus On`, the requests being processed. `server-status?auto` has the same numbers in lines that start with `H3`. The counters survive a graceful restart. Bytes are stream data, without what QUIC and UDP add.
+
+HTTP/3 requests are not part of the accesses and workers that `mod_status` shows for the MPM.
+
+The `http3-status` handler gives the counters as JSON:
 
 ```apache
 <Location /http3-status>

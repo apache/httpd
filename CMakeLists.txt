@@ -591,7 +591,7 @@ SET(mod_http2_extra_sources
   modules/http2/h2_ws.c
 )
 SET(mod_http3_requires               NGHTTP3_FOUND NGTCP2_FOUND)
-SET(mod_http3_extra_includes         ${NGHTTP3_INCLUDE_DIR} ${NGTCP2_INCLUDE_DIR} ${CMAKE_SOURCE_DIR}/modules/http3/include ${OPENSSL_INCLUDE_DIR})
+SET(mod_http3_extra_includes         ${NGHTTP3_INCLUDE_DIR} ${NGTCP2_INCLUDE_DIR} ${CMAKE_SOURCE_DIR}/modules/http3/include ${CMAKE_SOURCE_DIR}/modules/generators ${OPENSSL_INCLUDE_DIR})
 SET(mod_http3_extra_libs             ${NGHTTP3_LIBRARIES} ${NGTCP2_LIBRARIES} ${OPENSSL_LIBRARIES})
 SET(mod_http3_main_source            modules/http3/mod_http3.c)
 SET(mod_http3_extra_sources
@@ -601,6 +601,7 @@ SET(mod_http3_extra_sources
   modules/http3/h3_server.c        modules/http3/h3_session.c
   modules/http3/h3_socket.c        modules/http3/h3_socket_os.c
   modules/http3/h3_socket_bpf.c
+  modules/http3/h3_status.c
   modules/http3/h3_stream.c        modules/http3/h3_threads.c
   modules/http3/quic/h3q.c         modules/http3/quic/h3q_conn.c
   modules/http3/quic/h3q_stream.c

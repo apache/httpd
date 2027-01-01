@@ -40,6 +40,7 @@
 #include "h3_os.h"
 #include "h3_request.h"
 #include "h3_session.h"
+#include "h3_status.h"
 #include "mod_http3.h"
 #include "quic/h3q.h"
 
@@ -374,6 +375,10 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
 
     ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "before ap_process_request");
     int access_status;
+    int status_slot = -1;
+    h3_status_child* child_status = child_h3_io->status;
+    apr_atomic_inc64(&child_status->total_requests);
+    apr_atomic_inc32(&child_status->active_requests);
     if (r->status != HTTP_OK)
     {
         int err = r->status;
@@ -394,6 +399,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     }
     else
     {
+        status_slot = h3_status_request_begin(child_status, r);
         ap_process_request(r);
     }
     ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "after ap_process_request");
@@ -447,6 +453,8 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
         ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "queued response for stream %" APR_INT64_T_FMT ", status=%d, body=%" APR_SIZE_T_FMT, (apr_int64_t)sid, status, body_len);
     }
 
+    h3_status_request_end(child_status, status_slot);
+    apr_atomic_dec32(&child_status->active_requests);
     apr_brigade_cleanup(eor_bb); /* logs the request and frees r */
     apr_pool_destroy(c->pool);
     apr_thread_mutex_lock(session->lock);
