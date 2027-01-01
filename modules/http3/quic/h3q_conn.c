@@ -64,10 +64,33 @@ static h3q_stream* stream_lookup(h3q_conn* conn, int64_t id)
     return ngtcp2_conn_get_stream_user_data(conn->qconn, id);
 }
 
+/* The handshake is done, or will not be any more. */
+static void handshake_over(h3q_conn* conn)
+{
+    if (conn->handshaking)
+    {
+        conn->handshaking = 0;
+        conn->engine->handshaking--;
+    }
+}
+
 static int cb_handshake_completed(ngtcp2_conn* qconn, void* user_data)
 {
-    (void)qconn;
-    ((h3q_conn*)user_data)->handshake_done = 1;
+    h3q_conn* conn = user_data;
+    h3q_engine* engine = conn->engine;
+    conn->handshake_done = 1;
+    handshake_over(conn);
+    if (engine->address_validation)
+    {
+        /* Spares the client the Retry when it comes back from this address. */
+        uint8_t token[NGTCP2_CRYPTO_MAX_REGULAR_TOKENLEN];
+        const ngtcp2_path* path = ngtcp2_conn_get_path(qconn);
+        ngtcp2_ssize len = ngtcp2_crypto_generate_regular_token(token, engine->secret, sizeof(engine->secret), path->remote.addr, path->remote.addrlen, h3q_now());
+        if (len > 0 && ngtcp2_conn_submit_new_token(qconn, token, (size_t)len) != 0)
+        {
+            return NGTCP2_ERR_CALLBACK_FAILURE;
+        }
+    }
     return 0;
 }
 
@@ -250,7 +273,7 @@ static int tls_init(h3q_conn* conn)
     return 1;
 }
 
-h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, const ngtcp2_cid* odcid, const ngtcp2_cid* retry_scid, const ngtcp2_path* path)
+h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, ngtcp2_token_type token_type, const ngtcp2_cid* odcid, const ngtcp2_cid* retry_scid, const ngtcp2_path* path)
 {
     h3q_conn* conn = calloc(1, sizeof(*conn));
     if (!conn)
@@ -260,6 +283,8 @@ h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, const ngtcp2
     conn->engine = engine;
     conn->next = engine->conns_head;
     engine->conns_head = conn;
+    conn->handshaking = 1;
+    engine->handshaking++;
     ngtcp2_cid scid = {.datalen = H3Q_SCIDLEN};
     if (RAND_bytes(scid.data, (int)scid.datalen) != 1)
     {
@@ -275,6 +300,14 @@ h3q_conn* h3q_conn_new(h3q_engine* engine, const ngtcp2_pkt_hd* hd, const ngtcp2
     /* Autotuning: ngtcp2 doubles a window that the peer fills within a few RTTs. */
     settings.max_window = engine->max_window;
     settings.max_stream_window = engine->max_window;
+    if (token_type != NGTCP2_TOKEN_TYPE_UNKNOWN)
+    {
+        /* Without it ngtcp2 sends no more than three times what it received,
+         * which can hold back a certificate chain for a round trip. */
+        settings.token = hd->token;
+        settings.tokenlen = hd->tokenlen;
+        settings.token_type = token_type;
+    }
 
     ngtcp2_transport_params params;
     ngtcp2_transport_params_default(&params);
@@ -597,6 +630,7 @@ void h3q_conn_free(h3q_conn* conn)
         return;
     }
     h3q_engine* engine = conn->engine;
+    handshake_over(conn);
     for (h3q_conn** slot = &engine->conns_head; *slot; slot = &(*slot)->next)
     {
         if (*slot == conn)

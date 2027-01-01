@@ -150,7 +150,9 @@ apr_status_t h3_io_listen_start(apr_pool_t* pchild, server_rec* s, h3_server_con
         .max_window = conf->h3_max_window,
         .secret = h3_server_secret(s),
         .early_data = (conf->h3_early_data == H3_FLAG_ON),
-        .address_validation = (conf->h3_address_validation != H3_FLAG_OFF),
+        .address_validation = (conf->h3_validation != H3_VALIDATION_OFF),
+        /* A flood of handshakes must not get near H3MaxConnections. */
+        .validate_from = conf->h3_validation == H3_VALIDATION_AUTO ? conf->h3_max_connections / 4 + 1 : 0,
         .route = bucket >= 0,
         .bucket = (uint8_t)(bucket >= 0 ? bucket : 0),
         .disable_migration = h3_server_buckets(s) > 1 && bucket < 0,

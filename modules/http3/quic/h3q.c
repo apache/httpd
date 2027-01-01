@@ -355,15 +355,29 @@ static h3q_conn* accept_initial(h3q_engine* engine, const uint8_t* pkt, size_t p
     }
     if (!engine->address_validation)
     {
-        return h3q_conn_new(engine, &hd, NULL, NULL, path);
+        return h3q_conn_new(engine, &hd, NGTCP2_TOKEN_TYPE_UNKNOWN, NULL, NULL, path);
+    }
+    if (hd.tokenlen == 0 || hd.token[0] != NGTCP2_CRYPTO_TOKEN_MAGIC_RETRY2)
+    {
+        /* A client from before, a new one while it is quiet, or one to validate. */
+        if (hd.tokenlen > 0 && hd.token[0] == NGTCP2_CRYPTO_TOKEN_MAGIC_REGULAR && ngtcp2_crypto_verify_regular_token(hd.token, hd.tokenlen, engine->secret, sizeof(engine->secret), path->remote.addr, path->remote.addrlen, H3Q_NEW_TOKEN_TIMEOUT, h3q_now()) == 0)
+        {
+            return h3q_conn_new(engine, &hd, NGTCP2_TOKEN_TYPE_NEW_TOKEN, NULL, NULL, path);
+        }
+        if (engine->handshaking < engine->validate_from)
+        {
+            return h3q_conn_new(engine, &hd, NGTCP2_TOKEN_TYPE_UNKNOWN, NULL, NULL, path);
+        }
+        send_retry(engine, &hd, path);
+        return NULL;
     }
     ngtcp2_cid odcid;
-    if (hd.tokenlen == 0 || hd.token[0] != NGTCP2_CRYPTO_TOKEN_MAGIC_RETRY2 || ngtcp2_crypto_verify_retry_token2(&odcid, hd.token, hd.tokenlen, engine->secret, sizeof(engine->secret), hd.version, path->remote.addr, path->remote.addrlen, &hd.dcid, H3Q_RETRY_TOKEN_TIMEOUT, h3q_now()) != 0)
+    if (ngtcp2_crypto_verify_retry_token2(&odcid, hd.token, hd.tokenlen, engine->secret, sizeof(engine->secret), hd.version, path->remote.addr, path->remote.addrlen, &hd.dcid, H3Q_RETRY_TOKEN_TIMEOUT, h3q_now()) != 0)
     {
         send_retry(engine, &hd, path);
         return NULL;
     }
-    return h3q_conn_new(engine, &hd, &odcid, &hd.dcid, path);
+    return h3q_conn_new(engine, &hd, NGTCP2_TOKEN_TYPE_RETRY, &odcid, &hd.dcid, path);
 }
 
 static void process_dgram(h3q_engine* engine, uint8_t* buf, size_t len, const ngtcp2_path* path, uint32_t ecn)
@@ -466,6 +480,7 @@ h3q_engine* h3q_engine_create(const h3q_config* cfg, int udp_fd, char* err, size
     engine->max_streams_bidi = cfg->max_streams_bidi;
     engine->max_window = cfg->max_window;
     engine->address_validation = cfg->address_validation;
+    engine->validate_from = cfg->validate_from;
     engine->early_data = cfg->early_data;
     engine->local_len = (socklen_t)sizeof(engine->local);
     engine->disable_migration = cfg->disable_migration;

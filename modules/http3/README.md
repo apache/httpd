@@ -98,7 +98,7 @@ Browsers caching this header will switch to HTTP/3 over QUIC on subsequent reque
 | `H3HandshakeTimeout` | `10` | `server config` | Timeout in seconds for QUIC TLS handshakes. |
 | `H3IdleTimeout` | `300` | `server config` | Idle timeout in seconds before closing inactive QUIC connections. |
 | `H3StreamTimeout` | *Server Timeout* | `server config`, `virtual host` | Timeout in seconds without progress before aborting a stream. |
-| `H3AddressValidation` | `on` | `server config` | Validate client addresses using QUIC Retry packets before accept. |
+| `H3AddressValidation` | `on` | `server config` | `on`: a client without a token of an earlier visit proves its address with a QUIC Retry packet, which costs a round trip. `auto`: only while many handshakes are unfinished. `off`: never. With `--with-http3-quic=openssl`, `auto` is the same as `on`. |
 | `H3SessionTickets` | `on` | `server config` | Issue TLS 1.3 session tickets for 0-RTT/fast connection resumption. |
 | `H3SocketBufferSize` | `2097152` (2MB) | `server config` | Socket send and receive buffer sizes for the UDP listener. |
 | `H3MaxStreamErrors` | `8` | `server config`, `virtual host` | Stream errors allowed before terminating connection with `H3_EXCESSIVE_LOAD`. |

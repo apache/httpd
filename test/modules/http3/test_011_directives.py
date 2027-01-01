@@ -25,7 +25,7 @@ NUMERIC = [
     ("H3MaxWorkerIdleSeconds", 1, 86400),
 ]
 
-FLAGS = ["H3AltSvc", "H3AddressValidation", "H3SessionTickets"]
+FLAGS = ["H3AltSvc", "H3SessionTickets"]
 
 
 def configtest(env, directives):
@@ -84,3 +84,11 @@ class TestDirectives:
         warning = r'.*H3MaxWorkers \(4\) is below H3MinWorkers \(8\); raising it'
         assert env.httpd_error_log.scan_recent(re.compile(warning), timeout=5)
         env.httpd_error_log.ignore_recent(matches=[warning])
+
+    def test_h3_011_07_address_validation(self, env):
+        for value in ("on", "off", "auto", "AUTO"):
+            r = configtest(env, [f"H3AddressValidation {value}"])
+            assert r.returncode == 0, f"{value}: {r.stderr}"
+        r = configtest(env, ["H3AddressValidation 1"])
+        assert r.returncode != 0
+        assert "H3AddressValidation: '1' must be on, off or auto" in r.stderr

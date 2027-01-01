@@ -35,7 +35,8 @@ typedef struct h3q_stream h3q_stream;
  * --with-http3-quic: ngtcp2 (the default, which defines nothing) or OpenSSL's
  * own QUIC stack, which defines H3Q_BACKEND_OSSL. The OpenSSL backend copies
  * written stream bytes, so they count as acknowledged once accepted; it has no
- * 0-RTT, no stateless-reset/Retry secret, no window autotuning cap and no
+ * 0-RTT, no stateless-reset/Retry secret, no validate_from (it always
+ * validates), no window autotuning cap and no
  * connection ID routing, and ignores those h3q_config fields.
  */
 
@@ -54,8 +55,11 @@ typedef struct h3q_config
     uint32_t max_streams_bidi;
     /** Cap for flow-control window autotuning, per connection and per stream. */
     size_t max_window;
-    /** 32-byte key for Retry and stateless reset tokens, shared by all children; NULL makes a random one. */
+    /** Only validate clients without a token while this many handshakes are unfinished; 0: always. */
+    uint32_t validate_from;
+    /** 32-byte key for Retry, NEW_TOKEN and stateless reset tokens, shared by all children; NULL makes a random one. */
     const unsigned char* secret;
+    /** Validate client addresses, and give out tokens which spare a client that next time. */
     unsigned address_validation : 1;
     /** Accept 0-RTT request data on resumed connections. */
     unsigned early_data : 1;
