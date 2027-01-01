@@ -1,5 +1,6 @@
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 
@@ -20,6 +21,7 @@ class TestDefaultKeyExchange:
             '-cipher', cipher,
         ], intext='')
 
+    @not_backported("gh-1425", "RSA and DHE key exchange off by default")
     @pytest.mark.parametrize("cipher", [
         "AES256-GCM-SHA384",
         "DHE-RSA-AES256-GCM-SHA384",
