@@ -77,21 +77,21 @@ Listen @@SSLPort@@
 #   ensure these follow appropriate best practices for this deployment.
 #   httpd 2.2.30, 2.4.13 and later force-disable aNULL, eNULL and EXP ciphers,
 #   while OpenSSL disabled these by default in 0.9.8zf/1.0.0r/1.0.1m/1.0.2a.
-SSLCipherSuite HIGH:MEDIUM:!MD5:!RC4:!3DES
-SSLProxyCipherSuite HIGH:MEDIUM:!MD5:!RC4:!3DES
+#   RSA (kRSA) and DHE (kEDH) key exchange are disabled because RFC 10015
+#   forbids them in TLSv1.2. The kRSA ciphers do not offer forward secrecy.
+SSLCipherSuite HIGH:MEDIUM:!MD5:!RC4:!3DES:!kRSA:!kEDH
+SSLProxyCipherSuite HIGH:MEDIUM:!MD5:!RC4:!3DES:!kRSA:!kEDH
 
 #  By the end of 2016, only TLSv1.2 ciphers should remain in use.
-#  Older ciphers should be disallowed as soon as possible, while the
-#  kRSA ciphers do not offer forward secrecy.  These changes inhibit
-#  older clients (such as IE6 SP2 or IE8 on Windows XP, or other legacy
-#  non-browser tooling) from successfully connecting.  
+#  Older ciphers should be disallowed as soon as possible.  This change
+#  inhibits older clients (such as IE6 SP2 or IE8 on Windows XP, or other
+#  legacy non-browser tooling) from successfully connecting.  
 #
-#  To restrict mod_ssl to use only TLSv1.2 ciphers, and disable
-#  those protocols which do not support forward secrecy, replace
+#  To restrict mod_ssl to use only TLSv1.2 ciphers, replace
 #  the SSLCipherSuite and SSLProxyCipherSuite directives above with
 #  the following two directives, as soon as practical.
-# SSLCipherSuite HIGH:MEDIUM:!SSLv3:!kRSA
-# SSLProxyCipherSuite HIGH:MEDIUM:!SSLv3:!kRSA
+# SSLCipherSuite HIGH:MEDIUM:!SSLv3:!kRSA:!kEDH
+# SSLProxyCipherSuite HIGH:MEDIUM:!SSLv3:!kRSA:!kEDH
 
 #   User agents such as web browsers are not configured for the user's
 #   own preference of either security or performance, therefore this

@@ -1,0 +1,3 @@
+  *) mod_ssl: Disable RSA and DHE key exchange, which RFC 10015 forbids in
+     TLSv1.2, unless SSLCipherSuite or SSLProxyCipherSuite is configured.
+     [Ievgen Bondarenko]
