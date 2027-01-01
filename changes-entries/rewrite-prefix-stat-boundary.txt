@@ -1,0 +1,5 @@
+  *) mod_rewrite: Require a path-segment boundary when the DocumentRoot
+     prefix check (without UnsafePrefixStat) matches a substitution, so a
+     sibling directory sharing a string prefix with DocumentRoot is no
+     longer treated as inside it.
+     [Mike Read]

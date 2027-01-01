@@ -987,6 +987,23 @@ static int startsWith(request_rec *r, const char *haystack, const char *needle) 
     rewritelog(r, 5, NULL, "prefix_stat startsWith(%s, %s) %d", haystack, needle, rc);
     return rc;
 }
+
+/*
+ * Like startsWith(), but needle must end at a path segment boundary in
+ * haystack, so a sibling directory that merely shares a string prefix
+ * (e.g. "/var/www/shop-staging" vs. "/var/www/shop") does not match.
+ */
+static int startsWithPath(request_rec *r, const char *haystack, const char *needle) {
+    apr_size_t len = strlen(needle);
+    int rc = 0;
+
+    if (ap_strstr_c(haystack, needle) == haystack) {
+        rc = (len > 0 && AP_IS_SLASH(needle[len - 1]))
+             || haystack[len] == '\0' || AP_IS_SLASH(haystack[len]);
+    }
+    rewritelog(r, 5, NULL, "prefix_stat startsWithPath(%s, %s) %d", haystack, needle, rc);
+    return rc;
+}
 /*
  * stat() only the first segment of a path, and only if it matches the output of the last matching rule
  */
@@ -1044,9 +1061,9 @@ static int prefix_stat(request_rec *r, const char *path, apr_pool_t *pool, rewri
                  * starts with the docroot or context document root
                  */
                 if (startsWith(r, lastsub->output, statpath) ||
-                        startsWith(r, path, docroot) ||
+                        startsWithPath(r, path, docroot) ||
                         ((docroot != context_docroot) &&
-                          startsWith(r, path, context_docroot))) {
+                          startsWithPath(r, path, context_docroot))) {
                     return 1;
                 }
             }
