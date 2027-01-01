@@ -191,7 +191,7 @@ void* APR_THREAD_FUNC h3_event_thread(apr_thread_t* thread, void* data)
                         ((h3_session**)io->active_sessions->elts)[i] = ((h3_session**)io->active_sessions->elts)[io->active_sessions->nelts - 1];
                     }
                     io->active_sessions->nelts--;
-                    apr_atomic_dec32(&io->active_session_count);
+                    apr_atomic_dec32(&io->status->active_connections);
                     continue; /* Do not increment i: the last element was swapped into this slot. */
                 }
             }

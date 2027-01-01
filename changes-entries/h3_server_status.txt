@@ -1,0 +1,3 @@
+  *) mod_http3: Show the connections, requests and bytes of all children in
+     server-status, and the requests being processed with ExtendedStatus.
+     http3-status now reports all children as well.

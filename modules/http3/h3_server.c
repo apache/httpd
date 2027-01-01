@@ -35,6 +35,7 @@
 #include "h3_os.h"
 #include "h3_server.h"
 #include "h3_socket.h"
+#include "h3_status.h"
 #include "h3_threads.h"
 #include "mod_http3.h"
 
@@ -386,6 +387,7 @@ void h3_server_post_config(apr_pool_t* p, server_rec* s)
     apr_sockaddr_t* quic_addr = NULL;
     if (conf)
     {
+        h3_status_post_config(s, conf);
         apr_status_t rv = choose_quic_addr(p, conf->host_port, conf->h3_port, &quic_addr);
         if (rv != APR_SUCCESS)
         {

@@ -26,6 +26,8 @@
 #include <http_ssl.h>
 #include <mpm_common.h>
 
+#include <mod_status.h>
+
 #include <apr_pools.h>
 
 #include "h3.h"
@@ -34,11 +36,13 @@
 #include "h3_hooks.h"
 #include "h3_os.h"
 #include "h3_server.h"
+#include "h3_status.h"
 #include "mod_http3.h"
 
 static void register_hooks(apr_pool_t* p H3_UNUSED)
 {
     ap_hook_handler(h3_status_handler, NULL, NULL, APR_HOOK_MIDDLE);
+    APR_OPTIONAL_HOOK(ap, status_hook, h3_status_hook, NULL, NULL, APR_HOOK_MIDDLE);
 
     /* mod_ssl hands out the certificate files it resolved before it loads them;
      * post_config runs after it so those files are known by then. */

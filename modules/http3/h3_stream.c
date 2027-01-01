@@ -112,7 +112,7 @@ void flush_nghttp3(h3_session* session)
             session->last_activity = apr_time_now();
             if (child_h3_io)
             {
-                apr_atomic_add64(&child_h3_io->total_bytes_written, res.accepted);
+                apr_atomic_add64(&child_h3_io->status->bytes_written, res.accepted);
             }
         }
         if (res.broken)
@@ -337,7 +337,7 @@ static int drain_one_stream(h3_session* session, h3_stream* h3s, int* data_read,
             *bytes_remaining -= nread;
             if (child_h3_io)
             {
-                apr_atomic_add64(&child_h3_io->total_bytes_read, nread);
+                apr_atomic_add64(&child_h3_io->status->bytes_read, nread);
             }
             *data_read = 1;
             if (h3s->skip_ngh3_read)

@@ -103,6 +103,11 @@ static void teardown(h3_io_t* io)
         h3_socket_close(io->udp_fd);
         io->udp_fd = -1;
     }
+    if (io->status)
+    {
+        h3_status_child_release(io->status);
+        io->status = NULL;
+    }
     /* Both wakeup sockets belong to the child pool and close with it. */
 }
 
@@ -172,6 +177,7 @@ apr_status_t h3_io_listen_start(apr_pool_t* pchild, server_rec* s, h3_server_con
         ap_log_error(APLOG_MARK, APLOG_WARNING, 0, s, "active MPM '%s' does not report externally accepted connections; graceful child shutdown may end active HTTP/3 connections early (an MPM with ap_mpm_note_extra_connection_added/_removed avoids this)", ap_show_mpm());
     }
 
+    io->status = h3_status_child_acquire(pchild);
     io->thread_running = 1;
     child_h3_io = io;
     /* The event thread allocates from pchild too, so allocate everything
@@ -327,7 +333,7 @@ static apr_status_t spawn_serviced_session(h3_io_t* io, h3q_conn* conn)
         return APR_EGENERAL;
     }
     *(h3_session**)apr_array_push(io->active_sessions) = session;
-    apr_atomic_inc32(&io->active_session_count);
+    apr_atomic_inc32(&io->status->active_connections);
     if (io->note_conn_added)
     {
         io->note_conn_added();
@@ -398,7 +404,7 @@ int prepare_accepted_connection(h3_io_t* io, h3q_conn* conn)
     h3_pending_handshake* pending = (h3_pending_handshake*)apr_array_push(io->pending_handshakes);
     pending->conn = conn;
     pending->accepted_at = apr_time_now();
-    apr_atomic_inc32(&io->total_connections);
+    apr_atomic_inc64(&io->status->total_connections);
     if (io->note_conn_added)
     {
         io->note_conn_added();
@@ -544,7 +550,7 @@ static int service_session_pass_inner(h3_io_t* io, h3_session* session)
     for (h3q_stream* s2 = NULL; (s2 = h3q_conn_accept_stream(conn)) != NULL;)
     {
         had_activity = 1;
-        apr_atomic_inc32(&io->total_streams);
+        apr_atomic_inc64(&io->status->total_streams);
         int64_t sid = h3q_stream_id(s2);
         if (sid < 0)
         {
