@@ -1,0 +1,2 @@
+  *) htcacheclean: Skip a damaged header file when listing URLs with -a or -A,
+     rather than giving up on the rest of the cache.  [Manoj Kumar]
