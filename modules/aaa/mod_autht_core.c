@@ -156,8 +156,8 @@ static const char *authaliassection(cmd_parms *cmd, void *mconfig, const char *a
     }
 
     /* Look up the alias provider to make sure that it hasn't already been registered. */
-    provider = ap_lookup_provider(AUTHN_PROVIDER_GROUP, provider_alias,
-                                  AUTHN_PROVIDER_VERSION);
+    provider = ap_lookup_provider(AUTHT_PROVIDER_GROUP, provider_alias,
+                                  AUTHT_PROVIDER_VERSION);
     if (provider) {
         return apr_pstrcat(cmd->pool, "The alias provider ", provider_alias,
                            " has already be registered previously as either a base provider or an alias provider.",
@@ -172,14 +172,14 @@ static const char *authaliassection(cmd_parms *cmd, void *mconfig, const char *a
 
     if (!errmsg) {
         provider_alias_rec *prvdraliasrec = apr_pcalloc(cmd->pool, sizeof(provider_alias_rec));
-        provider = ap_lookup_provider(AUTHN_PROVIDER_GROUP, provider_name,
-                                      AUTHN_PROVIDER_VERSION);
+        provider = ap_lookup_provider(AUTHT_PROVIDER_GROUP, provider_name,
+                                      AUTHT_PROVIDER_VERSION);
 
         if (!provider) {
             /* by the time they use it, the provider should be loaded and
                registered with us. */
             return apr_psprintf(cmd->pool,
-                                "Unknown Authn provider: %s",
+                                "Unknown Autht provider: %s",
                                 provider_name);
         }
 
