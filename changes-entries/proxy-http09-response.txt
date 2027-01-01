@@ -1,0 +1,3 @@
+  *) mod_proxy_http: Reject HTTP/0.9 responses, which have no status line, by
+     default. The environment variable allow-proxy-response-0.9 accepts them
+     again. [camilomendoza-dev]

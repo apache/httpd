@@ -163,6 +163,12 @@
       <code>ProxyWebsocketAsyncDelay</code> and
       <code>ProxyWebsocketIdleTimeout</code> directives.</dd>
 
+      <dt><module>mod_proxy_http</module></dt>
+      <dd>A backend response without a status line (HTTP/0.9) is now
+      rejected unless the <code>allow-proxy-response-0.9</code> <a
+      href="mod/mod_proxy_http.html#env">environment variable</a> is
+      set.</dd>
+
       <dt><module>mod_http2</module></dt>
       <dd>HTTP/2 gains support for bootstrapping WebSockets as described
       in <rfc>8441</rfc> (enabled with the new <code>H2WebSockets</code>
