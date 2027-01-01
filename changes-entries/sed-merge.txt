@@ -1,0 +1,4 @@
+  *) mod_sed: A nested section setting only InputSed or OutputSed
+     now keeps the other inherited from the enclosing section.
+     "InputSed none"/"OutputSed none" drop the inherited script.
+     [Anish Aggarwal]

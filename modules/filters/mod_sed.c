@@ -33,6 +33,9 @@ typedef struct sed_expr_config
 {
     sed_commands_t *sed_cmds;
     const char *last_error;
+    /* Set by "InputSed none"/"OutputSed none": drop any script
+     * inherited from the enclosing section for this direction. */
+    int none;
 } sed_expr_config;
 
 typedef struct sed_config
@@ -573,6 +576,11 @@ static const char *sed_add_expr(cmd_parms *cmd, void *cfg, const char *arg)
     apr_size_t offset = (apr_size_t) cmd->info;
     sed_expr_config *sed_cfg =
                 (sed_expr_config *) (((char *) cfg) + offset);
+    if (!strcasecmp(arg, "none")) {
+        sed_cfg->sed_cmds = NULL;
+        sed_cfg->none = 1;
+        return NULL;
+    }
     if (compile_sed_expr(sed_cfg, cmd, arg) != APR_SUCCESS) {
         return apr_psprintf(cmd->temp_pool,
                             "Failed to compile sed expression. %s",
@@ -584,6 +592,22 @@ static const char *sed_add_expr(cmd_parms *cmd, void *cfg, const char *arg)
 static void *create_sed_dir_config(apr_pool_t *p, char *s)
 {
     sed_config *cfg = apr_pcalloc(p, sizeof(sed_config));
+    return cfg;
+}
+
+static void *merge_sed_dir_config(apr_pool_t *p, void *basev, void *addv)
+{
+    sed_config *cfg = apr_pcalloc(p, sizeof(sed_config));
+    sed_config *base = basev, *add = addv;
+
+    /* A section which sets only one of InputSed/OutputSed keeps the
+     * other from the enclosing section, instead of dropping it.
+     */
+    cfg->output = (add->output.sed_cmds || add->output.none)
+                  ? add->output : base->output;
+    cfg->input = (add->input.sed_cmds || add->input.none)
+                 ? add->input : base->input;
+
     return cfg;
 }
 
@@ -610,7 +634,7 @@ static void register_hooks(apr_pool_t *p)
 AP_DECLARE_MODULE(sed) = {
     STANDARD20_MODULE_STUFF,
     create_sed_dir_config,      /* dir config creater */
-    NULL,                       /* dir merger --- default is to override */
+    merge_sed_dir_config,       /* dir merger */
     NULL,                       /* server config */
     NULL,                       /* merge server config */
     sed_filter_cmds,            /* command table */
