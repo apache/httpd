@@ -321,17 +321,30 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
                       r->server->limit_req_line);
         r->status = HTTP_REQUEST_URI_TOO_LARGE;
     }
+    if (h3s->headers)
+    {
+        apr_table_overlap(r->headers_in, h3s->headers, APR_OVERLAP_TABLES_SET);
+    }
+    /* Set these after the client's fields so the pseudo-headers win: a
+     * request field named "host" or "scheme" must not override :authority
+     * or :scheme. RFC 9114 4.3.1 requires Host and :authority to match;
+     * like mod_http2 we are lenient and replace Host, keeping the original.
+     */
     if (h3s->authority)
     {
+        const char* orig_host = apr_table_get(r->headers_in, "Host");
+        if (orig_host && strcmp(h3s->authority, orig_host))
+        {
+            ap_log_rerror(APLOG_MARK, APLOG_DEBUG, 0, r, APLOGNO()
+                          "overwriting 'Host: %s' with :authority: '%s'",
+                          orig_host, h3s->authority);
+            apr_table_setn(r->subprocess_env, "H3_ORIGINAL_HOST", orig_host);
+        }
         apr_table_setn(r->headers_in, "Host", apr_pstrdup(r->pool, h3s->authority));
     }
     if (h3s->scheme)
     {
         apr_table_setn(r->headers_in, "Scheme", apr_pstrdup(r->pool, h3s->scheme));
-    }
-    if (h3s->headers)
-    {
-        apr_table_overlap(r->headers_in, h3s->headers, APR_OVERLAP_TABLES_SET);
     }
     if (h3s->request_body_len > 0)
     {
