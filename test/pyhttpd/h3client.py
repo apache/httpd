@@ -20,6 +20,7 @@ class H3Response:
         self.stream_id = stream_id
         self.headers: List[Tuple[bytes, bytes]] = []
         self.trailers: List[Tuple[bytes, bytes]] = []
+        self.interim: List[List[Tuple[bytes, bytes]]] = []
         self.body = b""
         self.data_times: List[float] = []
         self.reset: Optional[int] = None
@@ -38,6 +39,14 @@ class H3Response:
     def header(self, name: str) -> Optional[str]:
         values = self.header_values(name)
         return values[0] if values else None
+
+    def interim_status(self) -> List[int]:
+        out = []
+        for hs in self.interim:
+            for k, v in hs:
+                if k == b":status":
+                    out.append(int(v))
+        return out
 
     @property
     def text(self) -> str:
@@ -95,7 +104,11 @@ class _Protocol(QuicConnectionProtocol):
                 continue
             resp = self.pending[ev.stream_id][0]
             if isinstance(ev, HeadersReceived):
-                if resp.headers:
+                st = next((v for k, v in ev.headers if k == b":status"), None)
+                if st is not None and st.startswith(b"1") and not resp.headers:
+                    # interim (1xx) response: 100 Continue, 103 Early Hints
+                    resp.interim.append(list(ev.headers))
+                elif resp.headers:
                     resp.trailers.extend(ev.headers)
                 else:
                     resp.headers.extend(ev.headers)

@@ -1,0 +1,2 @@
+  *) mod_http3: Send 103 Early Hints from a backend as an interim response.
+     They were taken for the final response, and the real one was lost.

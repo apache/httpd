@@ -248,6 +248,56 @@ static apr_status_t submit_response_nva(h3_stream* h3s, nghttp3_nv* nva, size_t 
     return APR_SUCCESS;
 }
 
+/* Submit an interim (1xx) response: 100 Continue, or 103 Early Hints with its
+ * Link headers. nghttp3 allows any number of these before the final response,
+ * so this must not mark the stream's response submitted. */
+apr_status_t h3_response_info(h3_conn_ctx_t* h3ctx, int status, apr_table_t* headers)
+{
+    if (!h3ctx || !h3ctx->stream)
+    {
+        return APR_EINVAL;
+    }
+    h3_stream* h3s = h3ctx->stream;
+    h3_session* session = h3s->session;
+    apr_pool_t* pool = h3ctx->c3reqpool;
+    char* status_str = apr_psprintf(pool, "%d", status);
+    nghttp3_nv nva[64] = {0};
+    size_t nva_cap = OSSL_NELEM(nva);
+    NV_SET(nva, 0, ":status", status_str);
+    size_t nvlen = 1;
+    if (headers != NULL)
+    {
+        const apr_array_header_t* tarr = apr_table_elts(headers);
+        const apr_table_entry_t* telts = (const apr_table_entry_t*)tarr->elts;
+        for (int i = 0; i < tarr->nelts && nvlen < nva_cap; i++)
+        {
+            const char* k = telts[i].key;
+            const char* v = telts[i].val;
+            if (!k || !v || k[0] == ':' || is_connection_specific(k))
+            {
+                continue;
+            }
+            NV_SET(nva, nvlen, apr_pstrdup(pool, k), apr_pstrdup(pool, v));
+            nvlen++;
+        }
+    }
+    apr_thread_mutex_lock(session->lock);
+    if (h3s->response_submitted || h3s->response_cancelled || session->aborted || session->ngh3_dead || !session->ngh3)
+    {
+        apr_thread_mutex_unlock(session->lock);
+        return APR_SUCCESS; /* too late, or the stream is gone: skip the hint */
+    }
+    int rv = nghttp3_conn_submit_info(session->ngh3, h3s->stream_id, nva, nvlen);
+    apr_thread_mutex_unlock(session->lock);
+    if (rv != 0)
+    {
+        ap_log_error(APLOG_MARK, APLOG_ERR, 0, session->s, "nghttp3_conn_submit_info failed for stream %" APR_INT64_T_FMT ": %d", (apr_int64_t)h3s->stream_id, rv);
+        return APR_EGENERAL;
+    }
+    h3_session_wake(session);
+    return APR_SUCCESS;
+}
+
 apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx)
 {
     if (!r || !h3ctx || !h3ctx->stream)
@@ -255,6 +305,16 @@ apr_status_t h3_response_start(request_rec* r, h3_conn_ctx_t* h3ctx)
         return APR_EINVAL;
     }
     h3_stream* h3s = h3ctx->stream;
+    /* A FLUSH may arrive between an interim (1xx) response and the final one.
+     * Do not start the final response until its real status is known, or it
+     * would be sent with the interim status. */
+    {
+        int eff_status = h3ctx->resp_status ? h3ctx->resp_status : r->status;
+        if (ap_is_HTTP_INFO(eff_status))
+        {
+            return APR_SUCCESS;
+        }
+    }
 #if H3_STABLE
     h3_response_finalize(r, h3ctx);
 #endif
