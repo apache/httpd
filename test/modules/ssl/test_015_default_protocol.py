@@ -1,5 +1,6 @@
 import pytest
 
+from pyhttpd.backport import not_backported
 from pyhttpd.conf import HttpdConf
 
 
@@ -24,6 +25,7 @@ class TestDefaultProtocol:
             '-cipher', self.CIPHERS,
         ], intext='')
 
+    @not_backported("gh-1428", "TLSv1 and TLSv1.1 off by default")
     @pytest.mark.parametrize("version", ["tls1", "tls1_1"])
     def test_ssl_015_01_default_refuses(self, env, version):
         env.httpd_error_log.add_ignored_lognos(["AH10373"])
