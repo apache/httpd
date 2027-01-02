@@ -1,0 +1,4 @@
+  *) mod_http2, mod_proxy_http2: Preserve stream order when growing wrapped
+     internal integer queues, guard queue and FIFO capacity calculations
+     against overflow, wake waiting producers on single-slot FIFOs, and avoid
+     signed length truncation in base64url helpers.

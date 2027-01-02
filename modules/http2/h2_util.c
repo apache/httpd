@@ -29,6 +29,7 @@
 
 #include "h2.h"
 #include "h2_headers.h"
+#include "h2_iq_util.h"
 #include "h2_util.h"
 
 /* h2_log2(n) iff n is a power of 2 */
@@ -137,14 +138,18 @@ apr_size_t h2_util_base64url_decode(const char **decoded, const char *encoded,
     const unsigned char *p = e;
     unsigned char *d;
     unsigned int n;
-    long len, mlen, remain, i;
+    apr_size_t len, mlen, remain, i;
 
     while (*p && BASE64URL_UINT6[ *p ] != N6) {
         ++p;
     }
-    len = (int)(p - e);
-    mlen = (len/4)*4;
-    *decoded = apr_pcalloc(pool, (apr_size_t)len + 1);
+    len = (apr_size_t)(p - e);
+    if (len == APR_SIZE_MAX) {
+        *decoded = "";
+        return 0;
+    }
+    mlen = (len / 4) * 4;
+    *decoded = apr_pcalloc(pool, len + 1);
 
     i = 0;
     d = (unsigned char*)*decoded;
@@ -173,31 +178,39 @@ apr_size_t h2_util_base64url_decode(const char **decoded, const char *encoded,
             *d++ = (unsigned char)(n >> 8 & 0xffu);
             remain = 2;
             break;
-        default: /* do nothing */
+        default: /* 0 or invalid 1-char tail */
+            remain = 0;
             break;
     }
-    return (apr_size_t)(mlen/4*3 + remain);
+    return (mlen / 4) * 3 + remain;
 }
 
 const char *h2_util_base64url_encode(const char *data,
                                      apr_size_t dlen, apr_pool_t *pool)
 {
-    int i, len = (int)dlen;
-    apr_size_t slen = ((dlen+2)/3)*4 + 1; /* 0 terminated */
+    apr_size_t i;
+    apr_size_t slen;
     const unsigned char *udata = (const unsigned char*)data;
-    unsigned char *enc, *p = apr_pcalloc(pool, slen);
+    unsigned char *enc, *p;
+
+    if (dlen > APR_SIZE_MAX - 2
+        || (dlen + 2) / 3 > (APR_SIZE_MAX - 1) / 4) {
+        return "";
+    }
+    slen = ((dlen + 2) / 3) * 4 + 1; /* 0 terminated */
+    p = apr_pcalloc(pool, slen);
 
     enc = p;
-    for (i = 0; i < len-2; i+= 3) {
+    for (i = 0; i + 2 < dlen; i += 3) {
         *p++ = BASE64URL_CHAR( (udata[i]   >> 2) );
         *p++ = BASE64URL_CHAR( (udata[i]   << 4) + (udata[i+1] >> 4) );
         *p++ = BASE64URL_CHAR( (udata[i+1] << 2) + (udata[i+2] >> 6) );
         *p++ = BASE64URL_CHAR( (udata[i+2]) );
     }
 
-    if (i < len) {
+    if (i < dlen) {
         *p++ = BASE64URL_CHAR( (udata[i] >> 2) );
-        if (i == (len - 1)) {
+        if (i + 1 == dlen) {
             *p++ = BASE64URL_CHARS[ ((unsigned int)udata[i] << 4) & 0x3fu ];
         }
         else {
@@ -324,7 +337,7 @@ size_t h2_ihash_shift(h2_ihash_t *ih, void **buffer, size_t max)
  * iqueue - sorted list of int
  ******************************************************************************/
 
-static void iq_grow(h2_iqueue *q, int nlen);
+static int iq_grow(h2_iqueue *q, int nlen);
 static void iq_swap(h2_iqueue *q, int i, int j);
 static int iq_bubble_up(h2_iqueue *q, int i, int top,
                         h2_iq_cmp *cmp, void *ctx);
@@ -335,7 +348,9 @@ h2_iqueue *h2_iq_create(apr_pool_t *pool, int capacity)
 {
     h2_iqueue *q = apr_pcalloc(pool, sizeof(h2_iqueue));
     q->pool = pool;
-    iq_grow(q, capacity);
+    if (capacity > 0) {
+        iq_grow(q, capacity);
+    }
     q->nelts = 0;
     return q;
 }
@@ -359,7 +374,10 @@ int h2_iq_add(h2_iqueue *q, int sid, h2_iq_cmp *cmp, void *ctx)
         return 0;
     }
     if (q->nelts >= q->nalloc) {
-        iq_grow(q, q->nalloc * 2);
+        int nlen = h2_iq_next_cap(q->nalloc);
+        if (!nlen || !iq_grow(q, nlen)) {
+            return 0;
+        }
     }
     i = (q->head + q->nelts) % q->nalloc;
     q->elts[i] = sid;
@@ -457,24 +475,10 @@ size_t h2_iq_mshift(h2_iqueue *q, int *pint, size_t max)
     return i;
 }
 
-static void iq_grow(h2_iqueue *q, int nlen)
+static int iq_grow(h2_iqueue *q, int nlen)
 {
-    if (nlen > q->nalloc) {
-        int *nq = apr_pcalloc(q->pool, sizeof(int) * nlen);
-        if (q->nelts > 0) {
-            int l = ((q->head + q->nelts) % q->nalloc) - q->head;
-
-            memmove(nq, q->elts + q->head, sizeof(int) * l);
-            if (l < q->nelts) {
-                /* elts wrapped, append elts in [0, remain] to nq */
-                int remain = q->nelts - l;
-                memmove(nq + l, q->elts, sizeof(int) * remain);
-            }
-        }
-        q->elts = nq;
-        q->nalloc = nlen;
-        q->head = 0;
-    }
+    return h2_iq_grow_buf(q->pool, &q->elts, &q->head,
+                          q->nelts, &q->nalloc, nlen);
 }
 
 static void iq_swap(h2_iqueue *q, int i, int j)
@@ -563,7 +567,12 @@ static apr_status_t create_int(h2_fifo **pfifo, apr_pool_t *pool,
                                int capacity, int as_set)
 {
     apr_status_t rv;
+    apr_size_t alloc_bytes;
     h2_fifo *fifo;
+
+    if (!h2_fifo_alloc_bytes(capacity, sizeof(void *), &alloc_bytes)) {
+        return APR_EINVAL;
+    }
 
     fifo = apr_pcalloc(pool, sizeof(*fifo));
     if (fifo == NULL) {
@@ -586,7 +595,7 @@ static apr_status_t create_int(h2_fifo **pfifo, apr_pool_t *pool,
         return rv;
     }
 
-    fifo->elems = apr_pcalloc(pool, capacity * sizeof(void*));
+    fifo->elems = apr_pcalloc(pool, alloc_bytes);
     if (fifo->elems == NULL) {
         return APR_ENOMEM;
     }
@@ -893,7 +902,12 @@ static apr_status_t icreate_int(h2_ififo **pfifo, apr_pool_t *pool,
                                 int capacity, int as_set)
 {
     apr_status_t rv;
+    apr_size_t alloc_bytes;
     h2_ififo *fifo;
+
+    if (!h2_fifo_alloc_bytes(capacity, sizeof(int), &alloc_bytes)) {
+        return APR_EINVAL;
+    }
 
     fifo = apr_pcalloc(pool, sizeof(*fifo));
     if (fifo == NULL) {
@@ -916,7 +930,7 @@ static apr_status_t icreate_int(h2_ififo **pfifo, apr_pool_t *pool,
         return rv;
     }
 
-    fifo->elems = apr_pcalloc(pool, capacity * sizeof(int));
+    fifo->elems = apr_pcalloc(pool, alloc_bytes);
     if (fifo->elems == NULL) {
         return APR_ENOMEM;
     }
@@ -1027,18 +1041,20 @@ apr_status_t h2_ififo_try_push(h2_ififo *fifo, int id)
 static apr_status_t ipull_head(h2_ififo *fifo, int *pi, int block)
 {
     apr_status_t rv;
+    int was_full;
 
     if ((rv = icheck_not_empty(fifo, block)) != APR_SUCCESS) {
         *pi = 0;
         return rv;
     }
+    was_full = (fifo->count == fifo->capacity);
     *pi = fifo->elems[fifo->head];
     --fifo->count;
     if (fifo->count > 0) {
         fifo->head = inth_index(fifo, 1);
-        if (fifo->count+1 == fifo->capacity) {
-            apr_thread_cond_broadcast(fifo->not_full);
-        }
+    }
+    if (was_full) {
+        apr_thread_cond_broadcast(fifo->not_full);
     }
     return APR_SUCCESS;
 }
