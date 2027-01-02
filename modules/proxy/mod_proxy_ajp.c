@@ -496,20 +496,42 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                     backend_failed = 1;
                 }
                 else if (ap_proxy_should_override(conf, r->status)) {
+                    int hop_rc;
                     /* The backend's body is not sent, so neither is its framing.
                      */
                     apr_table_unset(r->headers_out, "Content-Length");
                     apr_table_unset(r->headers_out, "Transfer-Encoding");
+                    hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                                NULL);
+                    if (hop_rc < 0) {
+                        setup_failed = 1;
+                        break;
+                    }
+                    if (hop_rc > 0) {
+                        apr_table_setn(r->headers_out, "Connection", "close");
+                    }
                 }
-                else if (ap_cgilike_setup_content_length(r) != OK) {
+                else {
+                    int hop_rc;
                     /* AJP has its own body framing mechanism, which the provided Content-Length (if
                      * any) may not match: enforce it, or remove it, as configured, for a response
-                     * that sends the backend's body. An invalid or repeated one, or a
-                     * Transfer-Encoding that can't be decoded (logged already), fails the
-                     * response, see below.
+                     * that sends the backend's body. An invalid or repeated one, a
+                     * Transfer-Encoding that can't be decoded, or a malformed Connection header
+                     * (logged already) fails the response, see below.
                      */
-                    setup_failed = 1;
-                    break;
+                    if (ap_cgilike_setup_content_length(r) != OK) {
+                        setup_failed = 1;
+                        break;
+                    }
+                    hop_rc = ap_proxy_clear_response_hop_by_hop(r, r->headers_out,
+                                                                NULL);
+                    if (hop_rc < 0) {
+                        setup_failed = 1;
+                        break;
+                    }
+                    if (hop_rc > 0) {
+                        apr_table_setn(r->headers_out, "Connection", "close");
+                    }
                 }
                 if (status == APR_SUCCESS && (r->status == HTTP_UNAUTHORIZED) && conf->error_override) {
                     ap_proxy_keep_challenges(r);
@@ -661,13 +683,15 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
     apr_brigade_cleanup(output_brigade);
 
     if (setup_failed) {
-        /* The backend's response has an invalid or repeated Content-Length (or a
-         * Transfer-Encoding that can't be decoded): fail it with a 502, nothing was
-         * sent yet (the headers are not passed).
+        /* The backend's response has an invalid or repeated Content-Length, a
+         * Transfer-Encoding that can't be decoded, or a malformed Connection
+         * header: fail it with a 502, nothing was sent yet (the headers are
+         * not passed).
          * The backend did answer, so this is not a backend_failed 503
          * that a balancer would retry on another member, but its
          * connection, whose response is left unread, is not reused.
          */
+        apr_table_clear(r->headers_out);
         conn->close = 1;
         rv = HTTP_BAD_GATEWAY;
     }

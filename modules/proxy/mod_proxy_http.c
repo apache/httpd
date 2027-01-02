@@ -23,9 +23,6 @@
 
 module AP_MODULE_DECLARE_DATA proxy_http_module;
 
-static int (*ap_proxy_clear_connection_fn)(request_rec *r, apr_table_t *headers) =
-        NULL;
-
 static apr_status_t ap_proxygetline(apr_bucket_brigade *bb, char *s, int n,
                                     request_rec *r, int flags, int *read);
 
@@ -1086,10 +1083,8 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
     int pread_len = 0;
     apr_table_t *save_table;
     int backend_broke = 0;
-    static const char *const hop_by_hop_hdrs[] =
-        {"Keep-Alive", "Proxy-Authenticate", "TE", "Trailer", "Upgrade", NULL};
-    int i;
     const char *te = NULL;
+    const char *cl = NULL;
     int original_status = r->status;
     const char *original_status_line = r->status_line;
     const char *proxy_status_line = NULL;
@@ -1292,23 +1287,12 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                 return r->status;
             }
 
-            /* Now, add in the just read cookies */
-            apr_table_do(addit_dammit, save_table, r->headers_out,
-                         "Set-Cookie", NULL);
-
-            /* and now load 'em all in */
-            if (!apr_is_empty_table(save_table)) {
-                apr_table_unset(r->headers_out, "Set-Cookie");
-                r->headers_out = apr_table_overlay(r->pool,
-                                                   r->headers_out,
-                                                   save_table);
-            }
-
             /*
              * Save a possible Transfer-Encoding header as we need it later for
              * ap_http_filter to know where to end.
              */
             te = apr_table_get(r->headers_out, "Transfer-Encoding");
+            cl = NULL;
 
             /* can't have both Content-Length and Transfer-Encoding */
             if (te && apr_table_get(r->headers_out, "Content-Length")) {
@@ -1328,6 +1312,13 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                               backend->hostname, backend->port);
                 backend->close = 1;
             }
+            else if (!te) {
+                /* Save Content-Length before stripping Connection-nominated
+                 * headers so backend body framing is preserved if an origin
+                 * listed Content-Length in Connection.
+                 */
+                cl = apr_table_get(r->headers_out, "Content-Length");
+            }
 
             upgrade = apr_table_get(r->headers_out, "Upgrade");
             if (proxy_status == HTTP_SWITCHING_PROTOCOLS) {
@@ -1344,8 +1335,11 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                 backend->close = 1;
             }
 
-            /* strip connection listed hop-by-hop headers from response */
-            toclose = ap_proxy_clear_connection_fn(r, r->headers_out);
+            /* strip Connection-listed and standard hop-by-hop response headers
+             * from the backend's headers before merging back pre-existing
+             * Set-Cookie headers.
+             */
+            toclose = ap_proxy_clear_response_hop_by_hop(r, r->headers_out, NULL);
             if (toclose) {
                 backend->close = 1;
                 if (toclose < 0) {
@@ -1353,17 +1347,27 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                                          "Malformed connection header");
                 }
             }
+            if (cl && !apr_table_get(r->headers_out, "Content-Length")) {
+                backend->close = 1;
+            }
+
+            /* Merge pre-existing Set-Cookie headers with any backend
+             * Set-Cookie headers that survived hop-by-hop stripping.
+             */
+            apr_table_do(addit_dammit, save_table, r->headers_out,
+                         "Set-Cookie", NULL);
+            if (!apr_is_empty_table(save_table)) {
+                apr_table_unset(r->headers_out, "Set-Cookie");
+                r->headers_out = apr_table_overlay(r->pool,
+                                                   r->headers_out,
+                                                   save_table);
+            }
 
             if ((buf = apr_table_get(r->headers_out, "Content-Type"))) {
                 ap_set_content_type(r, apr_pstrdup(p, buf));
             }
             if (!ap_is_HTTP_INFO(proxy_status)) {
                 ap_proxy_pre_http_request(origin, backend->r);
-            }
-
-            /* Clear hop-by-hop headers */
-            for (i=0; hop_by_hop_hdrs[i]; ++i) {
-                apr_table_unset(r->headers_out, hop_by_hop_hdrs[i]);
             }
 
             /* Delete warnings with wrong date */
@@ -1616,6 +1620,9 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
                 else if (te) {
                     apr_table_set(backend->r->headers_in, "Transfer-Encoding", te);
                 }
+                else if (cl) {
+                    apr_table_set(backend->r->headers_in, "Content-Length", cl);
+                }
                 ap_discard_request_body(backend->r);
             }
             /*
@@ -1681,6 +1688,10 @@ int ap_proxy_http_process_response(proxy_http_req_t *req)
              */
             if (te && !apr_table_get(backend->r->headers_in, "Transfer-Encoding")) {
                 apr_table_add(backend->r->headers_in, "Transfer-Encoding", te);
+            }
+            else if (cl && !te
+                     && !apr_table_get(backend->r->headers_in, "Content-Length")) {
+                apr_table_add(backend->r->headers_in, "Content-Length", cl);
             }
 
             apr_table_unset(r->headers_out,"Transfer-Encoding");
@@ -2185,9 +2196,8 @@ static int proxy_http_post_config(apr_pool_t *pconf, apr_pool_t *plog,
         return OK;
     }
 
-    ap_proxy_clear_connection_fn =
-            APR_RETRIEVE_OPTIONAL_FN(ap_proxy_clear_connection);
-    if (!ap_proxy_clear_connection_fn) {
+    /* Ensure mod_proxy is loaded before handling requests */
+    if (!APR_RETRIEVE_OPTIONAL_FN(ap_proxy_clear_connection)) {
         ap_log_error(APLOG_MARK, APLOG_EMERG, 0, s, APLOGNO(02477)
                      "mod_proxy must be loaded for mod_proxy_http");
         return !OK;

@@ -4735,12 +4735,29 @@ static int find_conn_headers(void *data, const char *key, const char *val)
     return !x->error;
 }
 
-/**
- * Remove all headers referred to by the Connection header.
- * Returns -1 on error. Otherwise, returns 1 if 'Close' was seen in
- * the Connection header tokens, and 0 if not.
+/* RFC 9110 sections 7.6.1 and 11.7 hop-by-hop / proxy-only response headers
+ * (besides Connection, Proxy-Connection, and Transfer-Encoding which is
+ * handled by framing).
  */
-static int ap_proxy_clear_connection(request_rec *r, apr_table_t *headers)
+static const char *const response_hop_by_hop_hdrs[] = {
+    "Keep-Alive",
+    "Proxy-Authenticate",
+    "Proxy-Authentication-Info",
+    "Proxy-Authorization",
+    "TE",
+    "Trailer",
+    "Upgrade",
+    NULL
+};
+
+/* Remove Proxy-Connection, Connection, and every header named in Connection
+ * from headers (and err_headers when non-NULL and distinct).
+ * Returns -1 on error, 1 if 'close' was seen in Connection, 0 otherwise.
+ */
+static int proxy_clear_connection_tables(request_rec *r,
+                                         apr_table_t *headers,
+                                         apr_table_t *err_headers,
+                                         int is_req)
 {
     int closed = 0;
     header_connection x;
@@ -4748,12 +4765,21 @@ static int ap_proxy_clear_connection(request_rec *r, apr_table_t *headers)
     x.pool = r->pool;
     x.array = NULL;
     x.error = NULL;
-    x.is_req = (headers == r->headers_in);
+    x.is_req = is_req;
 
-    apr_table_unset(headers, "Proxy-Connection");
+    if (headers) {
+        apr_table_unset(headers, "Proxy-Connection");
+        apr_table_do(find_conn_headers, &x, headers, "Connection", NULL);
+        apr_table_unset(headers, "Connection");
+    }
 
-    apr_table_do(find_conn_headers, &x, headers, "Connection", NULL);
-    apr_table_unset(headers, "Connection");
+    if (err_headers && err_headers != headers) {
+        apr_table_unset(err_headers, "Proxy-Connection");
+        if (!x.error) {
+            apr_table_do(find_conn_headers, &x, err_headers, "Connection", NULL);
+        }
+        apr_table_unset(err_headers, "Connection");
+    }
 
     if (x.error) {
         ap_log_rerror(APLOG_MARK, APLOG_NOTICE, 0, r, APLOGNO(02806)
@@ -4771,7 +4797,47 @@ static int ap_proxy_clear_connection(request_rec *r, apr_table_t *headers)
             if (!ap_cstr_casecmp(name, "close")) {
                 closed = 1;
             }
-            apr_table_unset(headers, name);
+            if (headers) {
+                apr_table_unset(headers, name);
+            }
+            if (err_headers && err_headers != headers) {
+                apr_table_unset(err_headers, name);
+            }
+        }
+    }
+
+    return closed;
+}
+
+/**
+ * Remove all headers referred to by the Connection header.
+ * Returns -1 on error. Otherwise, returns 1 if 'Close' was seen in
+ * the Connection header tokens, and 0 if not.
+ */
+static int ap_proxy_clear_connection(request_rec *r, apr_table_t *headers)
+{
+    return proxy_clear_connection_tables(r, headers, NULL,
+                                         headers == r->headers_in);
+}
+
+PROXY_DECLARE(int) ap_proxy_clear_response_hop_by_hop(request_rec *r,
+                                                      apr_table_t *headers,
+                                                      apr_table_t *err_headers)
+{
+    int closed;
+    int i;
+
+    closed = proxy_clear_connection_tables(r, headers, err_headers, 0);
+    if (closed < 0) {
+        return closed;
+    }
+
+    for (i = 0; response_hop_by_hop_hdrs[i]; ++i) {
+        if (headers) {
+            apr_table_unset(headers, response_hop_by_hop_hdrs[i]);
+        }
+        if (err_headers && err_headers != headers) {
+            apr_table_unset(err_headers, response_hop_by_hop_hdrs[i]);
         }
     }
 

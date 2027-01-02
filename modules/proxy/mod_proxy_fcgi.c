@@ -842,24 +842,55 @@ recv_again:
 
                         if (st == 1) {
                             ap_scan_script_params_t params = { 0 };
+                            apr_table_t *backend_err_headers;
                             int status;
                             seen_end_of_headers = 1;
+
+                            /* Capture backend headers into an isolated table so
+                             * Connection-nominated hop-by-hop stripping cannot
+                             * remove pre-existing server err_headers_out.
+                             */
+                            backend_err_headers = apr_table_make(r->pool, 10);
+                            r->err_headers_out = backend_err_headers;
 
                             /* Keep each Content-Length for ap_cgilike_setup_content_length()
                              */
                             params.flags = AP_SCAN_SCRIPT_CGILIKE;
                             params.module_index = APLOG_MODULE_INDEX;
                             status = ap_scan_script_headers_brigade(r, ob, &params);
+                            backend_err_headers = r->err_headers_out;
+                            r->err_headers_out = orig_err_headers;
 
                             /* suck in all the rest */
                             if (status != OK) {
                                 apr_bucket *tmp_b;
+                                int bad_hop = 0;
 
                                 /* The script's Content-Length and Transfer-Encoding don't apply to
                                  * an error response, which doesn't send its body.
                                  */
                                 apr_table_unset(r->headers_out, "Content-Length");
                                 apr_table_unset(r->headers_out, "Transfer-Encoding");
+                                if (status == HTTP_NOT_MODIFIED
+                                    || status == HTTP_PRECONDITION_FAILED) {
+                                    int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                        r, r->headers_out, backend_err_headers);
+                                    if (hop_rc < 0) {
+                                        apr_table_clear(r->headers_out);
+                                        r->status_line = NULL;
+                                        status = HTTP_BAD_GATEWAY;
+                                        bad_hop = 1;
+                                    }
+                                    else {
+                                        if (hop_rc > 0) {
+                                            apr_table_setn(backend_err_headers,
+                                                           "Connection", "close");
+                                        }
+                                        ap_proxy_table_add_all(orig_err_headers,
+                                                               backend_err_headers,
+                                                               NULL);
+                                    }
+                                }
 
                                 apr_brigade_cleanup(ob);
                                 tmp_b = apr_bucket_eos_create(c->bucket_alloc);
@@ -870,6 +901,10 @@ recv_again:
                                 rv = ap_pass_brigade(r->output_filters, ob);
                                 if (rv != APR_SUCCESS) {
                                     *err = "passing headers brigade to output filters";
+                                    break;
+                                }
+                                else if (bad_hop) {
+                                    rv = AP_FILTER_ERROR;
                                     break;
                                 }
                                 else if (status == HTTP_NOT_MODIFIED
@@ -894,7 +929,39 @@ recv_again:
                                 }
                             }
 
-                            if (ap_proxy_should_override(conf, r->status) && ap_is_initial_req(r)) {
+                            if (!ignore_body
+                                && ap_proxy_should_override(conf, r->status)
+                                && ap_is_initial_req(r)) {
+                                int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                    r, r->headers_out, backend_err_headers);
+                                if (hop_rc < 0) {
+                                    ap_proxy_restore_err_headers(r, orig_err_headers,
+                                                                 saved_err_headers);
+                                    apr_table_clear(r->headers_out);
+                                    r->status_line = NULL;
+
+                                    apr_brigade_cleanup(ob);
+                                    b = apr_bucket_eos_create(c->bucket_alloc);
+                                    APR_BRIGADE_INSERT_TAIL(ob, b);
+
+                                    *has_responded = 1;
+                                    r->status = HTTP_BAD_GATEWAY;
+                                    rv = ap_pass_brigade(r->output_filters, ob);
+                                    if (rv != APR_SUCCESS) {
+                                        *err = "passing headers brigade to output filters";
+                                    }
+                                    else {
+                                        rv = AP_FILTER_ERROR;
+                                    }
+                                    break;
+                                }
+                                if (hop_rc > 0) {
+                                    apr_table_setn(backend_err_headers,
+                                                   "Connection", "close");
+                                }
+                                ap_proxy_table_add_all(orig_err_headers,
+                                                       backend_err_headers,
+                                                       NULL);
                                 /*
                                  * set script_error_status to discard
                                  * everything after the headers
@@ -915,6 +982,17 @@ recv_again:
                                  * only), closing the connection as on any error.
                                  */
                                 status = ap_cgilike_setup_content_length(r);
+                                if (status == OK) {
+                                    int hop_rc = ap_proxy_clear_response_hop_by_hop(
+                                        r, r->headers_out, backend_err_headers);
+                                    if (hop_rc < 0) {
+                                        status = HTTP_BAD_GATEWAY;
+                                    }
+                                    else if (hop_rc > 0) {
+                                        apr_table_setn(backend_err_headers,
+                                                       "Connection", "close");
+                                    }
+                                }
                                 if (status != OK) {
                                     /* The 502 does not carry the backend's headers: restore the
                                      * err_headers_out the scanner merged them into (as for any
@@ -923,6 +1001,7 @@ recv_again:
                                     ap_proxy_restore_err_headers(r, orig_err_headers,
                                                                  saved_err_headers);
                                     apr_table_clear(r->headers_out);
+                                    r->status_line = NULL;
 
                                     apr_brigade_cleanup(ob);
                                     b = apr_bucket_eos_create(c->bucket_alloc);
@@ -939,6 +1018,9 @@ recv_again:
                                     }
                                     break;
                                 }
+                                ap_proxy_table_add_all(orig_err_headers,
+                                                       backend_err_headers,
+                                                       NULL);
                             }
 
                             if (script_error_status == HTTP_OK
