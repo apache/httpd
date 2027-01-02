@@ -1039,8 +1039,14 @@ static apr_status_t deflate_out_filter(ap_filter_t *f,
             continue;
         }
         if (len > APR_INT32_MAX) {
-            apr_bucket_split(e, APR_INT32_MAX);
-            apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+            rv = apr_bucket_split(e, APR_INT32_MAX);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+            rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
         }
 
         /* This crc32 function is from zlib. */
@@ -1411,13 +1417,25 @@ static apr_status_t deflate_in_filter(ap_filter_t *f,
             }
 
             /* read */
-            apr_bucket_read(bkt, &data, &len, APR_BLOCK_READ);
+            rv = apr_bucket_read(bkt, &data, &len, APR_BLOCK_READ);
+            if (rv != APR_SUCCESS) {
+                inflateEnd(&ctx->stream);
+                return rv;
+            }
             if (!len) {
                 continue;
             }
             if (len > APR_INT32_MAX) {
-                apr_bucket_split(bkt, APR_INT32_MAX);
-                apr_bucket_read(bkt, &data, &len, APR_BLOCK_READ);
+                rv = apr_bucket_split(bkt, APR_INT32_MAX);
+                if (rv != APR_SUCCESS) {
+                    inflateEnd(&ctx->stream);
+                    return rv;
+                }
+                rv = apr_bucket_read(bkt, &data, &len, APR_BLOCK_READ);
+                if (rv != APR_SUCCESS) {
+                    inflateEnd(&ctx->stream);
+                    return rv;
+                }
             }
 
             if (ctx->zlib_flags) {
@@ -1779,14 +1797,23 @@ static apr_status_t inflate_out_filter(ap_filter_t *f,
         }
 
         /* read */
-        apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+        rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
         if (!len) {
             apr_bucket_delete(e);
             continue;
         }
         if (len > APR_INT32_MAX) {
-            apr_bucket_split(e, APR_INT32_MAX);
-            apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+            rv = apr_bucket_split(e, APR_INT32_MAX);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
+            rv = apr_bucket_read(e, &data, &len, APR_BLOCK_READ);
+            if (rv != APR_SUCCESS) {
+                return rv;
+            }
         }
 
         /* first bucket contains zlib header */
