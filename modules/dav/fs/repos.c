@@ -704,11 +704,45 @@ static dav_error *dav_fs_deleteset(apr_pool_t *p, const dav_resource *resource)
 ** REPOSITORY HOOK FUNCTIONS
 */
 
+static int path_has_state_segment(const char *path)
+{
+    const char *p = path;
+    const apr_size_t state_len = sizeof(DAV_FS_STATE_DIR) - 1;
+
+    while (p && *p) {
+        const char *end;
+        apr_size_t seg_len;
+
+        while (*p == '/') {
+            ++p;
+        }
+        if (!*p) {
+            break;
+        }
+        end = p;
+        while (*end && *end != '/') {
+            ++end;
+        }
+        seg_len = (apr_size_t)(end - p);
+        if (seg_len == state_len
+#ifdef CASE_BLIND_FILESYSTEM
+            && ap_cstr_casecmpn(p, DAV_FS_STATE_DIR, state_len) == 0
+#else
+            && strncmp(p, DAV_FS_STATE_DIR, state_len) == 0
+#endif
+            ) {
+            return 1;
+        }
+        p = end;
+    }
+    return 0;
+}
+
 /* Is PATHNAME the mod_dav_fs state directory itself, or a file directly
 ** within it? Both dav_fs_get_resource() and the fixup hook in mod_dav_fs.c
-** use this; the latter is what catches methods such as GET which mod_dav
-** leaves to the default handler and which therefore never reach the
-** repository provider at all.
+** use dav_fs_is_state_request() (which calls this); the fixup hook catches
+** methods such as GET which mod_dav leaves to the default handler and which
+** therefore never reach the repository provider at all.
 */
 int dav_fs_is_state_path(apr_pool_t *p, const char *pathname)
 {
@@ -716,19 +750,19 @@ int dav_fs_is_state_path(apr_pool_t *p, const char *pathname)
     char *path, *parent;
     apr_size_t len;
 
-    /* make sure the pathname does not have a trailing "/" */
+    /* make sure the pathname does not have trailing "/" */
     path = apr_pstrdup(p, pathname);
     len = strlen(path);
-    if (len > 1 && path[len - 1] == '/') {
-        path[len - 1] = '\0';
+    while (len > 1 && path[len - 1] == '/') {
+        path[--len] = '\0';
     }
 
     filename = apr_filepath_name_get(path);
     parent = ap_make_dirstr_parent(p, path);
-    /* Strip the trailing slash and extract the leaf directory name. */
+    /* Strip trailing slashes and extract the leaf directory name. */
     len = strlen(parent);
-    if (len > 1 && parent[len - 1] == '/') {
-        parent[len - 1] = '\0';
+    while (len > 1 && parent[len - 1] == '/') {
+        parent[--len] = '\0';
     }
     dirname = apr_filepath_name_get(parent);
 #ifdef CASE_BLIND_FILESYSTEM
@@ -738,6 +772,31 @@ int dav_fs_is_state_path(apr_pool_t *p, const char *pathname)
     return strcmp(filename, DAV_FS_STATE_DIR) == 0
         || strcmp(dirname, DAV_FS_STATE_DIR) == 0;
 #endif
+}
+
+/* Check both the resolved filesystem path (r->filename) and any trailing
+** r->path_info separately. Checking only the concatenated string misses
+** requests such as GET /dav/.DAV/.state_for_dir.pag/x under AcceptPathInfo On,
+** where r->filename resolves to the state file and r->path_info shifts ".DAV"
+** out of the final two path components.
+*/
+int dav_fs_is_state_request(apr_pool_t *p, const char *filename,
+                            const char *path_info)
+{
+    if (dav_fs_is_state_path(p, filename)) {
+        return 1;
+    }
+    if (path_info && *path_info) {
+        if (path_has_state_segment(path_info)) {
+            return 1;
+        }
+        if (*path_info != '/'
+            && dav_fs_is_state_path(p, apr_pstrcat(p, filename,
+                                                   path_info, NULL))) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static dav_error * dav_fs_get_resource(
@@ -786,7 +845,7 @@ static dav_error * dav_fs_get_resource(
     }
 
     /* Deny any access to, or within, the state directory. */
-    if (dav_fs_is_state_path(r->pool, s)) {
+    if (dav_fs_is_state_request(r->pool, filename, r->path_info)) {
         ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r,
                       "access to " DAV_FS_STATE_DIR " state directory "
                       "denied for %s", r->filename);

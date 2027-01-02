@@ -45,6 +45,10 @@
 /* is the pathname the state subdirectory, or a file within it? */
 int dav_fs_is_state_path(apr_pool_t *p, const char *pathname);
 
+/* does filename + optional path_info reference the state subdirectory? */
+int dav_fs_is_state_request(apr_pool_t *p, const char *filename,
+                            const char *path_info);
+
 /* ensure that our state subdirectory is present */
 void dav_fs_ensure_state_dir(apr_pool_t *p, const char *dirname);
 

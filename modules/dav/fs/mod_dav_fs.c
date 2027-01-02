@@ -295,7 +295,7 @@ static const command_rec dav_fs_cmds[] =
  */
 static int dav_fs_fixups(request_rec *r)
 {
-    const char *provider_name, *pathname;
+    const char *provider_name;
 
     provider_name = dav_get_provider_name(r);
     if (provider_name == NULL
@@ -308,12 +308,7 @@ static int dav_fs_fixups(request_rec *r)
         return DECLINED;
     }
 
-    /* as in dav_fs_get_resource(), any path_info is part of the pathname */
-    pathname = (r->path_info && *r->path_info)
-        ? apr_pstrcat(r->pool, r->filename, r->path_info, NULL)
-        : r->filename;
-
-    if (!dav_fs_is_state_path(r->pool, pathname)) {
+    if (!dav_fs_is_state_request(r->pool, r->filename, r->path_info)) {
         return DECLINED;
     }
 
