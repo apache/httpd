@@ -1,3 +1,6 @@
+import re
+import socket
+from pyhttpd.backport import skip_not_backported
 import gzip
 import os
 import sys
@@ -104,3 +107,60 @@ class TestModDeflateFilters:
         assert r.response, "no response"
         assert r.response["status"] == 200
         assert r.response["header"].get("content-encoding") == "x-gzip"
+
+    @skip_not_backported("gh-1362", "mod_deflate check apr_bucket_read return")
+    def test_filters_009_04_inflate_read_error(self, env):
+        """A CGI script timing out mid-stream under INFLATE must return the
+        read error immediately rather than reusing stale data/len or continuing
+        to EOS (AH01401)."""
+        cgi_dir = os.path.join(env.server_dir, "htdocs", "test1", "filtertest")
+        script = os.path.join(cgi_dir, "stall_gz.py")
+        gz_prefix = gzip.compress(b"hello world" * 20)[:14]
+        with open(script, "w") as f:
+            f.write("#!/usr/bin/env python3\n"
+                    "import sys, time\n"
+                    "out = sys.stdout.buffer\n"
+                    "out.write(b'Content-Type: text/plain\\r\\nContent-Encoding: gzip\\r\\n\\r\\n')\n"
+                    f"out.write({gz_prefix!r})\n"
+                    "out.flush()\n"
+                    "time.sleep(5)\n")
+        os.chmod(script, 0o755)
+        conf = HttpdConf(env, extras={
+            "base": ["MaxMemFree 1"],
+            f"test1.{env.http_tld}": """
+            <Location "/filtertest/stall_gz.py">
+                Options +ExecCGI
+                AddHandler cgi-script .py
+                SetOutputFilter INFLATE
+                <IfModule cgi_module>
+                    CGIScriptTimeout 1
+                </IfModule>
+                <IfModule cgid_module>
+                    CGIDScriptTimeout 1
+                </IfModule>
+            </Location>
+            """,
+        })
+        conf.add_vhost_test1()
+        conf.install()
+        assert env.apache_restart() == 0
+        pos = env.httpd_error_log.current_pos()
+        with socket.create_connection(("127.0.0.1", int(env.http_port)),
+                                      timeout=4) as sock:
+            sock.sendall((f"GET /filtertest/stall_gz.py HTTP/1.1\r\n"
+                          f"Host: test1.{env.http_tld}\r\n"
+                          f"Connection: close\r\n\r\n").encode())
+            while True:
+                try:
+                    if not sock.recv(4096):
+                        break
+                except socket.timeout:
+                    break
+        # Must NOT fall through to EOS validation error AH01401 or abort child
+        got_1401 = env.httpd_error_log.wait_for(re.compile(r".*AH01401: .*"),
+                                                pos, timeout=0)
+        aborted = env.httpd_error_log.wait_for(re.compile(r".*AH00102: .*"),
+                                               pos, timeout=0)
+        env.httpd_error_log.ignore_recent(lognos=["AH01220", "AH01401", "AH01392"])
+        assert not aborted, "child aborted"
+        assert not got_1401, "inflate_out_filter ignored apr_bucket_read error and continued to EOS"
