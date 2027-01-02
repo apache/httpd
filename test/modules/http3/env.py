@@ -10,6 +10,7 @@ from typing import Dict, Any, List, Optional
 import pytest
 
 from pyhttpd.certs import CertificateSpec
+from pyhttpd.cmodules import ensure_built
 from pyhttpd.conf import HttpdConf
 from pyhttpd.env import HttpdTestEnv, HttpdTestSetup
 
@@ -50,6 +51,24 @@ class H3TestSetup(HttpdTestSetup):
         for name, size in DATA_SIZES.items():
             with open(os.path.join(docs, name), "wb") as fd:
                 fd.write(data_bytes(size))
+        self._add_h3test()
+
+    def _add_h3test(self):
+        module_dir = self.env.test_modules_dir
+        if not self.env.isWindows:
+            local_dir = os.path.dirname(inspect.getfile(H3TestSetup))
+            try:
+                ensure_built(os.path.join(local_dir, 'mod_h3test'), 'h3test',
+                             self.env.apxs)
+            except RuntimeError as e:
+                log.error(f"compiling mod_h3test failed: {e}")
+                raise Exception(f"compiling mod_h3test failed: {e}")
+            module_dir = f"{local_dir}/mod_h3test/.libs"
+
+        modules_conf = os.path.join(self.env.server_dir, 'conf/modules.conf')
+        with open(modules_conf, 'a') as fd:
+            # load our test module which is not installed
+            fd.write(f"LoadModule h3test_module   \"{module_dir}/mod_h3test.so\"\n")
 
 
 class H3TestEnv(HttpdTestEnv):
@@ -70,7 +89,7 @@ class H3TestEnv(HttpdTestEnv):
 
     def __init__(self, pytestconfig=None):
         super().__init__(pytestconfig=pytestconfig)
-        self.add_httpd_log_modules(["http3"])
+        self.add_httpd_log_modules(["http3", "h3test"])
         self.add_cert_specs([CertificateSpec(domains=[f"other.{self.http_tld}"])])
 
     def setup_httpd(self, setup: HttpdTestSetup = None):
