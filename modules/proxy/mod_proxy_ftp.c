@@ -137,6 +137,7 @@ static int decodeenc(char *x)
 #define FTP_GLOBBING_CHARS "*?[{~"
 static const char *ftp_escape_globbingchars(apr_pool_t *p, const char *path, proxy_ftp_dir_conf *dconf)
 {
+    apr_size_t len;
     char *ret;
     char *d;
 
@@ -144,7 +145,9 @@ static const char *ftp_escape_globbingchars(apr_pool_t *p, const char *path, pro
         return path;
     }
 
-    ret = apr_palloc(p, 2*strlen(path)+sizeof(""));
+    len = strlen(path);
+    ap_assert(len <= (APR_SIZE_MAX - 1) / 2);
+    ret = apr_palloc(p, 2 * len + 1);
     for (d = ret; *path; ++path) {
         if (*path == '\\' || strchr(FTP_GLOBBING_CHARS, *path) != NULL)
             *d++ = '\\';
@@ -215,6 +218,8 @@ static int ftp_check_string(const char *x)
  * instead? I think ftp_string_read() will not work properly on non ASCII
  * (EBCDIC) machines either.
  */
+#define FTP_MAX_CTRL_LINE_BYTES (64 * 1024)
+
 static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
         char *buff, apr_size_t bufflen, int *eos, apr_size_t *outlen)
 {
@@ -224,6 +229,7 @@ static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
     char *response;
     int found = 0;
     apr_size_t len;
+    apr_size_t total = 0;
 
     /* start with an empty string */
     if (bufflen == 0) {
@@ -259,6 +265,12 @@ static apr_status_t ftp_string_read(conn_rec *c, apr_bucket_brigade *bb,
                                                          APR_BLOCK_READ))) {
                     return rv;
                 }
+                if (len > FTP_MAX_CTRL_LINE_BYTES - total) {
+                    apr_bucket_delete(e);
+                    *pos = '\0';
+                    return APR_ENOSPC;
+                }
+                total += len;
                 /*
                  * is string LF terminated?
                  * XXX: This check can be made more efficient by simply checking
@@ -377,6 +389,7 @@ static int proxy_ftp_canon(request_rec *r, char *url)
 
 /* we chop lines longer than 80 characters */
 #define MAX_LINE_LEN 80
+#define FTP_MAX_MULTILINE_LINES 1024
 
 /*
  * Reads response lines, returns both the ftp status code and
@@ -387,11 +400,17 @@ static int ftp_getrc_msg(conn_rec *ftp_ctrl, apr_bucket_brigade *bb, char *msgbu
     int status;
     char response[MAX_LINE_LEN];
     char buff[5];
-    char *mb = msgbuf, *me = &msgbuf[msglen];
+    char *mb = msgbuf, *me;
     apr_status_t rv;
     apr_size_t nread;
-    
+
     int eos;
+
+    if (msglen <= 0) {
+        return -1;
+    }
+    me = &msgbuf[msglen];
+    *mb = '\0';
 
     if (APR_SUCCESS != (rv = ftp_string_read(ftp_ctrl, bb, response, sizeof(response), &eos, &nread))) {
         return -1;
@@ -400,29 +419,51 @@ static int ftp_getrc_msg(conn_rec *ftp_ctrl, apr_bucket_brigade *bb, char *msgbu
     ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, NULL, APLOGNO(03233)
                  "<%s", response);
 */
-    if (nread < 4) { 
+    if (nread < 4
+        || !apr_isdigit((unsigned char)response[0])
+        || !apr_isdigit((unsigned char)response[1])
+        || !apr_isdigit((unsigned char)response[2])
+        || (response[3] != ' ' && response[3] != '-')) {
         ap_log_error(APLOG_MARK, APLOG_INFO, 0, NULL, APLOGNO(10229) "Malformed FTP response '%s'", response);
         *mb = '\0';
         return -1;
     }
 
-    if (!apr_isdigit(response[0]) || !apr_isdigit(response[1]) ||
-        !apr_isdigit(response[2]) || (response[3] != ' ' && response[3] != '-'))
-        status = 0;
-    else
-        status = 100 * response[0] + 10 * response[1] + response[2] - 111 * '0';
+    status = 100 * response[0] + 10 * response[1] + response[2] - 111 * '0';
 
     mb = apr_cpystrn(mb, response + 4, me - mb);
 
     if (response[3] == '-') { /* multi-line reply "123-foo\nbar\n123 baz" */
+        unsigned int lines = 0;
+
         memcpy(buff, response, 3);
         buff[3] = ' ';
         do {
-            if (APR_SUCCESS != (rv = ftp_string_read(ftp_ctrl, bb, response, sizeof(response), &eos, &nread))) {
+            const char *text;
+
+            if (++lines > FTP_MAX_MULTILINE_LINES) {
+                ap_log_error(APLOG_MARK, APLOG_TRACE1, 0, NULL,
+                             "FTP multi-line response exceeded %u lines",
+                             (unsigned int)FTP_MAX_MULTILINE_LINES);
+                *msgbuf = '\0';
                 return -1;
             }
-            mb = apr_cpystrn(mb, response + (' ' == response[0] ? 1 : 4), me - mb);
-        } while (memcmp(response, buff, 4) != 0);
+            if (APR_SUCCESS != (rv = ftp_string_read(ftp_ctrl, bb, response, sizeof(response), &eos, &nread))) {
+                *msgbuf = '\0';
+                return -1;
+            }
+            if (nread >= 4 && memcmp(response, buff, 3) == 0
+                && (response[3] == ' ' || response[3] == '-')) {
+                text = response + 4;
+            }
+            else if (nread >= 1 && response[0] == ' ') {
+                text = response + 1;
+            }
+            else {
+                text = response;
+            }
+            mb = apr_cpystrn(mb, text, me - mb);
+        } while (nread < 4 || memcmp(response, buff, 4) != 0);
     }
 
     return status;
@@ -803,20 +844,28 @@ static apr_port_t parse_epsv_reply(const char *reply)
 {
     const char *p;
     char *ep;
+    unsigned char delim;
     long port;
 
     /* Reply syntax per RFC 2428: "229 blah blah (|||port|)" where '|'
      * can be any character in ASCII from 33-126, obscurely.  Verify
      * the syntax. */
     p = ap_strchr_c(reply, '(');
-    if (p == NULL || !p[1] || p[1] != p[2] || p[1] != p[3]
-        || p[4] == p[1]) {
+    if (p == NULL) {
+        return 0;
+    }
+    delim = (unsigned char)p[1];
+    if (delim < 33 || delim > 126
+        || (unsigned char)p[2] != delim
+        || (unsigned char)p[3] != delim
+        || !apr_isdigit((unsigned char)p[4])) {
         return 0;
     }
 
     errno = 0;
     port = strtol(p + 4, &ep, 10);
-    if (errno || port < 1 || port > 65535 || ep[0] != p[1] || ep[1] != ')') {
+    if (errno || ep == p + 4 || port < 1 || port > 65535
+        || (unsigned char)ep[0] != delim || ep[1] != ')') {
         return 0;
     }
 
@@ -841,7 +890,12 @@ proxy_ftp_command(const char *cmd, request_rec *r, conn_rec *ftp_ctrl,
         conn_rec *c = r->connection;
         APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_pool_create(cmd, strlen(cmd), r->pool, c->bucket_alloc));
         APR_BRIGADE_INSERT_TAIL(bb, apr_bucket_flush_create(c->bucket_alloc));
-        ap_pass_brigade(ftp_ctrl->output_filters, bb);
+        if (ap_pass_brigade(ftp_ctrl->output_filters, bb) != APR_SUCCESS) {
+            apr_brigade_cleanup(bb);
+            if (pmessage != NULL)
+                *pmessage = apr_pstrdup(r->pool, "<unable to send command>");
+            return -1;
+        }
 
         if (APLOGrtrace2(r)) {
             /* strip off the CRLF for logging */

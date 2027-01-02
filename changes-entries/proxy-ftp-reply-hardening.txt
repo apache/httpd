@@ -1,0 +1,3 @@
+  *) mod_proxy_ftp: Guard multi-line FTP control replies against reading past
+     short continuation lines, reject malformed banners and unbounded replies,
+     enforce RFC 2428 EPSV syntax, and check glob-escaping allocation sizing.
