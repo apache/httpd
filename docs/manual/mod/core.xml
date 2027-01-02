@@ -3089,9 +3089,11 @@ LimitRequestFields 50
 <name>LimitRequestFieldSize</name>
 <description>Limits the size of the HTTP request header allowed from the
 client</description>
-<syntax>LimitRequestFieldSize <var>bytes</var></syntax>
+<syntax>LimitRequestFieldSize <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitRequestFieldSize 8190</default>
 <contextlist><context>server config</context><context>virtual host</context></contextlist>
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in version 2.5.1 and later</compatibility>
 
 <usage>
     <p>This directive specifies the number of <var>bytes</var>
@@ -3117,6 +3119,12 @@ client</description>
 LimitRequestFieldSize 4094
     </highlight>
 
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024. <code>B</code> is
+    also accepted, for bytes. For example, <code>16K</code> is the same
+    as <code>16384</code>. The maximum is 2147483645 bytes.</p>
+
     <note>Under normal conditions, the value should not be changed from
     the default.</note>
 
@@ -3132,9 +3140,11 @@ LimitRequestFieldSize 4094
 <name>LimitRequestLine</name>
 <description>Limit the size of the HTTP request line that will be accepted
 from the client</description>
-<syntax>LimitRequestLine <var>bytes</var></syntax>
+<syntax>LimitRequestLine <var>bytes</var>[B|K|M|G]</syntax>
 <default>LimitRequestLine 8190</default>
 <contextlist><context>server config</context><context>virtual host</context></contextlist>
+<compatibility>The <code>B</code>, <code>K</code>, <code>M</code>, and
+<code>G</code> suffixes are available in version 2.5.1 and later</compatibility>
 
 <usage>
     <p>This directive sets the number of <var>bytes</var> that will be
@@ -3159,6 +3169,12 @@ from the client</description>
     <highlight language="config">
 LimitRequestLine 4094
     </highlight>
+
+    <p>The value may be followed by <code>K</code>, <code>M</code>, or
+    <code>G</code>, in upper or lower case, to give it in kilobytes,
+    megabytes, or gigabytes, each a multiple of 1024. <code>B</code> is
+    also accepted, for bytes. For example, <code>4K</code> is the same
+    as <code>4096</code>. The maximum is 2147483645 bytes.</p>
 
     <note>Under normal conditions, the value should not be changed from
     the default.</note>

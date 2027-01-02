@@ -1,0 +1,4 @@
+  *) core: LimitRequestLine and LimitRequestFieldSize now accept size
+     suffixes. These two directives and LimitRequestFields, MaxRanges,
+     MaxRangeOverlaps, MaxRangeReversals and LimitInternalRecursion now
+     reject invalid or out-of-range values. [Jasper Chen]

@@ -59,7 +59,7 @@
 
 #include "mod_so.h" /* for ap_find_loaded_module_symbol */
 
-#include <limits.h>     /* for LONG_MAX */
+#include <limits.h>     /* for INT_MAX, LONG_MAX */
 
 #if defined(RLIMIT_CPU) || defined (RLIMIT_DATA) || defined (RLIMIT_VMEM) || defined(RLIMIT_AS) || defined (RLIMIT_NPROC)
 #include "unixd.h"
@@ -3834,6 +3834,34 @@ static const char *set_serv_tokens(cmd_parms *cmd, void *dummy,
     return NULL;
 }
 
+static int parse_limit_int(const char *arg, int *limit)
+{
+    apr_off_t value;
+    char *end;
+
+    if (apr_strtoff(&value, arg, &end, 10) != APR_SUCCESS
+        || end == arg || *end || value < 0 || value > INT_MAX) {
+        return 0;
+    }
+    *limit = (int)value;
+    return 1;
+}
+
+/* The request line and header readers add two bytes before ap_rgetline(). */
+#define MAX_REQUEST_LIMIT_BYTES (INT_MAX - 2)
+
+static int parse_limit_size(const char *arg, int *limit)
+{
+    apr_off_t value;
+
+    if (ap_size_parameter_parse(arg, &value) != APR_SUCCESS
+        || value < 0 || value > MAX_REQUEST_LIMIT_BYTES) {
+        return 0;
+    }
+    *limit = (int)value;
+    return 1;
+}
+
 static const char *set_limit_req_line(cmd_parms *cmd, void *dummy,
                                       const char *arg)
 {
@@ -3844,10 +3872,10 @@ static const char *set_limit_req_line(cmd_parms *cmd, void *dummy,
         return err;
     }
 
-    lim = atoi(arg);
-    if (lim < 0) {
-        return apr_pstrcat(cmd->temp_pool, "LimitRequestLine \"", arg,
-                           "\" must be a non-negative integer", NULL);
+    if (!parse_limit_size(arg, &lim)) {
+        return apr_psprintf(cmd->temp_pool, "LimitRequestLine \"%s\" must be "
+                            "a size between 0 and %d bytes",
+                            arg, MAX_REQUEST_LIMIT_BYTES);
     }
 
     cmd->server->limit_req_line = lim;
@@ -3864,11 +3892,10 @@ static const char *set_limit_req_fieldsize(cmd_parms *cmd, void *dummy,
         return err;
     }
 
-    lim = atoi(arg);
-    if (lim < 0) {
-        return apr_pstrcat(cmd->temp_pool, "LimitRequestFieldsize \"", arg,
-                          "\" must be a non-negative integer",
-                          NULL);
+    if (!parse_limit_size(arg, &lim)) {
+        return apr_psprintf(cmd->temp_pool, "LimitRequestFieldSize \"%s\" must "
+                            "be a size between 0 and %d bytes",
+                            arg, MAX_REQUEST_LIMIT_BYTES);
     }
 
     cmd->server->limit_req_fieldsize = lim;
@@ -3885,8 +3912,7 @@ static const char *set_limit_req_fields(cmd_parms *cmd, void *dummy,
         return err;
     }
 
-    lim = atoi(arg);
-    if (lim < 0) {
+    if (!parse_limit_int(arg, &lim)) {
         return apr_pstrcat(cmd->temp_pool, "LimitRequestFields \"", arg,
                            "\" must be a non-negative integer (0 = no limit)",
                            NULL);
@@ -3961,8 +3987,7 @@ static const char *set_max_ranges(cmd_parms *cmd, void *conf_, const char *arg)
         val = AP_MAXRANGES_UNLIMITED;
     }
     else {
-        val = atoi(arg);
-        if (val <= 0)
+        if (!parse_limit_int(arg, &val) || val == 0)
             return "MaxRanges requires 'none', 'default', 'unlimited' or "
                    "a positive integer";
     }
@@ -3987,8 +4012,7 @@ static const char *set_max_overlaps(cmd_parms *cmd, void *conf_, const char *arg
         val = AP_MAXRANGES_UNLIMITED;
     }
     else {
-        val = atoi(arg);
-        if (val <= 0)
+        if (!parse_limit_int(arg, &val) || val == 0)
             return "MaxRangeOverlaps requires 'none', 'default', 'unlimited' or "
             "a positive integer";
     }
@@ -4013,8 +4037,7 @@ static const char *set_max_reversals(cmd_parms *cmd, void *conf_, const char *ar
         val = AP_MAXRANGES_UNLIMITED;
     }
     else {
-        val = atoi(arg);
-        if (val <= 0)
+        if (!parse_limit_int(arg, &val) || val == 0)
             return "MaxRangeReversals requires 'none', 'default', 'unlimited' or "
             "a positive integer";
     }
@@ -4093,10 +4116,11 @@ static const char *set_recursion_limit(cmd_parms *cmd, void *dummy,
 {
     core_server_config *conf =
         ap_get_core_module_config(cmd->server->module_config);
-    int limit = atoi(arg1);
+    int limit;
 
-    if (limit <= 0) {
-        return "The recursion limit must be greater than zero.";
+    if (!parse_limit_int(arg1, &limit) || limit == 0) {
+        return "LimitInternalRecursion: The recursion limit must be a "
+               "positive integer.";
     }
     if (limit < 4) {
         ap_log_error(APLOG_MARK, APLOG_WARNING, 0, cmd->server, APLOGNO(00119)
@@ -4107,10 +4131,9 @@ static const char *set_recursion_limit(cmd_parms *cmd, void *dummy,
     conf->redirect_limit = limit;
 
     if (arg2) {
-        limit = atoi(arg2);
-
-        if (limit <= 0) {
-            return "The recursion limit must be greater than zero.";
+        if (!parse_limit_int(arg2, &limit) || limit == 0) {
+            return "LimitInternalRecursion: The recursion limit must be a "
+                   "positive integer.";
         }
         if (limit < 4) {
             ap_log_error(APLOG_MARK, APLOG_WARNING, 0, cmd->server, APLOGNO(00120)
