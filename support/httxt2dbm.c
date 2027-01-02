@@ -106,17 +106,46 @@ static void usage(void)
 }
 
 
+/*
+ * Read a complete line, of any length. The remainder of a long line must not
+ * be taken for an entry of its own.
+ */
+static apr_status_t read_line(char **line, apr_size_t *size, apr_file_t *fp,
+                              apr_pool_t *pool)
+{
+    apr_status_t rv;
+    apr_size_t len;
+
+    rv = apr_file_gets(*line, (int)*size, fp);
+    while (rv == APR_SUCCESS && (len = strlen(*line)) == *size - 1
+           && (*line)[len - 1] != '\n') {
+        char *longer = apr_palloc(pool, *size * 2);
+
+        memcpy(longer, *line, len + 1);
+        *line = longer;
+        *size *= 2;
+        if (apr_file_gets(*line + len, (int)(*size - len), fp) != APR_SUCCESS) {
+            /* end of file, there is no newline */
+            (*line)[len] = '\0';
+            break;
+        }
+    }
+
+    return rv;
+}
+
 static apr_status_t to_dbm(apr_dbm_t *dbm, apr_file_t *fp, apr_pool_t *pool)
 {
     apr_status_t rv = APR_SUCCESS;
-    char line[REWRITE_MAX_TXT_MAP_LINE + 1]; /* +1 for \0 */
+    apr_size_t size = REWRITE_MAX_TXT_MAP_LINE + 1; /* +1 for \0 */
+    char *line = apr_palloc(pool, size);
     apr_datum_t dbmkey;
     apr_datum_t dbmval;
     apr_pool_t* p;
 
     apr_pool_create(&p, pool);
 
-    while (apr_file_gets(line, sizeof(line), fp) == APR_SUCCESS) {
+    while (read_line(&line, &size, fp, pool) == APR_SUCCESS) {
         char *c, *value;
 
         if (*line == '#' || apr_isspace(*line)) {

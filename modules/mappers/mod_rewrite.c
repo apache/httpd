@@ -88,6 +88,7 @@
 #include "http_ssl.h"
 #include "http_vhost.h"
 #include "util_mutex.h"
+#include "util_varbuf.h"
 
 #include "mod_rewrite.h"
 #include "ap_expr.h"
@@ -215,7 +216,7 @@ static const char* really_last_key = "rewrite_really_last";
 #define RAND_MAX 32767
 #endif
 
-/* max line length (incl.\n) in text rewrite maps */
+/* text rewrite maps are read in pieces of this size */
 #ifndef REWRITE_MAX_TXT_MAP_LINE
 #define REWRITE_MAX_TXT_MAP_LINE 1024
 #endif
@@ -1390,10 +1391,36 @@ static apr_status_t run_rewritemap_programs(server_rec *s, apr_pool_t *p)
  * +-------------------------------------------------------+
  */
 
+/*
+ * Read a complete line of a text map, of any length. The remainder of a long
+ * line must not be taken for an entry of its own.
+ */
+static apr_status_t read_txtmap_line(struct ap_varbuf *line, apr_file_t *fp)
+{
+    apr_size_t len = 0, n;
+
+    line->strlen = 0;
+    do {
+        apr_status_t rv;
+
+        ap_varbuf_grow(line, len + REWRITE_MAX_TXT_MAP_LINE);
+        rv = apr_file_gets(line->buf + len, REWRITE_MAX_TXT_MAP_LINE + 1, fp);
+        if (rv != APR_SUCCESS) {
+            line->buf[len] = '\0';
+            return len ? APR_SUCCESS : rv;
+        }
+        n = strlen(line->buf + len);
+        len += n;
+        line->strlen = len;
+    } while (n == REWRITE_MAX_TXT_MAP_LINE && line->buf[len - 1] != '\n');
+
+    return APR_SUCCESS;
+}
+
 static char *lookup_map_txtfile(request_rec *r, const char *file, char *key)
 {
     apr_file_t *fp = NULL;
-    char line[REWRITE_MAX_TXT_MAP_LINE + 1]; /* +1 for \0 */
+    struct ap_varbuf line;
     char *value, *keylast;
     apr_status_t rv;
 
@@ -1407,15 +1434,16 @@ static char *lookup_map_txtfile(request_rec *r, const char *file, char *key)
 
     keylast = key + strlen(key);
     value = NULL;
-    while (apr_file_gets(line, sizeof(line), fp) == APR_SUCCESS) {
+    ap_varbuf_init(r->pool, &line, REWRITE_MAX_TXT_MAP_LINE);
+    while (read_txtmap_line(&line, fp) == APR_SUCCESS) {
         char *p, *c;
 
         /* ignore comments and lines starting with whitespaces */
-        if (*line == '#' || apr_isspace(*line)) {
+        if (*line.buf == '#' || apr_isspace(*line.buf)) {
             continue;
         }
 
-        p = line;
+        p = line.buf;
         c = key;
         while (c < keylast && *p == *c && !apr_isspace(*p)) {
             ++p;
@@ -1445,6 +1473,7 @@ static char *lookup_map_txtfile(request_rec *r, const char *file, char *key)
         value = apr_pstrmemdup(r->pool, c, p - c);
         break;
     }
+    ap_varbuf_free(&line);
     apr_file_close(fp);
 
     return value;
