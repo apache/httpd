@@ -1,0 +1,3 @@
+  *) mod_http3: Response trailer fields (a handler's r->trailers_out) are now
+     sent to the client. They used to be silently dropped over HTTP/3, while
+     HTTP/1.1 and HTTP/2 already sent them. [Arturo Bernal]

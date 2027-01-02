@@ -312,7 +312,7 @@ apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, s
     return APR_SUCCESS;
 }
 
-void h3_stream_response_complete(h3_stream* stream)
+void h3_stream_response_complete(h3_stream* stream, apr_table_t* trailers)
 {
     if (!stream)
     {
@@ -320,6 +320,10 @@ void h3_stream_response_complete(h3_stream* stream)
     }
     h3_session* session = stream->session;
     apr_thread_mutex_lock(session->lock);
+    if (trailers && !apr_is_empty_table(trailers))
+    {
+        stream->response_trailers = apr_table_clone(stream->pool, trailers);
+    }
     stream->response_complete = 1;
     if (stream->response_submitted && session->ngh3 && !session->ngh3_dead)
     {
@@ -413,7 +417,44 @@ void h3_stream_response_cleanup_locked(h3_stream* stream)
     stream->response_buffered = 0;
 }
 
-nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id H3_UNUSED, nghttp3_vec* vec, size_t veccnt, uint32_t* pflags, void* user_data H3_UNUSED, void* stream_user_data)
+/* RFC 9114 forbids pseudo-header fields in trailers; everything else in
+ * r->trailers_out is a module's own choice and is sent as given. */
+static size_t build_trailer_nva(nghttp3_nv* nva, size_t nva_cap, apr_table_t* trailers)
+{
+    size_t nvlen = 0;
+    const apr_array_header_t* tarr = apr_table_elts(trailers);
+    const apr_table_entry_t* telts = (const apr_table_entry_t*)tarr->elts;
+    for (int i = 0; i < tarr->nelts && nvlen < nva_cap; i++)
+    {
+        if (telts[i].key && telts[i].val && telts[i].key[0] != ':')
+        {
+            NV_SET(nva, nvlen, telts[i].key, telts[i].val);
+            nvlen++;
+        }
+    }
+    return nvlen;
+}
+
+/* Body read as EOF. If trailers are waiting, submit them right here: nghttp3
+ * picks the new trailer frame up in this same fill pass, with NO_END_STREAM
+ * keeping it from closing the stream on the DATA frame alone. */
+static void mark_response_eof(nghttp3_conn* conn, h3_stream* stream, uint32_t* pflags)
+{
+    *pflags = NGHTTP3_DATA_FLAG_EOF;
+    if (stream->response_trailers && !stream->response_trailers_submitted)
+    {
+        nghttp3_nv nva[64] = {0};
+        size_t nvlen = build_trailer_nva(nva, OSSL_NELEM(nva), stream->response_trailers);
+        stream->response_trailers_submitted = 1;
+        if (nghttp3_conn_submit_trailers(conn, stream->stream_id, nva, nvlen) == 0)
+        {
+            *pflags |= NGHTTP3_DATA_FLAG_NO_END_STREAM;
+        }
+        /* On failure, fall through with plain EOF: body already sent, no trailers. */
+    }
+}
+
+nghttp3_ssize h3_session_read_data(nghttp3_conn* conn, int64_t stream_id H3_UNUSED, nghttp3_vec* vec, size_t veccnt, uint32_t* pflags, void* user_data H3_UNUSED, void* stream_user_data)
 {
     h3_stream* stream = (h3_stream*)stream_user_data;
     if (!stream || !vec || veccnt == 0 || !pflags)
@@ -447,13 +488,13 @@ nghttp3_ssize h3_session_read_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_
     {
         if (!stream->response_submit_chunk && stream->response_complete)
         {
-            *pflags = NGHTTP3_DATA_FLAG_EOF;
+            mark_response_eof(conn, stream, pflags);
         }
         return (nghttp3_ssize)count;
     }
     if (stream->response_complete)
     {
-        *pflags = NGHTTP3_DATA_FLAG_EOF;
+        mark_response_eof(conn, stream, pflags);
         return 0;
     }
     return NGHTTP3_ERR_WOULDBLOCK;
