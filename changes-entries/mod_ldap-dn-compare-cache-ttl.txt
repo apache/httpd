@@ -1,0 +1,3 @@
+  *) mod_ldap: Honour LDAPOpCacheTTL for cached DN comparisons made
+     with AuthLDAPCompareDNOnServer.
+     [Atsuki Nohira <atsuki.nohira stelzen.dev>]

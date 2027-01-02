@@ -141,6 +141,7 @@ typedef struct util_compare_node_t {
 typedef struct util_dn_compare_node_t {
     const char *reqdn;          /* The DN in the require dn statement */
     const char *dn;                     /* The DN found in the search */
+    apr_time_t lastcompare;
 } util_dn_compare_node_t;
 
 
