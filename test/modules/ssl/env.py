@@ -13,6 +13,7 @@ class SSLTestSetup(HttpdTestSetup):
         super().__init__(env=env)
         self.add_source_dir(os.path.dirname(inspect.getfile(SSLTestSetup)))
         self.add_modules(["ssl"])
+        self.add_cgi_module()
         self.add_optional_modules(["authn_file", "socache_redis", "http2"])
 
 
