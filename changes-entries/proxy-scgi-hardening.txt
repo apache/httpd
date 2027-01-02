@@ -1,0 +1,3 @@
+  *) mod_proxy_scgi: Avoid crashes on unset environment values, reject
+     invalid or 1xx backend Status headers with 502, handle body read
+     errors and ProxySCGISendfile failures cleanly.  [abvnyr]
