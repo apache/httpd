@@ -1,0 +1,3 @@
+  *) mpm_event: Fix timers that modules register with
+     ap_mpm_register_timed_callback(). They did not expire as long as the child
+     process had nothing else to do. [Ievgen Bondarenko <hi ibondarenko.com>]
