@@ -508,7 +508,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                         break;
                     }
                     if (hop_rc > 0) {
-                        r->connection->keepalive = AP_CONN_CLOSE;
+                        apr_table_setn(r->headers_out, "Connection", "close");
                     }
                 }
                 else {
@@ -530,7 +530,7 @@ static int ap_proxy_ajp_request(apr_pool_t *p, request_rec *r,
                         break;
                     }
                     if (hop_rc > 0) {
-                        r->connection->keepalive = AP_CONN_CLOSE;
+                        apr_table_setn(r->headers_out, "Connection", "close");
                     }
                 }
                 if (status == APR_SUCCESS && (r->status == HTTP_UNAUTHORIZED) && conf->error_override) {

@@ -409,7 +409,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                 return HTTP_BAD_GATEWAY;
             }
             if (hop_rc > 0) {
-                r->connection->keepalive = AP_CONN_CLOSE;
+                apr_table_setn(backend_err_headers, "Connection", "close");
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
             apr_brigade_destroy(bb);
@@ -459,7 +459,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                     return HTTP_BAD_GATEWAY;
                 }
                 if (hop_rc > 0) {
-                    r->connection->keepalive = AP_CONN_CLOSE;
+                    apr_table_setn(backend_err_headers, "Connection", "close");
                 }
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
@@ -504,7 +504,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
                     return HTTP_BAD_GATEWAY;
                 }
                 if (hop_rc > 0) {
-                    r->connection->keepalive = AP_CONN_CLOSE;
+                    apr_table_setn(backend_err_headers, "Connection", "close");
                 }
             }
             ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);
@@ -537,7 +537,7 @@ static int pass_response(request_rec *r, proxy_conn_rec *conn)
             return HTTP_BAD_GATEWAY;
         }
         if (hop_rc > 0) {
-            r->connection->keepalive = AP_CONN_CLOSE;
+            apr_table_setn(backend_err_headers, "Connection", "close");
         }
     }
     ap_proxy_table_add_all(orig_err_headers, backend_err_headers, NULL);

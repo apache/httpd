@@ -883,7 +883,8 @@ recv_again:
                                     }
                                     else {
                                         if (hop_rc > 0) {
-                                            r->connection->keepalive = AP_CONN_CLOSE;
+                                            apr_table_setn(backend_err_headers,
+                                                           "Connection", "close");
                                         }
                                         ap_proxy_table_add_all(orig_err_headers,
                                                                backend_err_headers,
@@ -955,7 +956,8 @@ recv_again:
                                     break;
                                 }
                                 if (hop_rc > 0) {
-                                    r->connection->keepalive = AP_CONN_CLOSE;
+                                    apr_table_setn(backend_err_headers,
+                                                   "Connection", "close");
                                 }
                                 ap_proxy_table_add_all(orig_err_headers,
                                                        backend_err_headers,
@@ -987,7 +989,8 @@ recv_again:
                                         status = HTTP_BAD_GATEWAY;
                                     }
                                     else if (hop_rc > 0) {
-                                        r->connection->keepalive = AP_CONN_CLOSE;
+                                        apr_table_setn(backend_err_headers,
+                                                       "Connection", "close");
                                     }
                                 }
                                 if (status != OK) {

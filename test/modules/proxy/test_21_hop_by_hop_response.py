@@ -424,6 +424,12 @@ class TestProxyHopByHopResponse:
             assert resp.headers.get("x-end-to-end") == ["closing"]
             assert "x-hop-close" not in resp.headers
             assert resp.headers.get("connection") == ["close"]
+            has_cl = "content-length" in resp.headers
+            has_chunked = any("chunked" in v.lower()
+                              for v in resp.headers.get("transfer-encoding", []))
+            assert has_cl or has_chunked, (
+                f"{scheme}: response body not explicitly delimited: {resp.headers}"
+            )
             assert client.eof or not client._fill(), (
                 f"{scheme}: client connection remained open after Connection: close"
             )
