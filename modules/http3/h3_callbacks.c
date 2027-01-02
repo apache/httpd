@@ -28,6 +28,7 @@
 #include <nghttp3/nghttp3.h>
 
 #include "h3.h"
+#include "h3_buf.h"
 #include "h3_callbacks.h"
 #include "h3_check.h"
 #include "h3_config.h"
@@ -104,7 +105,7 @@ int on_recv_header(nghttp3_conn* conn H3_UNUSED, int64_t stream_id H3_UNUSED, in
     nghttp3_vec nv = nghttp3_rcbuf_get_buf(value);
     nghttp3_vec nk = nghttp3_rcbuf_get_buf(name);
     const server_rec* s = session->s;
-    int oversized = s->limit_req_fieldsize > 0 && nk.len + nv.len + 2 > (size_t)s->limit_req_fieldsize;
+    int oversized = s->limit_req_fieldsize > 0 && h3_header_exceeds_limit(nk.len, nv.len, (size_t)s->limit_req_fieldsize);
     if (IS_PSEUDO_TOKEN(token))
     {
         /* No request can be built to answer 431 with, so RFC 9114 4.2.2 lets us reset the stream. */
@@ -166,27 +167,25 @@ int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t*
         return 0;
     }
     h3_server_conf* conf = ap_get_module_config(stream->session->s->module_config, &http3_module);
-    if (stream->request_body_len + datalen > conf->h3_max_request_body_size)
+    size_t limit = conf ? conf->h3_max_request_body_size : H3_MAX_REQUEST_BODY_SIZE_DEFAULT;
+    size_t needed = 0;
+    if (!h3_buf_checked_add(stream->request_body_len, datalen, limit, &needed))
     {
         stream->request_body_overflow = 1;
         ap_log_error(APLOG_MARK, APLOG_INFO, 0, stream->session->s,
                      "HTTP/3 request body for stream %" APR_INT64_T_FMT " exceeds H3MaxRequestBodySize "
                      "(%" APR_SIZE_T_FMT " bytes); remaining body bytes will be discarded",
-                     (apr_int64_t)stream_id, conf->h3_max_request_body_size);
+                     (apr_int64_t)stream_id, (apr_size_t)limit);
         return 0;
     }
     /* Grow the body buffer using a doubling strategy to avoid O(n^2) copies. */
-    size_t needed = stream->request_body_len + datalen;
     if (needed > stream->request_body_capacity)
     {
-        size_t new_cap = stream->request_body_capacity ? stream->request_body_capacity : H3_BODY_BUF_INIT_CAP;
-        while (new_cap < needed)
+        size_t new_cap = h3_buf_next_cap(stream->request_body_capacity, needed, H3_BODY_BUF_INIT_CAP, limit);
+        if (new_cap == 0)
         {
-            new_cap *= 2;
-        }
-        if (new_cap > conf->h3_max_request_body_size)
-        {
-            new_cap = conf->h3_max_request_body_size;
+            stream->request_body_overflow = 1;
+            return 0;
         }
         uint8_t* grown = apr_palloc(stream->pool, new_cap);
         if (stream->request_body_len)
@@ -197,7 +196,7 @@ int on_recv_data(nghttp3_conn* conn H3_UNUSED, int64_t stream_id, const uint8_t*
         stream->request_body_capacity = new_cap;
     }
     memcpy((uint8_t*)stream->request_body + stream->request_body_len, data, datalen);
-    stream->request_body_len += datalen;
+    stream->request_body_len = needed;
     return 0;
 }
 

@@ -26,6 +26,7 @@
 #include <openssl/err.h>
 #include <openssl/rand.h>
 
+#include "h3_buf.h"
 #include "h3_check.h"
 #include "quic/detail/h3q_impl.h"
 #include "quic/h3q_conn.h"
@@ -84,13 +85,27 @@ static int cb_recv_stream_data(ngtcp2_conn* qconn, uint32_t flags, int64_t strea
     }
     if (datalen > 0)
     {
-        size_t need = st->rx_len + datalen;
+        if (st->rx_off > 0 && (datalen > st->rx_cap || st->rx_len > st->rx_cap - datalen))
+        {
+            size_t unread = st->rx_len - st->rx_off;
+            if (unread > 0)
+            {
+                memmove(st->rx, st->rx + st->rx_off, unread);
+            }
+            st->rx_len = unread;
+            st->rx_off = 0;
+        }
+        size_t need = 0;
+        if (!h3_buf_checked_add(st->rx_len, datalen, SIZE_MAX, &need))
+        {
+            return NGTCP2_ERR_CALLBACK_FAILURE;
+        }
         if (need > st->rx_cap)
         {
-            size_t cap = st->rx_cap ? st->rx_cap : 4096;
-            while (cap < need)
+            size_t cap = h3_buf_next_cap(st->rx_cap, need, 4096, SIZE_MAX);
+            if (cap == 0)
             {
-                cap *= 2;
+                return NGTCP2_ERR_CALLBACK_FAILURE;
             }
             unsigned char* grown = realloc(st->rx, cap);
             if (!grown)
@@ -101,7 +116,7 @@ static int cb_recv_stream_data(ngtcp2_conn* qconn, uint32_t flags, int64_t strea
             st->rx_cap = cap;
         }
         memcpy(st->rx + st->rx_len, data, datalen);
-        st->rx_len += datalen;
+        st->rx_len = need;
     }
     st->fin |= (flags & NGTCP2_STREAM_DATA_FLAG_FIN) != 0;
     st->early |= (flags & NGTCP2_STREAM_DATA_FLAG_0RTT) != 0;

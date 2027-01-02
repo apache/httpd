@@ -1,0 +1,3 @@
+  *) mod_http3: Bound buffered response body allocations to
+     H3MaxResponseBodySize and guard request, response, header, and stream
+     receive buffer size calculations against unsigned overflow.
