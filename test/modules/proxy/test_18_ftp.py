@@ -26,6 +26,7 @@ class FtpFaker:
 
     def reset(self):
         self.banner = b"220 Fake FTP ready\r\n"
+        self.banner_hold_event = None
         self.login_reply = b"230 Logged in\r\n"
         self.epsv_reply = None
         self.pasv_reply = None
@@ -102,6 +103,8 @@ class FtpFaker:
             conn.settimeout(5.0)
             conn.sendall(self.banner)
             if not self.banner.startswith(b"220"):
+                if self.banner_hold_event is not None:
+                    self.banner_hold_event.wait(timeout=5.0)
                 return
             with conn.makefile("rwb", buffering=0) as f:
                 while not self._done:
@@ -124,7 +127,13 @@ class FtpFaker:
                         conn.sendall(b"200 Type set\r\n")
                     elif upper == "EPSV":
                         if self.epsv_reply is not None:
-                            conn.sendall(self.epsv_reply)
+                            if callable(self.epsv_reply):
+                                if dsock is not None:
+                                    dsock.close()
+                                dsock, dport = self._open_data_listener()
+                                conn.sendall(self.epsv_reply(dport))
+                            else:
+                                conn.sendall(self.epsv_reply)
                         else:
                             if dsock is not None:
                                 dsock.close()
@@ -191,10 +200,10 @@ class FtpFaker:
                 pass
 
 
-def _raw_http_request(host, port, request_bytes):
+def _raw_http_request(host, port, request_bytes, timeout=10):
     """Send a raw HTTP/1.1 request and return (status_code, headers_dict, body)."""
-    with socket.create_connection((host, port), timeout=10) as s:
-        s.settimeout(10)
+    with socket.create_connection((host, port), timeout=timeout) as s:
+        s.settimeout(timeout)
         s.sendall(request_bytes)
         chunks = []
         while True:
@@ -560,3 +569,98 @@ class TestProxyFtp:
         assert status == 200
         assert headers["content-length"] == "40"
         assert rest.startswith(b"HTTP/1.1 404 ")
+
+    # Short continuation lines in multi-line replies must not read past the
+    # terminating NUL into stale bytes of the previous response line.
+    @skip_not_backported("trunk", "mod_proxy_ftp multi-line reply parsing")
+    def test_proxy_18_11_multiline_short_continuation(self, env, ftp_env):
+        # First line fills MAX_LINE_LEN - 1 (79) bytes before any newline so
+        # proxy_ftp_command does not strip at line 1 before continuation bytes
+        # are appended.
+        line1 = b"230-" + (b"A" * 59) + b"UNIQUE_TAIL_MARK" + b"ZZZZZ\r\n"
+
+        ftp_env.reset()
+        ftp_env.login_reply = line1 + b"\n230 Logged in\r\n"
+        r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/")
+        assert r.response is not None
+        assert r.response["status"] == 200
+        assert r.response["body"].count(b"UNIQUE_TAIL_MARK") == 1
+
+        ftp_env.reset()
+        ftp_env.login_reply = line1 + b"hi\r\n230 Logged in\r\n"
+        r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/")
+        assert r.response is not None
+        assert r.response["status"] == 200
+        assert r.response["body"].count(b"UNIQUE_TAIL_MARK") == 1
+        assert b"UNIQUE_TAIL_MARKhi" in r.response["body"]
+
+    # Non-FTP banners with '-' at index 3 must be rejected immediately rather
+    # than entering the multi-line loop, and unbounded multi-line or overlong
+    # control replies must fail closed with 502.
+    @skip_not_backported("trunk", "mod_proxy_ftp malformed and unbounded control replies")
+    def test_proxy_18_12_malformed_and_unbounded_control_replies(self, env, ftp_env):
+        hold = threading.Event()
+        try:
+            ftp_env.reset()
+            ftp_env.banner = b"SSH-2.0-FakeServer\r\n"
+            ftp_env.banner_hold_event = hold
+            req = (
+                f"GET /ftp/hello.txt HTTP/1.1\r\n"
+                f"Host: {env.d_reverse}:{env.http_port}\r\n"
+                f"Connection: close\r\n\r\n"
+            ).encode("ascii")
+            status, _, _ = _raw_http_request("127.0.0.1", env.http_port, req,
+                                             timeout=2.0)
+            assert status == 502
+
+            ftp_env.reset()
+            ftp_env.banner = (b"220-start\r\n"
+                              + (b" continuation\r\n" * 1100)
+                              + b"220 Ready\r\n")
+            r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/hello.txt")
+            assert r.response is not None
+            assert r.response["status"] == 502
+
+            ftp_env.reset()
+            ftp_env.banner = b"220 " + (b"X" * (70 * 1024)) + b"\r\n"
+            r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/hello.txt")
+            assert r.response is not None
+            assert r.response["status"] == 502
+        finally:
+            hold.set()
+            env.httpd_error_log.ignore_recent(lognos=["AH00898"])
+
+    # EPSV replies must use an RFC 2428 delimiter in ASCII 33..126 and an
+    # unsigned decimal port without leading whitespace or signs.
+    @pytest.mark.parametrize("make_epsv,expect_ok", [
+        pytest.param(lambda p: f"229 Entering (   {p} )\r\n".encode("ascii"),
+                     False,
+                     marks=skip_not_backported("trunk", "mod_proxy_ftp strict EPSV reply parsing")),
+        pytest.param(lambda p: f"229 Entering (||| +{p}|)\r\n".encode("ascii"),
+                     False,
+                     marks=skip_not_backported("trunk", "mod_proxy_ftp strict EPSV reply parsing")),
+        pytest.param(lambda p: f"229 Entering (||| {p}|)\r\n".encode("ascii"),
+                     False,
+                     marks=skip_not_backported("trunk", "mod_proxy_ftp strict EPSV reply parsing")),
+        pytest.param(lambda p: (b"229 Entering (" + bytes([1, 1, 1])
+                                + str(p).encode("ascii") + bytes([1]) + b")\r\n"),
+                     False,
+                     marks=skip_not_backported("trunk", "mod_proxy_ftp strict EPSV reply parsing")),
+        (lambda p: f"229 Entering (!!!{p}!)\r\n".encode("ascii"), True),
+    ])
+    def test_proxy_18_13_epsv_strict_rfc2428(self, env, ftp_env, make_epsv, expect_ok):
+        try:
+            ftp_env.reset()
+            ftp_env.epsv_reply = make_epsv
+            ftp_env.pasv_reply = b"500 PASV disabled\r\n"
+            r = env.curl_get(f"http://{env.d_reverse}:{env.http_port}/ftp/hello.txt")
+            assert r.response is not None
+            if expect_ok:
+                assert r.response["status"] == 200
+                assert r.response["body"] == FtpFaker.DEFAULT_FILE
+                assert ftp_env.data_connections == 1
+            else:
+                assert r.response["status"] == 502
+                assert ftp_env.data_connections == 0
+        finally:
+            env.httpd_error_log.ignore_recent(lognos=["AH00898"])
