@@ -1933,7 +1933,7 @@ static void event_start_deferred_poll_callbacks(void)
         rc = event_start_poll_callback(scb);
         if (rc != APR_SUCCESS) {
             ap_log_error(APLOG_MARK, APLOG_ERR, rc, ap_server_conf,
-                         APLOGNO() "could not poll for a suspended connection");
+                         APLOGNO(10771) "could not poll for a suspended connection");
         }
     }
 }
