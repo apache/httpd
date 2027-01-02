@@ -1377,12 +1377,17 @@ static apr_status_t commit_entity(cache_handle_t *h, request_rec *r)
 
 static apr_status_t invalidate_entity(cache_handle_t *h, request_rec *r)
 {
+    disk_cache_object_t *dobj = (disk_cache_object_t *) h->cache_obj->vobj;
     apr_status_t rv;
 
     rv = recall_headers(h, r);
     if (rv != APR_SUCCESS) {
         return rv;
     }
+
+    /* write_headers() takes the tables from dobj, not from the handle */
+    dobj->headers_out = h->resp_hdrs;
+    dobj->headers_in = h->req_hdrs;
 
     /* mark the entity as invalidated */
     h->cache_obj->info.control.invalidated = 1;
