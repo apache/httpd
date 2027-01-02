@@ -321,6 +321,17 @@ enum default_log_writer_type {
 typedef struct {
     enum default_log_writer_type type;
     void *log_writer;
+    /* Non-zero only for a piped target (PR 54339): each write to it is
+     * capped to LOG_BUFSIZE, so it stays within the one guarantee POSIX
+     * gives a pipe writer without any locking -- a write() of at most
+     * PIPE_BUF bytes is atomic -- instead of risking it being
+     * interleaved with another process' or thread's write to the same
+     * pipe. A plain file needs none of this: the entire write is
+     * already atomic regardless of size. */
+    int is_piped;
+    /* Whether a truncation on this writer has already been warned
+     * about, to avoid spamming the error log on every request. */
+    int trunc_warned;
 } default_log_writer;
 
 static char *pfmt(apr_pool_t *p, int i)
@@ -1692,6 +1703,21 @@ static apr_status_t ap_default_log_writer( request_rec *r,
     }
 
     if (log_writer->type == LOG_WRITER_FD) {
+        if (log_writer->is_piped && len > LOG_BUFSIZE) {
+            /* Keep this write() within the one guarantee POSIX gives a
+             * pipe writer without a lock (PR 54339): truncate to a
+             * complete, newline-terminated record of at most
+             * LOG_BUFSIZE bytes, rather than risk the tail of an
+             * overlong line being interleaved with another writer's. */
+            len = LOG_BUFSIZE;
+            str[len - 1] = '\n';
+            if (!log_writer->trunc_warned) {
+                log_writer->trunc_warned = 1;
+                ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO()
+                              "a piped log entry was longer than %d "
+                              "bytes and has been truncated", LOG_BUFSIZE);
+            }
+        }
         rv = apr_file_write_full((apr_file_t*)log_writer->log_writer, str,
                                  len, NULL);
     }
@@ -1743,6 +1769,7 @@ static void *ap_default_log_writer_init(apr_pool_t *p, server_rec *s,
         if (!log_writer->log_writer) {
             return NULL;
         }
+        log_writer->is_piped = 1;
         return log_writer;
     }
     else if ((provider = ap_lookup_provider(AP_ERRORLOG_PROVIDER_GROUP,
@@ -1802,6 +1829,10 @@ static void *ap_buffered_log_writer_init(apr_pool_t *p, server_rec *s,
     else
         return NULL;
 }
+/* BufferedLogs does not get the truncation ap_default_log_writer() uses
+ * above: it writes through its own buf->handle, independently of that
+ * function, so a long buffered line to a pipe can still be
+ * interleaved. */
 static apr_status_t ap_buffered_log_writer(request_rec *r,
                                            void *handle,
                                            const char **strs,
