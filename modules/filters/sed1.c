@@ -664,6 +664,8 @@ static int match(sed_eval_t *eval, char *expbuf, int gf,
     }
 
     circf = *expbuf++;
+    memset(step_vars->braslist, 0, sizeof(step_vars->braslist));
+    memset(step_vars->braelist, 0, sizeof(step_vars->braelist));
     return(sed_step(p1, expbuf, circf, step_vars));
 }
 
@@ -739,13 +741,18 @@ static apr_status_t dosub(sed_eval_t *eval, char *rhsbuf, int n,
             }
         }
     }
-    lp = step_vars->loc2;
-    step_vars->loc2 = sp - eval->genbuf + eval->linebuf;
-    rv = append_to_genbuf(eval, lp, &sp);
-    if (rv != APR_SUCCESS) { 
-        return rv;
+    {
+        apr_size_t loc2_offset = (apr_size_t)(sp - eval->genbuf);
+        lp = step_vars->loc2;
+        rv = append_to_genbuf(eval, lp, &sp);
+        if (rv != APR_SUCCESS) {
+            return rv;
+        }
+        rv = copy_to_linebuf(eval, eval->genbuf, step_vars);
+        if (rv == APR_SUCCESS) {
+            step_vars->loc2 = eval->linebuf + loc2_offset;
+        }
     }
-    rv = copy_to_linebuf(eval, eval->genbuf, step_vars);
     return rv;
 }
 
@@ -755,8 +762,14 @@ static apr_status_t dosub(sed_eval_t *eval, char *rhsbuf, int n,
 static char *place(sed_eval_t *eval, char *asp, char *al1, char *al2)
 {
     char *sp = asp;
-    apr_size_t n = al2 - al1;
-    apr_size_t reqsize = (sp - eval->genbuf) + n + 1;
+    apr_size_t n;
+    apr_size_t reqsize;
+
+    if (al1 == NULL || al2 == NULL || al2 < al1) {
+        return sp;
+    }
+    n = al2 - al1;
+    reqsize = (sp - eval->genbuf) + n + 1;
 
     if (eval->gsize < reqsize) {
         apr_status_t rc = grow_gen_buffer(eval, reqsize, &sp);
@@ -764,7 +777,9 @@ static char *place(sed_eval_t *eval, char *asp, char *al1, char *al2)
             return NULL;
         }
     }
-    memcpy(sp, al1, n);
+    if (n > 0) {
+        memcpy(sp, al1, n);
+    }
     return sp + n;
 }
 
@@ -1082,8 +1097,7 @@ static apr_status_t command(sed_eval_t *eval, sed_reptr_t *ipc,
 static apr_status_t arout(sed_eval_t *eval)
 {
     apr_status_t rv = APR_SUCCESS;
-    eval->aptr = eval->abuf - 1;
-    while (*++eval->aptr) {
+    for (eval->aptr = eval->abuf; *eval->aptr; eval->aptr++) {
         if ((*eval->aptr)->command == ACOM) {
             char *p1;
 

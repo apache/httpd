@@ -32,7 +32,7 @@ static char *compsub(sed_commands_t *commands,
 static int rline(sed_commands_t *commands, apr_file_t *fin,
                  char *lbuf, char *lbend);
 static char *address(sed_commands_t *commands, char *expbuf,
-                     apr_status_t* status);
+                     apr_status_t *status, sed_comp_args *compargs);
 static char *text(sed_commands_t *commands, char *textbuf, char *endbuf);
 static sed_label_t *search(sed_commands_t *commands);
 static char *ycomp(sed_commands_t *commands, char *expbuf);
@@ -207,6 +207,7 @@ static int fcomp(sed_commands_t *commands, apr_file_t *fin)
     sed_comp_args compargs;
 
     op = commands->lastre;
+    memset(&compargs, 0, sizeof(compargs));
     if (!commands->linebuf) {
         commands->linebuf = apr_pcalloc(commands->pool, LBSIZE + 1);
     }
@@ -240,7 +241,7 @@ comploop:
             goto comploop;
         }
 
-        p = address(commands, commands->rep->ad1, &status);
+        p = address(commands, commands->rep->ad1, &status, &compargs);
         if (status != APR_SUCCESS) {
             command_errf(commands, SEDERR_CGMES, commands->linebuf);
             return -1;
@@ -257,19 +258,30 @@ comploop:
             p = commands->rep->ad1;
             commands->rep->ad1 = 0;
         } else {
-            op = commands->rep->ad1;
+            if (*commands->rep->ad1 != CLNUM && *commands->rep->ad1 != CEND) {
+                op = commands->rep->ad1;
+                commands->lastre_nbra = compargs.nbra;
+            }
             if (*commands->cp == ',' || *commands->cp == ';') {
                 commands->cp++;
                 commands->rep->ad2 = p;
-                p = address(commands, commands->rep->ad2, &status);
+                p = address(commands, commands->rep->ad2, &status, &compargs);
                 if ((status != APR_SUCCESS) || (p == 0)) {
                     command_errf(commands, SEDERR_CGMES, commands->linebuf);
                     return -1;
                 }
-                if (p == commands->rep->ad2)
-                    commands->rep->ad2 = op;
-                else
+                if (p == commands->rep->ad2) {
+                    if (op)
+                        commands->rep->ad2 = op;
+                    else {
+                        command_errf(commands, SEDERR_NRMES);
+                        return -1;
+                    }
+                } else if (*commands->rep->ad2 != CLNUM &&
+                           *commands->rep->ad2 != CEND) {
                     op = commands->rep->ad2;
+                    commands->lastre_nbra = compargs.nbra;
+                }
             } else
                 commands->rep->ad2 = 0;
         }
@@ -543,14 +555,17 @@ jtcommon:
             if (p == NULL)
                 return -1;
             if (p == commands->rep->re1) {
-                if (op)
+                if (op) {
                     commands->rep->re1 = op;
-                else {
+                    compargs.nbra = commands->lastre_nbra;
+                } else {
                     command_errf(commands, SEDERR_NRMES);
                     return -1;
                 }
-            } else
+            } else {
                 op = commands->rep->re1;
+                commands->lastre_nbra = compargs.nbra;
+            }
             commands->rep->rhs = p;
 
             p = compsub(commands, &compargs, commands->rep->rhs);
@@ -822,11 +837,10 @@ static int rline(sed_commands_t *commands, apr_file_t *fin,
  * address
  */
 static char *address(sed_commands_t *commands, char *expbuf,
-                     apr_status_t* status)
+                     apr_status_t *status, sed_comp_args *compargs)
 {
     char   *rcp;
     apr_int64_t lno;
-    sed_comp_args compargs;
 
     *status = APR_SUCCESS;
     if(*commands->cp == '$') {
@@ -844,7 +858,7 @@ static char *address(sed_commands_t *commands, char *expbuf,
         if ( *commands->cp == '\\' )
             commands->cp++;
         commands->sseof = *commands->cp++;
-        return(comple(commands, &compargs, (char *) 0, expbuf, commands->reend,
+        return(comple(commands, compargs, (char *) 0, expbuf, commands->reend,
                       commands->sseof));
     }
 
