@@ -1,0 +1,3 @@
+  *) core: Honor Nonfatal=Override for an Options value that
+     AllowOverride forbids, instead of failing the request. PR 69835
+     [Arturo Bernal]
