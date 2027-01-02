@@ -29,6 +29,7 @@
 #include <nghttp2/nghttp2.h>
 
 #include "h2.h"
+#include "h2_iq_util.h"
 #include "h2_proxy_util.h"
 
 APLOG_USE_MODULE(proxy_http2);
@@ -211,7 +212,7 @@ size_t h2_proxy_ihash_ishift(h2_proxy_ihash_t *ih, int *buffer, size_t max)
  * iqueue - sorted list of int
  ******************************************************************************/
 
-static void iq_grow(h2_proxy_iqueue *q, int nlen);
+static int iq_grow(h2_proxy_iqueue *q, int nlen);
 static void iq_swap(h2_proxy_iqueue *q, int i, int j);
 static int iq_bubble_up(h2_proxy_iqueue *q, int i, int top, 
                         h2_proxy_iq_cmp *cmp, void *ctx);
@@ -223,7 +224,9 @@ h2_proxy_iqueue *h2_proxy_iq_create(apr_pool_t *pool, int capacity)
     h2_proxy_iqueue *q = apr_pcalloc(pool, sizeof(h2_proxy_iqueue));
     if (q) {
         q->pool = pool;
-        iq_grow(q, capacity);
+        if (capacity > 0) {
+            iq_grow(q, capacity);
+        }
         q->nelts = 0;
     }
     return q;
@@ -245,7 +248,10 @@ void h2_proxy_iq_add(h2_proxy_iqueue *q, int sid, h2_proxy_iq_cmp *cmp, void *ct
     int i;
     
     if (q->nelts >= q->nalloc) {
-        iq_grow(q, q->nalloc * 2);
+        int nlen = h2_iq_next_cap(q->nalloc);
+        if (!nlen || !iq_grow(q, nlen)) {
+            return;
+        }
     }
     
     i = (q->head + q->nelts) % q->nalloc;
@@ -326,24 +332,10 @@ int h2_proxy_iq_shift(h2_proxy_iqueue *q)
     return sid;
 }
 
-static void iq_grow(h2_proxy_iqueue *q, int nlen)
+static int iq_grow(h2_proxy_iqueue *q, int nlen)
 {
-    if (nlen > q->nalloc) {
-        int *nq = apr_pcalloc(q->pool, sizeof(int) * nlen);
-        if (q->nelts > 0) {
-            int l = ((q->head + q->nelts) % q->nalloc) - q->head;
-            
-            memmove(nq, q->elts + q->head, sizeof(int) * l);
-            if (l < q->nelts) {
-                /* elts wrapped, append elts in [0, remain] to nq */
-                int remain = q->nelts - l;
-                memmove(nq + l, q->elts, sizeof(int) * remain);
-            }
-        }
-        q->elts = nq;
-        q->nalloc = nlen;
-        q->head = 0;
-    }
+    return h2_iq_grow_buf(q->pool, &q->elts, &q->head,
+                          q->nelts, &q->nalloc, nlen);
 }
 
 static void iq_swap(h2_proxy_iqueue *q, int i, int j)
@@ -1128,7 +1120,12 @@ static apr_status_t create_int(h2_proxy_fifo **pfifo, apr_pool_t *pool,
                                int capacity, int as_set)
 {
     apr_status_t rv;
+    apr_size_t alloc_bytes;
     h2_proxy_fifo *fifo;
+
+    if (!h2_fifo_alloc_bytes(capacity, sizeof(void *), &alloc_bytes)) {
+        return APR_EINVAL;
+    }
     
     fifo = apr_pcalloc(pool, sizeof(*fifo));
     if (fifo == NULL) {
@@ -1151,7 +1148,7 @@ static apr_status_t create_int(h2_proxy_fifo **pfifo, apr_pool_t *pool,
         return rv;
     }
 
-    fifo->elems = apr_pcalloc(pool, capacity * sizeof(void*));
+    fifo->elems = apr_pcalloc(pool, alloc_bytes);
     if (fifo->elems == NULL) {
         return APR_ENOMEM;
     }
@@ -1275,15 +1272,17 @@ apr_status_t h2_proxy_fifo_try_push(h2_proxy_fifo *fifo, void *elem)
 static void *pull_head(h2_proxy_fifo *fifo)
 {
     void *elem;
+    int was_full;
     
     ap_assert(fifo->count > 0);
+    was_full = (fifo->count == fifo->nelems);
     elem = fifo->elems[fifo->head];
     --fifo->count;
     if (fifo->count > 0) {
         fifo->head = nth_index(fifo, 1);
-        if (fifo->count+1 == fifo->nelems) {
-            apr_thread_cond_broadcast(fifo->not_full);
-        }
+    }
+    if (was_full) {
+        apr_thread_cond_broadcast(fifo->not_full);
     }
     return elem;
 }
