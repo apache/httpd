@@ -1180,7 +1180,7 @@ static apr_status_t stream_do_trailers(h2_stream *stream)
     conn_rec *c1 = stream->session->c1;
     int ngrv;
     h2_ngheader *nh = NULL;
-    apr_bucket *b, *e;
+    apr_bucket *b, *e, *b_hdr = NULL;
 #if AP_HAS_RESPONSE_BUCKETS
     ap_bucket_headers *headers = NULL;
 #else
@@ -1203,7 +1203,7 @@ static apr_status_t stream_do_trailers(h2_stream *stream)
                 headers = h2_bucket_headers_get(b);
 #endif /* else AP_HAS_RESPONSE_BUCKETS */
                 APR_BUCKET_REMOVE(b);
-                apr_bucket_destroy(b);
+                b_hdr = b;
                 ap_log_cerror(APLOG_MARK, APLOG_TRACE1, 0, c1,
                               H2_STRM_MSG(stream, "process trailers"));
                 break;
@@ -1246,6 +1246,9 @@ static apr_status_t stream_do_trailers(h2_stream *stream)
     stream->sent_trailers = 1;
 
 cleanup:
+    if (b_hdr) {
+        apr_bucket_destroy(b_hdr);
+    }
     return rv;
 }
 
@@ -1619,7 +1622,7 @@ static apr_status_t stream_do_response(h2_stream *stream)
     apr_status_t rv = APR_EAGAIN;
     int ngrv, is_empty = 0;
     h2_ngheader *nh = NULL;
-    apr_bucket *b, *e;
+    apr_bucket *b, *e, *b_resp = NULL;
 #if AP_HAS_RESPONSE_BUCKETS
     ap_bucket_response *resp = NULL;
 #else
@@ -1643,7 +1646,7 @@ static apr_status_t stream_do_response(h2_stream *stream)
                 resp = h2_bucket_headers_get(b);
 #endif /* else AP_HAS_RESPONSE_BUCKETS */
                 APR_BUCKET_REMOVE(b);
-                apr_bucket_destroy(b);
+                b_resp = b;
                 ap_log_cerror(APLOG_MARK, APLOG_TRACE1, 0, c1,
                               H2_STRM_MSG(stream, "process response %d"),
                               resp->status);
@@ -1749,7 +1752,13 @@ static apr_status_t stream_do_response(h2_stream *stream)
         goto cleanup;
     }
     if (resp->status >= HTTP_OK) {
+#if AP_HAS_RESPONSE_BUCKETS
+        stream->response = apr_pmemdup(stream->pool, resp, sizeof(*resp));
+        memset(&stream->response->refcount, 0, sizeof(stream->response->refcount));
+        stream->response->pool = stream->pool;
+#else
         stream->response = resp;
+#endif
     }
 
     if (!is_empty) {
@@ -1787,6 +1796,9 @@ static apr_status_t stream_do_response(h2_stream *stream)
     }
 
 cleanup:
+    if (b_resp) {
+        apr_bucket_destroy(b_resp);
+    }
     return rv;
 }
 
