@@ -51,6 +51,12 @@ class FCGIFaker(TCPFaker):
         super().__init__(host, port)
         self.params = None
 
+    def _stdout(self, params):
+        """The script output (headers and body) for the request whose
+        FastCGI params are given: by default, the params as JSON."""
+        body = json.dumps(params).encode()
+        return b"Content-Type: application/json\r\n\r\n" + body
+
     def _handle(self, c):
         buf = b""
         params_raw = b""
@@ -74,8 +80,10 @@ class FCGIFaker(TCPFaker):
                     stdin_done = True
                     break
         self.params = _parse_params(params_raw)
-        body = json.dumps(self.params).encode()
-        out = b"Content-Type: application/json\r\n\r\n" + body
+        self._respond(c, req_id, self.params)
+
+    def _respond(self, c, req_id, params):
+        out = self._stdout(params)
         c.sendall(_record(FCGI_STDOUT, req_id, out)
                   + _record(FCGI_STDOUT, req_id, b"")
                   + _record(FCGI_END_REQUEST, req_id, struct.pack("!IBxxx", 0, 0)))
