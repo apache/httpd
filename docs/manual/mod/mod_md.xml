@@ -706,7 +706,7 @@ MDPortMap http:- https:8433
         <name>MDPrivateKeys</name>
         <description>Set type and size of the private keys generated.</description>
         <syntax>MDPrivateKeys <var>type</var> [ <var>params</var>... ]</syntax>
-        <default>MDPrivateKeys RSA 2048</default>
+        <default>MDPrivateKeys RSA 3072</default>
         <contextlist>
             <context>server config</context>
         </contextlist>
@@ -723,6 +723,9 @@ MDPortMap http:- https:8433
                 Since EC keys and certificates are smaller, you might want to offer
                 them first for all compatible (modern) clients. This can enable
                 faster handshakes. Add an RSA key type to support older clients.
+            </p><p>
+                If the <var>type</var> is <code>Default</code> and the linked OpenSSL
+                refuses to generate an RSA key, an EC key (secp384r1) is generated instead.
             </p>
             <example><title>Example</title>
                 <highlight language="config">

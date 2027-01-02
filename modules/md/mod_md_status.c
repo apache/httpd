@@ -106,8 +106,17 @@ int md_http_cert_status(request_rec *r)
      }
 
     for (i = 0; i < md_cert_count(md); ++i) {
+        const md_pubcert_t *pubcert;
+        const md_cert_t *cert = NULL;
+
         spec = md_pkeys_spec_get(md->pks, i);
-        keyname = md_pkey_spec_name(spec);
+        /* cert, when available, names the key actually in use, in case a
+         * MD_PKEY_TYPE_DEFAULT spec fell back from RSA to EC; this must
+         * match how md_status.c named this same cert's entry in mdj. */
+        if (APR_SUCCESS == md_reg_get_pubcert(&pubcert, sc->mc->reg, md, i, r->pool)) {
+            cert = APR_ARRAY_IDX(pubcert->certs, 0, const md_cert_t*);
+        }
+        keyname = md_cert_pkey_name(spec, cert, r->pool);
         cj = md_json_create(r->pool);
 
         if (md_json_has_key(mdj, MD_KEY_CERT, keyname, MD_KEY_VALID, NULL)) {

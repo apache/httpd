@@ -1117,7 +1117,7 @@ static apr_status_t make_fallback_cert(md_store_t *store, const md_t *md, md_pke
         || APR_SUCCESS != (rv = md_store_save(store, p, MD_SG_DOMAINS, md->name,
                                 crtfn, MD_SV_CERT, (void*)cert, 0))) {
         ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, APLOGNO(10174)
-                     "%s: make fallback %s certificate", md->name, md_pkey_spec_name(kspec));
+                     "%s: make fallback %s certificate", md->name, md_pkey_name(kspec, pkey, p));
     }
     return rv;
 }

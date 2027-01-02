@@ -454,7 +454,7 @@ class TestDrivev2:
         ("RSA", [2048], 2048),
         ("RSA", [3072], 3072),
         ("RSA", [4096], 4096),
-        ("Default", [], 2048)
+        ("Default", [], 3072)
     ])
     def test_md_502_202(self, env, key_type, key_params, exp_key_length):
         # test case: specify RSA key length and verify resulting cert key 

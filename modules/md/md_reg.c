@@ -261,7 +261,7 @@ static apr_status_t state_init(md_reg_t *reg, apr_pool_t *p, md_t *md)
             if (!md_is_covered_by_alt_names(md, pub->alt_names)) {
                 state = MD_S_INCOMPLETE;
                 state_descr = apr_psprintf(p, "certificate(%s) does not cover all domains.",
-                                           md_pkey_spec_name(spec));
+                                           md_cert_pkey_name(spec, cert, p));
                 goto cleanup;
             }
             if (!md->must_staple != !md_cert_must_staple(cert)) {
@@ -269,7 +269,7 @@ static apr_status_t state_init(md_reg_t *reg, apr_pool_t *p, md_t *md)
                 state_descr = apr_psprintf(p, "'must-staple' is%s requested, but "
                               "certificate(%s) has it%s enabled.",
                               md->must_staple? "" : " not",
-                              md_pkey_spec_name(spec),
+                              md_cert_pkey_name(spec, cert, p),
                               !md->must_staple? "" : " not");
                 goto cleanup;
             }
