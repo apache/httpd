@@ -1451,6 +1451,7 @@ static apr_status_t ssl_init_ctx_verify(server_rec *s,
                     "Unable to determine list of acceptable "
                     "CA certificates for client authentication");
             ssl_log_ssl_error(SSLLOG_MARK, APLOG_EMERG, s);
+            sk_X509_NAME_pop_free(ca_list, X509_NAME_free);
             return ssl_die(s);
         }
 

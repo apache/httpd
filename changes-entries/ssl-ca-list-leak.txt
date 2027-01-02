@@ -1,0 +1,3 @@
+  *) mod_ssl: Fix a memory leak when the configured client CA
+     certificate(s) cannot be found at startup. PR 69117.
+     [Arturo Bernal]
