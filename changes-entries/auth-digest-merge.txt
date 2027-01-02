@@ -1,0 +1,3 @@
+  *) mod_auth_digest: Setting one of the AuthDigest* directives in a nested
+     section no longer resets the others, such as AuthDigestNcCheck and
+     AuthDigestNonceLifetime, to their defaults.  [Nexory]
