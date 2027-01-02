@@ -456,7 +456,7 @@ apr_status_t h3_filter_out_proto(ap_filter_t* f, apr_bucket_brigade* bb)
             }
             if (APR_BUCKET_IS_EOS(b))
             {
-                h3_stream_response_complete(ctx->stream);
+                h3_stream_response_complete(ctx->stream, f->r->trailers_out);
             }
         }
         b = next;

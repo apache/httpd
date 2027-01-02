@@ -144,6 +144,8 @@ struct h3_stream
     int response_cancelled;
     int response_aborted;
     uint64_t response_reset; /* error code for a RESET_STREAM still to send, or 0 */
+    apr_table_t* response_trailers;  /* trailer fields to send as the last frame, or NULL */
+    int response_trailers_submitted; /* submit_trailers has been called for this stream */
     apr_time_t response_progress_at;
 };
 
@@ -203,8 +205,12 @@ nghttp3_ssize h3_session_read_data(nghttp3_conn* conn, int64_t stream_id, nghttp
  */
 apr_status_t h3_stream_response_append(h3_stream* stream, const uint8_t* data, size_t len);
 
-/** Mark the response producer complete and resume a blocked nghttp3 reader. */
-void h3_stream_response_complete(h3_stream* stream);
+/**
+ * Mark the response producer complete and resume a blocked nghttp3 reader.
+ * @param trailers Trailer fields to send as the stream's final frame once the
+ * body is drained, or NULL/empty for none. Cloned into the stream pool.
+ */
+void h3_stream_response_complete(h3_stream* stream, apr_table_t* trailers);
 
 /**
  * Account application response bytes acknowledged by nghttp3. The session

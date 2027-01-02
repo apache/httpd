@@ -434,7 +434,7 @@ static void* APR_THREAD_FUNC stream_worker(apr_thread_t* thd, void* data)
     {
         response_rv = h3_stream_response_append(h3s, buffered_body, buffered_body_len);
     }
-    h3_stream_response_complete(h3s);
+    h3_stream_response_complete(h3s, r->trailers_out);
 
     size_t body_len = h3s->response_len;
     int64_t sid = h3s->stream_id;
