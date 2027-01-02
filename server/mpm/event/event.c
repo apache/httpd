@@ -781,7 +781,8 @@ static int event_query(int query_code, int *result, apr_status_t *rv)
         *result = 1;
         break;
     case AP_MPMQ_CAN_POLL:
-        *result = 1;
+        /* Without thread-local storage, a callback could run too early */
+        *result = AP_HAS_THREAD_LOCAL;
         break;
     case AP_MPMQ_CAN_WAITIO:
         *result = 1;
