@@ -991,6 +991,43 @@ static void do_emit_plain(request_rec *r, apr_file_t *f)
     ap_rputs("</pre>\n", r);
 }
 
+/* Run the subrequest for an HTML header or readme file. */
+static int run_html_sub_req(request_rec *r, request_rec *rr)
+{
+    ap_filter_t *f;
+
+    /* This is a hack, but I can't find any better way to do this.
+     * The problem is that we have already created the sub-request,
+     * but we just inserted the OLD_WRITE filter, and the
+     * sub-request needs to pass its data through the OLD_WRITE
+     * filter, or things go horribly wrong (missing data, data in
+     * the wrong order, etc).  To fix it, if you create a
+     * sub-request and then insert the OLD_WRITE filter before you
+     * run the request, you need to make sure that the sub-request
+     * data goes through the OLD_WRITE filter.  Just steal this
+     * code.  The long-term solution is to remove the ap_r*
+     * functions.
+     *
+     * This needs rr to have its own SUBREQ_CORE filter.  When r is a
+     * subrequest too, make_sub_request() doesn't add one (PR 58292) and we
+     * find the one in r's list, which can't be linked back to the start of
+     * that list.  Giving rr its own here would make that case work.
+     */
+    for (f = rr->output_filters;
+         f->frec != ap_subreq_core_filter_handle; f = f->next);
+
+    if (f->r != rr) {
+        ap_log_rerror(APLOG_MARK, APLOG_WARNING, 0, r, APLOGNO(10757)
+                      "Skipping %s: HTML HeaderName and ReadmeName files are "
+                      "not supported when the listing is a subrequest",
+                      rr->filename);
+        return HTTP_INTERNAL_SERVER_ERROR;
+    }
+    f->next = r->output_filters;
+
+    return ap_run_sub_req(rr);
+}
+
 /*
  * Handle the preamble through the H1 tag line, inclusive.  Locate
  * the file with a subrequests.  Process text/html documents by actually
@@ -1038,7 +1075,6 @@ static void emit_head(request_rec *r, char *header_fname, int suppress_amble,
          */
         if (rr->content_type != NULL) {
             if (response_is_html(rr)) {
-                ap_filter_t *f;
                /* Hope everything will work... */
                 emit_amble = 0;
                 emit_H1 = 0;
@@ -1046,28 +1082,13 @@ static void emit_head(request_rec *r, char *header_fname, int suppress_amble,
                 if (! suppress_amble) {
                     emit_preamble(r, emit_xhtml, title);
                 }
-                /* This is a hack, but I can't find any better way to do this.
-                 * The problem is that we have already created the sub-request,
-                 * but we just inserted the OLD_WRITE filter, and the
-                 * sub-request needs to pass its data through the OLD_WRITE
-                 * filter, or things go horribly wrong (missing data, data in
-                 * the wrong order, etc).  To fix it, if you create a
-                 * sub-request and then insert the OLD_WRITE filter before you
-                 * run the request, you need to make sure that the sub-request
-                 * data goes through the OLD_WRITE filter.  Just steal this
-                 * code.  The long-term solution is to remove the ap_r*
-                 * functions.
-                 */
-                for (f=rr->output_filters;
-                     f->frec != ap_subreq_core_filter_handle; f = f->next);
-                f->next = r->output_filters;
 
                 /*
                  * If there's a problem running the subrequest, display the
                  * preamble if we didn't do it before -- the header file
                  * didn't get displayed.
                  */
-                if (ap_run_sub_req(rr) != OK) {
+                if (run_html_sub_req(r, rr) != OK) {
                     /* It didn't work */
                     emit_amble = suppress_amble;
                     emit_H1 = 1;
@@ -1156,13 +1177,7 @@ static void emit_tail(request_rec *r, char *readme_fname, int suppress_amble)
          */
         if (rr->content_type != NULL) {
             if (response_is_html(rr)) {
-                ap_filter_t *f;
-                for (f=rr->output_filters;
-                     f->frec != ap_subreq_core_filter_handle; f = f->next);
-                f->next = r->output_filters;
-
-
-                if (ap_run_sub_req(rr) == OK) {
+                if (run_html_sub_req(r, rr) == OK) {
                     /* worked... */
                     suppress_sig = 1;
                     suppress_post = suppress_amble;
