@@ -1730,11 +1730,69 @@ AP_DECLARE(char *) ap_get_token(apr_pool_t *p, const char **accept_line,
 }
 
 
+static int is_token_list_separator(char c)
+{
+    return c == ',' || c == ';' || apr_isspace(c);
+}
+
+/* Find tok as a complete list element of line, where elements are
+ * separated by commas, semicolons or whitespace.  Unless
+ * AP_FIND_TOKEN_EXACT_VERSION is set, a "/version" suffix of an
+ * element is ignored, so that e.g. "TLS" matches "TLS/1.3"; with it,
+ * the element is compared as a whole, version included.  If last is
+ * set, only the final element of the line is considered.
+ */
+static int find_token_exact(const char *line, const char *tok, int last,
+                            unsigned int flags)
+{
+    const char *s = line;
+    apr_size_t tlen;
+    int found = 0;
+
+    if (!line || !*tok) {
+        return 0;
+    }
+    tlen = strlen(tok);
+
+    while (*s) {
+        const char *start;
+        apr_size_t len;
+
+        while (*s && is_token_list_separator(*s)) {
+            ++s;
+        }
+        if (!*s) {
+            break;
+        }
+        start = s;
+        while (*s && !is_token_list_separator(*s)) {
+            ++s;
+        }
+        len = s - start;
+        if (!(flags & AP_FIND_TOKEN_EXACT_VERSION)) {
+            const char *slash = memchr(start, '/', len);
+            if (slash) {
+                len = slash - start;
+            }
+        }
+        found = len == tlen && !ap_cstr_casecmpn(start, tok, len);
+        if (found && !last) {
+            return 1;
+        }
+    }
+    return found;
+}
+
 /* find http tokens, see the definition of token from RFC2068 */
-AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok)
+AP_DECLARE(int) ap_find_token_ex(apr_pool_t *p, const char *line,
+                                 const char *tok, unsigned int flags)
 {
     const unsigned char *start_token;
     const unsigned char *s;
+
+    if (flags & (AP_FIND_TOKEN_EXACT | AP_FIND_TOKEN_EXACT_VERSION)) {
+        return find_token_exact(line, tok, 0, flags);
+    }
 
     if (!line)
         return 0;
@@ -1763,6 +1821,11 @@ AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok)
     }
 }
 
+AP_DECLARE(int) ap_find_token(apr_pool_t *p, const char *line, const char *tok)
+{
+    return ap_find_token_ex(p, line, tok, AP_FIND_TOKEN_PREFIX);
+}
+
 static const char *find_last_token(apr_pool_t *p, const char *line,
                             const char *tok)
 {
@@ -1785,10 +1848,19 @@ static const char *find_last_token(apr_pool_t *p, const char *line,
    return NULL;
 }
 
+AP_DECLARE(int) ap_find_last_token_ex(apr_pool_t *p, const char *line,
+                                      const char *tok, unsigned int flags)
+{
+    if (flags & (AP_FIND_TOKEN_EXACT | AP_FIND_TOKEN_EXACT_VERSION)) {
+        return find_token_exact(line, tok, 1, flags);
+    }
+    return find_last_token(p, line, tok) != NULL;
+}
+
 AP_DECLARE(int) ap_find_last_token(apr_pool_t *p, const char *line,
                                    const char *tok)
 {
-    return find_last_token(p, line, tok) != NULL;
+    return ap_find_last_token_ex(p, line, tok, AP_FIND_TOKEN_PREFIX);
 }
 
 AP_DECLARE(int) ap_is_chunked(apr_pool_t *p, const char *line)

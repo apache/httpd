@@ -1838,9 +1838,9 @@ PROXY_DECLARE(int) ap_proxy_worker_can_upgrade(apr_pool_t *p,
     /* Find in worker->s->upgrade list (if any) */
     const char *worker_upgrade = worker->s->upgrade;
     if (*worker_upgrade) {
-        return (strcmp(worker_upgrade, "*") == 0
-                || ap_cstr_casecmp(worker_upgrade, upgrade) == 0
-                || ap_find_token(p, worker_upgrade, upgrade));
+        return strcmp(worker_upgrade, "*") == 0
+               || ap_find_token_ex(p, worker_upgrade, upgrade,
+                                   AP_FIND_TOKEN_EXACT_VERSION);
     }
 
     /* Compare to the provided default (if any) */
