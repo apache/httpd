@@ -35,6 +35,7 @@
 #include <nghttp3/nghttp3.h>
 
 #include "h3.h"
+#include "h3_buf.h"
 #include "h3_check.h"
 #include "h3_config.h"
 #include "h3_filter.h"
@@ -165,19 +166,20 @@ static apr_status_t capture_body_bucket(request_rec* r, h3_conn_ctx_t* ctx, apr_
     /* Read from the H3-owning vhost (ctx->s), not r->server: only it is defaulted in h3_post_config. */
     h3_server_conf* conf = ap_get_module_config(ctx->s->module_config, &http3_module);
     apr_size_t limit = conf ? conf->h3_max_response_body_size : H3_MAX_RESPONSE_BODY_SIZE_DEFAULT;
-    if (ctx->dataheaplen > limit || len > limit - ctx->dataheaplen)
+    size_t new_len = 0;
+    if (!h3_buf_checked_add(ctx->dataheaplen, len, limit, &new_len))
     {
         ctx->response_too_large = 1;
         ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server, "HTTP/3 response body for %s exceeds H3MaxResponseBodySize (%" APR_SIZE_T_FMT " bytes); aborting response with 500", r->uri, limit);
         return APR_SUCCESS;
     }
-    apr_size_t new_len = ctx->dataheaplen + len;
     if (new_len > ctx->dataheapcap)
     {
-        apr_size_t new_cap = ctx->dataheapcap ? ctx->dataheapcap * 2 : H3_BODY_BUF_INIT_CAP;
-        while (new_cap < new_len)
+        size_t new_cap = h3_buf_next_cap(ctx->dataheapcap, new_len, H3_BODY_BUF_INIT_CAP, limit);
+        if (new_cap == 0)
         {
-            new_cap *= 2;
+            ctx->response_too_large = 1;
+            return APR_SUCCESS;
         }
         char* new_heap = apr_palloc(ctx->c3reqpool, new_cap);
         if (ctx->dataheaplen > 0)
